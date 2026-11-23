@@ -23,8 +23,8 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 | Core-2 Proofs | Library check, engine-in-the-browser test, development environment, automated checks (CI) | ✅ Done |
 | Core-3 Application core and install | Request handling, database and migrations, the installer, the release zip, background jobs | ✅ Done |
 | Core-4 Identity, admin and look | Accounts and roles, admin area, feature switches, mobile-first layout, skins, languages | ✅ Done |
-| Play-1 Chess play | Rules, one-tap start, invites, one game model for every pace, live moves and notices, ratings | ⏳ Next |
-| Club-1 Community, school and app | Messages, profiles, school mode (classes, teacher accounts), installable app with push notifications | Planned |
+| Play-1 Chess play | Rules, one-tap start, invites, one game model for every pace, live moves and notices, ratings | ✅ Done |
+| Club-1 Community, school and app | Messages, profiles, school mode (classes, teacher accounts), installable app with push notifications | ⏳ Next |
 | Play-2 Timed play | Clocks with increment, lobby, changing pace mid-game | Planned |
 | Engine-1 Computer opponent | Engine in the browser, beginner-level characters (~600 Elo), calibration | Planned |
 | Tour-1 Tournaments | Round Robin, Swiss, knockout, League with drag-and-drop | Planned |

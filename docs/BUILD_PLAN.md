@@ -20,7 +20,7 @@ The plan is six blocks, split into eleven large chunks.
 | | Core-2 Proofs | the library check, the engine proof, the development environment finished | done (2026-11-22) |
 | 1 Foundation | Core-3 Application core and install | kernel, router, database, migrations, installer, release zip, job runner | done (2026-11-22) |
 | | Core-4 Identity, admin and look | accounts, roles, admin, feature switches, skins, languages (Appearance editor: backlog Look-7) | done |
-| 2 Product | Play-1 Correspondence chess | rules, the move and game-end functions, challenges, board, ratings, notifications | planned |
+| 2 Product | Play-1 Correspondence chess | rules, the move and game-end functions, challenges, board, ratings, notifications | done (2026-11-23) |
 | | Club-1 Community, school and API | messages, profiles, content, school mode, API v1, PWA, Docker | planned |
 | 3 Live and computer | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | planned |
 | | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | planned |
