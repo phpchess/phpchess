@@ -24,7 +24,7 @@ The plan is six blocks, split into eleven large chunks.
 | | Club-1 Community, school and API | messages, profiles, content, school mode, API v1, PWA and Web Push, archive (Docker moved to backlog, A40) | done (2026-11-23); Web Push phone test (A18) pending |
 | 3 Live and computer | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | done (2026-11-24, 5+3 games played on the local install) |
 | | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
-| | Play-3 Fixes and the strength test | Login-2, Tutor-1, Club-2, Core-5, Play-4, Play-5, Engine-2 (A59–A65) | built (2026-11-25); checks and review pending |
+| | Play-3 Fixes and the strength test | Login-2, Tutor-1, Club-2, Core-5, Play-4, Play-5, Engine-2 (A59–A65) | done for review (2026-11-25): all checks pass |
 | | Look-1 UI overhaul | Look-2, Look-3, new Play page | planned |
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks | planned |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
@@ -159,7 +159,7 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
   - **Play-4** site-wide poll with challenge pop-up (A63); **Play-5** no flicker in live games (A64); **Engine-2** computer move delay (A65).
 - **Tests**: puzzle selection and band result; chat refused on finished/computer games; cache name changes with the version; site-wide poll answer; a poll with news but no move leaves the board alone; delay settings.
 - **Done**: as every chunk (tests, PHPStan max, composer audit, header check), each run with the user's go.
-- **Status (2026-11-25)**: built, committed locally. Club-1 review: docs/proofs/club-2-review.md (teacher takeover fixed; Club-6, Club-7 to the backlog). Push for direct challenges already comes from the notices (Club-1). A new pace still reloads the game page once (clocks change). Not yet run: tests, PHPStan, audit, checks, load test.
+- **Status (2026-11-25)**: built, committed locally. Club-1 review: docs/proofs/club-2-review.md (teacher takeover fixed; Club-6, Club-7 to the backlog). Push for direct challenges already comes from the notices (Club-1). A new pace still reloads the game page once (clocks change). Checks 2026-11-25: PHPUnit 295 tests OK, Node 48 OK, PHPStan max OK, composer audit OK, header/SQL/escaping/URL checks OK; load test: /news 2.5 ms median (docs/proofs/play-2-load-test.md). Open: the user's review on the local site.
 
 ## Tour-1 Tournament core
 - **Scope**: T-01 to T-08, ADM-06.
