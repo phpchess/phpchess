@@ -39,6 +39,8 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Club-5 | **chess.com link for player records**: members can link their chess.com player ID (records, ratings). Outside requests: behind its own switch (K9). | 2026-11-24 | User, Engine-1. |
 | Engine-4 | **Check run after the Engine-1 tuning**: after the one final adjustment (A56), a short profile run (about 10 games per band, ~15 min) confirms each band is near its people profile. | 2026-11-24 | User, Engine-1 (A44 answer: not now). |
 | Engine-5 | **Computer players: balancing the feel** (after the Engine-1 play test): the ladder works, but play swings between outstanding moves and severe blunders (a hanging queen); the randomness does not quite feel human. Ideas: tie slips to the position (time trouble, complex positions, many pieces attacked) instead of an even chance per move; cap how much a single slip may lose above ~800; let noise grow with the number of good-looking moves. Measure with tools/human-profile.mjs, together with Engine-4. | 2026-11-25 | User, Engine-1 play test. |
+| Club-6 | **Avatar images and the class limit**: `/avatars/{id}` serves an uploaded avatar to any logged-in member, also for a student in a limited class. Apply the class rules there too. | 2026-11-25 | Play-3 review of Club-1 (docs/proofs/club-2-review.md). |
+| Club-7 | **Classes of a deleted teacher**: they stay with no teacher, and only the admin can manage them. Let the admin hand them to another teacher. | 2026-11-25 | Play-3 review of Club-1. |
 
 ## Placed: fix chunks before Tour-1 (user, 2026-11-25)
 - **Play-3 Fixes and the strength test**: Login-2, Tutor-1, Club-2 (plus: no chat in games against the computer), Core-5, Play-4, Play-5, Engine-2.
