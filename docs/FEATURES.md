@@ -115,6 +115,9 @@ Decisions A1–A21 are in [DECISIONS.md](DECISIONS.md).
 | CP-05 | Calibration: own ladder, ~600 Elo and below, result published with its confidence range | new | Engine-1 | — | done (2026-11-25) |
 | CP-06 | Games against the computer stored, unrated | new | Engine-1 | — | done (2026-11-25) |
 | CP-07 | Admin page: active engine, name, version, licence, source link | new | Engine-1 | — | done (2026-11-25) |
+| CP-08 | Computer move delay chosen by the member: none, short, normal, long (Engine-2, A65) | new | Play-3 | — | built (2026-11-25), checks pending |
+| ID-14 | Strength test: 10 adaptive Lichess puzzles (CC0), pop-up at first login, link next to the rating (Tutor-1, A59, A60) | new | Play-3 | — | built (2026-11-25), checks pending |
+| UI-10 | Site-wide news poll: timed-challenge pop-up with Accept/Decline, message badge (Play-4, A63) | new | Play-3 | — | built (2026-11-25), checks pending |
 
 ## T — Tournaments
 | Id | Feature | Origin | Chunk | Switch | Status |
