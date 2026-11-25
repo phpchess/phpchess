@@ -24,6 +24,8 @@ The plan is six blocks, split into eleven large chunks.
 | | Club-1 Community, school and API | messages, profiles, content, school mode, API v1, PWA and Web Push, archive (Docker moved to backlog, A40) | done (2026-11-23); Web Push phone test (A18) pending |
 | 3 Live and computer | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | done (2026-11-24, 5+3 games played on the local install) |
 | | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
+| | Play-3 Fixes and the strength test | Login-2, Tutor-1, Club-2, Core-5, Play-4, Play-5, Engine-2 (A59–A65) | in progress |
+| | Look-1 UI overhaul | Look-2, Look-3, new Play page | planned |
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks | planned |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | Lichess-1 Lichess | embeds, login with Lichess, API | planned |
@@ -148,6 +150,15 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
   - the calibration run.
 - **Done**: the calibration result lands in the target band (about 600 and below), its confidence range is published, and no random blunders are seen in the sample games.
 - **Changed during the chunk (2026-11-25)**: the players are tuned against real players of each rating (Lichess profile, A55) instead of an Elo range; results in `docs/proofs/engine-1-human-profile.md`. The "no random blunders" proof is dropped (user): human-like giveaways are now intended (A56), and A57–A58 replace random blunders with noise, blind spots and threat blindness. Check run of the final adjustment: backlog Engine-4.
+
+## Play-3 Fixes and the strength test
+- **Scope**: backlog Login-2, Tutor-1, Club-2 (plus no chat in games against the computer), Core-5, Play-4, Play-5, Engine-2; decisions A59–A65.
+  - **Tutor-1 strength test** (A59, A60): 10 adaptive Lichess puzzles (CC0), pop-up on first login, offered next to the rating until the strength is known.
+  - **Club-2**: review of Club-1; chat closed on finished and computer games, no colour reset after posting (A61).
+  - **Login-2** admin login without "register"; **Core-5** service worker cache name from the release (A62).
+  - **Play-4** site-wide poll with challenge pop-up (A63); **Play-5** no flicker in live games (A64); **Engine-2** computer move delay (A65).
+- **Tests**: puzzle selection and band result; chat refused on finished/computer games; cache name changes with the version; site-wide poll answer; a poll with news but no move leaves the board alone; delay settings.
+- **Done**: as every chunk (tests, PHPStan max, composer audit, header check), each run with the user's go.
 
 ## Tour-1 Tournament core
 - **Scope**: T-01 to T-08, ADM-06.
