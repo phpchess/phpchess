@@ -28,7 +28,7 @@ The plan is six blocks, split into eleven large chunks.
 | | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A73, A82–A86) | done (2026-11-26), reviewed by the user |
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks | planned |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
-| 5 Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done for review (2026-11-26): all checks pass |
+| 5 Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
 
 Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before release.
 
@@ -209,7 +209,7 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
   - the OAuth flow, including state and PKCE checks (dropped with L-02, A77);
   - the content scanner keeps poisoned PGN out (A81).
 - **Done**: works with the switch on, is silent with it off, and the scanner passes security review.
-- **Result (2026-11-26)**: built and checked; review pending. Login with Lichess was dropped (A77), no iframes (A75).
+- **Result (2026-11-26)**: built, checked and reviewed (closed by the user 2026-11-26). Login with Lichess was dropped (A77), no iframes (A75).
   - **Learn** in the main menu (`/learn`): puzzles, study themes, my own Lichess games, Lichess TV.
   - **Puzzles** (L-01): 3,334 bundled Lichess puzzles (CC0, `src/Domain/Puzzles/puzzle-set.csv`, built by `tools/build-puzzle-set.php`), 16 motifs × 5 levels, on our own board; no switch, works offline.
   - **Study games** (L-03): admins make themes and fill them from PGN uploads (offline) or Lichess (one game, or a player's newest up to 50); players import one game at a time into a private list (A88). Replay on our own board.
