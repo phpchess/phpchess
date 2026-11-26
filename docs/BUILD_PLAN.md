@@ -25,7 +25,7 @@ The plan is six blocks, split into eleven large chunks.
 | 3 Live and computer | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | done (2026-11-24, 5+3 games played on the local install) |
 | | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
 | | Play-3 Fixes and the strength test | Login-2, Tutor-1, Club-2, Core-5, Play-4, Play-5, Engine-2 (A59–A65) | done for review (2026-11-25): all checks pass |
-| | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A75) | built (2026-11-26), checks and review pending |
+| | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A73, A82, A83) | built (2026-11-26), checks and review pending |
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks | planned |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | Lichess-1 Lichess | embeds, login with Lichess, API | planned |
@@ -162,7 +162,7 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
 - **Status (2026-11-25)**: built, committed locally. Club-1 review: docs/proofs/club-2-review.md (teacher takeover fixed; Club-6, Club-7 to the backlog). Push for direct challenges already comes from the notices (Club-1). A new pace still reloads the game page once (clocks change). Checks 2026-11-25: PHPUnit 295 tests OK, Node 48 OK, PHPStan max OK, composer audit OK, header/SQL/escaping/URL checks OK; load test: /news 2.5 ms median (docs/proofs/play-2-load-test.md). Open: the user's review on the local site.
 
 ## Look-1 UI overhaul
-- **Scope**: backlog Look-2, Look-3 and a new Play page; decisions A66–A75.
+- **Scope**: backlog Look-2, Look-3 and a new Play page; decisions A66–A73, A82, A83.
   - **Look** (A66, A72): one design system, button-centred, full width on every device, portrait phone first; bottom tab bar on phones (A68).
   - **Icons** (A67): inline SVG from a PHP helper, coloured by the theme.
   - **Play page** (A69, A70): "New game" pop-up (opponent, time, strength range, colour, all buttons); boxes for open challenges, received challenges, running games, admin messages, statistics later; live refresh through the site-wide poll.
@@ -170,7 +170,7 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
   - **Login** (A73): empty slot for the optional Lichess button of Lichess-1.
 - **Tests**: icon helper output and escaping; new-game choices map to the right challenge or computer game; poll answer carries the Play page boxes; every page renders with the new layout; no external URLs (K9).
 - **Done**: as every chunk (tests, PHPStan max, composer audit, header check), each run with the user's go.
-- **Status (2026-11-26)**: built, committed locally, nothing run yet. Icons: templates/partials/icon.php (an icon partial instead of a helper class, so the escaping check K6 needs no change). Play page: tiles open the new game pop-up (POST /play/start); boxes swap in from GET /play/boxes when /play/news reports a new boxes_version (the Play page keeps its own poll every 3 s). Text size and pop-up (A74), strength choices (A75). The rarer challenges (one player, invite link, start position) moved to GET /play/challenge. Tests: tests/Play/NewPlayPageTest.php, tests/Look/DesignSystemTest.php. Open: checks with the user's go; a look on phone, tablet and laptop on the local site.
+- **Status (2026-11-26)**: built, committed locally, nothing run yet. Icons: templates/partials/icon.php (an icon partial instead of a helper class, so the escaping check K6 needs no change). Play page: tiles open the new game pop-up (POST /play/start); boxes swap in from GET /play/boxes when /play/news reports a new boxes_version (the Play page keeps its own poll every 3 s). Text size and pop-up (A82), strength choices (A83). The rarer challenges (one player, invite link, start position) moved to GET /play/challenge. Tests: tests/Play/NewPlayPageTest.php, tests/Look/DesignSystemTest.php. Open: checks with the user's go; a look on phone, tablet and laptop on the local site.
 
 ## Tour-1 Tournament core
 - **Scope**: T-01 to T-08, ADM-06.
