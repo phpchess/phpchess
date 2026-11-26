@@ -46,6 +46,8 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Lichess-3 | (done in Lichess-1, 2026-11-26) **Keep PGN commentary** (A89, A90, strict): study games keep comments; plain text only (letters, digits, basic punctuation), anything else rejects the comment or game; each passed through the scanner's checks (web/e-mail addresses, word filter, length), and the viewer shows them. | 2026-11-26 | User, Lichess-1 review. |
 | Lichess-4 | (done in Lichess-1, 2026-11-26) **A shared PGN checker**: one PGN check for every place games come in or go out; the game viewer reports a move it can't read instead of stopping quietly. | 2026-11-26 | User, Lichess-1 review. |
 | Lichess-5 | **Lichess broadcasts** (A90): show upcoming and live official broadcasts (`/api/broadcast/top`) on our own board. The doc says unauthenticated broadcast requests are heavily rate-limited; check before building. | 2026-11-26 | User, Lichess-1 review. |
+| Tutor-16 | **Puzzle on the main page**: a small puzzle on the start page to keep players coming back (bundled puzzles, works offline). | 2026-11-26 | User, Lichess-1 review. |
+| Tutor-17 | **Puzzle skill ladder**: players earn points for solved puzzles and climb a ladder through thousands of puzzles. Scales: each bundled puzzle has a Lichess rating, so each player gets a puzzle rating (Glicko-2 like games) and is served puzzles near it; points weighted by puzzle rating; one row per attempt or per player keeps the database small. | 2026-11-26 | User, Lichess-1 review. |
 
 ## Placed: fix chunks before Tour-1 (user, 2026-11-25)
 - **Play-3 Fixes and the strength test** (done 2026-11-25, user review pending): Login-2, Tutor-1, Club-2 (plus: no chat in games against the computer), Core-5, Play-4, Play-5, Engine-2.
