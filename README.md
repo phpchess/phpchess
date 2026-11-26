@@ -31,7 +31,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 | Look-1 UI overhaul | Minimal button-centred look, runtime icons, new Play page, computer keeps the pace | ✅ Done |
 | Tour-1 Tournaments | Round Robin, Swiss, knockout, League with drag-and-drop | Planned |
 | Tour-2 Special tournaments | Team vs Team, Arena, voting tournaments, class tournaments | Planned |
-| Lichess-1 Lichess | Lichess learning content and login (optional, off for offline schools) | Planned |
+| Lichess-1 Lichess | Puzzles that work offline, study games, Lichess TV; every outside game is safety-checked | 🔍 Done, review pending |
 
 **Built so far**
 - Project set-up: Composer (development tools only, no runtime packages), PHPUnit tests and PHPStan analysis at its strictest level, both passing.
