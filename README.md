@@ -28,7 +28,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 | Play-2 Timed play | Clocks with increment, lobby, changing pace mid-game | ✅ Done |
 | Engine-1 Computer opponent | Engine in the browser, beginner-level characters (~600 Elo), calibration | ✅ Done |
 | Play-3 Fixes and the strength test | Strength test with 10 puzzles, challenge pop-up on every page, no board flicker, Club-1 review fixes | 🔍 Done, review pending |
-| Look-1 UI overhaul | Minimal button-centred look, runtime icons, new Play page | Planned |
+| Look-1 UI overhaul | Minimal button-centred look, runtime icons, new Play page | 🔍 Built, checks and review pending |
 | Tour-1 Tournaments | Round Robin, Swiss, knockout, League with drag-and-drop | Planned |
 | Tour-2 Special tournaments | Team vs Team, Arena, voting tournaments, class tournaments | Planned |
 | Lichess-1 Lichess | Lichess learning content and login (optional, off for offline schools) | Planned |
