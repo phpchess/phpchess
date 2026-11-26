@@ -118,10 +118,10 @@ Decisions A1–A21 are in [DECISIONS.md](DECISIONS.md).
 | CP-08 | Computer move delay chosen by the member: none, short, normal, long (Engine-2, A65) | new | Play-3 | — | done (2026-11-25), review pending |
 | ID-14 | Strength test: 10 adaptive Lichess puzzles (CC0), pop-up at first login, link next to the rating (Tutor-1, A59, A60) | new | Play-3 | — | done (2026-11-25), review pending |
 | UI-10 | Site-wide news poll: timed-challenge pop-up with Accept/Decline, message badge (Play-4, A63) | new | Play-3 | — | done (2026-11-25), review pending |
-| UI-11 | Design system: button-centred, full width, bottom tab bar on phones, side bar on wider screens, no text below 11 px (Look-3, A66, A68, A72, A82) | new | Look-1 | — | built (2026-11-26), review pending |
-| UI-12 | Icons drawn by code (inline SVG in the text colour), restyled with the look (A67) | new | Look-1 | — | built (2026-11-26), review pending |
-| G-24 | Play page: tiles for Computer, Live, Correspondence; new game pop-up of choice buttons; live boxes for games and challenges; admin news (A69, A70, A83) | new | Look-1 | — | built (2026-11-26), review pending |
-| ADM-08 | Admin pages full width with a grouped side menu, sticky table headers, switches (Look-2, A71) | new | Look-1 | — | built (2026-11-26), review pending |
+| UI-11 | Design system: button-centred, full width, bottom tab bar on phones, side bar on wider screens, no text below 11 px (Look-3, A66, A68, A72, A82) | new | Look-1 | — | done (2026-11-26) |
+| UI-12 | Icons drawn by code (inline SVG in the text colour), restyled with the look (A67) | new | Look-1 | — | done (2026-11-26) |
+| G-24 | Play page: tiles for Computer, Live, Correspondence; new game pop-up of choice buttons; live boxes for games and challenges; admin news (A69, A70, A83) | new | Look-1 | — | done (2026-11-26) |
+| ADM-08 | Admin pages full width with a grouped side menu, sticky table headers, switches (Look-2, A71) | new | Look-1 | — | done (2026-11-26) |
 
 ## T — Tournaments
 | Id | Feature | Origin | Chunk | Switch | Status |

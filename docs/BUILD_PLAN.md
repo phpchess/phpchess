@@ -25,7 +25,7 @@ The plan is six blocks, split into eleven large chunks.
 | 3 Live and computer | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | done (2026-11-24, 5+3 games played on the local install) |
 | | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
 | | Play-3 Fixes and the strength test | Login-2, Tutor-1, Club-2, Core-5, Play-4, Play-5, Engine-2 (A59–A65) | done for review (2026-11-25): all checks pass |
-| | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A73, A82, A83) | built (2026-11-26), checks and review pending |
+| | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A73, A82–A86) | done (2026-11-26), reviewed by the user |
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks | planned |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | Lichess-1 Lichess | embeds, login with Lichess, API | planned |
