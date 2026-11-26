@@ -63,6 +63,9 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Tutor-22 | **Lesson audiences**: 1:1, 1:n (invited) and 1:all. | 2026-11-26 | User, Lichess-1 review. |
 | Club-9 | **Event subscriptions**: players subscribe to events and download them to Google, iPhone, Windows and Android calendars (iCalendar file/feed, made locally). | 2026-11-26 | User, Lichess-1 review. |
 | Club-10 | **Chat while watching live games**: logged-in users watching the same live game (Lichess TV, broadcasts, our own games and lessons) can chat; an admin setting switches live game chat off. Same word filter, reporting and minor protection as the other chats. | 2026-11-26 | User, Lichess-1 review. |
+| Tour-4 | **Broadcast our tournaments to Lichess** (Lichess broadcast API, behind the "external content" switch, K9). | 2026-11-26 | User, Tour-1 questions. |
+| Tour-5 | **Guest groups from another phpChess server, live**: trust by exchanged key pair, signed move requests, behind a switch (K9, A16). | 2026-11-26 | User, Tour-1 (A109). |
+| Tour-6 | **Guest groups via encrypted file** for servers that cannot reach each other: signed, encrypted invitation and result files, correspondence only. | 2026-11-26 | User, Tour-1 (A109). |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: Play-6 move table, Play-7 replay controls, Play-8 last move highlight and Play-9 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in Lichess-1 (user, 2026-11-26).
