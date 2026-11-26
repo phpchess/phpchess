@@ -48,6 +48,7 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Lichess-5 | **Lichess broadcasts** (A90): show upcoming and live official broadcasts (`/api/broadcast/top`) on our own board. The doc says unauthenticated broadcast requests are heavily rate-limited; check before building. | 2026-11-26 | User, Lichess-1 review. |
 | Tutor-16 | **Puzzle on the main page**: a small puzzle on the start page to keep players coming back (bundled puzzles, works offline). | 2026-11-26 | User, Lichess-1 review. |
 | Tutor-17 | **Puzzle skill ladder**: players earn points for solved puzzles and climb a ladder through thousands of puzzles. Scales: each bundled puzzle has a Lichess rating, so each player gets a puzzle rating (Glicko-2 like games) and is served puzzles near it; points weighted by puzzle rating; one row per attempt or per player keeps the database small. | 2026-11-26 | User, Lichess-1 review. |
+| Look-9 | **Side panel login too wide**: the login form in the side panel is wider than the panel; make it fit the panel width (A18, mobile first). | 2026-11-26 | User, Lichess-1 review. |
 
 ## Placed: fix chunks before Tour-1 (user, 2026-11-25)
 - **Play-3 Fixes and the strength test** (done 2026-11-25, user review pending): Login-2, Tutor-1, Club-2 (plus: no chat in games against the computer), Core-5, Play-4, Play-5, Engine-2.
