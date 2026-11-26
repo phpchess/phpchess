@@ -218,4 +218,5 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
   - **Safety of the door**: `LichessClient` refuses unless the switch is on; https://lichess.org only, no redirects, one request at a time, 60 s rest after 429, 1 MB reply cap. The switch can only be turned on after "Test connection" passed (A80); it needs curl (ServerSupport).
   - Migration 10 (`study_themes`, `study_games`).
   - Tests: `tests/Lichess/` (ContentScanner, LichessClient with a fake transport, PuzzleSet, Learn pages).
+  - **Review round (2026-11-26, A89–A92)**: word filter modes and a starter list (Club-3), PGN paste in and copy out, players' limits as admin settings (Lichess-2), plain-text comments kept (Lichess-3), the viewer reports a move it can't follow (Lichess-4), own games removed after 30 days unless kept (A92).
   - **Not verified**: real requests to lichess.org (TV, game import, player import) were never sent; the first real check is the admin's "Test connection" on the test site.
