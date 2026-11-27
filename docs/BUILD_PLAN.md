@@ -29,7 +29,7 @@ The plan is six blocks, split into eleven large chunks.
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks (A97–A110) | built (2026-11-26); all checks pass, review pending |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
-| 6 Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121) | planned |
+| 6 Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121, A131–A136) | built 2026-11-27, in review |
 | | Tutor-3 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126) | planned |
 | | Tutor-9 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | Tutor-11 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
@@ -245,6 +245,10 @@ Release 6.0 is Core-1 to Tutor-12 (A127), plus a check on a real shared host bef
   - PGN with variations: store, edit, view, import and export.
   - Annotation symbols (!, ?, !!, ±) and drawings (arrows, circles, highlighted squares), kept in the PGN comment format that Lichess and ChessBase read.
   - It is the base for Tutor-3 to Tutor-11.
+  - Built 2026-11-27 (A131–A136), feature TU-01: `Domain/Study` (MoveTree, StudyPgn, StudyScanner, Symbols, Drawings, StudyBoards), `Infra/Study/StudyBoardRepository`, `StudyBoardController`, `templates/study/`, `public/assets/js/study/study-board.js`.
+  - Migration 14 (`study_boards`, `study_moves`): kind (study, review, ladder, lesson), visibility (private, class, public), and an author per move, ready for Tutor-3 to Tutor-11.
+  - Tests: `tests/Study/StudyBoardTest.php` (tree, PGN round trip, poisoned PGN).
+  - "Analysis challenge" and "Teaching request" game modes go to Tutor-11 (A136).
 - **Tutor-3 Game review and commentary**:
   - The player asks for a review of their own finished game; nothing comments during play (A126).
   - A small set of proven, deterministic detectors: hanging piece, fork, pin, skewer, mate threat, material.
