@@ -66,6 +66,9 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Tour-4 | **Broadcast our tournaments to Lichess** (Lichess broadcast API, behind the "external content" switch, K9). | 2026-11-26 | User, Tour-1 questions. |
 | Tour-5 | **Guest groups from another phpChess server, live**: trust by exchanged key pair, signed move requests, behind a switch (K9, A16). | 2026-11-26 | User, Tour-1 (A109). |
 | Tour-6 | **Guest groups via encrypted file** for servers that cannot reach each other: signed, encrypted invitation and result files, correspondence only. | 2026-11-26 | User, Tour-1 (A109). |
+| Look-11 | **Divider widths**: some dividers do not match the width of the content they separate (user, 2026-11-27; pages to be named). | 2026-11-27 | User, A119 review. |
+| Look-12 | **Field widths outside forms**: e.g. the log-in field on a side panel; fields outside `.form` still use the browser's width (A119). | 2026-11-27 | User, A119 review. |
+| Look-13 | **Touch size on phones**: buttons and fields are 28 px high (A119), below the 44 px finger size (A18); check on a real phone, maybe taller on phone screens only. | 2026-11-27 | User, A119 review. |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: Play-6 move table, Play-7 replay controls, Play-8 last move highlight and Play-9 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in Lichess-1 (user, 2026-11-26).
