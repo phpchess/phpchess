@@ -29,8 +29,13 @@ The plan is six blocks, split into eleven large chunks.
 | 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks (A97–A110) | built (2026-11-26); all checks pass, review pending |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
+| 6 Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121) | planned |
+| | Tutor-3 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126) | planned |
+| | Tutor-9 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
+| | Tutor-11 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
+| | Tutor-12 Ladder content | the lessons, chapter by chapter (A123) | planned |
 
-Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before release.
+Release 6.0 is Core-1 to Tutor-12 (A127), plus a check on a real shared host before release.
 
 ---
 
@@ -234,3 +239,23 @@ Release 6.0 is Core-1 to Tour-2, plus a check on a real shared host before relea
   - **Review round 2 (2026-11-26, A93–A96)**: the installer checks lichess.org and says so; Internet connection through a proxy with an encrypted login (SecretBox, config/secret.key); themes picked from Lichess sections and topics plus Openings and Famous games (migration 11); one Lichess page for admins (switch and content kinds) and players (live games, broadcasts, daily puzzle); study import. TV channel keys fixed after checking the live API.
   - **Replay overhaul (2026-11-26, Play-6, Play-7, Play-8, Play-9)**: one shared replay (`partials/replay.php`, `assets/js/learn/replay.js`) for study, own and broadcast games and Lichess TV: move table, seven controls (|<< << < = > >> >>|, < and > play backwards and forward), last move marked; TV gets the whole game and plays new moves spread over the 10 s until the next update. Also: the content scanner drops a long lichess.org Site address instead of the game.
   - **Not verified**: real requests to lichess.org (TV, game import, player import) were never sent; the first real check is the admin's "Test connection" on the test site.
+
+## Tutor (planned; detailed scope at each chunk's Q&A)
+- **Tutor-2 Study board**:
+  - PGN with variations: store, edit, view, import and export.
+  - Annotation symbols (!, ?, !!, ±) and drawings (arrows, circles, highlighted squares), kept in the PGN comment format that Lichess and ChessBase read.
+  - It is the base for Tutor-3 to Tutor-11.
+- **Tutor-3 Game review and commentary**:
+  - The player asks for a review of their own finished game; nothing comments during play (A126).
+  - A small set of proven, deterministic detectors: hanging piece, fork, pin, skewer, mate threat, material.
+  - Positive commentary built from them (A122, A128).
+- **Tutor-9 Ladder**:
+  - 20 chapters of 100 rating points each, from 0 to 2000.
+  - Each chapter has 20 lessons, 100 puzzles (Lichess, CC0, by theme and rating), 10 tutor games and a final game against a computer player at the chapter's level.
+  - Progress and unlocking (A123).
+- **Tutor-11 Teacher and lesson games**:
+  - One teacher role with two scopes, class and 1:1 (A124).
+  - Lesson games against a person or the computer, where both sides annotate.
+  - Stronger students may teach lower-rated ones.
+  - Text chat only: an admin can switch it off, and it is always logged (A125).
+- **Tutor-12 Ladder content**: chapters 1–5 checked by hand first, the rest in parts.
