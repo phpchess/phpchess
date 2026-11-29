@@ -120,6 +120,8 @@ final class LearnController
             'lichessLink' => self::lichessLinkOf($game['source'], $game['source_id']),
             'theme' => $game['theme_id'] === null ? null : $this->services->studies()->findTheme($game['theme_id']),
             'isOwn' => $game['owner_id'] === $user->id,
+            // An own game shows the player's side at the bottom (F3, A144).
+            'orientation' => $game['owner_id'] === $user->id && strcasecmp($game['black'], $user->username) === 0 ? 'b' : 'w',
             'ownGameDays' => StudyImport::ownGameDaysIn($this->services->settings()),
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
         ]);

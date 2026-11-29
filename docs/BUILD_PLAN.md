@@ -26,6 +26,7 @@ The plan is six blocks, split into eleven large chunks.
 | | C3-2 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
 | | F1 Fixes and the strength test | B7, B15, B17, B20, B21, B23, B30 (A59–A65) | done for review (2026-11-25): all checks pass |
 | | F2 UI overhaul | B28, B29, new Play page (A66–A73, A82–A86) | done (2026-11-26), reviewed by the user |
+| | F3 Board facts | material count, turn arrow, own side at the bottom on every board screen (A144) | built 2026-11-29, in review |
 | 4 Tournaments | C4-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks (A97–A110) | built (2026-11-26); all checks pass, review pending |
 | | C4-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | C5-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
@@ -165,6 +166,11 @@ Release 6.0 is C0-1 to C6-5 (A127), plus a check on a real shared host before re
 - **Tests**: puzzle selection and band result; chat refused on finished/computer games; cache name changes with the version; site-wide poll answer; a poll with news but no move leaves the board alone; delay settings.
 - **Done**: as every chunk (tests, PHPStan max, composer audit, header check), each run with the user's go.
 - **Status (2026-11-25)**: built, committed locally. C2-2 review: docs/proofs/f1-c2-2-review.md (teacher takeover fixed; B34, B35 to the backlog). Push for direct challenges already comes from the notices (C2-2). A new pace still reloads the game page once (clocks change). Checks 2026-11-25: PHPUnit 295 tests OK, Node 48 OK, PHPStan max OK, composer audit OK, header/SQL/escaping/URL checks OK; load test: /news 2.5 ms median (docs/proofs/c3-1-load-test.md). Open: the user's review on the local site.
+
+## F3 Board facts (2026-11-29, A144)
+- Every board screen (game page, shared replay, Lichess TV, study board) shows each side's material difference (+N/−N) by the names and an arrow in the theme colour for the side to move (left of the clock for White, right for Black).
+- The player's own colour is at the bottom: game page (already), own imported games, and study, analysis and review boards when the owner played Black.
+- Files: `public/assets/js/board/position-facts.js`, `templates/partials/board_names.php`.
 
 ## F2 UI overhaul
 - **Scope**: backlog B28, B29 and a new Play page; decisions A66–A73, A82, A83.

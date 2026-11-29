@@ -46,6 +46,7 @@ import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-che
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {startTransport} from './transport.js';
 import {planNews, boardShows} from './news-plan.js';
+import {showPositionFacts} from './position-facts.js';
 
 // --- Reading what the server put on the page ---
 
@@ -117,6 +118,7 @@ function setUpBoard() {
     });
 
     keepDraggingWithinTheSecurityPolicy(board);
+    showPositionFacts(page, positions[viewedPly]);
     showMode(MODE_PLAY);
 }
 
@@ -180,7 +182,7 @@ function showMode(newMode) {
         viewedPly = serverState.ply;
         showTurnStatus();
     }
-    board.setPosition(positions[viewedPly], true);
+    setBoardPosition(positions[viewedPly]);
     drawMoveList();
     updateMoveInput();
 }
@@ -306,7 +308,7 @@ function showPremove() {
 
 function handlePlanningInput(event) {
     return handleInput(event, planningGame, () => {
-        board.setPosition(planningGame.fen(), true);
+        setBoardPosition(planningGame.fen());
     });
 }
 
@@ -348,12 +350,12 @@ function handleInput(event, game, onLegalMove) {
 function askForPromotion(event, game, onLegalMove) {
     board.showPromotionDialog(event.squareTo, game.turn() === 'w' ? COLOR.white : COLOR.black, (result) => {
         if (result.type !== PROMOTION_DIALOG_RESULT_TYPE.pieceSelected) {
-            board.setPosition(game.fen(), true);
+            setBoardPosition(game.fen());
             return;
         }
         const piece = result.piece.charAt(1);
         game.move({from: event.squareFrom, to: event.squareTo, promotion: piece});
-        board.setPosition(game.fen(), true);
+        setBoardPosition(game.fen());
         onLegalMove(event.squareFrom + event.squareTo + piece);
     });
 }
@@ -455,7 +457,7 @@ function applyServerState(newState) {
             viewedPly = serverState.ply;
             // Our own move is already on the board (dragged there): don't play it twice.
             if (!boardShows(board.getPosition(), positions[viewedPly])) {
-                board.setPosition(positions[viewedPly], true);
+                setBoardPosition(positions[viewedPly]);
             }
         }
         drawMoveList();
@@ -677,6 +679,14 @@ function updateClock() {
     clock.classList.toggle('is-short', days === 0 && hours < 12);
 }
 
+// --- The board's position and the facts above it ---
+
+/** Puts a position on the board and shows its material and whose turn it is (F3, A144). */
+function setBoardPosition(fen) {
+    board.setPosition(fen, true);
+    showPositionFacts(page, fen);
+}
+
 // --- Replay (A36) ---
 
 /** Shows one position of the game, in replay mode. */
@@ -685,7 +695,7 @@ function showPly(ply) {
         showMode(MODE_REPLAY);
     }
     viewedPly = Math.max(0, Math.min(ply, serverState.ply));
-    board.setPosition(positions[viewedPly], true);
+    setBoardPosition(positions[viewedPly]);
     drawMoveList();
 }
 

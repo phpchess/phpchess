@@ -13,7 +13,7 @@
  * $isComplete (bool: false when the board couldn't follow every move, B39),
  * $isOwn (bool: the viewer's own game, with Keep and Remove), $ownGameDays (int, 0 = never removed),
  * $lichessLink (string, '' for an upload),
- * $boardTheme (string), $backPath (string, optional), $basePath, $csrfToken, $t, $template.
+ * $orientation ('w' or 'b', optional: the colour at the bottom, F3), $boardTheme (string), $backPath (string, optional), $basePath, $csrfToken, $t, $template.
  */
 // Back to the theme, to Learn, or where the page was opened from ($backPath, broadcasts).
 $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
@@ -24,7 +24,7 @@ $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
 <p class="muted"><?= e(implode(' · ', array_filter([$game['opening'], $game['event'], $game['played_on']], static fn (string $part): bool => $part !== '' && !str_contains($part, '?')))) ?></p>
 
 <div class="study-game" id="study-game" data-positions="<?= e((string) json_encode($positions)) ?>">
-    <?= $template->render('partials/replay', ['replayId' => 'study-game-replay', 'boardTheme' => $boardTheme, 'isLive' => false, 'showComments' => true, 'basePath' => $basePath, 't' => $t]) ?>
+    <?= $template->render('partials/replay', ['replayId' => 'study-game-replay', 'white' => $game['white'], 'black' => $game['black'], 'orientation' => $orientation ?? 'w', 'boardTheme' => $boardTheme, 'isLive' => false, 'showComments' => true, 'basePath' => $basePath, 't' => $t]) ?>
 </div>
 
 <?php if ($isOwn) : ?>

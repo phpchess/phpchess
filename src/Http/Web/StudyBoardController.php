@@ -155,6 +155,8 @@ final class StudyBoardController
             'positionSymbols' => array_intersect_key(Symbols::POSITION, array_flip(Symbols::POSITION_BUTTONS)),
             'allSymbols' => Symbols::MOVE + Symbols::OTHER + Symbols::POSITION,
             'colours' => Drawings::COLOURS,
+            // The owner's own side at the bottom when they played Black (F3, A144).
+            'orientation' => strcasecmp($board['tags']['Black'] ?? '', $board['owner']) === 0 ? 'b' : 'w',
             'maxComment' => MoveTree::MAX_COMMENT_LENGTH,
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
         ]);

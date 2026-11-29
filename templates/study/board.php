@@ -17,7 +17,7 @@
  *
  * Variables: $board (array from StudyBoardRepository::find), $tree (MoveTree::toList()),
  * $mayEdit, $isOwner, $isAdmin (bool), $moveSymbols, $positionSymbols, $allSymbols (code => sign),
- * $colours (letter => meaning), $maxComment (int), $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ * $colours (letter => meaning), $orientation ('w' or 'b': the owner's side at the bottom when they played Black, F3), $maxComment (int), $boardTheme (string), $basePath, $csrfToken, $t, $template.
  */
 $boardPath = $basePath . '/learn/boards/' . $board['id'];
 $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => 'note'];
@@ -36,12 +36,14 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
      data-save-url="<?= e($boardPath . '/save') ?>"
      data-csrf="<?= e($csrfToken) ?>"
      data-base-path="<?= e($basePath) ?>"
+     data-orientation="<?= e($orientation) ?>"
      data-text-saving="<?= e($t->text('study_board.saving')) ?>"
      data-text-saved="<?= e($t->text('study_board.saved')) ?>"
      data-text-save-failed="<?= e($t->text('study_board.save_failed')) ?>"
      data-text-start="<?= e($t->text('study_board.start')) ?>">
 
     <?php // ===== 2. The board ===== ?>
+    <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 't' => $t]) ?>
     <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
 
     <?php // ===== 3. Move buttons ===== ?>
@@ -134,4 +136,4 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
-<script type="module" src="<?= e($basePath) ?>/assets/js/study/study-board.js?v=1"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/study/study-board.js?v=2"></script>

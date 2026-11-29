@@ -402,6 +402,8 @@ return [
     'game.waiting_for_white' => 'Waiting for White',
     'game.waiting_for_black' => 'Waiting for Black',
     'game.white' => 'White',
+    'game.white_to_move' => 'White to move',
+    'game.black_to_move' => 'Black to move',
     'game.black' => 'Black',
     'game.clock_days' => '{days}d {hours}h',
     'game.over' => 'Game over',

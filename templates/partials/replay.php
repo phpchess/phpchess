@@ -13,7 +13,8 @@
  * the table scrolls, never the page.
  *
  * Variables: $replayId (string, the element's id), $boardTheme (string),
- * $isLive (bool: Lichess TV), $showComments (bool: the comment panel under the
+ * $white, $black (string, optional: the names above the board, F3), $orientation ('w' or 'b', optional:
+ * the colour at the bottom, the viewer's own in an own game, A144), $isLive (bool: Lichess TV), $showComments (bool: the comment panel under the
  * move table; Lichess TV games have no comments), $basePath, $t, $template.
  */
 $controls = [
@@ -26,9 +27,10 @@ $controls = [
     'last' => $isLive ? 'replay.live' : 'replay.last',
 ];
 ?>
-<div class="replay" id="<?= e($replayId) ?>" data-base-path="<?= e($basePath) ?>">
+<div class="replay" id="<?= e($replayId) ?>" data-base-path="<?= e($basePath) ?>" data-orientation="<?= e(($orientation ?? 'w') === 'b' ? 'b' : 'w') ?>">
 <div class="replay-layout">
     <div class="replay-board">
+        <?= $template->render('partials/board_names', ['white' => $white ?? '', 'black' => $black ?? '', 't' => $t]) ?>
         <div class="board-frame board-theme-<?= e($boardTheme) ?>" data-replay-board></div>
         <p class="replay-controls" role="group" aria-label="<?= e($t->text('replay.controls')) ?>">
             <?php foreach ($controls as $control => $labelKey) : ?>

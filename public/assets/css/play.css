@@ -81,6 +81,11 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 .header-player { display: flex; align-items: center; gap: 0.3rem; min-width: 0; overflow-wrap: anywhere; }
 .header-player-black { justify-content: flex-end; text-align: right; }
 .header-queen { width: 1.8rem; height: 1.8rem; flex: none; }
+/* Whose turn and the material difference (F3, A144). */
+.header-middle { display: flex; align-items: center; justify-content: center; gap: 0.2rem; }
+.turn-arrow { display: inline-flex; color: var(--colour-accent); }
+.turn-arrow[hidden] { display: inline-flex; visibility: hidden; }
+.material-count { flex: none; font-variant-numeric: tabular-nums; font-size: var(--text-small); color: var(--colour-muted-text); }
 .header-clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--heading-box); text-align: center; }
 .header-clock.is-short { color: var(--colour-error); }
 
