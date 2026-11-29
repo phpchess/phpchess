@@ -34,6 +34,7 @@ import {Arrows, ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arro
 import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {showPositionFacts} from '../board/position-facts.js';
+import {showEvaluation, drawEvaluationGraph} from '../board/evaluation.js';
 
 // ===== The colours: drawing letter => arrow type and circle type (A129) =====
 const ARROWS = {G: ARROW_TYPE.success, R: ARROW_TYPE.danger, Y: ARROW_TYPE.warning, B: ARROW_TYPE.info};
@@ -79,6 +80,12 @@ class StudyBoard {
             ],
         });
 
+        // An analysed game: the scores per move, for the bar and the graph (C6-2b, A154).
+        this.evals = root.dataset.evals ? JSON.parse(root.dataset.evals) : null;
+        if (this.evals !== null) {
+            drawEvaluationGraph(root.querySelector('[data-eval-graph]'), this.nodes.size > 0 ? this.mainLineNumbers() : [], this.evals, (number) => this.show(number));
+        }
+
         this.connectButtons();
         if (this.isEditable) {
             this.board.enableMoveInput((event) => this.onMoveInput(event));
@@ -86,6 +93,31 @@ class StudyBoard {
             this.boardElement.addEventListener('pointerdown', (event) => this.onDrawTap(event));
         }
         this.show(0);
+    }
+
+    // ===== The evaluation (C6-2b, A154) =====
+
+    /** The node numbers of the main line, the start (0) first. */
+    mainLineNumbers() {
+        const numbers = [0];
+        let number = 0;
+        while ((this.children.get(number) || []).length > 0) {
+            number = this.children.get(number)[0];
+            numbers.push(number);
+        }
+        return numbers;
+    }
+
+    /** The bar for the node on the board; a side line keeps the score of the move it starts from. */
+    showEvaluationFor(number) {
+        if (this.evals === null) {
+            return;
+        }
+        let shown = number;
+        while (shown !== 0 && this.evals[shown] === undefined) {
+            shown = this.nodes.get(shown).p;
+        }
+        showEvaluation(this.root.querySelector('[data-eval-bar]'), this.evals[shown] || {cp: 0, mate: null}, this.board.getOrientation() === COLOR.black);
     }
 
     // ===== The tree =====
@@ -130,6 +162,7 @@ class StudyBoard {
         const node = this.nodes.get(number);
         this.board.setPosition(node.f, true);
         showPositionFacts(this.root, node.f);
+        this.showEvaluationFor(number);
 
         this.board.removeMarkers();
         this.board.removeArrows();
@@ -244,6 +277,7 @@ class StudyBoard {
                 break;
             case 'flip':
                 this.board.setOrientation(this.board.getOrientation() === COLOR.white ? COLOR.black : COLOR.white);
+                this.showEvaluationFor(this.current);
                 break;
             case 'save-comment':
                 this.nodes.get(this.current).c = this.commentInput.value.replace(/\s+/g, ' ').trim();

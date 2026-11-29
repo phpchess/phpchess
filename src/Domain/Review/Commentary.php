@@ -9,105 +9,23 @@ use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Study\MoveTree;
 
 /**
- * Writes the analysis and the review into study trees (C6-2, A128, A137).
- *
- * Analysis: every move gets a symbol by how much weaker it was than the
- * engine's best move, and a comment where a clearly better move existed
- * ("Nf3 was also possible: a fork"), with a yellow arrow. A pattern the
- * mover found gets a green arrow.
+ * Writes the review into a study tree (C6-2, A128, A137); the analysis is
+ * written by AnalysisWriter (C6-2b).
  *
  * Review: only the moments ReviewMoments picked, each in the positive
  * pattern of A128: what was found first, then what else was possible.
  * Facts, never grades. Every text comes from the language file
  * (review.* keys), and none of them uses a grading word.
  *
- * Symbols (A135): $1 !  $2 ?  $4 ??  $6 ?!
+ * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class Commentary
 {
-    /** Centipawns weaker than the best move for each symbol, strongest first. */
-    public const array SYMBOL_LIMITS = [4 => 300, 2 => 150, 6 => 70];
-
-    /** From this loss on, the analysis names the better move. */
-    public const int NAME_BETTER_FROM = 150;
-
     /** The STOP letter for each kind of moment (A128). */
-    private const array STOP_LETTERS = ['found' => 'O', 'missed' => 'O', 'answered' => 'T', 'threat' => 'T', 'safety' => 'S', 'plan' => 'P'];
+    private const array STOP_LETTERS = ['found' => 'O', 'missed' => 'O', 'answered' => 'T', 'threat' => 'T', 'safety' => 'S', 'plan' => 'P', 'swing' => 'S', 'turned' => 'P'];
 
     public function __construct(private readonly Translator $translator)
     {
-    }
-
-    // ===== Analysis =====
-
-    /**
-     * The analysis note of one ply: symbols, comment and drawings.
-     *
-     * @param array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>} $fact
-     * @return array{symbols: list<int>, comment: string, drawings: list<string>}
-     */
-    public function analysisNote(GameLine $line, int $ply, array $fact): array
-    {
-        $note = ['symbols' => [], 'comment' => '', 'drawings' => []];
-        if ($fact['book'] || $fact['best'] === '') {
-            return $note;
-        }
-        $played = $line->moves[$ply];
-        $loss = AnalysisFacts::loss($fact);
-        $texts = [];
-
-        // What the mover found, with a green arrow.
-        $foundKind = $this->confirmedPattern($line, $ply, $played->toUci(), $fact['tags'], 'played:');
-        if ($foundKind !== null) {
-            $texts[] = $this->translator->text('review.analysis.found', ['pattern' => $this->patternName($foundKind)]);
-            $note['drawings'][] = 'G' . $played->toUci();
-            if ($played->toUci() === $fact['best']) {
-                $note['symbols'][] = 1;
-            }
-        }
-
-        // How much weaker than the best move it was.
-        foreach (self::SYMBOL_LIMITS as $code => $limit) {
-            if ($loss >= $limit) {
-                $note['symbols'][] = $code;
-                break;
-            }
-        }
-
-        // A clearly better move, with a yellow arrow.
-        if ($loss >= self::NAME_BETTER_FROM) {
-            $san = $line->sanIn($ply, $fact['best']);
-            $betterKind = $this->confirmedPattern($line, $ply, $fact['best'], $fact['tags'], 'best:');
-            $texts[] = $betterKind === null
-                ? $this->translator->text('review.analysis.also_possible', ['move' => $san])
-                : $this->translator->text('review.analysis.also_possible_pattern', ['move' => $san, 'pattern' => $this->patternName($betterKind)]);
-            $note['drawings'][] = 'Y' . substr($fact['best'], 0, 4);
-        }
-        $note['comment'] = implode(' ', $texts);
-
-        return $note;
-    }
-
-    /**
-     * The whole game as an analysed study tree.
-     *
-     * @param list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}> $facts
-     */
-    public function analysisTree(GameLine $line, array $facts): MoveTree
-    {
-        [$tree, $nodes] = $line->toTree();
-        $tree->setComment(0, $this->translator->text('review.analysis.intro'));
-        foreach ($facts as $ply => $fact) {
-            if (!isset($nodes[$ply])) {
-                continue;
-            }
-            $note = $this->analysisNote($line, $ply, $fact);
-            $tree->setSymbols($nodes[$ply], $note['symbols']);
-            $tree->setComment($nodes[$ply], $note['comment']);
-            $tree->setDrawings($nodes[$ply], $note['drawings']);
-        }
-
-        return $tree;
     }
 
     // ===== Review =====
@@ -116,8 +34,9 @@ final class Commentary
      * The review as a study tree: the game with only the chosen moments.
      *
      * @param list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $moments
+     * @param list<PlyFacts> $facts  the analysis, for the turning points' lines (A157)
      */
-    public function reviewTree(GameLine $line, array $moments): MoveTree
+    public function reviewTree(GameLine $line, array $moments, array $facts = []): MoveTree
     {
         [$tree, $nodes] = $line->toTree();
         $tree->setComment(0, $this->translator->text($moments === [] ? 'review.intro_none' : 'review.intro', ['count' => count($moments)]));
@@ -126,7 +45,7 @@ final class Commentary
             if (!isset($nodes[$ply])) {
                 continue;
             }
-            $tree->setComment($nodes[$ply], $this->momentText($line, $moment));
+            $tree->setComment($nodes[$ply], $this->momentText($line, $moment, $facts[$ply] ?? null));
             $tree->setDrawings($nodes[$ply], $this->momentDrawings($moment));
         }
 
@@ -137,9 +56,13 @@ final class Commentary
      * One moment's comment: the STOP letter, then the text.
      *
      * @param array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int} $moment
+     * @param PlyFacts|null $fact  the analysis of that move, for a turning point
      */
-    public function momentText(GameLine $line, array $moment): string
+    public function momentText(GameLine $line, array $moment, ?array $fact = null): string
     {
+        if ($moment['verdict'] === 'swing' && $fact !== null) {
+            return $this->translator->text('review.stop.S') . ': ' . $this->swingText($line, $moment['ply'], $fact);
+        }
         $values = [
             'pattern' => $this->patternName($moment['pattern']),
             'move' => $moment['move'] === '' ? '' : $line->sanIn($moment['ply'], $moment['move']),
@@ -148,6 +71,7 @@ final class Commentary
         ];
         $key = match ($moment['verdict']) {
             'plan' => 'review.plan.' . $moment['pattern'],
+            'turned' => 'review.turned',
             'answered', 'threat' => 'review.' . $moment['verdict'] . '.' . $moment['pattern'],
             default => 'review.' . $moment['verdict'],
         };
@@ -165,7 +89,7 @@ final class Commentary
     public function momentDrawings(array $moment): array
     {
         $colour = match ($moment['verdict']) {
-            'missed' => 'Y',
+            'missed', 'swing' => 'Y',
             'threat', 'safety' => 'R',
             default => 'G',
         };
@@ -183,29 +107,23 @@ final class Commentary
     // ===== Helpers =====
 
     /**
-     * The first pattern a tag claims for the move that Detectors confirms.
+     * A turning point against the player (A157): what the move cost, read from the
+     * engine's line, then what else was possible.
      *
-     * @param list<string> $tags
+     * @param PlyFacts $fact
      */
-    private function confirmedPattern(GameLine $line, int $ply, string $uci, array $tags, string $prefix): ?string
+    private function swingText(GameLine $line, int $ply, array $fact): string
     {
-        $claimed = [];
-        foreach ($tags as $tag) {
-            if (str_starts_with($tag, $prefix)) {
-                $claimed[] = substr($tag, strlen($prefix));
-            }
-        }
-        $move = Move::fromUci($uci);
-        if ($claimed === [] || $move === null) {
-            return null;
-        }
-        foreach (Detectors::patternsOf($line->positions[$ply], $move) as $pattern) {
-            if (in_array($pattern['kind'], $claimed, true)) {
-                return $pattern['kind'];
-            }
+        $better = $line->sanIn($ply, $fact['best']);
+        $reading = LineReading::read($line->positions[$ply], $fact['playedLine']);
+        if ($reading['change'] <= -LineReading::NAMED_FROM && $reading['keySan'] !== '') {
+            return $this->translator->text('review.swing', [
+                'move' => $line->sans[$ply], 'reply' => $reading['keySan'], 'piece' => $this->translator->text('review.piece.' . $reading['piece']),
+                'change' => '−' . (-$reading['change']), 'better' => $better,
+            ]);
         }
 
-        return null;
+        return $this->translator->text('review.swing_plain', ['better' => $better]);
     }
 
     private function patternName(string $kind): string

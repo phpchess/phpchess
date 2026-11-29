@@ -19,6 +19,8 @@ use PHPUnit\Framework\TestCase;
  * The review's facts, moment choice and texts (C6-2, A137-A143), no database:
  * forged facts from the browser, one moment per episode, at most five
  * moments, found before missed, and no grading words in any text.
+ *
+ * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class ReviewTest extends TestCase
 {
@@ -164,22 +166,22 @@ final class ReviewTest extends TestCase
     /**
      * Facts that say nothing: every move was the engine's best.
      *
-     * @return list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}>
+     * @return list<PlyFacts>
      */
     private function quietFacts(int $plies): array
     {
         $facts = [];
         for ($ply = 0; $ply < $plies; $ply++) {
-            $facts[] = ['ply' => $ply, 'book' => false, 'best' => '', 'bestCp' => 0, 'bestMate' => null, 'playedCp' => 0, 'playedMate' => null, 'good' => [], 'tags' => []];
+            $facts[] = ['ply' => $ply, 'depth' => 4, 'book' => false, 'best' => '', 'bestCp' => 0, 'bestMate' => null, 'playedCp' => 0, 'playedMate' => null, 'good' => [], 'tags' => [], 'bestLine' => [], 'playedLine' => []];
         }
 
         return $facts;
     }
 
-    /** @return array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>} */
+    /** @return PlyFacts */
     private function facts(int $ply, string $best, int $playedCp, string $tag, ?int $bestMate = null, ?int $playedMate = null): array
     {
-        return ['ply' => $ply, 'book' => false, 'best' => $best, 'bestCp' => 0, 'bestMate' => $bestMate, 'playedCp' => $playedCp, 'playedMate' => $playedMate, 'good' => [], 'tags' => [$tag]];
+        return ['ply' => $ply, 'depth' => 4, 'book' => false, 'best' => $best, 'bestCp' => 0, 'bestMate' => $bestMate, 'playedCp' => $playedCp, 'playedMate' => $playedMate, 'good' => [], 'tags' => [$tag], 'bestLine' => [], 'playedLine' => []];
     }
 
     /**

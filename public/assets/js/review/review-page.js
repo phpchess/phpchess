@@ -1,12 +1,18 @@
 /**
- * The analysis and review progress page (C6-2, A137, A141).
+ * The analysis and review progress page (C6-2, C6-2b: A137, A141, A153).
  *
- * Runs analysis.worker.js one ply at a time, from where the stored facts
- * end, and sends the facts in batches of data-batch plies (the first batch
- * is the first ten moves, so the first notes show after a few seconds).
- * The server checks the facts and answers with the notes of those plies,
- * which are added to the list (analysis), and, after the last ply, with
- * the finished board's address, where the page then goes.
+ * The steps, all in the player's browser with analysis.worker.js:
+ *   1. Probe: when no depth is stored yet, the worker times one search and
+ *      picks the depth for this device (4, 5 or 6). It is stored with the
+ *      facts, so the analysis keeps it when the page is opened again.
+ *   2. First pass: every ply from where the stored facts end, sent in
+ *      batches of data-batch plies (the first batch is the first ten moves,
+ *      so the first notes show after a few seconds). The server answers
+ *      with the notes of those plies, which are added to the list.
+ *   3. Second pass: when every ply is stored, the server names the plies
+ *      with big swings and mates (refinePlies); they are searched again,
+ *      deeper (refineDepth), and sent with final=1. The server then writes
+ *      the board and answers with its address, where the page goes.
  *
  * Closing the page loses at most the current batch: the next visit
  * continues from the stored plies.
@@ -21,22 +27,27 @@
     }
     const moves = JSON.parse(root.dataset.moves);
     const fens = JSON.parse(root.dataset.fens);
-    const startFen = root.dataset.startFen;
-    const isFromStart = startFen === "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    const depth = Number(root.dataset.depth);
+    const isFromStart = root.dataset.startFen === "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     const batchSize = Number(root.dataset.batch);
     const progress = document.getElementById("review-progress");
     const status = document.getElementById("review-status");
     const notesList = document.getElementById("review-notes");
     const symbolSigns = { 1: "!", 2: "?", 4: "??", 6: "?!" };
 
+    let depth = Number(root.dataset.depth);   // 0: not known yet, the worker probes
     let pliesDone = Number(root.dataset.pliesDone);
-    let waiting = [];
+    let waiting = [];                         // first-pass facts not sent yet
+    let refineQueue = null;                   // second pass: the plies still to search, or null
+    let refineDepth = 0;
+    let refined = [];                         // second-pass facts
+
+    // ===== Showing progress and notes =====
 
     function showProgress() {
-        progress.value = pliesDone + waiting.length;
+        const done = Math.min(moves.length, pliesDone + waiting.length);
+        progress.value = done;
         status.textContent = root.dataset.textProgress
-            .replace("{done}", String(pliesDone + waiting.length))
+            .replace("{done}", String(done))
             .replace("{total}", String(moves.length));
     }
 
@@ -62,25 +73,25 @@
         status.textContent = root.dataset.textFailed;
     }
 
-    /** Sends the waiting facts; the answer says how far the server got. */
-    function sendBatch() {
+    // ===== Talking to the server =====
+
+    /** Sends the waiting facts (and the second pass's, with final=1); returns the server's answer. */
+    function send(isFinal) {
         const form = new FormData();
         form.append("_csrf", root.dataset.csrf);
         form.append("mode", root.dataset.mode);
         form.append("facts", JSON.stringify(waiting));
+        form.append("refined", JSON.stringify(refined));
+        form.append("final", isFinal ? "1" : "0");
         return fetch(root.dataset.factsUrl, { method: "POST", body: form, credentials: "same-origin" })
             .then((response) => response.ok ? response.json() : Promise.reject(new Error("HTTP " + response.status)))
             .then((answer) => {
                 waiting = [];
+                refined = [];
                 pliesDone = answer.pliesDone;
                 showNotes(answer.notes || []);
                 showProgress();
-                if (answer.boardUrl) {
-                    status.textContent = root.dataset.textDone;
-                    window.location.href = answer.boardUrl;
-                    return false;
-                }
-                return true;
+                return answer;
             });
     }
 
@@ -89,51 +100,74 @@
     const worker = new Worker(root.dataset.workerUrl);
     worker.onerror = fail;
 
-    function analyseNext() {
-        const ply = pliesDone + waiting.length;
-        if (ply >= moves.length || waiting.length >= batchSize) {
-            sendBatch().then((goOn) => {
-                if (goOn && pliesDone < moves.length) {
-                    analyseNext();
-                } else if (goOn) {
-                    // Every ply is stored but no board came back: ask the server to open it.
-                    const form = document.createElement("form");
-                    form.method = "post";
-                    form.action = root.dataset.startUrl;
-                    for (const [name, value] of [["_csrf", root.dataset.csrf], ["mode", root.dataset.mode]]) {
-                        const field = document.createElement("input");
-                        field.type = "hidden";
-                        field.name = name;
-                        field.value = value;
-                        form.appendChild(field);
-                    }
-                    document.body.appendChild(form);
-                    form.submit();
-                }
-            }).catch(fail);
-            return;
-        }
+    function analyse(ply, atDepth) {
         worker.postMessage({
             type: "analyse",
             ply: ply,
             fen: fens[ply],
             played: moves[ply],
             movesSoFar: isFromStart ? moves.slice(0, ply) : null,
-            depth: depth,
+            depth: atDepth,
         });
+    }
+
+    /** The next step: first pass, then the second pass, then the board. */
+    function next() {
+        // Second pass running: the next ply to search again, or the final send.
+        if (refineQueue !== null) {
+            if (refineQueue.length > 0) {
+                analyse(refineQueue.shift(), refineDepth);
+                return;
+            }
+            send(true).then((answer) => {
+                if (answer.boardUrl) {
+                    status.textContent = root.dataset.textDone;
+                    window.location.href = answer.boardUrl;
+                }
+            }).catch(fail);
+            return;
+        }
+
+        // First pass: a full batch, or the end of the game, goes to the server.
+        const ply = pliesDone + waiting.length;
+        if (ply >= moves.length || waiting.length >= batchSize) {
+            send(false).then((answer) => {
+                if (answer.boardUrl) {
+                    window.location.href = answer.boardUrl;
+                } else if (pliesDone >= moves.length) {
+                    refineQueue = (answer.refinePlies || []).slice();
+                    refineDepth = answer.refineDepth || depth + 2;
+                    next();
+                } else {
+                    next();
+                }
+            }).catch(fail);
+            return;
+        }
+        analyse(ply, depth);
     }
 
     worker.onmessage = function (event) {
         const message = event.data || {};
-        if (message.type === "facts") {
+        if (message.type === "probe") {
+            depth = message.depth;
+            next();
+        } else if (message.type === "facts" && refineQueue !== null) {
+            refined.push(message.facts);
+            next();
+        } else if (message.type === "facts") {
             waiting.push(message.facts);
             showProgress();
-            analyseNext();
+            next();
         } else {
             fail();
         }
     };
 
     showProgress();
-    analyseNext();
+    if (depth > 0) {
+        next();
+    } else {
+        worker.postMessage({ type: "probe" });
+    }
 })();

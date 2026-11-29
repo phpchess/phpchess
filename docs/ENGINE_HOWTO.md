@@ -22,6 +22,8 @@ Only `garbochess-engine.js` talks to GarboChess. A replacement file must offer t
 | `scoreAllMoves(fen, depth, withoutReplies)` | every legal move, best first, as `{ move: "e2e4", centipawns, mateIn, isCapture, givesCheck, isGiveaway }` from the side to move; with `withoutReplies` true, scored without looking at the opponent's reply |
 | `listLegalMoves(fen)` | every legal move in the same format (scores 0) |
 | `depthForPosition(fen, depthSettings)` | the search depth for this position |
+| `lineAfterMove(fen, uci, depth, maxPlies)` | the engine's expected line after a move, as UCI texts (analysis, C6-2b) |
+| `probeMilliseconds(depth)` | how long one fixed search takes on this device (the analysis depth probe, C6-2b) |
 | `hasMateThreatAgainstSideToMove(fen)` | true when the side not to move could mate in one if it moved again (game review, C6-2; used by `public/assets/js/review/analysis.worker.js`) |
 | `decideMove(fen, player, gameId, ply, movesSoFar)` | the full decision; copy it from `garbochess-engine.js`, it only calls the functions above, the book and the chooser |
 

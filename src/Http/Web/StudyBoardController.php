@@ -10,6 +10,8 @@ use PhpChess\Domain\Lichess\ContentScanner;
 use PhpChess\Domain\Lichess\PgnReader;
 use PhpChess\Domain\Lichess\UnreadableGame;
 use PhpChess\Domain\Play\Game;
+use PhpChess\Domain\Chess\Position;
+use PhpChess\Domain\Review\AnalysisWriter;
 use PhpChess\Domain\Study\Drawings;
 use PhpChess\Domain\Study\MoveTree;
 use PhpChess\Domain\Study\StudyBoards;
@@ -156,6 +158,7 @@ final class StudyBoardController
             'allSymbols' => Symbols::MOVE + Symbols::OTHER + Symbols::POSITION,
             'colours' => Drawings::COLOURS,
             // The owner's own side at the bottom when they played Black (F3, A144).
+            'evals' => $this->evalsOf($board),
             'orientation' => strcasecmp($board['tags']['Black'] ?? '', $board['owner']) === 0 ? 'b' : 'w',
             'maxComment' => MoveTree::MAX_COMMENT_LENGTH,
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
@@ -271,6 +274,38 @@ final class StudyBoardController
     }
 
     // ===== Helpers =====
+
+    /**
+     * The scores of an analysed game (C6-2b, A154), by main-line node: from White's side,
+     * after each move. Null for every other board.
+     *
+     * @param array{id: int, owner_id: int, kind: string, source: string, source_id: int, start_fen: string} $board
+     * @return array<int, array{cp: int, mate: int|null}>|null
+     */
+    private function evalsOf(array $board): ?array
+    {
+        if ($board['kind'] !== 'review' || !in_array($board['source'], ['analysis', 'review'], true)) {
+            return null;
+        }
+        $analysis = $this->services->gameAnalyses()->find($board['owner_id'], $board['source_id']);
+        if ($analysis === null) {
+            return null;
+        }
+        $mover = str_contains($board['start_fen'], ' b ') ? Position::BLACK : Position::WHITE;
+        $evals = [0 => ['cp' => 0, 'mate' => null]];
+        $last = $evals[0];
+        foreach ($this->services->studyBoards()->tree($board['id'])->mainLine() as $ply => $node) {
+            $fact = $analysis['facts'][$ply] ?? null;
+            if (is_array($fact) && ($fact['book'] ?? true) === false && ($fact['best'] ?? '') !== '') {
+                $score = ['playedCp' => is_int($fact['playedCp'] ?? null) ? $fact['playedCp'] : 0, 'playedMate' => is_int($fact['playedMate'] ?? null) ? $fact['playedMate'] : null];
+                $last = AnalysisWriter::scoreAfter($score, $mover);
+            }
+            $evals[$node] = $last;
+            $mover = Position::opposite($mover);
+        }
+
+        return $evals;
+    }
 
     private function mayCreate(User $user): bool
     {

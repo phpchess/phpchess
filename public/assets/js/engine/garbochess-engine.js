@@ -274,6 +274,50 @@ function toScoredMove(fact) {
 }
 
 /**
+ * The engine's expected line after a move, as UCI texts, the move first
+ * (game analysis, C6-2b, A151): the move is searched at the depth, then the
+ * best replies are read back from GarboChess's hash table, at most maxPlies
+ * moves. Call with the position loaded (loadPosition). The position is the
+ * same afterwards.
+ */
+function lineAfterMove(fen, uci, depth, maxPlies) {
+    loadPosition(fen);
+    const move = GenerateValidMoves().find((candidate) => FormatMove(candidate) === uci);
+    if (move === undefined) {
+        return [];
+    }
+    searchAfterMove(move, depth);
+    const line = [];
+    const made = [];
+    let next = move;
+    while (next && line.length < maxPlies) {
+        const legal = GenerateValidMoves().some((candidate) => candidate === next);
+        if (!legal) {
+            break;
+        }
+        line.push(FormatMove(next));
+        MakeMove(next);
+        made.push(next);
+        const hashNode = g_hashTable[g_hashKeyLow & g_hashMask];
+        next = hashNode != null && hashNode.lock == g_hashKeyHigh ? hashNode.bestMove : null;
+    }
+    while (made.length > 0) {
+        UnmakeMove(made.pop());
+    }
+    return line;
+}
+
+/**
+ * How long one search of a fixed middle-game position takes on this device,
+ * in milliseconds (the depth probe, A153).
+ */
+function probeMilliseconds(depth) {
+    const started = Date.now();
+    scoreAllMoves("r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQ1RK1 w - - 0 8", depth);
+    return Date.now() - started;
+}
+
+/**
  * True when the side NOT to move could give mate in one if it were its turn:
  * a mate threat against the side to move (the game review, C6-2, A139).
  * False when the side to move is in check (then there is no "second move").

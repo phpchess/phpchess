@@ -17,7 +17,7 @@
  *
  * Variables: $board (array from StudyBoardRepository::find), $tree (MoveTree::toList()),
  * $mayEdit, $isOwner, $isAdmin (bool), $moveSymbols, $positionSymbols, $allSymbols (code => sign),
- * $colours (letter => meaning), $orientation ('w' or 'b': the owner's side at the bottom when they played Black, F3), $maxComment (int), $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ * $evals (node number => {cp, mate} from White's side, or null: only analysed games, A154), $colours (letter => meaning), $orientation ('w' or 'b': the owner's side at the bottom when they played Black, F3), $maxComment (int), $boardTheme (string), $basePath, $csrfToken, $t, $template.
  */
 $boardPath = $basePath . '/learn/boards/' . $board['id'];
 $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => 'note'];
@@ -37,6 +37,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
      data-csrf="<?= e($csrfToken) ?>"
      data-base-path="<?= e($basePath) ?>"
      data-orientation="<?= e($orientation) ?>"
+     data-evals="<?= e($evals === null ? '' : (string) json_encode($evals)) ?>"
      data-text-saving="<?= e($t->text('study_board.saving')) ?>"
      data-text-saved="<?= e($t->text('study_board.saved')) ?>"
      data-text-save-failed="<?= e($t->text('study_board.save_failed')) ?>"
@@ -46,7 +47,13 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
     <?php // The names line and the board stay together in the board's column (F3). ?>
     <div class="study-board-main">
         <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 't' => $t]) ?>
-        <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
+        <?php // An analysed game: the evaluation bar beside the board, as tall as it (C6-2b, A154). ?>
+        <div class="study-board-row board-theme-<?= e($boardTheme) ?>">
+            <?php if ($evals !== null) : ?>
+                <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
+            <?php endif; ?>
+            <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
+        </div>
     </div>
 
     <?php // ===== 3. Move buttons ===== ?>
@@ -59,6 +66,10 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
 
     <?php // ===== 4. The moves (drawn by study-board.js, as text only) ===== ?>
     <div class="study-moves needs-script" data-study-moves aria-live="polite"></div>
+    <?php if ($evals !== null) : ?>
+        <?php // The scores of the whole game as a graph; a tap jumps to that move (A154). ?>
+        <svg class="eval-graph needs-script" data-eval-graph viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="<?= e($t->text('review.eval_graph')) ?>"></svg>
+    <?php endif; ?>
 
     <?php // ===== 5. The comment on the board ===== ?>
     <p class="study-comment needs-script" data-study-comment></p>
@@ -139,4 +150,4 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
-<script type="module" src="<?= e($basePath) ?>/assets/js/study/study-board.js?v=2"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/study/study-board.js?v=3"></script>

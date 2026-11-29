@@ -8,6 +8,7 @@ use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Review\AnalysisFacts;
+use PhpChess\Domain\Review\AnalysisWriter;
 use PhpChess\Domain\Review\Commentary;
 use PhpChess\Domain\Review\GameLine;
 use PhpChess\Domain\Review\GameReviews;
@@ -30,6 +31,8 @@ use PhpChess\Kernel\Services;
  *
  * The server only checks facts, picks the moments and writes the boards;
  * all engine work runs in the player's browser.
+ *
+ * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class ReviewController
 {
@@ -64,6 +67,15 @@ final class ReviewController
                     throw new ActionRefused('study_board.too_many', ['max' => StudyBoards::MAX_BOARDS_PER_MEMBER]);
                 }
                 $analyses->create($user->id, $gameId);
+                $analysis = $analyses->find($user->id, $gameId);
+            } elseif (GameReviews::isFromBeforeLines($analysis['facts'])) {
+                // Made before C6-2b: redone once, free of the daily limit (A147). The old boards go.
+                foreach ([$analysis['analysis_board_id'], $analysis['review_board_id']] as $oldBoard) {
+                    if ($oldBoard !== null) {
+                        $this->services->studyBoards()->remove($oldBoard);
+                    }
+                }
+                $analyses->restart($analysis['id']);
                 $analysis = $analyses->find($user->id, $gameId);
             }
             // A finished analysis: the review needs no engine run, only the choice (A137).
@@ -103,7 +115,7 @@ final class ReviewController
             'sans' => $line->sans,
             'fens' => array_map(fn ($position): string => $position->toFen(), $line->positions),
             'pliesDone' => $analysis['plies_done'],
-            'depth' => GameReviews::DEPTH,
+            'depth' => GameReviews::depthOf($analysis['facts']),
             'batchPlies' => GameReviews::BATCH_PLIES,
         ]);
     }
@@ -129,7 +141,7 @@ final class ReviewController
         // Each ply's facts in order, from where the stored ones end; anything else is dropped (K1).
         $line = $this->lineOf($game);
         $facts = $analysis['facts'];
-        $commentary = new Commentary($this->services->translator());
+        $writer = $this->analysisWriter($user);
         $notes = [];
         foreach (array_slice($sent, 0, GameReviews::BATCH_PLIES) as $raw) {
             $ply = count($facts);
@@ -141,17 +153,38 @@ final class ReviewController
                 break;
             }
             $facts[] = $clean;
-            $note = $commentary->analysisNote($line, $ply, $clean);
+            $note = $writer->note($line, $ply, $clean);
             $notes[] = ['ply' => $ply, 'san' => $line->sans[$ply], 'symbols' => $note['symbols'], 'comment' => $note['comment']];
+        }
+        // The second pass (A153): deeper facts for plies already stored replace them.
+        $refined = json_decode($request->formValue('refined', '[]'), true);
+        foreach (is_array($refined) ? array_slice($refined, 0, GameReviews::MAX_REFINE) : [] as $raw) {
+            if (!is_array($raw) || !is_int($raw['ply'] ?? null) || !isset($facts[$raw['ply']])) {
+                continue;
+            }
+            $ply = $raw['ply'];
+            $clean = AnalysisFacts::clean($raw, $ply, $line->positions[$ply], $line->moves[$ply]);
+            if ($clean !== null && $clean['depth'] > ($facts[$ply]['depth'] ?? 0)) {
+                $facts[$ply] = $clean;
+            }
         }
         $analyses->saveFacts($analysis['id'], $facts);
 
         $boardUrl = null;
+        $refinePlies = [];
         if (count($facts) >= $line->plyCount() && $analysis['analysis_board_id'] === null) {
-            $boardUrl = $this->finish($request, $user, $game, $analysis['id'], $facts, self::modeFrom($request->formValue('mode')));
+            /** @var list<PlyFacts> $facts */
+            if ($request->formValue('final') === '1') {
+                $boardUrl = $this->finish($request, $user, $game, $analysis['id'], $facts, self::modeFrom($request->formValue('mode')));
+            } else {
+                $refinePlies = GameReviews::pliesToRefine($facts);
+            }
         }
 
-        return Response::json(['pliesDone' => count($facts), 'notes' => $notes, 'boardUrl' => $boardUrl]);
+        return Response::json([
+            'pliesDone' => count($facts), 'notes' => $notes, 'boardUrl' => $boardUrl,
+            'refinePlies' => $refinePlies, 'refineDepth' => GameReviews::refineDepth(GameReviews::depthOf($facts)),
+        ]);
     }
 
     // ===== Writing the boards =====
@@ -164,13 +197,12 @@ final class ReviewController
     private function finish(Request $request, User $user, Game $game, int $analysisId, array $facts, string $mode): string
     {
         $line = $this->lineOf($game);
-        $commentary = new Commentary($this->services->translator());
         $boards = $this->services->studyBoards();
         [$title, $tags] = $this->titleAndTags($game);
-        /** @var list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}> $facts */
+        /** @var list<PlyFacts> $facts */
         $analysisBoard = $boards->create(
             $user->id, $this->pages->text('review.analysis_title', ['game' => $title]), 'review', 'analysis', $game->id,
-            $commentary->analysisTree($line, $facts), $game->pgnResult(), $tags,
+            $this->analysisWriter($user)->tree($line, $facts), $game->pgnResult(), $tags,
         );
         $analyses = $this->services->gameAnalyses();
         $analyses->setAnalysisBoard($analysisId, $analysisBoard);
@@ -193,13 +225,13 @@ final class ReviewController
     {
         $line = $this->lineOf($game);
         $colour = $game->colourOf($user->id) ?? 'w';
-        /** @var list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}> $facts */
+        /** @var list<PlyFacts> $facts */
         $facts = $analysis['facts'];
         $moments = ReviewMoments::pick($line, $facts, $colour, $this->services->openingBookLines());
         [$title, $tags] = $this->titleAndTags($game);
         $boardId = $this->services->studyBoards()->create(
             $user->id, $this->pages->text('review.review_title', ['game' => $title]), 'review', 'review', $game->id,
-            (new Commentary($this->services->translator()))->reviewTree($line, $moments), $game->pgnResult(), $tags,
+            (new Commentary($this->services->translator()))->reviewTree($line, $moments, $facts), $game->pgnResult(), $tags,
         );
         $this->services->gameAnalyses()->setReviewBoard($analysis['id'], $boardId);
 
@@ -207,6 +239,17 @@ final class ReviewController
     }
 
     // ===== Helpers =====
+
+    /** The analysis writer; pieces under pressure are named from the 1400 band (A156). */
+    private function analysisWriter(User $user): AnalysisWriter
+    {
+        $best = 0;
+        foreach (['blitz', 'rapid', 'classical', 'correspondence'] as $speed) {
+            $best = max($best, $this->services->play()->ratingRepository()->find($user->id, $speed)['rating'] ?? 0);
+        }
+
+        return new AnalysisWriter($this->services->translator(), $best >= GameReviews::FULL_PRESSURE_FROM);
+    }
 
     private function lineOf(Game $game): GameLine
     {

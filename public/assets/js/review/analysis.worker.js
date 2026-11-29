@@ -7,12 +7,15 @@
  * move chooser (garbochess-engine.js needs it), the opening book, our
  * GarboChess helpers and the review detectors. See docs/ENGINE_HOWTO.md.
  *
- * Message in:
+ * Messages in:
+ *   { type: "probe" }   how fast this device is: the answer picks the depth (A153)
  *   { type: "analyse", ply, fen, played, movesSoFar, depth }
  *     fen: the position before the move; played: the move as UCI ("e2e4");
  *     movesSoFar: the game's moves before it (UCI), or null from a set position.
- * Message out:
- *   { type: "facts", facts: { ply, book, best, bestCp, bestMate, playedCp, playedMate, good, tags } }
+ * Messages out:
+ *   { type: "probe", depth }   the depth tier for this device: 4, 5 or 6
+ *   { type: "facts", facts: { ply, depth, book, best, bestCp, bestMate, playedCp, playedMate, good, tags, bestLine, playedLine } }
+ *     bestLine / playedLine: the engine's expected line after the best and the played move (A151)
  *   { type: "error", ply, message }
  * The facts' meaning is in src/Domain/Review/AnalysisFacts.php.
  *
@@ -36,6 +39,26 @@ const MAX_GOOD = 3;
 
 // The patterns the tags may name (AnalysisFacts::PATTERNS).
 const TAGGED_PATTERNS = ["fork", "pin", "skewer", "wins_hanging"];
+
+// The longest line sent (A151), and the depth tiers with the time one ply may take (A153:
+// about 90 seconds for a game of 60 plies).
+const LINE_PLIES = 6;
+const DEPTH_TIERS = [6, 5, 4];
+const MILLISECONDS_PER_PLY = 1500;
+
+/**
+ * The depth tier for this device: one search at depth 4 is timed, and each
+ * extra ply costs about three times as much. The deepest tier that fits wins.
+ */
+function probeDepth() {
+    const atFour = Math.max(1, probeMilliseconds(4));
+    for (const depth of DEPTH_TIERS) {
+        if (atFour * Math.pow(3, depth - 4) <= MILLISECONDS_PER_PLY) {
+            return depth;
+        }
+    }
+    return 4;
+}
 
 // --- The opening book, read once ---
 
@@ -70,8 +93,8 @@ function isBookMove(movesSoFar, played) {
 
 function analysePly(message) {
     const facts = {
-        ply: message.ply, book: false, best: "", bestCp: 0, bestMate: null,
-        playedCp: 0, playedMate: null, good: [], tags: [],
+        ply: message.ply, depth: message.depth, book: false, best: "", bestCp: 0, bestMate: null,
+        playedCp: 0, playedMate: null, good: [], tags: [], bestLine: [], playedLine: [],
     };
     if (isBookMove(message.movesSoFar, message.played)) {
         facts.book = true;
@@ -115,11 +138,19 @@ function analysePly(message) {
     if (sideToMoveHasHangingPiece(message.fen)) {
         facts.tags.push("threat:hanging");
     }
+
+    // The expected lines, so a comment can say why (A151).
+    facts.bestLine = lineAfterMove(message.fen, best.move, message.depth, LINE_PLIES);
+    facts.playedLine = message.played === best.move ? facts.bestLine : lineAfterMove(message.fen, message.played, message.depth, LINE_PLIES);
     return facts;
 }
 
 onmessage = function (event) {
     const message = event.data || {};
+    if (message.type === "probe") {
+        postMessage({ type: "probe", depth: probeDepth() });
+        return;
+    }
     if (message.type !== "analyse") {
         return;
     }

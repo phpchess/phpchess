@@ -18,15 +18,21 @@ use PhpChess\Domain\Chess\Position;
  *            and the played move was clearly weaker (O);
  *   safety   the move left one of the player's own pieces hanging (S);
  *   plan     countable plan facts (P): leaving the opening book, development
- *            and castling by move 10, the king walking forward in the endgame.
+ *            and castling by move 10, the king walking forward in the endgame;
+ *   swing    a turning point against the player: the move cost SWING_LOSS or more (A157);
+ *   turned   a turning point for the player: the balance turned clearly their way (A157).
  *
  * Step 2, episodes. The same kind of candidate on the player's next move
  * again is the same episode: only the first is kept ("mate in one was
  * possible" is said once, not six times).
  *
- * Step 3, choice. One moment per phase (opening, development, middle game,
- * endgame); a found one beats a missed one. Then the biggest swing, if it is
- * not chosen yet. At most MAX_MOMENTS, never the same kind twice, in game order.
+ * Step 3, choice. The turning points first (the biggest swing and the biggest
+ * turn, A157), then one moment per phase (opening, development, middle game,
+ * endgame) where a found one beats a missed one. At most MAX_MOMENTS, never the
+ * same kind or the same move twice, in game order; the mate that ends the game
+ * is always added (A146).
+ *
+ * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class ReviewMoments
 {
@@ -34,6 +40,9 @@ final class ReviewMoments
 
     /** A played move this much weaker than the best counts as "clearly weaker" (centipawns). */
     public const int MISSED_LOSS = 100;
+
+    /** A move this much weaker than the best is a turning point against the player (A157). */
+    public const int SWING_LOSS = 200;
 
     /** A threat that cost this much was not dealt with. */
     public const int THREAT_LOSS = 150;
@@ -50,12 +59,12 @@ final class ReviewMoments
     public const array PHASES = ['opening', 'development', 'middle', 'endgame'];
 
     /** Some kinds teach more than others: a found pattern first. */
-    private const array WEIGHTS = ['found' => 5, 'answered' => 4, 'threat' => 4, 'missed' => 3, 'safety' => 3, 'plan' => 1];
+    private const array WEIGHTS = ['found' => 5, 'swing' => 4, 'turned' => 4, 'answered' => 4, 'threat' => 4, 'missed' => 3, 'safety' => 3, 'plan' => 1];
 
     /**
      * The moments, in game order.
      *
-     * @param list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}> $facts  one per ply
+     * @param list<PlyFacts> $facts  one per ply
      * @param array<string, mixed> $bookLines  the opening book's "lines" (book.json), or []
      * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
      */
@@ -66,25 +75,51 @@ final class ReviewMoments
 
         $chosen = [];
         $usedKeys = [];
+        $usedPlies = [];
+
+        // 1. The turning points first (A157): the biggest swing against the player,
+        //    and the biggest turn in the player's favour, both from the score graph.
+        $turningPoints = [
+            // the biggest loss of SWING_LOSS or more, whatever explains it (a threat, a miss, a swing)
+            array_filter($candidates, fn (array $moment): bool => $moment['loss'] >= self::SWING_LOSS),
+            array_filter($candidates, fn (array $moment): bool => $moment['verdict'] === 'turned'),
+        ];
+        foreach ($turningPoints as $index => $group) {
+            usort($group, fn (array $first, array $second): int => $second['loss'] <=> $first['loss']);
+            $best = $index === 0 ? ($group[0] ?? null) : self::strongest($group);
+            if ($best !== null) {
+                $chosen[] = $best;
+                $usedKeys[] = self::keyOf($best);
+                $usedPlies[] = $best['ply'];
+            }
+        }
+
+        // 2. One moment per phase, from what is left: a new kind, on a move not used yet (A140).
         foreach (self::PHASES as $phase) {
-            $inPhase = array_filter($candidates, fn (array $moment): bool => $moment['phase'] === $phase && !in_array(self::keyOf($moment), $usedKeys, true));
+            if (count($chosen) >= self::MAX_MOMENTS) {
+                break;
+            }
+            $inPhase = array_filter($candidates, fn (array $moment): bool => $moment['phase'] === $phase
+                && !in_array(self::keyOf($moment), $usedKeys, true) && !in_array($moment['ply'], $usedPlies, true));
             $best = self::strongest($inPhase);
             if ($best !== null) {
                 $chosen[] = $best;
                 $usedKeys[] = self::keyOf($best);
+                $usedPlies[] = $best['ply'];
             }
         }
 
-        // The biggest swing, when it is not one of the moments yet.
-        $swings = array_filter($candidates, fn (array $moment): bool => $moment['loss'] >= self::MISSED_LOSS && !in_array(self::keyOf($moment), $usedKeys, true));
-        usort($swings, fn (array $first, array $second): int => $second['loss'] <=> $first['loss']);
-        if ($swings !== []) {
-            $chosen[] = $swings[0];
+        // 3. The mate that ends the game is always a moment, even beyond the limit (A146).
+        foreach ($candidates as $moment) {
+            $isClosingMate = $moment['verdict'] === 'found' && $moment['pattern'] === 'mate' && $moment['ply'] === $line->plyCount() - 1;
+            if ($isClosingMate && !in_array($moment['ply'], $usedPlies, true)) {
+                $chosen[] = $moment;
+            }
         }
 
         usort($chosen, fn (array $first, array $second): int => $first['ply'] <=> $second['ply']);
 
-        return array_slice($chosen, 0, self::MAX_MOMENTS);
+        return $chosen;
     }
 
     /**
@@ -134,7 +169,7 @@ final class ReviewMoments
     /**
      * The candidates after step 2 (episodes), in game order; public for the tests.
      *
-     * @param list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}> $facts
+     * @param list<PlyFacts> $facts
      * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
      */
     public static function candidates(GameLine $line, array $facts, string $colour, int $bookExit): array
@@ -143,7 +178,7 @@ final class ReviewMoments
     }
 
     /**
-     * @param list<array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}> $facts
+     * @param list<PlyFacts> $facts
      * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
      */
     private static function collect(GameLine $line, array $facts, string $colour, int $bookExit): array
@@ -172,10 +207,24 @@ final class ReviewMoments
                 $add('plan', 'book_exit', $played->toUci(), $played->to);
             }
 
-            // O: a pattern the player found, or one a good move had.
-            $foundPattern = self::firstPattern($before, $played, $fact['tags'], 'played:');
+            // The score graph (A157): a big swing against the player, or the game turning their way.
+            $balanceBefore = 'level';
+            $previous = $facts[$ply - 1] ?? null;
+            if ($previous !== null && !$previous['book'] && $previous['best'] !== '') {
+                $balanceBefore = AnalysisWriter::balanceOf(AnalysisWriter::scoreAfter($previous, Position::opposite($colour)));
+            }
+            $balanceAfter = AnalysisWriter::balanceOf(AnalysisWriter::scoreAfter($fact, $colour));
+            $candidatesBefore = count($candidates);
+            $turnsTheGame = $loss <= self::ANSWERED_LOSS && self::isGoodFor($balanceAfter, $colour) && !self::isGoodFor($balanceBefore, $colour);
+
+            // O: a pattern the player found (only on a move that cost less than a pawn, A152),
+            // or one a good move had.
+            $foundPattern = $loss < AnalysisWriter::EXPLAIN_FROM ? self::firstPattern($before, $played, $fact['tags'], 'played:') : null;
             if ($foundPattern !== null) {
                 $add('found', $foundPattern['kind'], $played->toUci(), ...$foundPattern['squares']);
+            } elseif ($turnsTheGame) {
+                // The game turned the player's way, with no pattern to name (A157).
+                $add('turned', 'turned', $played->toUci());
             } elseif ($fact['best'] !== '' && $loss >= self::MISSED_LOSS) {
                 $bestMove = Move::fromUci($fact['best']);
                 $missed = $bestMove === null ? null : self::firstPattern($before, $bestMove, $fact['tags'], 'best:');
@@ -201,6 +250,15 @@ final class ReviewMoments
                 if ($newlyHanging !== []) {
                     $add('safety', 'hanging', $played->toUci(), array_values($newlyHanging)[0]);
                 }
+            }
+
+            // A big swing that nothing above explains yet: a turning point of its own (A157).
+            $explained = false;
+            foreach (array_slice($candidates, $candidatesBefore) as $candidate) {
+                $explained = $explained || $candidate['loss'] > 0;
+            }
+            if (!$explained && $fact['best'] !== '' && $loss >= self::SWING_LOSS) {
+                $add('swing', 'swing', $fact['best']);
             }
 
             // P: development and castling, counted once at move 10.
@@ -326,6 +384,14 @@ final class ReviewMoments
     private static function keyOf(array $moment): string
     {
         return $moment['verdict'] . ':' . $moment['pattern'];
+    }
+
+    /** True when the balance in words (AnalysisWriter::balanceOf) favours the colour clearly. */
+    private static function isGoodFor(string $balance, string $colour): bool
+    {
+        $side = $colour === Position::WHITE ? 'white_' : 'black_';
+
+        return in_array($balance, [$side . 'clearly_better', $side . 'winning', $side . 'mates'], true);
     }
 
     // ===== Plan facts =====
