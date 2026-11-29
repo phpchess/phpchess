@@ -70,6 +70,7 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Look-12 | **Field widths outside forms**: e.g. the log-in field on a side panel; fields outside `.form` still use the browser's width (A119). | 2026-11-27 | User, A119 review. |
 | Look-13 | **Touch size on phones**: buttons and fields are 28 px high (A119), below the 44 px finger size (A18); check on a real phone, maybe taller on phone screens only. | 2026-11-27 | User, A119 review. |
 | Test-2 | **End-to-end functionality test**: a scripted walk through the real site in a browser (install, register, play live and correspondence, tournaments of every format, admin), run before each release. Local tools only (A16). | 2026-11-27 | User. |
+| Tutor-6 | **Play out combinations in Analysis**: a line the analysis names ("Qxd5 wins the knight after ...") can be played on the board step by step, then back to the game, to show how the sequence goes. | 2026-11-29 | User, Tutor-4 review. |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: Play-6 move table, Play-7 replay controls, Play-8 last move highlight and Play-9 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in Lichess-1 (user, 2026-11-26).
