@@ -36,8 +36,17 @@ The plan is six blocks, split into eleven large chunks.
 | | Tutor-9 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | Tutor-11 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | Tutor-12 Ladder content | the lessons, chapter by chapter (A123) | planned |
+| 7 Release | Admin-1 Admin work list | open actions by type: approvals, adjudications, messages, reviews due (A160) | planned |
+| | Admin-2 Support links | links from the admin area to the support place; where it lives is open (A159) | planned |
+| | Core-7 Updates | update check and automatic update of signed releases when online (A161) | planned |
+| | Look-5 Look and admin menu | UI review, skin and look configurator with school logo upload (Look-7, UI-02), admin menu redesign | planned |
+| | Release-1 Pre-release fixes | chosen backlog items, end-to-end test Test-2 | planned |
+| | Release-2 Reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
+| | Release-3 Demo site | static click-through demo, no database or server, on the-other-way.de and GitHub (A163) | planned |
 
-Release 6.0 is Core-1 to Tutor-12 (A127), plus a check on a real shared host before release.
+Release 6.0 is every chunk above (A127, A158), plus a check on a real shared host before release.
+
+**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> Tutor-3 second round -> Tutor-9 -> Tutor-11 -> Tutor-12 -> Tour-2 -> Admin-1 -> Admin-2 -> Core-7 -> Look-5 -> Release-1 -> Release-2 -> Release-3 -> shared-host check.
 
 ---
 
