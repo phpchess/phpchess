@@ -32,6 +32,7 @@ The plan is six blocks, split into eleven large chunks.
 | 5 Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
 | 6 Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121, A131–A136) | done 2026-11-27, reviewed |
 | | Tutor-3 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126, A137–A143) | built 2026-11-29, in review |
+| | Tutor-4 Deeper analysis | lines, depth by device, evaluation bar and graph, comments on most moves, pressure, review from swings (A150–A157) | built 2026-11-29, in review |
 | | Tutor-9 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | Tutor-11 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | Tutor-12 Ladder content | the lessons, chapter by chapter (A123) | planned |
@@ -263,6 +264,13 @@ Release 6.0 is Core-1 to Tutor-12 (A127), plus a check on a real shared host bef
   - Migration 15 (`game_analyses`): facts per ply, resumable, the two board ids; done once per player and game.
   - Tests: `tests/Review/` (DetectorsTest on the shared fixture, ReviewTest, ReviewPagesTest), `tests/js/review-detectors.test.mjs` (same fixture).
   - **Not verified**: speed on a real phone (A141: first ten moves in 5–6 s at depth 3).
+- **Tutor-4 Deeper analysis** (A150–A157, built 2026-11-29):
+  - Worker: the engine's line after the best and the played move (`lineAfterMove`), a depth probe per device (`probeMilliseconds`, tiers 4/5/6), a second pass 2 plies deeper on the biggest swings and mates.
+  - `Domain/Review`: `LineReading` (what a line wins or loses, delayed captures too), `MoveFacts` (develops, castles, open file, capture, recapture, check, attacks, defends, opens a line, no defender, leaves a piece; king-zone pressure; pieces under pressure), `AnalysisWriter` (a comment on most moves; no praise on a move losing a pawn or more; the balance in words). Review: turning points first (`ReviewMoments`), the closing mate always kept.
+  - Evaluation bar and graph on analysis and review boards (`public/assets/js/board/evaluation.js`).
+  - Analyses made before Tutor-4 are redone once, free of the daily limit (A147).
+  - Tests: `tests/Review/AnalysisTest.php`, `tests/js/evaluation.test.mjs`.
+  - **Not verified**: the probe and the time budget on a real phone.
 - **Tutor-9 Ladder**:
   - 20 chapters of 100 rating points each, from 0 to 2000.
   - Each chapter has 20 lessons, 100 puzzles (Lichess, CC0, by theme and rating), 10 tutor games and a final game against a computer player at the chapter's level.

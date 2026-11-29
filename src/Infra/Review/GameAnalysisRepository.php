@@ -74,6 +74,15 @@ final class GameAnalysisRepository extends Repository
         );
     }
 
+    /** Starts an analysis again from nothing (A147); created_at stays, so it is not a new one for the daily limit. */
+    public function restart(int $analysisId): void
+    {
+        $this->database->run(
+            'UPDATE ' . $this->table('game_analyses') . ' SET facts = ?, plies_done = 0, analysis_board_id = NULL, review_board_id = NULL WHERE id = ?',
+            ['[]', $analysisId],
+        );
+    }
+
     public function setAnalysisBoard(int $analysisId, int $boardId): void
     {
         $this->database->run('UPDATE ' . $this->table('game_analyses') . ' SET analysis_board_id = ? WHERE id = ?', [$boardId, $analysisId]);

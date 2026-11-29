@@ -23,10 +23,16 @@ use PhpChess\Domain\Chess\Position;
  *   good       up to 3 other good moves, within GOOD_MARGIN of the best;
  *   tags       what the worker's detectors saw, from TAGS:
  *              "played:fork" (the played move forks), "best:pin" (the best move pins),
- *              "threat:mate" / "threat:hanging" (the opponent threatens this before the move).
+ *              "threat:mate" / "threat:hanging" (the opponent threatens this before the move);
+ *   depth      the search depth used (A153: 4 to 6, the second pass up to 8);
+ *   bestLine, playedLine   the engine's expected line after the best and the played move,
+ *              the move first, at most LINE_PLIES moves (A151). Each move is checked here;
+ *              a line stops at its first illegal move.
  *
  * clean() keeps only what is legal and known; anything else is dropped,
  * so a broken or forged browser can only lose its own comments.
+ *
+ * @phpstan-type PlyFacts array{ply: int, depth: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>, bestLine: list<string>, playedLine: list<string>}
  */
 final class AnalysisFacts
 {
@@ -42,6 +48,13 @@ final class AnalysisFacts
     /** The patterns a tag can name (A139). */
     public const array PATTERNS = ['mate', 'fork', 'pin', 'skewer', 'wins_hanging'];
 
+    /** The longest line kept (A151). */
+    public const int LINE_PLIES = 6;
+
+    /** The search depths accepted (A153). */
+    public const int MIN_DEPTH = 1;
+    public const int MAX_DEPTH = 8;
+
     /** The threats a tag can name. */
     public const array THREATS = ['mate', 'hanging'];
 
@@ -49,7 +62,7 @@ final class AnalysisFacts
      * One ply's facts, checked, or null when they don't belong to this ply.
      *
      * @param array<mixed> $raw  what the browser sent for the ply
-     * @return array{ply: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>}|null
+     * @return PlyFacts|null
      */
     public static function clean(array $raw, int $ply, Position $before, Move $played): ?array
     {
@@ -57,9 +70,9 @@ final class AnalysisFacts
             return null;
         }
         $facts = [
-            'ply' => $ply, 'book' => ($raw['book'] ?? false) === true,
+            'ply' => $ply, 'depth' => self::depth($raw['depth'] ?? null), 'book' => ($raw['book'] ?? false) === true,
             'best' => '', 'bestCp' => 0, 'bestMate' => null, 'playedCp' => 0, 'playedMate' => null,
-            'good' => [], 'tags' => [],
+            'good' => [], 'tags' => [], 'bestLine' => [], 'playedLine' => [],
         ];
         if ($facts['book']) {
             return $facts;
@@ -94,6 +107,9 @@ final class AnalysisFacts
                 $facts['tags'][] = $tag;
             }
         }
+
+        $facts['bestLine'] = self::legalLine($before, $raw['bestLine'] ?? null, $best);
+        $facts['playedLine'] = self::legalLine($before, $raw['playedLine'] ?? null, $played->toUci());
 
         return $facts;
     }
@@ -152,6 +168,36 @@ final class AnalysisFacts
         $legal = MoveGenerator::findLegal($position, $move);
 
         return $legal?->toUci();
+    }
+
+    /**
+     * A line of moves as sent, checked move by move: it must start with $first,
+     * and it stops at the first move that is not legal.
+     *
+     * @return list<string>
+     */
+    private static function legalLine(Position $position, mixed $line, string $first): array
+    {
+        if (!is_array($line) || ($line[0] ?? null) !== $first) {
+            return [];
+        }
+        $legalLine = [];
+        foreach (array_slice($line, 0, self::LINE_PLIES) as $uci) {
+            $move = is_string($uci) ? Move::fromUci($uci) : null;
+            $legal = $move === null ? null : MoveGenerator::findLegal($position, $move);
+            if ($legal === null) {
+                break;
+            }
+            $legalLine[] = $legal->toUci();
+            $position = $position->play($legal);
+        }
+
+        return $legalLine;
+    }
+
+    private static function depth(mixed $value): int
+    {
+        return is_int($value) ? max(self::MIN_DEPTH, min(self::MAX_DEPTH, $value)) : self::MIN_DEPTH;
     }
 
     private static function centipawns(mixed $value): int

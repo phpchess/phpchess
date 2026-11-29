@@ -64,7 +64,7 @@ final class ReviewPagesTest extends TestCase
 
         // The browser's facts: both moves were book moves. A forged third ply is dropped.
         $facts = json_encode([['ply' => 0, 'book' => true], ['ply' => 1, 'book' => true], ['ply' => 2, 'book' => true]]);
-        $answer = json_decode($anna->postJson("/games/{$gameId}/review/facts", ['facts' => (string) $facts, 'mode' => 'review'])->body, true);
+        $answer = json_decode($anna->postJson("/games/{$gameId}/review/facts", ['facts' => (string) $facts, 'mode' => 'review', 'final' => '1'])->body, true);
         self::assertIsArray($answer);
         self::assertSame(2, $answer['pliesDone']);
         self::assertIsString($answer['boardUrl']);
