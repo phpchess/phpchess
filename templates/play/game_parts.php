@@ -12,7 +12,7 @@
  * Variables: $part ("status", "buttons" or "offers"), $game (Game),
  * $viewerId (int), $computer (array|null, see game.php), $canAbort (bool),
  * $abortRule (string), $paceChoices (list of string), $currentPace (string),
- * $basePath, $csrfToken, $t.
+ * $basePath, $csrfToken, $t, $template (for the icons).
  */
 
 use PhpChess\Domain\Chess\Position;
@@ -77,6 +77,24 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
                 <button type="submit" class="button-danger"><?= e($t->text('game.resign_confirm')) ?></button>
             </form>
         </details>
+    <?php endif; ?>
+    <?php // After a win or a draw (also right after it ends live, B23; not after an abort): study board, analysis, review (C6-1, C6-2). ?>
+    <?php // An own finished game goes to the study board (C6-1, A126, A136). ?>
+    <?php if ($isPlayer && $game->state === 'finished' && $game->result !== 'aborted') : ?>
+        <form method="post" action="<?= e($basePath) ?>/learn/boards/new" class="inline-form">
+            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <input type="hidden" name="from" value="game">
+            <input type="hidden" name="id" value="<?= e($game->id) ?>">
+            <button type="submit" class="icon-button" title="<?= e($t->text('study_board.open')) ?>" aria-label="<?= e($t->text('study_board.open')) ?>"><?= $template->render('partials/icon', ['icon' => 'study_board']) ?></button>
+        </form>
+        <?php // Analysis and review of an own finished game (C6-2, A137, A142). ?>
+        <?php foreach (['analysis' => 'review.start_analysis', 'review' => 'review.start_review'] as $reviewMode => $reviewKey) : ?>
+            <form method="post" action="<?= e($gamePath) ?>/review/start" class="inline-form">
+                <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="mode" value="<?= e($reviewMode) ?>">
+                <button type="submit" class="icon-button" title="<?= e($t->text($reviewKey)) ?>" aria-label="<?= e($t->text($reviewKey)) ?>"><?= $template->render('partials/icon', ['icon' => $reviewMode]) ?></button>
+            </form>
+        <?php endforeach; ?>
     <?php endif; ?>
 <?php else : ?>
     <?php // ===== Offers and requests ===== ?>

@@ -167,6 +167,7 @@ final class GameController
             'basePath' => $request->basePath,
             'csrfToken' => $this->services->csrf->token(),
             't' => $this->services->translator(),
+            'template' => $this->services->template(),
         ];
         $template = $this->services->template();
 
