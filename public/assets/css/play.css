@@ -600,6 +600,7 @@ details.confirm summary { cursor: pointer; }
 .study-colour-note { color: #0969da; }
 @media (min-width: 60rem) {
     .study-board { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: var(--space-3); align-items: start; }
-    .study-board-frame { width: 100%; grid-row: span 4; }
+    .study-board-main { grid-row: span 4; }
+    .study-board-frame { width: 100%; }
     .study-moves { max-height: 24rem; margin-block: 0; }
 }

@@ -43,8 +43,11 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
      data-text-start="<?= e($t->text('study_board.start')) ?>">
 
     <?php // ===== 2. The board ===== ?>
-    <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 't' => $t]) ?>
-    <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
+    <?php // The names line and the board stay together in the board's column (F3). ?>
+    <div class="study-board-main">
+        <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 't' => $t]) ?>
+        <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
+    </div>
 
     <?php // ===== 3. Move buttons ===== ?>
     <div class="icon-bar needs-script">
