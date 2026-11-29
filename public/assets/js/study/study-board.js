@@ -33,6 +33,7 @@ import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/ma
 import {Arrows, ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
 import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
+import {showPositionFacts} from '../board/position-facts.js';
 
 // ===== The colours: drawing letter => arrow type and circle type (A129) =====
 const ARROWS = {G: ARROW_TYPE.success, R: ARROW_TYPE.danger, Y: ARROW_TYPE.warning, B: ARROW_TYPE.info};
@@ -68,6 +69,7 @@ class StudyBoard {
 
         this.board = new Chessboard(this.boardElement, {
             position: this.nodes.get(0).f,
+            orientation: root.dataset.orientation === 'b' ? COLOR.black : COLOR.white,
             assetsUrl: root.dataset.basePath + '/assets/vendor/cm-chessboard/assets/',
             style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 200},
             extensions: [
@@ -127,6 +129,7 @@ class StudyBoard {
         this.current = number;
         const node = this.nodes.get(number);
         this.board.setPosition(node.f, true);
+        showPositionFacts(this.root, node.f);
 
         this.board.removeMarkers();
         this.board.removeArrows();

@@ -158,29 +158,29 @@ final class ReviewMoments
             $before = $line->positions[$ply];
             $played = $line->moves[$ply];
             $loss = AnalysisFacts::loss($fact);
-            /** @param list<int> $squares */
-            $add = function (string $verdict, string $pattern, string $move, array $squares) use (&$candidates, $line, $ply, $bookExit, $loss): void {
+            // One candidate; "int ...$squares" takes any number of squares to mark (0, 1 or more).
+            $add = function (string $verdict, string $pattern, string $move, int ...$squares) use (&$candidates, $line, $ply, $bookExit, $loss): void {
                 $candidates[] = [
                     'ply' => $ply, 'phase' => self::phaseOf($line, $ply, $bookExit), 'verdict' => $verdict, 'pattern' => $pattern,
-                    'move' => $move, 'squares' => $squares, 'loss' => $verdict === 'found' || $verdict === 'answered' || $verdict === 'plan' ? 0 : $loss,
+                    'move' => $move, 'squares' => array_values($squares), 'loss' => $verdict === 'found' || $verdict === 'answered' || $verdict === 'plan' ? 0 : $loss,
                     'value' => self::WEIGHTS[$verdict] * 100 + intdiv(min($loss, 900), 10),
                 ];
             };
 
             // P: leaving the opening book.
             if ($ply === $bookExit && $bookExit > 0) {
-                $add('plan', 'book_exit', $played->toUci(), [$played->to]);
+                $add('plan', 'book_exit', $played->toUci(), $played->to);
             }
 
             // O: a pattern the player found, or one a good move had.
             $foundPattern = self::firstPattern($before, $played, $fact['tags'], 'played:');
             if ($foundPattern !== null) {
-                $add('found', $foundPattern['kind'], $played->toUci(), $foundPattern['squares']);
+                $add('found', $foundPattern['kind'], $played->toUci(), ...$foundPattern['squares']);
             } elseif ($fact['best'] !== '' && $loss >= self::MISSED_LOSS) {
                 $bestMove = Move::fromUci($fact['best']);
                 $missed = $bestMove === null ? null : self::firstPattern($before, $bestMove, $fact['tags'], 'best:');
                 if ($missed !== null) {
-                    $add('missed', $missed['kind'], $fact['best'], $missed['squares']);
+                    $add('missed', $missed['kind'], $fact['best'], ...$missed['squares']);
                 }
             }
 
@@ -188,9 +188,9 @@ final class ReviewMoments
             $threat = self::threatBefore($before, $colour, $fact['tags']);
             if ($threat !== null) {
                 if ($loss <= self::ANSWERED_LOSS) {
-                    $add('answered', $threat['kind'], $played->toUci(), $threat['squares']);
+                    $add('answered', $threat['kind'], $played->toUci(), ...$threat['squares']);
                 } elseif ($loss >= self::THREAT_LOSS) {
-                    $add('threat', $threat['kind'], $threat['move'], $threat['squares']);
+                    $add('threat', $threat['kind'], $threat['move'], ...$threat['squares']);
                 }
             }
 
@@ -199,7 +199,7 @@ final class ReviewMoments
                 $hangingBefore = Detectors::hangingPieces($before, $colour);
                 $newlyHanging = array_diff(Detectors::hangingPieces($line->after($ply), $colour), $hangingBefore, [$played->from]);
                 if ($newlyHanging !== []) {
-                    $add('safety', 'hanging', $played->toUci(), [array_values($newlyHanging)[0]]);
+                    $add('safety', 'hanging', $played->toUci(), array_values($newlyHanging)[0]);
                 }
             }
 
@@ -208,7 +208,7 @@ final class ReviewMoments
                 $developmentDone = true;
                 $after = $line->after($ply);
                 if (self::minorPiecesOut($after, $colour) === 4 && self::hasCastled($after, $colour)) {
-                    $add('plan', 'development', $played->toUci(), []);
+                    $add('plan', 'development', $played->toUci());
                 }
             }
 
@@ -216,7 +216,7 @@ final class ReviewMoments
             if (!$kingWalkDone && Detectors::isEndgame($before) && strtolower($before->board[$played->from]) === 'k'
                 && self::distanceToCentre($played->to) < self::distanceToCentre($played->from) && $loss <= self::ANSWERED_LOSS) {
                 $kingWalkDone = true;
-                $add('plan', 'king_walk', $played->toUci(), [$played->to]);
+                $add('plan', 'king_walk', $played->toUci(), $played->to);
             }
         }
 

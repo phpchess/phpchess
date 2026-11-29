@@ -29,6 +29,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 | Engine-1 Computer opponent | Engine in the browser, beginner-level characters (~600 Elo), calibration | ✅ Done |
 | Play-3 Fixes and the strength test | Strength test with 10 puzzles, challenge pop-up on every page, no board flicker, Club-1 review fixes | ✅ Done |
 | Look-1 UI overhaul | Minimal button-centred look, runtime icons, new Play page, computer keeps the pace | ✅ Done |
+| Play-10 Board facts | Material count, whose turn, own side at the bottom on every board | Built, in review |
 | Tour-1 Tournaments | Round Robin, Swiss, knockout, League with drag-and-drop | Built, in review |
 | Tour-2 Special tournaments | Team vs Team, Arena, voting tournaments, class tournaments | Planned |
 | Lichess-1 Lichess | Puzzles that work offline, study games, Lichess TV; every outside game is safety-checked | ✅ Done |

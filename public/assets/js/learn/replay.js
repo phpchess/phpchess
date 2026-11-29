@@ -26,8 +26,9 @@
  * Library (local, A16): cm-chessboard 8.15.8 in /assets/vendor/.
  */
 
-import {Chessboard} from '../../vendor/cm-chessboard/src/Chessboard.js';
+import {Chessboard, COLOR} from '../../vendor/cm-chessboard/src/Chessboard.js';
 import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
+import {showPositionFacts} from '../board/position-facts.js';
 
 /** How long one move stays on the board while playing forward or backwards. */
 const AUTO_PLAY_MILLISECONDS = 1000;
@@ -52,6 +53,7 @@ export class Replay {
         this.commentBox = root.querySelector('[data-replay-comment]');
         this.board = new Chessboard(root.querySelector('[data-replay-board]'), {
             position: positions[0].fen,
+            orientation: root.dataset.orientation === 'b' ? COLOR.black : COLOR.white,
             assetsUrl: root.dataset.basePath + '/assets/vendor/cm-chessboard/assets/',
             style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 200},
             extensions: [{class: Markers, props: {autoMarkers: null}}],
@@ -70,6 +72,7 @@ export class Replay {
         const position = this.positions[this.current];
 
         this.board.setPosition(position.fen, animate);
+        showPositionFacts(this.root, position.fen);
         this.board.removeMarkers();
         if (position.from && position.to) {
             this.board.addMarker(MARKER_TYPE.square, position.from);
