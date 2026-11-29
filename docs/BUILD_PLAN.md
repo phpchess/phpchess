@@ -30,7 +30,7 @@ The plan is six blocks, split into eleven large chunks.
 | | C4-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
 | 5 Lichess | C5-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
 | 6 Tutor | C6-1 Study board | PGN with variations, annotation symbols and drawings (A121, A131–A136) | done 2026-11-27, reviewed |
-| | C6-2 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126) | planned |
+| | C6-2 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126, A137–A143) | built 2026-11-29, in review |
 | | C6-3 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | C6-4 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | C6-5 Ladder content | the lessons, chapter by chapter (A123) | planned |
@@ -253,6 +253,10 @@ Release 6.0 is C0-1 to C6-5 (A127), plus a check on a real shared host before re
   - The player asks for a review of their own finished game; nothing comments during play (A126).
   - A small set of proven, deterministic detectors: hanging piece, fork, pin, skewer, mate threat, material.
   - Positive commentary built from them (A122, A128).
+  - Built 2026-11-29 (A137–A143), feature TU-02: Analysis first (engine pass in the browser, symbols and "also possible" notes), Review on top (about 5 moments, one per phase plus the biggest swing, episodes said once). `Domain/Review` (Detectors, AnalysisFacts, GameLine, ReviewMoments, Commentary, GameReviews), `Infra/Review/GameAnalysisRepository`, `ReviewController`, `templates/review/progress.php`, `public/assets/js/review/` (analysis.worker.js, detectors.js, review-page.js), icons `analysis` and `review` on the game page.
+  - Migration 15 (`game_analyses`): facts per ply, resumable, the two board ids; done once per player and game.
+  - Tests: `tests/Review/` (DetectorsTest on the shared fixture, ReviewTest, ReviewPagesTest), `tests/js/review-detectors.test.mjs` (same fixture).
+  - **Not verified**: speed on a real phone (A141: first ten moves in 5–6 s at depth 3).
 - **C6-3 Ladder**:
   - 20 chapters of 100 rating points each, from 0 to 2000.
   - Each chapter has 20 lessons, 100 puzzles (Lichess, CC0, by theme and rating), 10 tutor games and a final game against a computer player at the chapter's level.

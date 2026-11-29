@@ -88,7 +88,10 @@ $drawings = [
     'arrow' => '<path d="M5 19L19 5M11 5h8v8"/>',
     'promote' => '<path d="M12 20V6M6 12l6-6 6 6M5 3h14"/>',
     'comment' => '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
-    'erase' => '<path d="M7 20h12M5 14l8-8 6 6-6 6H9z"/>',
+    // Game analysis and review (C6-2, A142): our own drawings
+    'analysis' => '<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/><path d="M7.5 11.5l2-2 1.5 1.5 2-3"/>', // a magnifying glass over a line
+    'review' => '<path d="M3 21v-8h3v8z"/><path d="M6 13l3-5V5.5a1.5 1.5 0 0 1 3 0V11h4.5a1.5 1.5 0 0 1 1.5 1.8l-1.2 6.6A2 2 0 0 1 14.8 21H6"/><path d="M14 2h8v5h-4l-2 2V7h-2z"/>', // a thumbs-up with a speech bubble
+    'erase' =>'<path d="M7 20h12M5 14l8-8 6 6-6 6H9z"/>',
 ];
 
 $shapes = $drawings[$icon] ?? '<circle cx="12" cy="12" r="8"/>';

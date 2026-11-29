@@ -273,6 +273,38 @@ function toScoredMove(fact) {
     };
 }
 
+/**
+ * True when the side NOT to move could give mate in one if it were its turn:
+ * a mate threat against the side to move (the game review, C6-2, A139).
+ * False when the side to move is in check (then there is no "second move").
+ */
+function hasMateThreatAgainstSideToMove(fen) {
+    loadPosition(fen);
+    if (g_inCheck) {
+        return false;
+    }
+    const fields = fen.trim().split(/\s+/);
+    fields[1] = fields[1] === "w" ? "b" : "w";
+    fields[3] = "-";
+    let found = false;
+    try {
+        loadPosition(fields.join(" "));
+        for (const move of GenerateValidMoves()) {
+            MakeMove(move);
+            const mates = g_inCheck && GenerateValidMoves().length === 0;
+            UnmakeMove(move);
+            if (mates) {
+                found = true;
+                break;
+            }
+        }
+    } catch (problem) {
+        found = false;
+    }
+    loadPosition(fen);
+    return found;
+}
+
 /** All legal moves of a position as text ("e2e4"), for the wood pusher. */
 function listLegalMoves(fen) {
     loadPosition(fen);

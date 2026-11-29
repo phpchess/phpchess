@@ -21,6 +21,7 @@ use PhpChess\Infra\Lichess\LichessClient;
 use PhpChess\Infra\Lichess\ProxySettings;
 use PhpChess\Infra\System\SecretBox;
 use PhpChess\Infra\Lichess\StudyRepository;
+use PhpChess\Infra\Review\GameAnalysisRepository;
 use PhpChess\Infra\Study\StudyBoardRepository;
 use PhpChess\Infra\Community\BuddyRepository;
 use PhpChess\Infra\Community\GameChatRepository;
@@ -403,6 +404,31 @@ final class Services
     public function studies(): StudyRepository
     {
         return new StudyRepository($this->database());
+    }
+
+    /** Game analyses and reviews (C6-2). */
+    public function gameAnalyses(): GameAnalysisRepository
+    {
+        return new GameAnalysisRepository($this->database());
+    }
+
+    /**
+     * The opening book's lines (book.json, A52), for the review's "leaving the book" (C6-2), or [].
+     *
+     * @return array<string, mixed>
+     */
+    public function openingBookLines(): array
+    {
+        $path = $this->appRoot . '/public/assets/engine/book/book.json';
+        $text = is_file($path) ? file_get_contents($path) : false;
+        $book = $text === false ? null : json_decode($text, true);
+
+        $lines = [];
+        foreach (is_array($book) && is_array($book['lines'] ?? null) ? $book['lines'] : [] as $moves => $continuations) {
+            $lines[(string) $moves] = $continuations;
+        }
+
+        return $lines;
     }
 
     /** Study boards with side lines (C6-1). */

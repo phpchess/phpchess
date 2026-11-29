@@ -197,6 +197,7 @@ Decisions A1–A21 are in [DECISIONS.md](DECISIONS.md).
 | Id | Feature | Origin | Chunk | Switch | Status |
 |---|---|---|---|---|---|
 | TU-01 | Study board: PGN with side lines, symbols $1–$19, `[%cal]`/`[%csl]` drawings, Lichess-style move-tree editing, import and export through the study scanner; own boards private, public after admin approval; admin chooses who may make boards (A129–A136) | new | C6-1 | none (admin setting: all, teachers, admins) | done (2026-11-27), reviewed |
+| TU-02 | Game analysis and review: an own finished game is analysed by GarboChess in the player's browser (symbols, "also possible" notes, arrows); the review picks about five moments under STOP from proven detectors (hanging piece, fork, pin, skewer, mate, mate threat, plan facts); made once, stored as study boards; admin daily limit (A137–A143) | new | C6-2 | none (admin setting: analyses per day) | built (2026-11-29), in review |
 
 ## Dropped by decision
 | 4.4 feature | Decision |

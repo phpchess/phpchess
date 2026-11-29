@@ -197,6 +197,14 @@ $partVariables = [
                 <input type="hidden" name="id" value="<?= e($game->id) ?>">
                 <button type="submit" class="icon-button" title="<?= e($t->text('study_board.open')) ?>" aria-label="<?= e($t->text('study_board.open')) ?>"><?= $template->render('partials/icon', ['icon' => 'study_board']) ?></button>
             </form>
+            <?php // Analysis and review of an own finished game (C6-2, A137, A142). ?>
+            <?php foreach (['analysis' => 'review.start_analysis', 'review' => 'review.start_review'] as $reviewMode => $reviewKey) : ?>
+                <form method="post" action="<?= e($gamePath) ?>/review/start" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                    <input type="hidden" name="mode" value="<?= e($reviewMode) ?>">
+                    <button type="submit" class="icon-button" title="<?= e($t->text($reviewKey)) ?>" aria-label="<?= e($t->text($reviewKey)) ?>"><?= $template->render('partials/icon', ['icon' => $reviewMode]) ?></button>
+                </form>
+            <?php endforeach; ?>
         <?php endif; ?>
 
         <?php /* Swapped by game-page.js when offers change or the game ends (B23). */ ?>

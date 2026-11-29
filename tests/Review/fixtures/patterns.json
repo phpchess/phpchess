@@ -1,0 +1,39 @@
+{
+    "_about": "Fixed positions for the review detectors (C6-2, A143), used by tests/Review/DetectorsTest.php and tests/js/review-detectors.test.mjs. kind: a pattern of the move (fork, pin, skewer, wins_hanging, mate), hanging (the piece on square), or mate_threat (by colour). expected: true = the pattern is there.",
+    "cases": [
+        { "name": "knight forks king and rook", "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "move": "b5c7", "kind": "fork", "expected": true },
+        { "name": "pawn forks knight and bishop", "fen": "4k3/8/8/2n1b3/8/2PP4/8/4K3 w - - 0 1", "move": "d3d4", "kind": "fork", "expected": true },
+        { "name": "knight attacks only the king", "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "move": "b5d6", "kind": "fork", "expected": false },
+        { "name": "knight attacks two defended pawns", "fen": "4k3/1p3p2/2p1p3/8/8/5N2/8/4K3 w - - 0 1", "move": "f3d4", "kind": "fork", "expected": false },
+
+        { "name": "bishop pins knight to king", "fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1", "move": "f1b5", "kind": "pin", "expected": true },
+        { "name": "rook pins knight to queen", "fen": "3q2k1/8/8/3n4/8/8/8/R5K1 w - - 0 1", "move": "a1d1", "kind": "pin", "expected": true },
+        { "name": "bishop with nothing behind the knight", "fen": "6k1/8/2n5/8/8/8/8/4KB2 w - - 0 1", "move": "f1b5", "kind": "pin", "expected": false },
+        { "name": "rook with a pawn behind the knight", "fen": "6k1/3p4/8/3n4/8/8/8/R5K1 w - - 0 1", "move": "a1d1", "kind": "pin", "expected": false },
+
+        { "name": "rook skewers king to rook", "fen": "r3k3/8/8/8/8/8/8/K6R w - - 0 1", "move": "h1h8", "kind": "skewer", "expected": true },
+        { "name": "bishop skewers queen to rook", "fen": "r6k/8/8/8/4q3/8/8/1K3B2 w - - 0 1", "move": "f1g2", "kind": "skewer", "expected": true },
+        { "name": "rook check with nothing behind", "fen": "4k3/8/8/8/8/8/8/K6R w - - 0 1", "move": "h1h8", "kind": "skewer", "expected": false },
+        { "name": "a pin is no skewer", "fen": "3q2k1/8/8/3n4/8/8/8/R5K1 w - - 0 1", "move": "a1d1", "kind": "skewer", "expected": false },
+
+        { "name": "rook takes an undefended knight", "fen": "4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1", "move": "d1d5", "kind": "wins_hanging", "expected": true },
+        { "name": "knight takes a rook defended by a pawn", "fen": "4k3/8/4p3/3r4/8/4N3/8/4K3 w - - 0 1", "move": "e3d5", "kind": "wins_hanging", "expected": true },
+        { "name": "rook takes a defended knight", "fen": "4k3/8/4p3/3n4/8/8/8/3RK3 w - - 0 1", "move": "d1d5", "kind": "wins_hanging", "expected": false },
+        { "name": "a quiet move takes nothing", "fen": "4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1", "move": "d1d2", "kind": "wins_hanging", "expected": false },
+
+        { "name": "undefended knight attacked by a rook", "fen": "4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1", "square": "d5", "kind": "hanging", "expected": true },
+        { "name": "defended rook attacked by a knight", "fen": "4k3/8/4p3/3r4/8/4N3/8/4K3 w - - 0 1", "square": "d5", "kind": "hanging", "expected": true },
+        { "name": "defended knight attacked by a knight", "fen": "4k3/8/4p3/3n4/8/4N3/8/4K3 w - - 0 1", "square": "d5", "kind": "hanging", "expected": false },
+        { "name": "knight not attacked", "fen": "4k3/8/8/3n4/8/8/8/4K3 w - - 0 1", "square": "d5", "kind": "hanging", "expected": false },
+
+        { "name": "back-rank mate", "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", "move": "a1a8", "kind": "mate", "expected": true },
+        { "name": "queen mate on f7", "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", "move": "h5f7", "kind": "mate", "expected": true },
+        { "name": "back-rank check with an escape square", "fen": "6k1/5pp1/7p/8/8/8/5PPP/R5K1 w - - 0 1", "move": "a1a8", "kind": "mate", "expected": false },
+        { "name": "a check is not mate", "fen": "4k3/8/8/8/8/8/8/K6R w - - 0 1", "move": "h1h8", "kind": "mate", "expected": false },
+
+        { "name": "White threatens back-rank mate", "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1", "colour": "w", "kind": "mate_threat", "expected": true },
+        { "name": "White threatens Qxf7 mate", "fen": "r1bqkb1r/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3", "colour": "w", "kind": "mate_threat", "expected": true },
+        { "name": "no threat with an escape square", "fen": "6k1/5pp1/7p/8/8/8/5PPP/R5K1 b - - 0 1", "colour": "w", "kind": "mate_threat", "expected": false },
+        { "name": "no threat in the start position", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1", "colour": "w", "kind": "mate_threat", "expected": false }
+    ]
+}

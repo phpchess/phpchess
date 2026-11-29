@@ -22,6 +22,7 @@ Only `garbochess-engine.js` talks to GarboChess. A replacement file must offer t
 | `scoreAllMoves(fen, depth, withoutReplies)` | every legal move, best first, as `{ move: "e2e4", centipawns, mateIn, isCapture, givesCheck, isGiveaway }` from the side to move; with `withoutReplies` true, scored without looking at the opponent's reply |
 | `listLegalMoves(fen)` | every legal move in the same format (scores 0) |
 | `depthForPosition(fen, depthSettings)` | the search depth for this position |
+| `hasMateThreatAgainstSideToMove(fen)` | true when the side not to move could mate in one if it moved again (game review, C6-2; used by `public/assets/js/review/analysis.worker.js`) |
 | `decideMove(fen, player, gameId, ply, movesSoFar)` | the full decision; copy it from `garbochess-engine.js`, it only calls the functions above, the book and the chooser |
 
 `isGiveaway` means: the move hands over at least 1.5 pawns at once, and a check at least 3 moves deep confirms there is no gain for it (A48). `move-chooser.js` and `opening-book.js` work with any engine and stay as they are.

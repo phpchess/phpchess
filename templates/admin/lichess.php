@@ -17,7 +17,7 @@
  * $sections (array<string, list<string>>, StudyTopics::SECTIONS), $ownNameSections (list of string),
  * $lichessIsOn (bool), $testPassedAt (int, 0 = not passed), $testResult (string),
  * $proxy (ProxySettings), $content (LichessContent), $contentKinds (list of string),
- * $maxGames (int), $maxBytes (int), $maxOwnGames (int), $importsPerHour (int), $pasteIsOpen (bool), $ownGameDays (int), $boardCreators (string, StudyBoards::CREATORS),
+ * $maxGames (int), $maxBytes (int), $maxOwnGames (int), $importsPerHour (int), $pasteIsOpen (bool), $ownGameDays (int), $boardCreators (string, StudyBoards::CREATORS), $reviewDailyLimit (int, A142),
  * $lichessDatabaseLink (string), $warnings, $currentAdminPath,
  * $basePath, $csrfToken, $t, $template.
  */
@@ -210,6 +210,8 @@
                 <?php endforeach; ?>
             </select>
         </label>
+        <?php // New game analyses per member per day (C6-2, A142). ?>
+        <label><?= e($t->text('admin.lichess.review_daily_limit')) ?> <input type="number" name="review_daily_limit" min="0" max="1000" value="<?= e($reviewDailyLimit) ?>" required></label>
         <p class="button-row"><button type="submit" class="button"><?= e($t->text('admin.lichess.save')) ?></button></p>
     </form>
 </section>

@@ -12,6 +12,7 @@ use PhpChess\Domain\Lichess\StudyTopics;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
+use PhpChess\Domain\Review\GameReviews;
 use PhpChess\Domain\Study\StudyBoards;
 use PhpChess\Http\Web\MemberPages;
 use PhpChess\Infra\Lichess\LichessClient;
@@ -65,6 +66,7 @@ final class LichessController
             'importsPerHour' => StudyImport::importsPerHourIn($settings),
             'pasteIsOpen' => StudyImport::pasteIsOpenIn($settings),
             'boardCreators' => StudyBoards::creatorsIn($settings),
+            'reviewDailyLimit' => GameReviews::dailyLimitIn($settings),
             'ownGameDays' => StudyImport::ownGameDaysIn($settings),
             // A plain link that opens in a new tab: our server makes no request (A87).
             'lichessDatabaseLink' => 'https://database.lichess.org/',
@@ -201,6 +203,8 @@ final class LichessController
         // Who may make study boards (C6-1, A133).
         $creators = $request->formValue('board_creators');
         $settings->set(StudyBoards::CREATORS_SETTING, in_array($creators, StudyBoards::CREATORS, true) ? $creators : StudyBoards::CREATORS_ALL);
+        // New game analyses per member per day (C6-2, A142).
+        $settings->set(GameReviews::DAILY_LIMIT_SETTING, max(0, min(1000, (int) $request->formValue('review_daily_limit', (string) GameReviews::DAILY_LIMIT))));
         $this->pages->audit($request, 'study.settings', 'players\' study limits and paste switch saved');
 
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.lichess.settings_saved');

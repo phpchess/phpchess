@@ -40,6 +40,7 @@ use PhpChess\Http\Web\PreferencesController;
 use PhpChess\Http\Web\SiteNewsController;
 use PhpChess\Http\Web\StrengthTestController;
 use PhpChess\Http\Web\LearnController;
+use PhpChess\Http\Web\ReviewController;
 use PhpChess\Http\Web\StudyBoardController;
 use PhpChess\Http\Web\LichessPagesController;
 use PhpChess\Http\Web\PuzzlesController;
@@ -174,6 +175,12 @@ final class Routes
         $router->post('/learn/boards/{id}/visibility', fn (Request $request, array $parts): Response => $boards->visibility($request, $parts), Access::MEMBERS);
         $router->post('/learn/boards/{id}/approve', fn (Request $request, array $parts): Response => $boards->approve($request, $parts), Access::ADMINS);
         $router->post('/learn/boards/{id}/remove', fn (Request $request, array $parts): Response => $boards->remove($request, $parts), Access::MEMBERS);
+
+        // --- Game analysis and review of an own finished game (C6-2, A137-A142) ---
+        $reviews = new ReviewController($services, new MemberPages($services));
+        $router->post('/games/{id}/review/start', fn (Request $request, array $parts): Response => $reviews->start($request, $parts), Access::MEMBERS);
+        $router->get('/games/{id}/review', fn (Request $request, array $parts): Response => $reviews->show($request, $parts), Access::MEMBERS);
+        $router->post('/games/{id}/review/facts', fn (Request $request, array $parts): Response => $reviews->facts($request, $parts), Access::MEMBERS);
 
         // --- Admin: Lichess connection, study themes and imports (C5-1: A80, A81, A87) ---
         $adminLichess = new AdminLichessController($services, $adminPages);
