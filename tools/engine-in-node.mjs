@@ -39,6 +39,7 @@ const FUNCTIONS = [
     "seedFromText", "makeRandom", "randomForMove", "comparableScore", "chooseMove", "settingsForGame",
     "setOpeningBook", "chooseBookMove", "openingName",
     "loadPosition", "depthForPosition", "isCaptureMove", "scoreAllMoves", "listLegalMoves", "decideMove",
+    "hasMateThreatAgainstSideToMove",
 ];
 
 // GarboChess variables they read (always the current value).
