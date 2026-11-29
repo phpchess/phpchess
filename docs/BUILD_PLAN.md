@@ -36,17 +36,17 @@ The plan is six blocks, split into eleven large chunks.
 | | C6-3 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | C6-4 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | C6-5 Ladder content | the lessons, chapter by chapter (A123) | planned |
-| 7 Release | ADM-W Admin work list | open actions by type: approvals, adjudications, messages, reviews due (A160) | planned |
-| | SUP Support links | links from the admin area to the support place; where it lives is open (A159) | planned |
-| | UPD Updates | update check and automatic update of signed releases when online (A161) | planned |
-| | F5 Look and admin menu | UI review, skin and look configurator with school logo upload (B3, UI-02), admin menu redesign | planned |
-| | F4 Pre-release fixes | chosen backlog items, end-to-end test B64 | planned |
-| | R1-R4 Reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
-| | DEMO Demo site | static click-through demo, no database or server, on the-other-way.de and GitHub (A163) | planned |
+| 7 Release | C7-1 Admin work list | open actions by type: approvals, adjudications, messages, reviews due (A160) | planned |
+| | C7-2 Support and bug reports | links from the admin area to the support place; where it lives is open (A159) | planned |
+| | C7-3 Updates | update check and automatic update of signed releases when online (A161) | planned |
+| | C7-4 Look and admin menu | UI review, skin and look configurator with school logo upload (B3, UI-02), admin menu redesign | planned |
+| | C7-5 Pre-release fixes | chosen backlog items, end-to-end test B64 | planned |
+| | C7-6 Four reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
+| | C7-7 Demo site | static click-through demo, no database or server, on the-other-way.de and GitHub (A163) | planned |
 
 Release 6.0 is every chunk above (A127, A158), plus a check on a real shared host before release.
 
-**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> C6-2 second round -> C6-3 -> C6-4 -> C6-5 -> C4-2 -> ADM-W -> SUP -> UPD -> F5 -> F4 -> R1-R4 -> DEMO -> shared-host check.
+**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> C6-2 second round -> C6-3 -> C6-4 -> C6-5 -> C4-2 -> C7-1 -> C7-2 -> C7-3 -> C7-4 -> C7-5 -> C7-6 -> C7-7 -> shared-host check.
 
 ---
 
