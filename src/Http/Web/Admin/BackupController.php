@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpChess\Http\Web\Admin;
+
+use PhpChess\Domain\ActionRefused;
+use PhpChess\Domain\System\Backup;
+use PhpChess\Http\Request;
+use PhpChess\Http\Response;
+use PhpChess\Kernel\Services;
+
+/**
+ * The backup page (A170, A171, A177): download a database backup, read one
+ * back, and run the restore self-test.
+ *
+ * Addresses (Routes.php), admins only:
+ *   GET  /admin/backup            when the last backup was made, the forms
+ *   POST /admin/backup/download   the backup as .sql.gz, streamed; asks the password again
+ *   POST /admin/backup/restore    reads an uploaded backup back in; asks the password again
+ *   POST /admin/backup/selftest   backs up and restores a small test table (A177)
+ *
+ * The download and the restore ask for the password on their own form,
+ * even though the admin confirmed it when opening the admin area: a backup
+ * holds every member's data, a restore replaces everything.
+ */
+final class BackupController
+{
+    public function __construct(
+        private readonly Services $services,
+        private readonly AdminPages $pages,
+    ) {
+    }
+
+    public function show(Request $request): Response
+    {
+        $backup = $this->services->backup();
+
+        return $this->pages->render($request, 'admin/backup', 'admin.backup.title', [
+            'lastBackupAt' => $backup->lastBackupAt(),
+            'remindDays' => $backup->remindDays(),
+            'isDue' => $backup->isDue($this->services->now),
+            'selfTestResult' => $backup->selfTestResult(),
+            'selfTestAt' => $this->services->settings()->getInt('backup.selftest_at'),
+        ]);
+    }
+
+    public function download(Request $request): Response
+    {
+        $refusal = $this->checkPassword($request);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        $this->pages->audit($request, 'backup.download', 'Database backup downloaded.');
+        $backup = $this->services->backup();
+        $now = $this->services->now;
+        // A big database takes a while; the download must not stop half-way.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+
+        return Response::stream(Backup::fileName($now), 'application/gzip', function () use ($backup, $now): void {
+            $backup->streamGzip($now);
+        });
+    }
+
+    public function restore(Request $request): Response
+    {
+        $refusal = $this->checkPassword($request);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        if ($request->formValue('replace_everything') !== 'yes') {
+            return $this->pages->redirect($request, '/admin/backup', 'error', 'backup.confirm_replace');
+        }
+        $file = $request->file('backup');
+        if ($file === null || !$file->isUsable()) {
+            return $this->pages->redirect($request, '/admin/backup', 'error', 'backup.not_a_backup');
+        }
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+        try {
+            $result = $this->services->backup()->restoreFile($file->path);
+        } catch (ActionRefused $refusal) {
+            return $this->services->pages()->redirectWithMessage($request, '/admin/backup', 'error', $this->services->translator()->text($refusal->languageKey, $refusal->values));
+        }
+        $this->pages->audit($request, 'backup.restore', "{$result['tables']} tables, {$result['rows']} rows restored");
+
+        return $this->services->pages()->redirectWithMessage(
+            $request,
+            '/admin/backup',
+            'success',
+            $this->services->translator()->text('backup.restored', ['tables' => $result['tables'], 'rows' => $result['rows']]),
+        );
+    }
+
+    public function selfTest(Request $request): Response
+    {
+        $problem = $this->services->backup()->selfTest($this->services->now);
+        if ($problem === '') {
+            return $this->pages->redirect($request, '/admin/backup', 'success', 'backup.selftest_passed');
+        }
+
+        return $this->services->pages()->redirectWithMessage(
+            $request,
+            '/admin/backup',
+            'error',
+            $this->services->translator()->text('backup.selftest_failed', ['problem' => $problem]),
+        );
+    }
+
+    /** The password asked again on the form; a refusal, or null when it is right. */
+    private function checkPassword(Request $request): ?Response
+    {
+        $admin = $this->pages->admin();
+        $allowed = $this->services->rateLimiter()->hit('admin-backup:user:' . $admin->id, 5, 900, $this->services->now);
+        if (!$allowed) {
+            return $this->pages->redirect($request, '/admin/backup', 'error', 'account.too_many_tries');
+        }
+        if (!$this->services->loginService()->isPasswordRight($admin->id, $request->formValue('password'))) {
+            return $this->pages->redirect($request, '/admin/backup', 'error', 'admin.confirm.wrong');
+        }
+
+        return null;
+    }
+}

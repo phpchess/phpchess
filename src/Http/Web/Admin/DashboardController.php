@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
 
+use PDOException;
+use PhpChess\Domain\Admin\WorkList;
 use PhpChess\Domain\Identity\User;
+use PhpChess\Domain\System\UnsafeStateCheck;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
@@ -13,7 +16,8 @@ use Throwable;
 /**
  * The admin start page, password confirmation and database updates (ID-08, INS-07, A54).
  *
- *   GET      /admin                the warnings and the admin menu
+ *   GET      /admin                the work list (C7-1), the warnings and the admin menu
+ *   POST     /admin/playing        whether the technical admin may play (A166)
  *   GET/POST /admin/confirm        confirm the password before admin work (ID-08)
  *   POST     /admin/updates        runs the database updates of a new version (A54)
  */
@@ -25,11 +29,39 @@ final class DashboardController
     ) {
     }
 
+    /**
+     * The admin start page: the work list (A160, C7-1). While database
+     * updates wait, the work list's tables may not exist yet: the page then
+     * shows only the banner with "Run updates now" (A54).
+     */
     public function dashboard(Request $request): Response
     {
+        $warnings = $this->services->unsafeStateCheck()->warnings($request->isHttps, $this->services->now);
+        $workList = null;
+        if (!in_array(UnsafeStateCheck::UPDATES_WAITING, $warnings, true)) {
+            try {
+                $workList = $this->services->workList()->build($this->adminPages->admin(), $this->services->now, $warnings);
+            } catch (PDOException) {
+                // A table is missing or the database stumbled: show the page without the list.
+                $workList = null;
+            }
+        }
+
         return $this->adminPages->render($request, 'admin/dashboard', 'admin.dashboard.title', [
             'pendingCount' => count($this->services->users()->listForAdmin('', User::STATE_PENDING, 500)),
+            'workList' => $workList,
+            'mayPlay' => WorkList::mayPlay($this->services->settings()),
         ]);
+    }
+
+    /** POST /admin/playing: whether the technical admin may play (A166). */
+    public function savePlaying(Request $request): Response
+    {
+        $mayPlay = $request->formValue('may_play') === '1';
+        $this->services->settings()->set('admin.may_play', $mayPlay);
+        $this->adminPages->audit($request, 'admin.may_play', $mayPlay ? 'on' : 'off');
+
+        return $this->adminPages->redirect($request, '/admin', 'success', 'worklist.playing.saved');
     }
 
     // --- Re-authentication (ID-08) ---

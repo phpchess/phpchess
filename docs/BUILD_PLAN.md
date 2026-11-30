@@ -36,7 +36,7 @@ The plan is six blocks, split into eleven large chunks.
 | | C6-3 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | C6-4 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | C6-5 Ladder content | the lessons, chapter by chapter (A123) | planned |
-| 7 Release | C7-1 Admin work list | the technical admin's workflow: safety and updates, backups, errors, guide and manual, messages, performance and archive, bug reports (A160, A165-A167) | planned |
+| 7 Release | C7-1 Admin work list | the technical admin's workflow: safety and updates, backups, errors, guide and manual, messages, performance and archive, bug reports (A160, A165-A167, A170-A177) | built 2026-11-30, waiting for review |
 | | C7-2 Support and bug reports | links from the admin area to the support place; where it lives is open (A159) | planned |
 | | C7-3 Updates | update check and automatic update of signed releases when online (A161) | planned |
 | | C7-4 Look and admin menu | UI review, skin and look configurator with school logo upload (B3, UI-02), admin menu redesign | planned |
@@ -292,7 +292,7 @@ Release 6.0 is every chunk above (A127, A158), plus a check on a real shared hos
   - Text chat only: an admin can switch it off, and it is always logged (A125).
 - **C6-5 Ladder content**: chapters 1–5 checked by hand first, the rest in parts.
 
-## C7-1 Admin work list (planned; detailed at its Q&A)
+## C7-1 Admin work list (built 2026-11-30, migration 16; waiting for review)
 - **For whom**: the main (technical) admin first (A165). Club and teacher admins come later (backlog B68).
 - **The work list**, by action type with counts, due dates and links:
   1. **Is the server safe**: the update check, applying updates (C7-3), and the unsafe-state warnings.
@@ -308,3 +308,5 @@ Release 6.0 is every chunk above (A127, A158), plus a check on a real shared hos
   - recurring tasks get due dates and can be ticked off, e.g. "news not updated for a week" or the weekly chat review;
   - reminders are switched on or off in their own panel;
   - an email or push summary goes out when items wait longer than 14 days (default; switchable).
+- **As built (A170-A177)**: the admin start page is the work list (`Domain/Admin/WorkList.php`), by area with counts and links. Backup: `.sql.gz` written in PHP and streamed (`Domain/System/Backup.php`, `BackupFormat.php`), password asked again, nothing written to disk; restore reads our own format only and inserts with prepared statements, in one transaction, after checking the whole file. Restore self-test at install and on the Backups page. Errors: `storage/logs` grouped (`ErrorReport`, `ErrorAdvice`), "mark handled" and "ignore this kind". Messages: `/contact-admin`, admin inbox, one summary a day. Tasks per role (`admin_tasks`), teachers' `/tasks` page; reminder panel; tournament reminders (`TournamentReminderSource`), session slot (`SessionReminderSource`, filled by C6-4); `AdminSummaryJob` hourly (reminders once, messages daily, waiting summary weekly after 14 days). `Access::PLAYERS` keeps the technical admin from starting or joining games unless "may play" is on. Archived games, view only, at `/archived-games`. Update check (C7-3) and bug reports (C7-2) have their slots only.
+- **Tests**: `tests/Admin/BackupFormatTest.php`, `tests/Admin/WorkListTest.php`.

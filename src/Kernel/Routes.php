@@ -15,6 +15,10 @@ use PhpChess\Http\Web\Account\NotificationsController;
 use PhpChess\Http\Web\Account\OwnDataController;
 use PhpChess\Http\Web\AccountController;
 use PhpChess\Http\Web\Admin\ArchiveController;
+use PhpChess\Http\Web\Admin\AdminInboxController;
+use PhpChess\Http\Web\Admin\BackupController;
+use PhpChess\Http\Web\Admin\GuideController;
+use PhpChess\Http\Web\ContactAdminController;
 use PhpChess\Http\Web\Admin\CommunityAdminController;
 use PhpChess\Http\Web\AppController;
 use PhpChess\Http\Web\Community\MessagesController;
@@ -202,16 +206,16 @@ final class Routes
         $router->get('/play/news', fn (Request $request): Response => $challenges->news($request), Access::MEMBERS);
         $router->get('/play/boxes', fn (Request $request): Response => $challenges->boxes($request), Access::MEMBERS);
         $router->get('/play/challenge', fn (Request $request): Response => $challenges->newChallengePage($request), Access::MEMBERS);
-        $router->post('/play/start', fn (Request $request): Response => $challenges->startNewGame($request), Access::MEMBERS);
+        $router->post('/play/start', fn (Request $request): Response => $challenges->startNewGame($request), Access::PLAYERS);
         $router->get('/rules', fn (Request $request): Response => $challenges->rules($request), Access::MEMBERS);
-        $router->post('/play/quick', fn (Request $request): Response => $challenges->quickPlay($request), Access::MEMBERS);
-        $router->post('/challenges', fn (Request $request): Response => $challenges->create($request), Access::MEMBERS);
-        $router->post('/challenges/{id}/accept', fn (Request $request, array $parts): Response => $challenges->accept($request, $parts), Access::MEMBERS);
+        $router->post('/play/quick', fn (Request $request): Response => $challenges->quickPlay($request), Access::PLAYERS);
+        $router->post('/challenges', fn (Request $request): Response => $challenges->create($request), Access::PLAYERS);
+        $router->post('/challenges/{id}/accept', fn (Request $request, array $parts): Response => $challenges->accept($request, $parts), Access::PLAYERS);
         $router->post('/challenges/{id}/decline', fn (Request $request, array $parts): Response => $challenges->decline($request, $parts), Access::MEMBERS);
         $router->post('/challenges/{id}/cancel', fn (Request $request, array $parts): Response => $challenges->cancel($request, $parts), Access::MEMBERS);
         $router->get('/challenges/{id}/invite', fn (Request $request, array $parts): Response => $challenges->showNewInvite($request, $parts), Access::MEMBERS);
         $router->get('/invite/{token}', fn (Request $request, array $parts): Response => $challenges->showInvite($request, $parts));
-        $router->post('/invite/{token}', fn (Request $request, array $parts): Response => $challenges->acceptInvite($request, $parts), Access::MEMBERS);
+        $router->post('/invite/{token}', fn (Request $request, array $parts): Response => $challenges->acceptInvite($request, $parts), Access::PLAYERS);
 
         // --- Games: board, moves, buttons, archive, watching, PGN (G-02 to G-13, G-22) ---
         $router->get('/games', fn (Request $request): Response => $games->myGames($request), Access::MEMBERS);
@@ -290,6 +294,39 @@ final class Routes
         $router->post('/admin/archive/remove', fn (Request $request): Response => $archive->remove($request), Access::ADMINS);
         $router->post('/admin/archive/restore', fn (Request $request): Response => $archive->restore($request), Access::ADMINS);
 
+        // --- The admin work list's pages (C7-1, A170-A177) ---
+        $backup = new BackupController($services, $adminPages);
+        $inbox = new AdminInboxController($services, $adminPages);
+        $guide = new GuideController($adminPages);
+        $router->post('/admin/playing', fn (Request $request): Response => $dashboard->savePlaying($request), Access::ADMINS);
+        $router->get('/admin/backup', fn (Request $request): Response => $backup->show($request), Access::ADMINS);
+        $router->post('/admin/backup/download', fn (Request $request): Response => $backup->download($request), Access::ADMINS);
+        $router->post('/admin/backup/restore', fn (Request $request): Response => $backup->restore($request), Access::ADMINS);
+        $router->post('/admin/backup/selftest', fn (Request $request): Response => $backup->selfTest($request), Access::ADMINS);
+        $router->get('/admin/errors', fn (Request $request): Response => $inbox->errors($request), Access::ADMINS);
+        $router->post('/admin/errors/{id}/handled', fn (Request $request, array $parts): Response => $inbox->markHandled($request, $parts), Access::ADMINS);
+        $router->post('/admin/errors/{id}/ignore', fn (Request $request, array $parts): Response => $inbox->ignore($request, $parts), Access::ADMINS);
+        $router->get('/admin/messages', fn (Request $request): Response => $inbox->messages($request), Access::ADMINS);
+        $router->post('/admin/messages/{id}/read', fn (Request $request, array $parts): Response => $inbox->markRead($request, $parts), Access::ADMINS);
+        $router->get('/admin/tasks', fn (Request $request): Response => $inbox->tasks($request), Access::ADMINS);
+        $router->post('/admin/tasks', fn (Request $request): Response => $inbox->createTask($request), Access::ADMINS);
+        $router->post('/admin/tasks/{id}/done', fn (Request $request, array $parts): Response => $inbox->tickOff($request, $parts), Access::ADMINS);
+        $router->post('/admin/tasks/{id}/delete', fn (Request $request, array $parts): Response => $inbox->deleteTask($request, $parts), Access::ADMINS);
+        $router->post('/admin/reminders', fn (Request $request): Response => $inbox->saveReminders($request), Access::ADMINS);
+        $router->get('/admin/guide/{page}', fn (Request $request, array $parts): Response => $guide->show($request, $parts), Access::ADMINS);
+
+        // Members: write to the admins, a teacher's tasks, archived games (C7-1)
+        $contactAdmin = new ContactAdminController($services);
+        $router->get('/contact-admin', fn (Request $request): Response => $contactAdmin->showForm($request), Access::MEMBERS);
+        $router->post('/contact-admin', fn (Request $request): Response => $contactAdmin->send($request), Access::MEMBERS);
+        $router->get('/tasks', fn (Request $request): Response => $contactAdmin->tasks($request), Access::TEACHERS);
+        $router->post('/tasks', fn (Request $request): Response => $contactAdmin->createTask($request), Access::TEACHERS);
+        $router->post('/tasks/summary', fn (Request $request): Response => $contactAdmin->saveSummary($request), Access::TEACHERS);
+        $router->post('/tasks/{id}/done', fn (Request $request, array $parts): Response => $contactAdmin->tickOff($request, $parts), Access::TEACHERS);
+        $router->post('/tasks/{id}/delete', fn (Request $request, array $parts): Response => $contactAdmin->deleteTask($request, $parts), Access::TEACHERS);
+        $router->get('/archived-games', fn (Request $request): Response => $contactAdmin->archivedGames($request), Access::MEMBERS);
+        $router->get('/archived-games/{id}', fn (Request $request, array $parts): Response => $contactAdmin->archivedGame($request, $parts), Access::MEMBERS);
+
         // --- API v1: status (API-01) ---
         $apiStatus = new StatusController();
         $router->get('/api/v1/status', fn (Request $request): Response => $apiStatus->status($request));
@@ -305,7 +342,7 @@ final class Routes
         $messagesSwitch = FeatureSwitches::DIRECT_MESSAGES;
         $router->get('/api/v1/me', fn (Request $request): Response => $api->me($request), Access::MEMBERS);
         $router->get('/api/v1/challenges', fn (Request $request): Response => $api->challenges($request), Access::MEMBERS);
-        $router->post('/api/v1/challenges/{id}/accept', fn (Request $request, array $parts): Response => $api->acceptChallenge($request, $parts), Access::MEMBERS);
+        $router->post('/api/v1/challenges/{id}/accept', fn (Request $request, array $parts): Response => $api->acceptChallenge($request, $parts), Access::PLAYERS);
         $router->get('/api/v1/messages', fn (Request $request): Response => $api->conversations($request), Access::MEMBERS, $messagesSwitch);
         $router->get('/api/v1/messages/{name}', fn (Request $request, array $parts): Response => $api->conversation($request, $parts), Access::MEMBERS, $messagesSwitch);
         $router->post('/api/v1/messages/{name}', fn (Request $request, array $parts): Response => $api->send($request, $parts), Access::MEMBERS, $messagesSwitch);
@@ -335,7 +372,7 @@ final class Routes
         $router->get('/tournaments/{id}/calendar.ics', fn (Request $request, array $parts): Response => $player->calendarFile($request, $parts), $members);
         $router->post('/tournaments/{id}/check-in', fn (Request $request, array $parts): Response => $player->checkIn($request, $parts), $members);
         $router->get('/tournaments/{id}/pgn', fn (Request $request, array $parts): Response => $player->pgn($request, $parts), $members);
-        $router->post('/tournaments/{id}/join', fn (Request $request, array $parts): Response => $player->join($request, $parts), $members);
+        $router->post('/tournaments/{id}/join', fn (Request $request, array $parts): Response => $player->join($request, $parts), Access::PLAYERS);
         $router->post('/tournaments/{id}/leave', fn (Request $request, array $parts): Response => $player->leave($request, $parts), $members);
         $router->post('/tournaments/{id}/absence', fn (Request $request, array $parts): Response => $player->absence($request, $parts), $members);
         $router->post('/tournaments/{id}/withdraw', fn (Request $request, array $parts): Response => $player->withdraw($request, $parts), $members);

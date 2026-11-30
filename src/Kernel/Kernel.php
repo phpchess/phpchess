@@ -21,6 +21,12 @@ use PhpChess\Infra\Content\NewsletterRepository;
 use PhpChess\Infra\Jobs\NewsletterJob;
 use PhpChess\Infra\Jobs\PerformanceCheckJob;
 use PhpChess\Infra\Jobs\PushJob;
+use PhpChess\Infra\Jobs\AdminSummaryJob;
+use PhpChess\Domain\Admin\ReminderSwitches;
+use PhpChess\Domain\Admin\WorkList;
+use PhpChess\Infra\System\AdminMessageRepository;
+use PhpChess\Infra\System\AdminTaskRepository;
+use PhpChess\Infra\System\ReminderRepository;
 use PhpChess\Infra\Notify\PushSender;
 use PhpChess\Infra\Notify\PushSubscriptionRepository;
 use PhpChess\Infra\Notify\WebPushSender;
@@ -244,6 +250,15 @@ final class Kernel
             return null;
         }
 
+        if ($route->access === Access::PLAYERS) {
+            // The technical admin runs the site and does not play, unless switched on (A166).
+            if ($user->role !== User::ROLE_ADMIN || WorkList::mayPlay($services->settings())) {
+                return null;
+            }
+
+            return $this->errorResponse($request, 403, 'admin_does_not_play', 'The technical admin does not play on this site. An admin can switch this on in the admin work list, under "Playing".');
+        }
+
         if ($route->access === Access::TEACHERS) {
             if ($user->role === User::ROLE_TEACHER || $user->role === User::ROLE_ADMIN) {
                 return null;
@@ -357,6 +372,19 @@ final class Kernel
                 new NewsletterJob(new NewsletterRepository($database), $mailer, new FeatureSwitches($settings), $settings, $this->now),
                 new PerformanceCheckJob($archive, $users, $mailer, $settings, $this->now),
                 new StudyGamesCleanupJob(new StudyRepository($database), $settings, $this->now),
+                new AdminSummaryJob(
+                    Services::reminderSourcesFor(new ReminderRepository($database)),
+                    fn (): WorkList => Services::workListFor($database, $settings, $this->appRoot),
+                    new ReminderSwitches($settings),
+                    new ReminderRepository($database),
+                    new AdminMessageRepository($database),
+                    new AdminTaskRepository($database),
+                    $users,
+                    $mailer,
+                    $translator,
+                    $settings,
+                    $this->now,
+                ),
             ],
         );
     }

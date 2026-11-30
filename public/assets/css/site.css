@@ -295,6 +295,23 @@ thead th { position: sticky; top: var(--header-height); z-index: 1; background: 
 .admin-banner h2 { margin-top: 0; font-size: var(--heading-card); }
 .copyable { user-select: all; white-space: pre-wrap; word-break: break-all; }
 
+/* The admin work list (C7-1): one block per area, a count in the heading,
+   waiting lines in bold, lines that only inform in grey (.muted). */
+.work-area { margin-bottom: var(--space-4); }
+.work-area h2 { display: flex; align-items: center; gap: var(--space-2); }
+.badge {
+    min-width: 1.5rem;
+    padding: 0 0.4rem;
+    border-radius: 0.75rem;
+    background: var(--colour-accent);
+    color: var(--colour-surface);
+    font-size: 0.85rem;
+    text-align: center;
+}
+.work-waiting { font-weight: 600; }
+.preserve-lines { white-space: pre-wrap; }
+.move-text { line-height: 1.8; word-spacing: 0.15rem; }
+
 /* The admin menu: groups of buttons. On a phone it sits above the page. */
 .admin-menu { margin-bottom: var(--space-4); }
 .admin-menu-group { margin-bottom: var(--space-3); }

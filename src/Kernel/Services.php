@@ -14,6 +14,18 @@ use PhpChess\Domain\Identity\OwnData;
 use PhpChess\Domain\Notify\NotificationChoices;
 use PhpChess\Domain\School\Classes;
 use PhpChess\Domain\System\Archive;
+use PhpChess\Domain\Admin\ReminderSource;
+use PhpChess\Domain\Admin\ReminderSwitches;
+use PhpChess\Domain\Admin\SessionReminderSource;
+use PhpChess\Domain\Admin\TournamentReminderSource;
+use PhpChess\Domain\Admin\WorkList;
+use PhpChess\Domain\System\Backup;
+use PhpChess\Domain\System\ErrorReport;
+use PhpChess\Infra\System\AdminMessageRepository;
+use PhpChess\Infra\System\AdminTaskRepository;
+use PhpChess\Infra\System\BackupRepository;
+use PhpChess\Infra\System\ErrorGroupRepository;
+use PhpChess\Infra\System\ReminderRepository;
 use PhpChess\Domain\Lichess\ContentScanner;
 use PhpChess\Domain\Lichess\StudyImport;
 use PhpChess\Domain\Puzzles\PuzzleSet;
@@ -367,6 +379,84 @@ final class Services
     public function archive(): Archive
     {
         return new Archive(new ArchiveRepository($this->database()), $this->settings(), $this->appRoot . '/storage/archives');
+    }
+
+    // --- The admin work list (C7-1: A170-A177) ---
+
+    public function backup(): Backup
+    {
+        return new Backup(new BackupRepository($this->database()), $this->settings());
+    }
+
+    public function errorGroups(): ErrorGroupRepository
+    {
+        return new ErrorGroupRepository($this->database());
+    }
+
+    public function errorReport(): ErrorReport
+    {
+        return new ErrorReport($this->errorGroups(), $this->settings(), $this->appRoot . '/storage/logs', $this->appRoot);
+    }
+
+    public function adminMessages(): AdminMessageRepository
+    {
+        return new AdminMessageRepository($this->database());
+    }
+
+    public function adminTasks(): AdminTaskRepository
+    {
+        return new AdminTaskRepository($this->database());
+    }
+
+    public function reminderSwitches(): ReminderSwitches
+    {
+        return new ReminderSwitches($this->settings());
+    }
+
+    /**
+     * Everything that makes reminders (A176). C6-4 fills SessionReminderSource.
+     *
+     * @return list<ReminderSource>
+     */
+    public function reminderSources(): array
+    {
+        return self::reminderSourcesFor(new ReminderRepository($this->database()));
+    }
+
+    /**
+     * The same list, for the job runner, which has no Services.
+     *
+     * @return list<ReminderSource>
+     */
+    public static function reminderSourcesFor(ReminderRepository $repository): array
+    {
+        return [new TournamentReminderSource($repository), new SessionReminderSource()];
+    }
+
+    public function workList(): WorkList
+    {
+        return self::workListFor($this->database(), $this->settings(), $this->appRoot);
+    }
+
+    /** The work list, built from the database alone, for pages and for the summary job. */
+    public static function workListFor(Database $database, SettingsRepository $settings, string $appRoot): WorkList
+    {
+        $errorGroups = new ErrorGroupRepository($database);
+        $reminderRepository = new ReminderRepository($database);
+
+        return new WorkList(
+            new Backup(new BackupRepository($database), $settings),
+            new ErrorReport($errorGroups, $settings, $appRoot . '/storage/logs', $appRoot),
+            $errorGroups,
+            new AdminMessageRepository($database),
+            new AdminTaskRepository($database),
+            $reminderRepository,
+            self::reminderSourcesFor($reminderRepository),
+            new ReminderSwitches($settings),
+            new UserRepository($database),
+            new Archive(new ArchiveRepository($database), $settings, $appRoot . '/storage/archives'),
+            $settings,
+        );
     }
 
     // --- Lichess, study games and puzzles (C5-1: L-01, L-03) ---

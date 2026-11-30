@@ -6,6 +6,7 @@
  */
 ?>
 <h1><?= e($t->text('school.title')) ?></h1>
+<p><a class="button button-secondary" href="<?= e($basePath) ?>/tasks"><?= e($t->text('tasks.teacher_title')) ?></a></p>
 
 <?php if ($classes === []) : ?>
     <p class="muted"><?= e($t->text('school.no_classes')) ?></p>
