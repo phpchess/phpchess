@@ -40,7 +40,7 @@ The plan is six blocks, split into eleven large chunks.
 | 7 Release | C7-1 Admin work list | the technical admin's workflow: safety and updates, backups, errors, guide and manual, messages, performance and archive, bug reports (A160, A165-A167, A170-A177) | built 2026-11-30, waiting for review |
 | | C7-2 Support and bug reports | links from the admin area to the support place; where it lives is open (A159) | planned |
 | | C7-3 Updates | update check and automatic update of signed releases when online (A161) | planned |
-| | C7-4 Look and admin menu | UI review, skin and look configurator with school logo upload (B3, UI-02), admin menu redesign | planned |
+| | C7-4 Look and admin menu | UI review, skin and look configurator with school logo upload (B3, UI-02), admin menu redesign (A168), page title in the header without back buttons (A184) | planned |
 | | C7-5 School login | login without a long password, and login through the school's own system (B69, A169) | planned |
 | | C7-6 Pre-release fixes | chosen backlog items, end-to-end test B64 | planned |
 | | C7-7 Four reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
