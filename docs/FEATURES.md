@@ -185,12 +185,12 @@ Decisions A1–A21 are in [DECISIONS.md](DECISIONS.md).
 | ADM-05 | Content: news, server messages, tips, FAQ, pages | 4.4 | C2-2 | — | done (C2-2, 2026-11-23) |
 | ADM-06 | Tournaments: create, edit, run, correct results through the game-end function | 4.4 | C4-1 | — | built |
 | ADM-07 | Newsletter to all users (admin only, queued, throttled) | 4.4 | C2-2 | — | done (C2-2, 2026-11-23) |
-| ADM-09 | Admin work list: safety, backups, errors with advice, messages, tasks, reminders, speed, playing, guide (A160, A165-A177) | new | C7-1 | — | built (2026-11-30) |
-| ADM-10 | Database backup download (streamed .sql.gz), restore and restore self-test (A170, A177) | new | C7-1 | — | built (2026-11-30) |
-| ADM-11 | Messages from members to the admins, daily summary (A174) | new | C7-1 | — | built (2026-11-30) |
-| ADM-12 | Recurring tasks per role, reminder panel, tournament reminders, summary after 14 days (A167, A175, A176) | new | C7-1 | — | built (2026-11-30) |
-| ADM-13 | Technical admin may play: switch, default off (A166) | new | C7-1 | — | built (2026-11-30) |
-| ADM-14 | Archived games, view only, for players (C7-1 area 8) | new | C7-1 | — | built (2026-11-30) |
+| ADM-09 | Admin work list: safety, backups, errors with advice, messages, tasks, reminders, speed, playing, guide (A160, A165-A177) | new | C7-1 | — | done (2026-11-30), reviewed |
+| ADM-10 | Database backup download (streamed .sql.gz), restore and restore self-test (A170, A177) | new | C7-1 | — | done (2026-11-30), reviewed |
+| ADM-11 | Messages from members to the admins, daily summary (A174) | new | C7-1 | — | done (2026-11-30), reviewed |
+| ADM-12 | Recurring tasks per role, reminder panel, tournament reminders, summary after 14 days (A167, A175, A176) | new | C7-1 | — | done (2026-11-30), reviewed |
+| ADM-13 | Technical admin may play: switch, default off (A166) | new | C7-1 | — | done (2026-11-30), reviewed |
+| ADM-14 | Archived games, view only, for players (C7-1 area 8) | new | C7-1 | — | done (2026-11-30), reviewed |
 
 ## L — Lichess (A9)
 | Id | Feature | Origin | Chunk | Switch | Status |

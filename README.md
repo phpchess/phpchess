@@ -37,7 +37,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 | C6-2 Game analysis and review | Engine analysis of an own finished game in the browser, then about five positive teaching moments (STOP) | Built, in review |
 | C6-2b Deeper analysis | Why a move cost material, comments on most moves, pressure, evaluation bar and graph | Built, in review |
 | C6-2c Review screen and tutors | Review on its own screen, Look deeper, the four tutors, evaluation bar as a thermometer | Built, in review |
-| C7-1 Admin work list | The admin's start page: backups (download, restore, self-test), errors with what to do, messages, tasks and reminders, speed, playing switch, guide and manual | Built, in review |
+| C7-1 Admin work list | The admin's start page: backups (download, restore, self-test), errors with what to do, messages, tasks and reminders, speed, playing switch, guide and manual | ✅ Done |
 
 **Built so far**
 - Project set-up: Composer (development tools only, no runtime packages), PHPUnit tests and PHPStan analysis at its strictest level, both passing.
