@@ -34,7 +34,8 @@ $controls = [
         <?= $template->render('partials/board_names', ['white' => $white ?? '', 'black' => $black ?? '', 't' => $t]) ?>
         <?php if ($withEvalBar ?? false) : ?>
             <?php // The evaluation bar beside the board, like a thermometer, with the move's swing (B72). ?>
-            <div class="study-board-row">
+            <?php // The bar hangs just outside the board's left edge, so the board keeps the size it has on every replay page. ?>
+            <div class="replay-board-wrap">
                 <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
                 <div class="board-frame board-theme-<?= e($boardTheme) ?>" data-replay-board></div>
             </div>
