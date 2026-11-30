@@ -2024,7 +2024,7 @@ return [
     'ladder.state.soon' => 'coming soon',
     'ladder.state.locked' => 'not yet open',
     'ladder.final_opponent' => 'Your opponent: {name} ({rating}).',
-    'ladder.final_earnest' => 'This game is in earnest: no hints and no take-backs. A win or a draw opens the next chapter.',
+    'ladder.final_earnest' => 'This game is in earnest: 5 minutes plus 3 seconds a move, no hints and no take-backs. A win or a draw opens the next chapter.',
     'ladder.final_start' => 'Start the final game',
     'ladder.final_continue' => 'Go to your final game',
     'ladder.final_needs' => 'Opens after {lessons} lessons, {puzzles} puzzles and {games} tutor games.',

@@ -211,9 +211,10 @@ final class ComputerGames
      *
      * The pace is chosen like for a game between people (F2 review, A85):
      * days per move, or a time control ("5+3", empty for none), checked
-     * against the admin's list and the live game limits.
+     * against the admin's list and the live game limits. $startFen is the
+     * start position (the ladder's first final games start from one, A196).
      */
-    public function start(int $memberId, int $computerPlayerId, string $colour, int $now, int $daysPerMove = self::DAYS_PER_MOVE, string $timeControl = '', ?int $nowMs = null): int
+    public function start(int $memberId, int $computerPlayerId, string $colour, int $now, int $daysPerMove = self::DAYS_PER_MOVE, string $timeControl = '', ?int $nowMs = null, string $startFen = Position::START_FEN): int
     {
         $control = null;
         if (trim($timeControl) !== '') {
@@ -234,7 +235,7 @@ final class ComputerGames
         $whiteId = $colour === Position::WHITE ? $memberId : $computerId;
         $blackId = $colour === Position::WHITE ? $computerId : $memberId;
 
-        return $this->games->start($whiteId, $blackId, $daysPerMove, false, Position::START_FEN, $now, $control, $nowMs);
+        return $this->games->start($whiteId, $blackId, $daysPerMove, false, $startFen, $now, $control, $nowMs);
     }
 
     // --- The computer's move (K1) ---

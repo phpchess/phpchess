@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpChess\Domain\Ladder;
 
+use PhpChess\Domain\Chess\Position;
+
 /**
  * The ladder's fixed shape (C6-3, TU-05, A123, A185-A190).
  *
@@ -45,6 +47,27 @@ final class Ladder
 
     /** The final game's opponent plays this much above the chapter's top (A189). */
     public const int FINAL_OPPONENT_ABOVE = 100;
+
+    /** The final game's time: 5 minutes and 3 seconds a move, played live (A196). */
+    public const string FINAL_TIME_CONTROL = '5+3';
+
+    /**
+     * Chapters 1-6 (0-600): the final game starts from kings and pawns only,
+     * White a few pawns up, and the learner plays White (A196).
+     */
+    public const string FIRST_FINAL_FEN = '4k3/pp6/8/8/8/8/PPP2PPP/4K3 w - - 0 1';
+
+    /** The final game's start position for a chapter. */
+    public static function finalStartFen(int $chapter): string
+    {
+        return $chapter <= self::MATE_IN_ONE_CHAPTER ? self::FIRST_FINAL_FEN : Position::START_FEN;
+    }
+
+    /** The learner's colour in the final game: White in chapters 1-6, else decided by the time ("random"). */
+    public static function finalColour(int $chapter): string
+    {
+        return $chapter <= self::MATE_IN_ONE_CHAPTER ? 'w' : 'random';
+    }
 
     // ===== The list beside the map (A190, A191) =====
 
