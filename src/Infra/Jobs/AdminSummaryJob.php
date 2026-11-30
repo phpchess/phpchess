@@ -71,12 +71,12 @@ final class AdminSummaryJob implements Job
         $now = $this->fixedNow ?? time();
         try {
             $reminders = $this->sendReminders($now);
+            $messageMail = $this->sendMessageSummary($now);
+            $summaries = $this->sendWaitingSummaries($now);
         } catch (PDOException) {
             // A new version is uploaded, but its database updates have not run yet (A54).
             return 'waiting for the database updates';
         }
-        $messageMail = $this->sendMessageSummary($now);
-        $summaries = $this->sendWaitingSummaries($now);
 
         return "{$reminders} reminders, " . ($messageMail ? 'message summary sent' : 'no message summary') . ", {$summaries} waiting summaries";
     }

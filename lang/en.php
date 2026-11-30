@@ -1870,6 +1870,7 @@ return [
     'backup.file' => 'Backup file (.sql.gz)',
     'backup.replace_everything' => 'I understand that everything in the database is replaced by the backup.',
     'backup.restore' => 'Read the backup back in',
+    'backup.cannot_write' => 'The server could not prepare the backup. Ask your hosting company whether PHP may use its temporary folder.',
     'backup.confirm_replace' => 'Please tick the box to confirm that everything is replaced.',
     'backup.restored' => 'The backup was read back in: {tables} tables, {rows} rows.',
     'backup.not_a_backup' => 'This is not a phpChess backup file. Choose a file that was downloaded on the Backups page.',

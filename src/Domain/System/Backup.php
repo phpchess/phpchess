@@ -13,9 +13,10 @@ use Throwable;
  * The database backup, its restore and the restore self-test (A170, A171, A177).
  *
  *   1. writeLines() gives the whole database as lines of a backup file
- *      (BackupFormat). streamGzip() prints them gzip-compressed, piece by
- *      piece, for the admin's download: no mysqldump program is needed and
- *      no file is written on the server.
+ *      (BackupFormat). writeGzip() compresses them piece by piece into a
+ *      temporary stream (php://temp: memory, then PHP's temp folder, never
+ *      the web folder, gone when the request ends), so the download can
+ *      say its exact size. No mysqldump program is needed.
  *   2. restoreFile() reads such a file back. It first reads the whole file
  *      to check it (ours, complete, same database version); only then does
  *      it empty each table and put its rows back, in one transaction.
@@ -65,19 +66,21 @@ final class Backup
     }
 
     /**
-     * Prints the backup gzip-compressed, for the download. Notes the time,
-     * so the work list knows when the last backup was made.
+     * Writes the backup gzip-compressed into an open stream, piece by piece.
+     * Notes the time, so the work list knows when the last backup was made.
+     *
+     * @param resource $stream
      */
-    public function streamGzip(int $now): void
+    public function writeGzip($stream, int $now): void
     {
         $compressor = deflate_init(ZLIB_ENCODING_GZIP, ['level' => 6]);
         if ($compressor === false) {
             throw new \RuntimeException('This PHP has no zlib; the backup cannot be compressed.');
         }
         foreach ($this->writeLines($now) as $line) {
-            echo deflate_add($compressor, $line . "\n", ZLIB_NO_FLUSH);
+            fwrite($stream, (string) deflate_add($compressor, $line . "\n", ZLIB_NO_FLUSH));
         }
-        echo deflate_add($compressor, '', ZLIB_FINISH);
+        fwrite($stream, (string) deflate_add($compressor, '', ZLIB_FINISH));
         $this->settings->set('backup.last_at', $now);
     }
 

@@ -16,7 +16,7 @@ use PhpChess\Kernel\Services;
  *
  * Addresses (Routes.php), admins only:
  *   GET  /admin/backup            when the last backup was made, the forms
- *   POST /admin/backup/download   the backup as .sql.gz, streamed; asks the password again
+ *   POST /admin/backup/download   the backup as .sql.gz, with its size; asks the password again
  *   POST /admin/backup/restore    reads an uploaded backup back in; asks the password again
  *   POST /admin/backup/selftest   backs up and restores a small test table (A177)
  *
@@ -59,9 +59,21 @@ final class BackupController
             @set_time_limit(0);
         }
 
-        return Response::stream(Backup::fileName($now), 'application/gzip', function () use ($backup, $now): void {
-            $backup->streamGzip($now);
-        });
+        // The backup goes into a temporary stream first (memory, then PHP's
+        // temp folder; never the web folder), so the browser is told its
+        // exact size and knows when the download is complete.
+        $temporary = fopen('php://temp', 'w+b');
+        if ($temporary === false) {
+            return $this->pages->redirect($request, '/admin/backup', 'error', 'backup.cannot_write');
+        }
+        $backup->writeGzip($temporary, $now);
+        $size = (int) ftell($temporary);
+        rewind($temporary);
+
+        return Response::stream(Backup::fileName($now), 'application/gzip', function () use ($temporary): void {
+            fpassthru($temporary);
+            fclose($temporary);
+        })->withHeader('Content-Length', (string) $size);
     }
 
     public function restore(Request $request): Response
