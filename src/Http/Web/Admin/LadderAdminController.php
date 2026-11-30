@@ -7,6 +7,7 @@ namespace PhpChess\Http\Web\Admin;
 use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\Ladder\LadderBook;
+use PhpChess\Domain\Ladder\PieceTrainer;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Http\Web\MemberPages;
@@ -21,6 +22,7 @@ use PhpChess\Kernel\Services;
  *   POST /admin/ladder/{chapter}/puzzles                   adds an own puzzle (FEN and moves)
  *   POST /admin/ladder/{chapter}/puzzles/{n}/remove        removes one puzzle
  *   POST /admin/ladder/{chapter}/lessons/{n}               puts a PGN lesson into slot n
+ *   POST /admin/ladder/{chapter}/lessons/{n}/trainer       puts the piece trainer into slot n (A194)
  *   POST /admin/ladder/{chapter}/lessons/{n}/remove        empties slot n
  *
  * Every change is written to the audit log (ADM-03).
@@ -41,14 +43,21 @@ final class LadderAdminController
             $chapter = 1;
         }
         $boards = [];
-        foreach ($this->services->ladder()->lessons($chapter) as $slot => $boardId) {
-            $boards[$slot] = $this->services->studyBoards()->find($boardId);
+        $trainers = [];
+        foreach ($this->services->ladder()->lessons($chapter) as $slot => $lesson) {
+            if ($lesson['trainer'] !== '') {
+                $trainers[$slot] = $lesson['trainer'];
+            } else {
+                $boards[$slot] = $this->services->studyBoards()->find($lesson['board_id']);
+            }
         }
 
         return $this->pages->render($request, 'admin/ladder', 'admin.ladder.title', [
             'chapter' => $chapter,
             'puzzles' => $this->services->ladder()->puzzles($chapter),
             'lessons' => $boards,
+            'trainers' => $trainers,
+            'pieces' => array_keys(PieceTrainer::PIECES),
             'puzzleBand' => Ladder::puzzleBand($chapter),
             'puzzleThemes' => Ladder::puzzleThemes($chapter),
         ]);
@@ -101,6 +110,26 @@ final class LadderAdminController
             return $this->pages->redirect($request, self::pathOf($chapter), 'error', $refusal->languageKey);
         }
         $this->pages->audit($request, 'ladder.lessons', 'lesson ' . $slot . ' of chapter ' . $chapter . ' set');
+
+        return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
+    }
+
+    /**
+     * Puts the piece trainer for a piece into slot n (A194).
+     *
+     * @param array<string, string> $parts
+     */
+    public function setTrainer(Request $request, array $parts): Response
+    {
+        $chapter = $this->chapterFrom($parts);
+        $slot = MemberPages::idFrom($parts, 'n');
+        $piece = $request->formValue('piece');
+        try {
+            $this->services->ladderBook()->setTrainerLesson($chapter, $slot, $piece);
+        } catch (ActionRefused $refusal) {
+            return $this->pages->redirect($request, self::pathOf($chapter), 'error', $refusal->languageKey);
+        }
+        $this->pages->audit($request, 'ladder.lessons', 'lesson ' . $slot . ' of chapter ' . $chapter . ' set to the ' . $piece . ' trainer');
 
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }

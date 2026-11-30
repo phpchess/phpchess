@@ -1,4 +1,4 @@
-[Event "Ladder chapter 1, lesson 1"]
+[Event "Ladder chapter 6, lesson 1"]
 [Lesson "S for Safety: is my piece safe?"]
 [White "phpChess"]
 [Black "phpChess"]
@@ -6,7 +6,7 @@
 
 {STOP starts with S, Safety: before every move, look at your own king and your own pieces. Is anything attacked? Is anything left without a guard?} 1. e4 e5 2. Qh5 {White's queen comes out early. It looks at e5 and at f7.} 2... Nc6 {Good: the knight guards e5. Black kept the pawn safe.} 3. Bc4 {Now the bishop looks at f7 too. Two attackers on f7, and only the king guards it.} 3... Nf6 $2 {This attacks the queen, but Black forgot S: f7 is not safe.} (3... g6 {This keeps f7 safe: the queen must move away.}) 4. Qxf7# {Mate. The question that saves you: "is my piece safe after my move?"} 1-0
 
-[Event "Ladder chapter 1, lesson 2"]
+[Event "Ladder chapter 6, lesson 2"]
 [Lesson "T for Threats: why did they play that?"]
 [White "phpChess"]
 [Black "phpChess"]
@@ -14,7 +14,7 @@
 
 {STOP's T is Threats: after every move of your opponent, ask "why did they play that? What does it attack now?"} 1. e4 e5 2. Nf3 {Why this move? The knight now attacks the pawn on e5.} 2... Nc6 {You found the threat and answered it: the knight guards e5.} 3. Bc4 {Why this move? The bishop looks at f7, the weak square next to Black's king.} 3... Bc5 {Black sees no direct threat yet and brings a piece out too.} 4. c3 {Why this move? It prepares d4, to push Black's centre away. Not every move is an attack; asking is what counts.} *
 
-[Event "Ladder chapter 1, lesson 3"]
+[Event "Ladder chapter 6, lesson 3"]
 [Lesson "O for Opportunities: checks, captures, threats"]
 [White "phpChess"]
 [Black "phpChess"]
