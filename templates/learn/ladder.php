@@ -65,13 +65,14 @@ $linkOf = static function (array $dot) use ($chapterPath, $solved): string {
         <?php endif; ?>
         <svg viewBox="0 0 <?= e((string) LadderMap::WIDTH) ?> <?= e((string) $map['height']) ?>" role="img" aria-label="<?= e($t->text('ladder.map_label', ['chapter' => $chapter])) ?>">
             <defs>
-                <?php // The icons, drawn once and placed in every dot (A192): a 2x2 board of 12 units, centred on 0,0. ?>
+                <?php // The 2x2 squares (A192), from -1 to 1, scaled to the dot and cut to its circle. ?>
                 <g id="ladder-squares">
-                    <rect class="ladder-square-light" x="-6" y="-6" width="12" height="12"/>
-                    <rect class="ladder-square-dark" x="-6" y="-6" width="6" height="6"/>
-                    <rect class="ladder-square-dark" x="0" y="0" width="6" height="6"/>
+                    <rect class="ladder-square-light" x="-1" y="-1" width="2" height="2"/>
+                    <rect class="ladder-square-dark" x="-1" y="-1" width="1" height="1"/>
+                    <rect class="ladder-square-dark" x="0" y="0" width="1" height="1"/>
                 </g>
-                <clipPath id="ladder-face-clip"><circle cx="0" cy="0" r="<?= e((string) LadderMap::RADIUS) ?>"/></clipPath>
+                <clipPath id="ladder-clip-small"><circle cx="0" cy="0" r="<?= e((string) LadderMap::RADIUS) ?>"/></clipPath>
+                <clipPath id="ladder-clip-final"><circle cx="0" cy="0" r="<?= e((string) LadderMap::FINAL_RADIUS) ?>"/></clipPath>
             </defs>
 
             <?php // The line through the dots ?>
@@ -87,17 +88,19 @@ $linkOf = static function (array $dot) use ($chapterPath, $solved): string {
                 <?php
                 $link = $isOpen ? $linkOf($dot) : '';
                 $label = $t->text('ladder.dot.' . $dot['kind'], ['number' => $dot['number']]) . ' – ' . $t->text('ladder.state.' . $dot['state']);
-                $radius = $dot['kind'] === LadderMap::FINAL ? LadderMap::FINAL_RADIUS : LadderMap::RADIUS;
+                $isFinal = $dot['kind'] === LadderMap::FINAL;
+                $radius = $isFinal ? LadderMap::FINAL_RADIUS : LadderMap::RADIUS;
+                $clip = $isFinal ? 'url(#ladder-clip-final)' : 'url(#ladder-clip-small)';
                 ?>
                 <?php if ($link !== '') : ?><a href="<?= e($link) ?>" aria-label="<?= e($label) ?>"><?php endif; ?>
                 <g class="ladder-dot ladder-dot-<?= e($dot['kind']) ?> is-<?= e($dot['state']) ?>" transform="translate(<?= e((string) $dot['x']) ?> <?= e((string) $dot['y']) ?>)">
                     <title><?= e($label) ?></title>
                     <circle class="ladder-dot-back" r="<?= e((string) $radius) ?>"/>
                     <?php if ($dot['kind'] === LadderMap::LESSON) : ?>
-                        <image href="<?= e($tutorFace) ?>" x="<?= e((string) -LadderMap::RADIUS) ?>" y="<?= e((string) -LadderMap::RADIUS) ?>" width="<?= e((string) (2 * LadderMap::RADIUS)) ?>" height="<?= e((string) (2 * LadderMap::RADIUS)) ?>" clip-path="url(#ladder-face-clip)" preserveAspectRatio="xMidYMid slice"/>
+                        <image href="<?= e($tutorFace) ?>" x="<?= e((string) -LadderMap::RADIUS) ?>" y="<?= e((string) -LadderMap::RADIUS) ?>" width="<?= e((string) (2 * LadderMap::RADIUS)) ?>" height="<?= e((string) (2 * LadderMap::RADIUS)) ?>" clip-path="<?= e($clip) ?>" preserveAspectRatio="xMidYMid slice"/>
                     <?php else : ?>
-                        <use href="#ladder-squares"/>
-                        <text class="ladder-dot-sign" y="4"><?= e($dot['kind'] === LadderMap::PUZZLES ? '?' : '♛') ?></text>
+                        <g clip-path="<?= e($clip) ?>"><use href="#ladder-squares" transform="scale(<?= e((string) $radius) ?>)"/></g>
+                        <text class="ladder-dot-sign<?= $isFinal ? ' is-final' : '' ?>" y="<?= $isFinal ? '7' : '5' ?>"><?= e($dot['kind'] === LadderMap::PUZZLES ? '?' : '♛') ?></text>
                     <?php endif; ?>
                     <circle class="ladder-dot-ring" r="<?= e((string) $radius) ?>"/>
                 </g>

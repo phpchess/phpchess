@@ -48,11 +48,15 @@ final class LadderPagesTest extends TestCase
         self::assertStringContainsString('Chapter 1 · 0–100', $map->body);
         self::assertStringContainsString('/learn/ladder/1/lessons/1', $map->body);
 
-        // The first fill: 100 puzzles in every chapter; sample lessons: the pawn
-        // and king trainers in chapter 1, the STOP boards in chapter 6 (A186, A194).
+        // The first fill: no puzzles in chapters 1-5, mate in 1 in chapter 6,
+        // 100 in the top chapter; sample lessons: the pawn and king trainers in
+        // chapter 1, the STOP boards in chapter 6 (A186, A194, A195).
         $counts = $this->ladder->puzzleCounts();
-        self::assertCount(Ladder::CHAPTERS, $counts);
+        self::assertArrayNotHasKey(1, $counts);
+        self::assertArrayNotHasKey(5, $counts);
+        self::assertGreaterThan(0, $counts[6]);
         self::assertSame(Ladder::PUZZLES_PER_CHAPTER, $counts[20]);
+        self::assertStringNotContainsString('/learn/ladder/1/puzzles/', $map->body, 'Chapter 1 has no puzzle dots.');
         self::assertSame(['pawn', 'king'], array_column($this->ladder->lessons(1), 'trainer'));
         self::assertCount(3, $this->ladder->lessons(6));
 
@@ -77,17 +81,19 @@ final class LadderPagesTest extends TestCase
         self::assertSame("/chess/learn/boards/{$boardId}", $anna->get('/learn/ladder/1/lessons/3')->header('Location'));
         self::assertSame(200, $anna->get("/learn/boards/{$boardId}")->status);
 
-        $puzzle = $anna->get('/learn/ladder/1/puzzles/1')->body;
+        self::assertSame([1, 3], $this->ladder->chapterProgress($this->userId('anna'), 1)->lessons);
+
+        // Puzzles: chapter 8 opens once chapter 7 is passed.
+        $passed = (new ChapterProgress(7))->withFinalGame(1)->withFinalResult(ChapterProgress::WON, time());
+        $this->ladder->saveProgress($this->userId('anna'), $passed);
+        $puzzle = $anna->get('/learn/ladder/8/puzzles/1')->body;
         self::assertStringContainsString('data-solved-url=', $puzzle);
-        self::assertStringContainsString('/learn/ladder?chapter=1', $puzzle, 'Back and Finished lead to the map (A193).');
-        self::assertStringContainsString('data-next-url="/chess/learn/ladder?chapter=1"', $anna->get('/learn/ladder/1/puzzles/10')->body, 'After the tenth puzzle, back to the map.');
-        $answer = json_decode($anna->postJson('/learn/ladder/1/puzzles/1/solved')->body, true);
+        self::assertStringContainsString('/learn/ladder?chapter=8', $puzzle, 'Back and Finished lead to the map (A193).');
+        self::assertStringContainsString('data-next-url="/chess/learn/ladder?chapter=8"', $anna->get('/learn/ladder/8/puzzles/10')->body, 'After the tenth puzzle, back to the map.');
+        $answer = json_decode($anna->postJson('/learn/ladder/8/puzzles/1/solved')->body, true);
         self::assertIsArray($answer);
         self::assertSame(1, $answer['solvedCount']);
-
-        $progress = $this->ladder->chapterProgress($this->userId('anna'), 1);
-        self::assertSame([1, 3], $progress->lessons);
-        self::assertSame([1], $progress->puzzles);
+        self::assertSame([1], $this->ladder->chapterProgress($this->userId('anna'), 8)->puzzles);
     }
 
     public function testAWonFinalGameOpensTheNextChapter(): void
@@ -127,29 +133,29 @@ final class LadderPagesTest extends TestCase
     public function testTheAdminChangesPuzzlesAndLessons(): void
     {
         $root = $this->site->loggedInBrowser('root', true);
-        self::assertSame(200, $root->get('/admin/ladder', ['chapter' => '2'])->status);
+        self::assertSame(200, $root->get('/admin/ladder', ['chapter' => '9'])->status);
 
-        $root->post('/admin/ladder/2/puzzles/5/remove');
-        self::assertNull($this->ladder->puzzle(2, 5));
+        $root->post('/admin/ladder/9/puzzles/5/remove');
+        self::assertNull($this->ladder->puzzle(9, 5));
 
-        $root->get('/admin/ladder', ['chapter' => '2']);
-        $root->post('/admin/ladder/2/puzzles', ['fen' => 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'moves' => 'e2e4 e7e5', 'rating' => '150']);
-        self::assertSame('admin', $this->ladder->puzzle(2, Ladder::PUZZLES_PER_CHAPTER + 1)['source'] ?? '');
+        $root->get('/admin/ladder', ['chapter' => '9']);
+        $root->post('/admin/ladder/9/puzzles', ['fen' => 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'moves' => 'e2e4 e7e5', 'rating' => '150']);
+        self::assertSame('admin', $this->ladder->puzzle(9, Ladder::PUZZLES_PER_CHAPTER + 1)['source'] ?? '');
 
-        $root->get('/admin/ladder', ['chapter' => '2']);
-        $root->post('/admin/ladder/2/repick');
-        self::assertNotNull($this->ladder->puzzle(2, 5));
-        self::assertCount(Ladder::PUZZLES_PER_CHAPTER, $this->ladder->puzzles(2));
+        $root->get('/admin/ladder', ['chapter' => '9']);
+        $root->post('/admin/ladder/9/repick');
+        self::assertNotNull($this->ladder->puzzle(9, 5));
+        self::assertCount(Ladder::PUZZLES_PER_CHAPTER, $this->ladder->puzzles(9));
 
-        $root->get('/admin/ladder', ['chapter' => '2']);
-        $root->post('/admin/ladder/2/lessons/4', ['pgn' => "[Event \"Knights\"]\n\n1. Nf3 Nf6 *"]);
-        self::assertArrayHasKey(4, $this->ladder->lessons(2));
-        $root->get('/admin/ladder', ['chapter' => '2']);
-        $root->post('/admin/ladder/2/lessons/4/remove');
-        self::assertArrayNotHasKey(4, $this->ladder->lessons(2));
-        $root->get('/admin/ladder', ['chapter' => '2']);
-        $root->post('/admin/ladder/2/lessons/5/trainer', ['piece' => 'rook']);
-        self::assertSame('rook', $this->ladder->lessons(2)[5]['trainer']);
+        $root->get('/admin/ladder', ['chapter' => '9']);
+        $root->post('/admin/ladder/9/lessons/4', ['pgn' => "[Event \"Knights\"]\n\n1. Nf3 Nf6 *"]);
+        self::assertArrayHasKey(4, $this->ladder->lessons(9));
+        $root->get('/admin/ladder', ['chapter' => '9']);
+        $root->post('/admin/ladder/9/lessons/4/remove');
+        self::assertArrayNotHasKey(4, $this->ladder->lessons(9));
+        $root->get('/admin/ladder', ['chapter' => '9']);
+        $root->post('/admin/ladder/9/lessons/5/trainer', ['piece' => 'rook']);
+        self::assertSame('rook', $this->ladder->lessons(9)[5]['trainer']);
 
         // Players can't reach the admin page.
         self::assertNotSame(200, $this->site->loggedInBrowser('anna')->get('/admin/ladder')->status);

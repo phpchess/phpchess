@@ -48,12 +48,11 @@ final class LadderBook
      */
     public function fillIfEmpty(): void
     {
+        // Chapters 1-5 have no bundled puzzles (A195), so they are never "missing".
         $counts = $this->ladder->puzzleCounts();
-        if (count($counts) < Ladder::CHAPTERS) {
-            for ($chapter = 1; $chapter <= Ladder::CHAPTERS; $chapter++) {
-                if (!isset($counts[$chapter])) {
-                    $this->repick($chapter);
-                }
+        for ($chapter = Ladder::LAST_CHAPTER_WITHOUT_PUZZLES + 1; $chapter <= Ladder::CHAPTERS; $chapter++) {
+            if (!isset($counts[$chapter])) {
+                $this->repick($chapter);
             }
         }
         if (!$this->ladder->hasAnyLesson()) {

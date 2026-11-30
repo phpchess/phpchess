@@ -42,13 +42,16 @@ final class ChapterProgress
         return $this->passedAt !== null;
     }
 
-    /** True when enough is done for the final game (A189). */
-    public function isFinalOpen(): bool
+    /**
+     * True when enough is done for the final game (A189), counted against
+     * what the chapter has: its lessons and its puzzles (A195).
+     */
+    public function isFinalOpen(int $lessonCount, int $puzzleCount): bool
     {
         $tutorGamesOk = !Ladder::tutorGamesAreBuilt() || count($this->tutorGames) >= Ladder::TUTOR_GAMES_FOR_FINAL;
 
-        return count($this->lessons) >= Ladder::LESSONS_FOR_FINAL
-            && count($this->puzzles) >= Ladder::PUZZLES_FOR_FINAL
+        return count($this->lessons) >= Ladder::lessonsForFinal($lessonCount)
+            && count($this->puzzles) >= Ladder::puzzlesForFinal($puzzleCount)
             && $tutorGamesOk;
     }
 
