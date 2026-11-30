@@ -33,6 +33,7 @@ The plan is six blocks, split into eleven large chunks.
 | 6 Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121, A131–A136) | done 2026-11-27, reviewed |
 | | Tutor-3 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126, A137–A143) | built 2026-11-29, in review |
 | | Tutor-4 Deeper analysis | lines, depth by device, evaluation bar and graph, comments on most moves, pressure, review from swings (A150–A157) | built 2026-11-29, in review |
+| | Tutor-5 Review screen and tutors | Review on its own screen with the shared replay, tighter moments, Look deeper, the four tutors, the evaluation bar as a thermometer (A145–A149, Tutor-7, A178) | planned |
 | | Tutor-9 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
 | | Tutor-11 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | Tutor-12 Ladder content | the lessons, chapter by chapter (A123) | planned |
@@ -47,7 +48,7 @@ The plan is six blocks, split into eleven large chunks.
 
 Release 6.0 is every chunk above (A127, A158), plus a check on a real shared host before release.
 
-**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> Tutor-3 second round -> Tutor-9 -> Tutor-11 -> Tutor-12 -> Tour-2 -> Admin-1 -> Admin-2 -> Core-7 -> Look-5 -> Login-3 -> Release-1 -> Release-2 -> Release-3 -> shared-host check.
+**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> Tutor-5 -> Tutor-9 -> Tutor-11 -> Tutor-12 -> Tour-2 -> Admin-1 -> Admin-2 -> Core-7 -> Look-5 -> Login-3 -> Release-1 -> Release-2 -> Release-3 -> shared-host check.
 
 ---
 
@@ -281,6 +282,11 @@ Release 6.0 is every chunk above (A127, A158), plus a check on a real shared hos
   - Analyses made before Tutor-4 are redone once, free of the daily limit (A147).
   - Tests: `tests/Review/AnalysisTest.php`, `tests/js/evaluation.test.mjs`.
   - **Not verified**: the probe and the time budget on a real phone.
+- **Tutor-5 Review screen and tutors** (A178, planned):
+  - Review on its own screen, built on the shared replay (learn/replay.js), with a teacher panel and the moments as stops (A145).
+  - Tighter moments (A146), Look deeper (A148), the four tutors (A149).
+  - The evaluation bar becomes a narrow vertical thermometer beside the board, White at the bottom, showing each move's swing; it replaces the balance line (Tutor-7).
+  - Also: the real-phone speed check still open for Tutor-3 and Tutor-4.
 - **Tutor-9 Ladder**:
   - 20 chapters of 100 rating points each, from 0 to 2000.
   - Each chapter has 20 lessons, 100 puzzles (Lichess, CC0, by theme and rating), 10 tutor games and a final game against a computer player at the chapter's level.

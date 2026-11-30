@@ -77,7 +77,7 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Login-3 | (placed in Login-3, A169) **CRITICAL: login without a long password, and school intranet login**: an alternative to the 10-character password for children (ideas: picture passwords, the existing QR login cards), and login through the school's own system (single sign-on, e.g. OpenID Connect or LDAP; common school platforms to check). Critical to success in schools. | 2026-11-30 | User. |
 | Admin-7 | **Newsletter editor**: a simple, modern WYSIWYG editor with default formats (headings, bold, lists, links), instead of plain text. Must be a local, permissive library (A16) or our own code. | 2026-11-30 | User. |
 | Tour-7 | **Tournament status editable**: an organiser or admin can change the status of a tournament, also reopen a finished one (for example for an extension or a tie-break). | 2026-11-30 | User. |
-| Tutor-7 | **Evaluation bar instead of the balance line**: a narrow vertical bar next to the board, White at the bottom and Black at the top, like a thermometer; it shows the swing of a move (from -> to). | 2026-11-30 | User (Tutor-3 review). |
+| Tutor-7 | (placed in Tutor-5, A178) **Evaluation bar instead of the balance line**: a narrow vertical bar next to the board, White at the bottom and Black at the top, like a thermometer; it shows the swing of a move (from -> to). | 2026-11-30 | User (Tutor-3 review). |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: Play-6 move table, Play-7 replay controls, Play-8 last move highlight and Play-9 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in Lichess-1 (user, 2026-11-26).
