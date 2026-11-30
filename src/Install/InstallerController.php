@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpChess\Install;
 
+use PhpChess\Domain\System\Backup;
+use PhpChess\Infra\System\BackupRepository;
 use Closure;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Http\Request;
@@ -382,6 +384,11 @@ final class InstallerController
         // connection, and "external content" stays off either way.
         $lichessFound = $this->checkLichess($settings);
 
+        // The restore self-test (A177): back up a small test table, read it
+        // back and compare. Real data is never touched; a failure doesn't
+        // stop the install, the admin work list shows it with what to do.
+        $backupProblem = (new Backup(new BackupRepository($database), $settings))->selfTest($this->now);
+
         if (!$config->installed && !$this->writeConfig($config->withInstallState(true, ''))) {
             return $this->page($request, 'install/config_upload', 'Step 6: Upload the final config file', 6, [
                 'fileContents' => $config->withInstallState(true, '')->toFileContents(),
@@ -399,6 +406,7 @@ final class InstallerController
         $response = $this->page($request, 'install/done', 'phpChess is installed', 6, [
             'installerRemoved' => $codeRemoved,
             'lichessFound' => $lichessFound,
+            'backupProblem' => $backupProblem,
         ]);
         self::deleteFolder($this->appRoot . '/templates/install');
 

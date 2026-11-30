@@ -18,6 +18,7 @@ $adminMenu = [
         '/admin/users' => 'admin.users.title',
         '/admin/community' => 'admin.community.title',
         '/admin/newsletter' => 'admin.newsletter.title',
+        '/admin/messages' => 'admin.messages.title',
     ],
     'admin.menu.play' => [
         '/admin/games' => 'admin.games.title',
@@ -34,8 +35,12 @@ $adminMenu = [
         '/admin/notices' => 'admin.notices.title',
     ],
     'admin.menu.records' => [
+        '/admin/backup' => 'admin.backup.title',
+        '/admin/errors' => 'admin.errors.title',
+        '/admin/tasks' => 'admin.tasks.title',
         '/admin/archive' => 'admin.archive.title',
         '/admin/audit' => 'admin.audit.title',
+        '/admin/guide/manual' => 'admin.guide.manual',
     ],
 ];
 ?>

@@ -3,10 +3,18 @@
  * Shown once the install is finished (INS-06, A23).
  *
  * Variables: $installerRemoved (bool: the installer deleted its own files),
- * $lichessFound (bool: lichess.org answered the connection check, A93), $basePath.
+ * $lichessFound (bool: lichess.org answered the connection check, A93),
+ * $backupProblem (string: '' when the restore self-test passed, A177), $basePath.
  */
 ?>
 <p class="notice-success">phpChess is installed.</p>
+<p>Testing that a database backup can be read back in&hellip;
+    <?php if ($backupProblem === '') : ?>
+        <strong>success.</strong> You can download backups and restore them on the admin page "Backups".
+    <?php else : ?>
+        <strong>failed</strong> (<?= e($backupProblem) ?>). Your data is safe: the test used its own small table. Downloading backups still works; to read one back in, use phpMyAdmin (see the admin manual), or ask your hosting company whether the database user may create and remove tables.
+    <?php endif; ?>
+</p>
 <p>Checking connection to lichess.org for content&hellip;
     <?php if ($lichessFound) : ?>
         <strong>success.</strong> You can switch on Lichess content on the admin page "Lichess".

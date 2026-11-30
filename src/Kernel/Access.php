@@ -19,6 +19,9 @@ namespace PhpChess\Kernel;
  *             where the password is confirmed.
  * - TEACHERS: accounts with the teacher or admin role (school pages, SCH-02);
  *             no password confirmation, a teacher works there all lesson.
+ * - PLAYERS:  logged-in accounts that may start or join games: everyone
+ *             but the technical admin, unless the admin switched "the
+ *             technical admin may play" on (A166, setting admin.may_play).
  *
  * Services still check whatever protects data ("is this your game"), K14.
  */
@@ -29,4 +32,5 @@ final class Access
     public const string ADMINS = 'admins';
     public const string ADMINS_BEFORE_CONFIRMATION = 'admins_before_confirmation';
     public const string TEACHERS = 'teachers';
+    public const string PLAYERS = 'players';
 }

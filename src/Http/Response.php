@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpChess\Http;
 
+use Closure;
+
 /**
  * One HTTP response: status code, headers and body (ARCHITECTURE.md §5).
  *
@@ -13,18 +15,24 @@ namespace PhpChess\Http;
  *
  * A Response is never changed in place: withHeader() returns a copy, so a
  * response passed around cannot be altered by surprise.
+ *
+ * A download too big to hold in memory (the database backup, A170) is a
+ * streamed response: instead of a body it carries a function that prints the
+ * content piece by piece when the response is sent (see stream()).
  */
 final class Response
 {
     /**
      * @param array<string, string> $headers  header name => value
      * @param list<Cookie>          $cookies  cookies to set or remove
+     * @param (Closure(): void)|null $streamer prints the body while sending, for streamed downloads
      */
     public function __construct(
         public readonly int $status = 200,
         public readonly string $body = '',
         public readonly array $headers = [],
         public readonly array $cookies = [],
+        public readonly ?Closure $streamer = null,
     ) {
     }
 
@@ -60,6 +68,21 @@ final class Response
         return new self($status, $body, ['Content-Type' => 'text/plain; charset=utf-8']);
     }
 
+    /**
+     * A file download printed piece by piece while it is sent (A170): nothing
+     * is kept in memory and nothing is written to disk.
+     *
+     * @param Closure(): void $streamer  prints the file's content with echo
+     */
+    public static function stream(string $fileName, string $contentType, Closure $streamer): self
+    {
+        return new self(200, '', [
+            'Content-Type' => $contentType,
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            'Cache-Control' => 'no-store',
+        ], [], $streamer);
+    }
+
     // --- Changing a copy ---
 
     /** Returns a copy with one header added or replaced. */
@@ -68,7 +91,7 @@ final class Response
         $headers = $this->headers;
         $headers[$name] = $value;
 
-        return new self($this->status, $this->body, $headers, $this->cookies);
+        return new self($this->status, $this->body, $headers, $this->cookies, $this->streamer);
     }
 
     /** Returns a copy that also sets (or removes) one cookie. */
@@ -77,7 +100,7 @@ final class Response
         $cookies = $this->cookies;
         $cookies[] = $cookie;
 
-        return new self($this->status, $this->body, $this->headers, $cookies);
+        return new self($this->status, $this->body, $this->headers, $cookies, $this->streamer);
     }
 
     /** The cookie of this name set by this response, or null. */
@@ -119,5 +142,8 @@ final class Response
             ]);
         }
         echo $this->body;
+        if ($this->streamer !== null) {
+            ($this->streamer)();
+        }
     }
 }

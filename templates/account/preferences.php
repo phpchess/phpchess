@@ -75,4 +75,6 @@ use PhpChess\Domain\Identity\Preferences;
     <a class="button button-secondary" href="<?= e($basePath) ?>/account/notifications"><?= e($t->text('notifications.title')) ?></a>
     <a class="button button-secondary" href="<?= e($basePath) ?>/account/devices"><?= e($t->text('devices.title')) ?></a>
     <a class="button button-secondary" href="<?= e($basePath) ?>/account/data"><?= e($t->text('own_data.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/archived-games"><?= e($t->text('archived_games.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/contact-admin"><?= e($t->text('contact_admin.title')) ?></a>
 </div>
