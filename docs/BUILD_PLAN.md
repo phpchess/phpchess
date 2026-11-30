@@ -40,13 +40,14 @@ The plan is six blocks, split into eleven large chunks.
 | | C7-2 Support and bug reports | links from the admin area to the support place; where it lives is open (A159) | planned |
 | | C7-3 Updates | update check and automatic update of signed releases when online (A161) | planned |
 | | C7-4 Look and admin menu | UI review, skin and look configurator with school logo upload (B3, UI-02), admin menu redesign | planned |
-| | C7-5 Pre-release fixes | chosen backlog items, end-to-end test B64 | planned |
-| | C7-6 Four reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
-| | C7-7 Demo site | static click-through demo, no database or server, on the-other-way.de and GitHub (A163) | planned |
+| | C7-5 School login | login without a long password, and login through the school's own system (B69, A169) | planned |
+| | C7-6 Pre-release fixes | chosen backlog items, end-to-end test B64 | planned |
+| | C7-7 Four reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
+| | C7-8 Demo site | static click-through demo, no database or server, on the-other-way.de and GitHub (A163) | planned |
 
 Release 6.0 is every chunk above (A127, A158), plus a check on a real shared host before release.
 
-**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> C6-2 second round -> C6-3 -> C6-4 -> C6-5 -> C4-2 -> C7-1 -> C7-2 -> C7-3 -> C7-4 -> C7-5 -> C7-6 -> C7-7 -> shared-host check.
+**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> C6-2 second round -> C6-3 -> C6-4 -> C6-5 -> C4-2 -> C7-1 -> C7-2 -> C7-3 -> C7-4 -> C7-5 -> C7-6 -> C7-7 -> C7-8 -> shared-host check.
 
 ---
 

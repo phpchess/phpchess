@@ -172,4 +172,4 @@ The user's decisions behind phpChess 6, copied from the 4.4 analysis (`phpchess4
 | A166 | **Technical admin and club admin are separate** (2026-11-30, user): the technical (IT) admin may not play by default; the admin can switch that on. Clubs and schools are run by club or teacher admins. | |
 | A167 | **Schedules and reminders** (2026-11-30, user): recurring admin tasks have due dates; reminders are switched on or off in their own panel; a summary goes out after 14 days waiting (default), and club and teacher admins can switch it off. | |
 | A168 | **Admin menu across the top** (2026-11-30, user): teachers and club admins keep the player menu on the left and get their admin menu across the top, with at most four items and drop-down menus beneath them. This replaces the two menus side by side on the left. Built in C7-4. | |
-
+| A169 | **School login is a 6.0 chunk** (2026-11-30, user): B69 becomes C7-5 School login. The pre-release fixes, the reviews and the demo site move to C7-6, C7-7 and C7-8. The backlog is worked down in part before release. | |
