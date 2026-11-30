@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
 
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Domain\Identity\AccountRefused;
 use PhpChess\Domain\Identity\PasswordRules;
 use PhpChess\Domain\Identity\Preferences;
@@ -38,6 +39,8 @@ final class PreferencesController
             'moveEmailModes' => $this->services->moveEmails()->allowedModes(),
             'moveEmail' => $this->services->moveEmails()->modeFor($user->id),
             'computerDelay' => $this->services->preferenceRepository()->computerDelay($user->id),
+            // The review's tutor (A149, A182): shown only when players may choose.
+            'tutorChoice' => (new Tutor($this->services->settings()))->playersMayChoose() ? (new Tutor($this->services->settings()))->ownPickOf($user->id) : null,
         ]);
     }
 
@@ -126,5 +129,17 @@ final class PreferencesController
     private function text(string $key, array $values = []): string
     {
         return $this->services->translator()->text($key, $values);
+    }
+
+    /** POST /account/tutor: the player's own tutor, 0 for the site's (A182). */
+    public function saveTutor(Request $request): Response
+    {
+        $user = $this->services->authentication()->currentUser();
+        $tutor = new Tutor($this->services->settings());
+        if ($user !== null && $tutor->playersMayChoose()) {
+            $tutor->saveOwnPick($user->id, (int) $request->formValue('tutor'));
+        }
+
+        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->text('tutor.saved'));
     }
 }

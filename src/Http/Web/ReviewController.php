@@ -13,6 +13,7 @@ use PhpChess\Domain\Review\Commentary;
 use PhpChess\Domain\Review\GameLine;
 use PhpChess\Domain\Review\GameReviews;
 use PhpChess\Domain\Review\ReviewMoments;
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Domain\Study\StudyBoards;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
@@ -26,6 +27,7 @@ use PhpChess\Kernel\Services;
  *                                   or starts a new analysis (daily limit, A142)
  *   GET  /games/{id}/review         the progress page; review-page.js runs the
  *                                   engine worker in the browser (A138, A141)
+ *   GET  /games/{id}/review/screen  the review on the shared replay, with the tutor (A145, A179)
  *   POST /games/{id}/review/facts   the next plies' facts (JSON in "facts"); the answer is
  *                                   {pliesDone, notes, boardUrl} (boardUrl once finished)
  *
@@ -80,11 +82,16 @@ final class ReviewController
             }
             // A finished analysis: the review needs no engine run, only the choice (A137).
             if ($analysis !== null && $analysis['analysis_board_id'] !== null && $game !== null) {
-                $boardId = $mode === GameReviews::MODE_REVIEW
-                    ? ($analysis['review_board_id'] ?? $this->writeReview($user, $game, $analysis))
-                    : $analysis['analysis_board_id'];
+                if ($mode === GameReviews::MODE_REVIEW) {
+                    // The review has its own screen (A179); its board is written once.
+                    if ($analysis['review_board_id'] === null) {
+                        $this->writeReview($user, $game, $analysis);
+                    }
 
-                return Response::redirect($request->basePath . '/learn/boards/' . $boardId);
+                    return Response::redirect($request->basePath . $gamePath . '/review/screen');
+                }
+
+                return Response::redirect($request->basePath . '/learn/boards/' . $analysis['analysis_board_id']);
             }
         } catch (ActionRefused $refusal) {
             return $this->pages->refused($request, $gamePath, $refusal);
@@ -117,6 +124,98 @@ final class ReviewController
             'pliesDone' => $analysis['plies_done'],
             'depth' => GameReviews::depthOf($analysis['facts']),
             'batchPlies' => GameReviews::BATCH_PLIES,
+        ]);
+    }
+
+    // ===== The review screen (A145, A179) =====
+
+    /**
+     * The review on the shared replay: every position of the game, the
+     * review's comments (as written once into the review board), the moments
+     * as stops with the tutor's mood, the lines a comment can play out
+     * (A181), and the score after each move for the bar (B72).
+     *
+     * @param array<string, string> $parts
+     */
+    public function screen(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $gameId = MemberPages::idFrom($parts);
+        $game = $this->services->play()->gameRepository()->find($gameId);
+        $analysis = $this->services->gameAnalyses()->find($user->id, $gameId);
+        if ($game === null || $analysis === null || !$game->isPlayer($user->id) || $analysis['review_board_id'] === null) {
+            return $this->pages->notFound($request);
+        }
+        $line = $this->lineOf($game);
+        $colour = $game->colourOf($user->id) ?? 'w';
+        /** @var list<PlyFacts> $facts */
+        $facts = $analysis['facts'];
+
+        // The comments and drawings as written into the review board, by position.
+        $tree = $this->services->studyBoards()->tree($analysis['review_board_id']);
+        $comments = [0 => $tree->node(0)->comment ?? ''];
+        $drawings = [];
+        foreach ($tree->mainLine() as $ply => $nodeNumber) {
+            $node = $tree->node($nodeNumber);
+            $comments[$ply + 1] = $node->comment ?? '';
+            $drawings[$ply + 1] = $node->drawings ?? [];
+        }
+
+        // The moments' moods, so the tutor's face matches (A182).
+        $moods = [];
+        foreach (ReviewMoments::pick($line, $facts, $colour, $this->services->openingBookLines()) as $moment) {
+            $moods[$moment['ply'] + 1] = Tutor::moodOf($moment['verdict']);
+        }
+        $closingKey = Commentary::closingKeyFor($line, $colour, $game->id);
+        if ($closingKey !== '') {
+            $moods[$line->plyCount()] = str_contains($closingKey, 'mate_win') ? 'win' : 'loss';
+        }
+
+        // One entry per position: the start, then one per move.
+        $positions = [['fen' => $line->positions[0]->toFen(), 'san' => '', 'from' => '', 'to' => '', 'comment' => $comments[0], 'drawings' => [], 'score' => ['cp' => 0, 'mate' => null], 'mood' => 'neutral', 'lines' => []]];
+        $score = ['cp' => 0, 'mate' => null];
+        foreach ($line->moves as $ply => $move) {
+            $before = $line->positions[$ply];
+            $fact = $facts[$ply] ?? null;
+            if ($fact !== null && !$fact['book'] && $fact['best'] !== '') {
+                $score = AnalysisWriter::scoreAfter($fact, $before->sideToMove);
+            }
+            $index = $ply + 1;
+            $lines = [];
+            if (isset($moods[$index]) && $fact !== null && !$fact['book']) {
+                // The lines a comment can play out (A181), from the position before this move.
+                if ($fact['playedLine'] !== []) {
+                    $lines[] = ['kind' => 'played', 'moves' => $fact['playedLine']];
+                }
+                if ($fact['bestLine'] !== [] && $fact['best'] !== $move->toUci()) {
+                    $lines[] = ['kind' => 'best', 'moves' => $fact['bestLine']];
+                }
+            }
+            $positions[] = [
+                'fen' => $line->after($ply)->toFen(),
+                'san' => $line->sans[$ply],
+                'from' => substr($move->toUci(), 0, 2),
+                'to' => substr($move->toUci(), 2, 2),
+                'comment' => $comments[$index] ?? '',
+                'drawings' => $drawings[$index] ?? [],
+                'score' => $score,
+                'mood' => $moods[$index] ?? '',
+                'lines' => $lines,
+            ];
+        }
+
+        $tutor = new Tutor($this->services->settings());
+        $names = $this->services->users()->usernamesOf([$game->whiteId, $game->blackId]);
+
+        return $this->pages->render($request, 'review/screen', 'review.screen_title', [
+            'game' => $game,
+            'positions' => $positions,
+            'tutor' => $tutor->tutorFor($user->id),
+            'orientation' => $colour,
+            'white' => $names[$game->whiteId] ?? '?',
+            'black' => $names[$game->blackId] ?? '?',
+            'depth' => max(4, GameReviews::depthOf($facts)),
+            'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
         ]);
     }
 
@@ -207,13 +306,16 @@ final class ReviewController
         $analyses = $this->services->gameAnalyses();
         $analyses->setAnalysisBoard($analysisId, $analysisBoard);
 
-        $boardId = $analysisBoard;
         if ($mode === GameReviews::MODE_REVIEW) {
             $analysis = $analyses->find($user->id, $game->id);
-            $boardId = $analysis === null ? $analysisBoard : $this->writeReview($user, $game, $analysis);
+            if ($analysis !== null) {
+                $this->writeReview($user, $game, $analysis);
+
+                return $request->basePath . '/games/' . $game->id . '/review/screen';
+            }
         }
 
-        return $request->basePath . '/learn/boards/' . $boardId;
+        return $request->basePath . '/learn/boards/' . $analysisBoard;
     }
 
     /**
@@ -231,7 +333,9 @@ final class ReviewController
         [$title, $tags] = $this->titleAndTags($game);
         $boardId = $this->services->studyBoards()->create(
             $user->id, $this->pages->text('review.review_title', ['game' => $title]), 'review', 'review', $game->id,
-            (new Commentary($this->services->translator()))->reviewTree($line, $moments, $facts), $game->pgnResult(), $tags,
+            (new Commentary($this->services->translator()))->reviewTree($line, $moments, $facts, Commentary::closingKeyFor($line, $colour, $game->id)),
+            $game->pgnResult(),
+            $tags,
         );
         $this->services->gameAnalyses()->setReviewBoard($analysis['id'], $boardId);
 

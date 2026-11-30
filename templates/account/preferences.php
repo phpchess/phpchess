@@ -5,6 +5,7 @@
  * Variables: $preferences (Preferences), $languages (list of string),
  * $moveEmailModes (list of string, the admin's choices), $moveEmail (string),
  * $computerDelay (string, one of Preferences::COMPUTER_DELAYS, B30),
+ * $tutorChoice (int|null: the own tutor, 0 = the site's; null when players may not choose, A182),
  * $basePath, $csrfToken, $t.
  */
 
@@ -67,6 +68,24 @@ use PhpChess\Domain\Identity\Preferences;
 
     <button type="submit"><?= e($t->text('preferences.button')) ?></button>
 </form>
+
+<?php if ($tutorChoice !== null) : ?>
+    <?php // The tutor who presents my reviews (A149, A182). ?>
+    <form method="post" action="<?= e($basePath) ?>/account/tutor" class="form">
+        <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+        <fieldset class="tutor-choice">
+            <legend><?= e($t->text('tutor.own_choice')) ?></legend>
+            <label class="tutor-option"><input type="radio" name="tutor" value="0"<?= $tutorChoice === 0 ? ' checked' : '' ?>> <?= e($t->text('tutor.site_default')) ?></label>
+            <?php foreach ([1, 2, 3, 4] as $tutorNumber) : ?>
+                <label class="tutor-option">
+                    <input type="radio" name="tutor" value="<?= e($tutorNumber) ?>"<?= $tutorChoice === $tutorNumber ? ' checked' : '' ?>>
+                    <img src="<?= e($basePath) ?>/assets/faces/computer/tutors/tutor<?= e($tutorNumber) ?>/03-medium-smile.jpg" alt="<?= e($t->text('tutor.name', ['number' => $tutorNumber])) ?>" width="64" height="64">
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
+        <button type="submit" class="button-secondary"><?= e($t->text('tutor.save')) ?></button>
+    </form>
+<?php endif; ?>
 
 <div class="button-row account-pages">
     <a class="button button-secondary" href="<?= e($basePath) ?>/account/password"><?= e($t->text('password.title')) ?></a>

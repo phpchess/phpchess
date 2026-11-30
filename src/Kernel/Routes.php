@@ -132,6 +132,7 @@ final class Routes
         // --- The member's own settings (ID-13) ---
         $router->get('/account/preferences', fn (Request $request): Response => $preferences->showPreferences($request), Access::MEMBERS);
         $router->post('/account/preferences', fn (Request $request): Response => $preferences->savePreferences($request), Access::MEMBERS);
+        $router->post('/account/tutor', fn (Request $request): Response => $preferences->saveTutor($request), Access::MEMBERS);
         $router->get('/account/password', fn (Request $request): Response => $preferences->showPasswordForm($request), Access::MEMBERS);
         $router->post('/account/password', fn (Request $request): Response => $preferences->changePassword($request), Access::MEMBERS);
 
@@ -184,6 +185,7 @@ final class Routes
         $reviews = new ReviewController($services, new MemberPages($services));
         $router->post('/games/{id}/review/start', fn (Request $request, array $parts): Response => $reviews->start($request, $parts), Access::MEMBERS);
         $router->get('/games/{id}/review', fn (Request $request, array $parts): Response => $reviews->show($request, $parts), Access::MEMBERS);
+        $router->get('/games/{id}/review/screen', fn (Request $request, array $parts): Response => $reviews->screen($request, $parts), Access::MEMBERS);
         $router->post('/games/{id}/review/facts', fn (Request $request, array $parts): Response => $reviews->facts($request, $parts), Access::MEMBERS);
 
         // --- Admin: Lichess connection, study themes and imports (C5-1: A80, A81, A87) ---

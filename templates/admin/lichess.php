@@ -212,6 +212,17 @@
         </label>
         <?php // New game analyses per member per day (C6-2, A142). ?>
         <label><?= e($t->text('admin.lichess.review_daily_limit')) ?> <input type="number" name="review_daily_limit" min="0" max="1000" value="<?= e($reviewDailyLimit) ?>" required></label>
+        <?php // The tutor who presents the review, and whether players may pick their own (A149, A182). ?>
+        <fieldset class="tutor-choice">
+            <legend><?= e($t->text('tutor.site_choice')) ?></legend>
+            <?php foreach ([1, 2, 3, 4] as $tutorNumber) : ?>
+                <label class="tutor-option">
+                    <input type="radio" name="site_tutor" value="<?= e($tutorNumber) ?>"<?= $siteTutor === $tutorNumber ? ' checked' : '' ?>>
+                    <img src="<?= e($basePath) ?>/assets/faces/computer/tutors/tutor<?= e($tutorNumber) ?>/03-medium-smile.jpg" alt="<?= e($t->text('tutor.name', ['number' => $tutorNumber])) ?>" width="64" height="64">
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
+        <label class="checkbox"><input type="checkbox" name="players_choose_tutor" value="on"<?= $playersChooseTutor ? ' checked' : '' ?>> <?= e($t->text('tutor.players_choose')) ?></label>
         <p class="button-row"><button type="submit" class="button"><?= e($t->text('admin.lichess.save')) ?></button></p>
     </form>
 </section>

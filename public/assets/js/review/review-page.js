@@ -40,12 +40,20 @@
     let refineQueue = null;                   // second pass: the plies still to search, or null
     let refineDepth = 0;
     let refined = [];                         // second-pass facts
+    let refineTotal = 12;                     // second pass: plies to search (at most 12, GameReviews::MAX_REFINE) until known
 
     // ===== Showing progress and notes =====
 
+    /**
+     * The bar counts every step, not only the moves (B73): the moves of the
+     * first pass, the plies of the second pass and writing the board. So it
+     * reaches the end just when the board opens.
+     */
     function showProgress() {
         const done = Math.min(moves.length, pliesDone + waiting.length);
-        progress.value = done;
+        const refineDone = refineQueue === null ? 0 : refineTotal - refineQueue.length;
+        progress.max = moves.length + refineTotal + 1;
+        progress.value = done + refineDone;
         status.textContent = root.dataset.textProgress
             .replace("{done}", String(done))
             .replace("{total}", String(moves.length));
@@ -117,11 +125,13 @@
         if (refineQueue !== null) {
             if (refineQueue.length > 0) {
                 analyse(refineQueue.shift(), refineDepth);
+                showProgress();
                 return;
             }
             send(true).then((answer) => {
                 if (answer.boardUrl) {
                     status.textContent = root.dataset.textDone;
+                    progress.value = progress.max;
                     window.location.href = answer.boardUrl;
                 }
             }).catch(fail);
@@ -136,7 +146,9 @@
                     window.location.href = answer.boardUrl;
                 } else if (pliesDone >= moves.length) {
                     refineQueue = (answer.refinePlies || []).slice();
+                    refineTotal = refineQueue.length;
                     refineDepth = answer.refineDepth || depth + 2;
+                    showProgress();
                     next();
                 } else {
                     next();

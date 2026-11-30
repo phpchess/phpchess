@@ -120,12 +120,10 @@ final class AnalysisWriter
         // 3. Pressure (A156).
         $texts = array_merge($texts, $this->pressureTexts($line, $ply));
 
-        // 4. The balance in words, when it changes.
-        $balance = self::balanceOf(self::scoreAfter($fact, $before->sideToMove));
-        if ($balance !== $balanceBefore) {
-            $texts[] = $this->text('review.balance.' . $balance);
-        }
-        $note['balance'] = $balance;
+        // 4. The balance is no longer said in words: the evaluation bar beside
+        // the board shows it, with the move's swing (B72, A183). It is still
+        // kept, so a later comment can compare.
+        $note['balance'] = self::balanceOf(self::scoreAfter($fact, $before->sideToMove));
         $note['comment'] = implode(' ', $texts);
 
         return $note;

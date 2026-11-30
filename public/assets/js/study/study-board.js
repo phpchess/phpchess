@@ -117,7 +117,14 @@ class StudyBoard {
         while (shown !== 0 && this.evals[shown] === undefined) {
             shown = this.nodes.get(shown).p;
         }
-        showEvaluation(this.root.querySelector('[data-eval-bar]'), this.evals[shown] || {cp: 0, mate: null}, this.board.getOrientation() === COLOR.black);
+        // The score before the move: the parent's, for the swing band (B72).
+        const node = this.nodes.get(shown);
+        let before = node ? node.p : null;
+        while (before !== null && before !== 0 && this.evals[before] === undefined) {
+            before = this.nodes.get(before).p;
+        }
+        const previous = shown === 0 || before === null ? null : (this.evals[before] || {cp: 0, mate: null});
+        showEvaluation(this.root.querySelector('[data-eval-bar]'), this.evals[shown] || {cp: 0, mate: null}, this.board.getOrientation() === COLOR.black, previous);
     }
 
     // ===== The tree =====

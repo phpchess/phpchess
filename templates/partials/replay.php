@@ -15,7 +15,8 @@
  * Variables: $replayId (string, the element's id), $boardTheme (string),
  * $white, $black (string, optional: the names above the board, F3), $orientation ('w' or 'b', optional:
  * the colour at the bottom, the viewer's own in an own game, A144), $isLive (bool: Lichess TV), $showComments (bool: the comment panel under the
- * move table; Lichess TV games have no comments), $basePath, $t, $template.
+ * move table; Lichess TV games have no comments), $withEvalBar (bool, optional: the evaluation bar
+ * beside the board, the review screen, B72), $basePath, $t, $template.
  */
 $controls = [
     'first' => 'replay.first',
@@ -31,7 +32,15 @@ $controls = [
 <div class="replay-layout">
     <div class="replay-board">
         <?= $template->render('partials/board_names', ['white' => $white ?? '', 'black' => $black ?? '', 't' => $t]) ?>
-        <div class="board-frame board-theme-<?= e($boardTheme) ?>" data-replay-board></div>
+        <?php if ($withEvalBar ?? false) : ?>
+            <?php // The evaluation bar beside the board, like a thermometer, with the move's swing (B72). ?>
+            <div class="study-board-row">
+                <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
+                <div class="board-frame board-theme-<?= e($boardTheme) ?>" data-replay-board></div>
+            </div>
+        <?php else : ?>
+            <div class="board-frame board-theme-<?= e($boardTheme) ?>" data-replay-board></div>
+        <?php endif; ?>
         <p class="replay-controls" role="group" aria-label="<?= e($t->text('replay.controls')) ?>">
             <?php foreach ($controls as $control => $labelKey) : ?>
                 <button type="button" class="icon-button" data-replay="<?= e($control) ?>" aria-label="<?= e($t->text($labelKey)) ?>" title="<?= e($t->text($labelKey)) ?>">

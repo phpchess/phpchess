@@ -13,6 +13,7 @@ use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Domain\Review\GameReviews;
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Domain\Study\StudyBoards;
 use PhpChess\Http\Web\MemberPages;
 use PhpChess\Infra\Lichess\LichessClient;
@@ -67,6 +68,8 @@ final class LichessController
             'pasteIsOpen' => StudyImport::pasteIsOpenIn($settings),
             'boardCreators' => StudyBoards::creatorsIn($settings),
             'reviewDailyLimit' => GameReviews::dailyLimitIn($settings),
+            'siteTutor' => (new Tutor($settings))->siteTutor(),
+            'playersChooseTutor' => (new Tutor($settings))->playersMayChoose(),
             'ownGameDays' => StudyImport::ownGameDaysIn($settings),
             // A plain link that opens in a new tab: our server makes no request (A87).
             'lichessDatabaseLink' => 'https://database.lichess.org/',
@@ -205,6 +208,8 @@ final class LichessController
         $settings->set(StudyBoards::CREATORS_SETTING, in_array($creators, StudyBoards::CREATORS, true) ? $creators : StudyBoards::CREATORS_ALL);
         // New game analyses per member per day (C6-2, A142).
         $settings->set(GameReviews::DAILY_LIMIT_SETTING, max(0, min(1000, (int) $request->formValue('review_daily_limit', (string) GameReviews::DAILY_LIMIT))));
+        // The review's tutor (A149, A182).
+        (new Tutor($settings))->saveSiteChoice((int) $request->formValue('site_tutor', (string) Tutor::DEFAULT_TUTOR), $request->formValue('players_choose_tutor') === 'on');
         $this->pages->audit($request, 'study.settings', 'players\' study limits and paste switch saved');
 
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.lichess.settings_saved');

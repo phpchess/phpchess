@@ -68,9 +68,15 @@ final class ReviewPagesTest extends TestCase
         self::assertIsArray($answer);
         self::assertSame(2, $answer['pliesDone']);
         self::assertIsString($answer['boardUrl']);
-        self::assertStringStartsWith('/chess/learn/boards/', $answer['boardUrl']);
+        // The review has its own screen on the shared replay (A179).
+        self::assertSame("/chess/games/{$gameId}/review/screen", $answer['boardUrl']);
+        $screen = $anna->get("/games/{$gameId}/review/screen")->body;
+        self::assertStringContainsString('data-positions=', $screen);
+        self::assertStringContainsString('data-replay="play"', $screen, 'The seven replay controls (A179).');
+        self::assertStringContainsString('/assets/faces/computer/tutors/tutor4/', $screen, 'The default tutor is tutor 4 (A182).');
+        self::assertSame(404, $this->site->loggedInBrowser('cleo')->get("/games/{$gameId}/review/screen")->status, 'Only the player sees their review.');
 
-        // Asking again opens the same board; nothing runs again (A137).
+        // Asking again opens the same review; nothing runs again (A137).
         $again = $anna->post("/games/{$gameId}/review/start", ['mode' => 'review']);
         self::assertSame($answer['boardUrl'], $again->header('Location'));
         $analysis = $anna->post("/games/{$gameId}/review/start", ['mode' => 'analysis']);

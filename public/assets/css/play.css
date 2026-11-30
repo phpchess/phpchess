@@ -620,6 +620,10 @@ details.confirm summary { cursor: pointer; }
 }
 .eval-bar-black { position: absolute; left: 0; right: 0; top: 0; background: var(--board-dark); transition: height 0.2s; }
 .eval-bar.is-turned .eval-bar-black { top: auto; bottom: 0; }
+/* The move's swing (B72): a band from the score before to the score after.
+   .is-gain-white: the move made White's share grow. Turned with the board. */
+.eval-bar-swing { position: absolute; left: 0; right: 0; background: rgba(9, 105, 218, 0.55); border-block: 2px solid #0969da; }
+.eval-bar-swing.is-gain-white { background: rgba(21, 120, 27, 0.5); border-color: #15781b; }
 .eval-bar-text {
     position: absolute;
     left: 0;
@@ -635,3 +639,14 @@ details.confirm summary { cursor: pointer; }
 .eval-graph { display: block; width: 100%; height: 3.5rem; margin-block: var(--space-2); background: var(--board-light); border: 1px solid var(--colour-border); cursor: pointer; }
 .eval-graph-middle { stroke: var(--colour-border); stroke-width: 0.3; }
 .eval-graph-line { fill: none; stroke: var(--board-dark); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+
+/* --- The review screen's tutor (C6-2c, A179, A182) ---
+ * The tutor's face beside the comment; on a phone under the board. */
+.tutor-panel { display: flex; gap: var(--space-3); align-items: flex-start; margin-block: var(--space-3); padding: var(--space-3); border: 1px solid var(--colour-border); border-radius: 0.5rem; background: var(--colour-surface); }
+.tutor-face { flex: none; width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; }
+.tutor-talk { flex: 1 1 auto; min-width: 0; }
+.tutor-comment { white-space: pre-wrap; min-height: 3em; }
+.tutor-choice { display: flex; flex-wrap: wrap; gap: var(--space-2); border: none; padding: 0; }
+.tutor-option { display: inline-flex; align-items: center; gap: var(--space-1); }
+.tutor-option img { border-radius: 50%; }
+.replay .study-board-row .board-frame { flex: 1 1 auto; min-width: 0; }

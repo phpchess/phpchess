@@ -35,8 +35,15 @@ export function scoreText(score) {
     return (score.cp > 0 ? '+' : score.cp < 0 ? '−' : '') + pawns.toFixed(1);
 }
 
-/** Shows a score on the bar; blackAtBottom turns it with the board. */
-export function showEvaluation(bar, score, blackAtBottom) {
+/**
+ * Shows a score on the bar, like a thermometer (B72): White's share fills it
+ * from White's side. blackAtBottom turns it with the board.
+ *
+ * previous: the score before the move, or null. The move's swing, from the
+ * score before to the score after, is drawn as a band on the bar, so the
+ * reader sees how much the move changed.
+ */
+export function showEvaluation(bar, score, blackAtBottom, previous = null) {
     if (!bar) {
         return;
     }
@@ -44,6 +51,26 @@ export function showEvaluation(bar, score, blackAtBottom) {
     // The bar's background is White's colour; the black part covers Black's share.
     bar.querySelector('.eval-bar-black').style.height = (100 - whiteShare(score)) + '%';
     bar.querySelector('[data-eval-text]').textContent = scoreText(score);
+
+    // The swing band: from the share before to the share after, measured from Black's end.
+    let swing = bar.querySelector('.eval-bar-swing');
+    if (swing === null) {
+        swing = document.createElement('span');
+        swing.className = 'eval-bar-swing';
+        bar.appendChild(swing);
+    }
+    if (previous === null) {
+        swing.hidden = true;
+        return;
+    }
+    const before = 100 - whiteShare(previous);
+    const after = 100 - whiteShare(score);
+    swing.hidden = Math.abs(before - after) < 1;
+    // Black's end is the top, or the bottom when the board is turned.
+    swing.style.top = blackAtBottom ? 'auto' : Math.min(before, after) + '%';
+    swing.style.bottom = blackAtBottom ? Math.min(before, after) + '%' : 'auto';
+    swing.style.height = Math.abs(before - after) + '%';
+    swing.classList.toggle('is-gain-white', after < before);
 }
 
 /**
