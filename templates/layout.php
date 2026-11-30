@@ -47,7 +47,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/base.css?v=2">
-    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=2">
+    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=3">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/play.css?v=11"><?php // ?v=: a new address after a change, so browsers drop the old copy ?>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/community.css?v=2">
     <script type="module" src="<?= e($basePath) ?>/assets/js/busy-buttons.js"></script>
