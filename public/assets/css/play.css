@@ -650,3 +650,6 @@ details.confirm summary { cursor: pointer; }
 .tutor-option { display: inline-flex; align-items: center; gap: var(--space-1); }
 .tutor-option img { border-radius: 50%; }
 .replay .study-board-row .board-frame { flex: 1 1 auto; min-width: 0; }
+/* With the evaluation bar left of the board (review screen), the controls are
+   centred under the board itself, not under bar and board together. */
+.replay .study-board-row + .replay-controls { padding-left: calc(1.5rem + var(--space-1)); }
