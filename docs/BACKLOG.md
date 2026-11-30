@@ -81,6 +81,8 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | Tutor-8 | (placed in Tutor-5, A183) **Review progress reaches 100% only when done**: after the analysis counts to 100% there is a further wait (writing the review). Count that step into the progress, so 100% switches straight to the board. Fits Tutor-5. | 2026-11-30 | User. |
 | Tutor-23 | **Annotations that look forward**: the automatic comments also say what a move prepares or prevents (a chance it creates, a threat it stops), from deeper engine lines, deeper still near the end of the game. | 2026-11-30 | User. |
 | Tutor-24 | **Back in an opening**: notice when a position (also after other move orders) is a known opening position, and name the opening (the local opening names list). | 2026-11-30 | User. |
+| Tutor-25 | **Cleaner pattern definitions**: a pin only when the piece behind is worth more than the pinned piece (or is the king); a queen is never "pinned" to a pawn. Review every pattern's definition and its wording for clean, correct descriptions. | 2026-11-30 | User. |
+| Tutor-26 | **Name the mate pattern**: when a game ends in (or a line shows) mate, name its type, e.g. back-rank, smothered, Anastasia's, Arabian, Boden's, Legal's, epaulette, Damiano's (sources: Wikipedia "Checkmate pattern", chess.com "checkmate"). | 2026-11-30 | User. |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: Play-6 move table, Play-7 replay controls, Play-8 last move highlight and Play-9 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in Lichess-1 (user, 2026-11-26).
