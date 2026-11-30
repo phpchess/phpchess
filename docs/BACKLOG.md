@@ -71,6 +71,8 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | B63 | **Touch size on phones**: buttons and fields are 28 px high (A119), below the 44 px finger size (A18); check on a real phone, maybe taller on phone screens only. | 2026-11-27 | User, A119 review. |
 | B64 | **End-to-end functionality test**: a scripted walk through the real site in a browser (install, register, play live and correspondence, tournaments of every format, admin), run before each release. Local tools only (A16). | 2026-11-27 | User. |
 | B65 | **Play out combinations in Analysis**: a line the analysis names ("Qxd5 wins the knight after ...") can be played on the board step by step, then back to the game, to show how the sequence goes. | 2026-11-29 | User, C6-2b review. |
+| B66 | **Remember the last new-game choices**: the new-game dialogue opens with the player's last configuration (pace, time control, colour, opponent kind), stored with the player. | 2026-11-30 | User. |
+| B67 | **Opponent picker as a pop-up list**: choosing an opponent keeps everything already chosen in the new-game dialogue. The opponent button, grouped by strength, opens a window over the dialogue with a list: small avatar, strength, games, wins and losses, last online. With a computer opponent chosen, the same button lists the computer players in that band. | 2026-11-30 | User. Builds on B66 and the F2 Play page (G-24). |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: B44 move table, B45 replay controls, B47 last move highlight and B48 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in C5-1 (user, 2026-11-26).
