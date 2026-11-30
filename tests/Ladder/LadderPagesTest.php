@@ -121,6 +121,9 @@ final class LadderPagesTest extends TestCase
         // The computer resigns: Anna wins, and chapter 2 opens.
         $game = $this->play->gameRepository()->find($gameId);
         self::assertNotNull($game);
+        self::assertSame('5+3', $game->timeControl, 'Live, 5+3 (A196).');
+        self::assertSame(Ladder::FIRST_FINAL_FEN, $game->startFen, 'Kings and pawns in chapters 1-6 (A196).');
+        self::assertSame($annaId, $game->whiteId, 'The learner plays White.');
         $computerId = $game->whiteId === $annaId ? $game->blackId : $game->whiteId;
         $this->play->games()->resign($gameId, $computerId, time());
 

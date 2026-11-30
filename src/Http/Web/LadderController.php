@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpChess\Http\Web;
 
 use PhpChess\Domain\ActionRefused;
+use PhpChess\Domain\Computer\ComputerGames;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Ladder\ChapterProgress;
 use PhpChess\Domain\Ladder\Ladder;
@@ -215,7 +216,10 @@ final class LadderController
             return $this->pages->refused($request, $chapterPath, new ActionRefused('computer.player_not_found'));
         }
         try {
-            $gameId = $computerGames->start($user->id, $opponent->id, 'random', $this->services->now);
+            $gameId = $computerGames->start(
+                $user->id, $opponent->id, Ladder::finalColour($chapter), $this->services->now, ComputerGames::DAYS_PER_MOVE,
+                Ladder::FINAL_TIME_CONTROL, $this->services->nowMs(), Ladder::finalStartFen($chapter),
+            );
         } catch (PlayRefused $refusal) {
             return $this->pages->refused($request, $chapterPath, new ActionRefused($refusal->languageKey));
         }
