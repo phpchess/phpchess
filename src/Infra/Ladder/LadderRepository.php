@@ -112,27 +112,29 @@ final class LadderRepository extends Repository
     // ===== Lessons =====
 
     /**
-     * A chapter's lessons: slot => study board id.
+     * A chapter's lessons: slot => the lesson. A lesson is either a study
+     * board (board_id, trainer '') or the piece trainer (trainer = the piece,
+     * board_id 0, A194).
      *
-     * @return array<int, int>
+     * @return array<int, array{board_id: int, trainer: string}>
      */
     public function lessons(int $chapter): array
     {
         $lessons = [];
-        foreach ($this->database->fetchAll('SELECT slot, board_id FROM ' . $this->table('ladder_lessons') . ' WHERE chapter = ? ORDER BY slot', [$chapter]) as $row) {
-            $lessons[self::intOf($row['slot'])] = self::intOf($row['board_id']);
+        foreach ($this->database->fetchAll('SELECT slot, board_id, trainer FROM ' . $this->table('ladder_lessons') . ' WHERE chapter = ? ORDER BY slot', [$chapter]) as $row) {
+            $lessons[self::intOf($row['slot'])] = ['board_id' => self::intOf($row['board_id']), 'trainer' => self::textOf($row['trainer'])];
         }
 
         return $lessons;
     }
 
-    /** Puts a study board into a lesson slot (an earlier one there is replaced). */
-    public function setLesson(int $chapter, int $slot, int $boardId): void
+    /** Puts a lesson into a slot: a study board, or the trainer for a piece (an earlier one there is replaced). */
+    public function setLesson(int $chapter, int $slot, int $boardId, string $trainer = ''): void
     {
         $this->database->run(
-            'INSERT INTO ' . $this->table('ladder_lessons') . ' (chapter, slot, board_id) VALUES (?, ?, ?)'
-            . ' ON DUPLICATE KEY UPDATE board_id = VALUES(board_id)',
-            [$chapter, $slot, $boardId],
+            'INSERT INTO ' . $this->table('ladder_lessons') . ' (chapter, slot, board_id, trainer) VALUES (?, ?, ?, ?)'
+            . ' ON DUPLICATE KEY UPDATE board_id = VALUES(board_id), trainer = VALUES(trainer)',
+            [$chapter, $slot, $boardId, $trainer],
         );
     }
 

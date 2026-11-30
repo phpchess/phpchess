@@ -46,38 +46,29 @@ final class Ladder
     /** The final game's opponent plays this much above the chapter's top (A189). */
     public const int FINAL_OPPONENT_ABOVE = 100;
 
-    // ===== The map (A190) =====
+    // ===== The list beside the map (A190, A191) =====
 
     /**
-     * The levels in the list beside the map: chapters 1-6 share the bottom
-     * entry "0-600", as they share the easiest puzzles (A186); every other
-     * chapter has its own entry. Level number => its chapters.
-     *
-     * @return array<int, list<int>>
+     * A chapter's label in the list beside the map: "0–100" for the first,
+     * then its top rating: "200", "300" ... "2000".
      */
-    public static function levels(): array
+    public static function chapterLabel(int $chapter): string
     {
-        $levels = [1 => range(1, 6)];
-        for ($chapter = 7; $chapter <= self::CHAPTERS; $chapter++) {
-            $levels[$chapter - 5] = range($chapter, $chapter);
-        }
-
-        return $levels;
+        return $chapter === 1 ? '0–100' : (string) self::topOf($chapter);
     }
 
-    /** The level that holds a chapter. */
-    public static function levelOf(int $chapter): int
-    {
-        return $chapter <= 6 ? 1 : $chapter - 5;
-    }
-
-    /** A level's label: "0–600", "700", "800" ... "2000" (its top rating). */
-    public static function levelLabel(int $level): string
-    {
-        $chapters = self::levels()[$level] ?? [1];
-
-        return $level === 1 ? '0–600' : (string) self::topOf($chapters[0]);
-    }
+    /**
+     * What chapters 1-6 teach (A194): the pieces one by one, then STOP.
+     * From chapter 7 on, the chapter's puzzle themes say it.
+     */
+    public const array FIRST_CHAPTER_TOPICS = [
+        1 => 'pawn_king',
+        2 => 'bishop',
+        3 => 'knight',
+        4 => 'rook',
+        5 => 'queen',
+        6 => 'stop',
+    ];
 
     // ===== Chapters and ratings =====
 

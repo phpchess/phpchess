@@ -21,7 +21,8 @@ use PhpChess\Infra\Study\StudyBoardRepository;
  *   1. fillIfEmpty()      the first fill: every chapter's puzzles from the
  *                         bundled set, and the sample lessons of chapter 1;
  *   2. repick()           an admin picks a chapter's puzzles again;
- *   3. importLesson()     an admin puts a PGN lesson into a slot;
+ *   3. importLesson()     an admin puts a PGN lesson into a slot (or the
+ *                         piece trainer, setTrainerLesson(), A194);
  *   4. finalOpponent()    the computer player for a chapter's final game;
  *   5. finalResultFor()   how a finished final game went for the player.
  */
@@ -129,36 +130,57 @@ final class LadderBook
         $boardId = $this->boards->create(
             self::SITE_OWNER, self::titleOf($lesson['tags'], $chapter, $slot), 'ladder', 'pgn', 0, $lesson['tree'], $lesson['result'], $lesson['tags'],
         );
-        $oldBoardId = $this->ladder->lessons($chapter)[$slot] ?? 0;
+        $this->removeLesson($chapter, $slot);
         $this->ladder->setLesson($chapter, $slot, $boardId);
-        if ($oldBoardId > 0) {
-            $this->boards->remove($oldBoardId);
-        }
 
         return $boardId;
     }
 
-    /** Takes a lesson out of its slot; its board goes too. */
+    /**
+     * Puts the piece trainer for a piece into a chapter's slot (A194).
+     *
+     * @throws ActionRefused for an unknown slot or piece
+     */
+    public function setTrainerLesson(int $chapter, int $slot, string $piece): void
+    {
+        if (!Ladder::isChapter($chapter) || $slot < 1 || $slot > Ladder::LESSONS_PER_CHAPTER || !PieceTrainer::isPiece($piece)) {
+            throw new ActionRefused('ladder.admin.bad_slot');
+        }
+        $this->removeLesson($chapter, $slot);
+        $this->ladder->setLesson($chapter, $slot, 0, $piece);
+    }
+
+    /** Takes a lesson out of its slot; a study board goes too. */
     public function removeLesson(int $chapter, int $slot): void
     {
-        $boardId = $this->ladder->lessons($chapter)[$slot] ?? 0;
+        $boardId = $this->ladder->lessons($chapter)[$slot]['board_id'] ?? 0;
         $this->ladder->removeLesson($chapter, $slot);
         if ($boardId > 0) {
             $this->boards->remove($boardId);
         }
     }
 
-    /** Chapter 1's sample lessons (A187): the structure's proof until C6-5. */
+    /**
+     * The sample lessons (A187, A194), the structure's proof until C6-5:
+     * a piece trainer per piece in chapters 1-5, the STOP lessons
+     * (sample-lessons.pgn) in chapter 6.
+     */
     private function addSampleLessons(): void
     {
+        foreach (PieceTrainer::SAMPLES as $chapter => $pieces) {
+            foreach ($pieces as $index => $piece) {
+                $this->ladder->setLesson($chapter, $index + 1, 0, $piece);
+            }
+        }
+
         $text = is_file($this->sampleLessonsFile) ? (string) file_get_contents($this->sampleLessonsFile) : '';
         $slot = 0;
         foreach ($this->scanner->scan($text)['accepted'] as $lesson) {
             $slot++;
             $boardId = $this->boards->create(
-                self::SITE_OWNER, self::titleOf($lesson['tags'], 1, $slot), 'ladder', 'pgn', 0, $lesson['tree'], $lesson['result'], $lesson['tags'],
+                self::SITE_OWNER, self::titleOf($lesson['tags'], 6, $slot), 'ladder', 'pgn', 0, $lesson['tree'], $lesson['result'], $lesson['tags'],
             );
-            $this->ladder->setLesson(1, $slot, $boardId);
+            $this->ladder->setLesson(6, $slot, $boardId);
         }
     }
 

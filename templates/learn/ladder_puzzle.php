@@ -6,6 +6,8 @@
  * The page gives the puzzle itself (data-daily-puzzle, as the daily puzzle
  * does) and two addresses: where to report "solved" (data-solved-url) and
  * the next puzzle (data-next-url). Solving it without "Show me" counts it.
+ * "Back" and "Finished" lead to the map; after the tenth puzzle of a dot,
+ * so does "next" (A193).
  *
  * Variables: $chapter (int), $position (int), $puzzle (array{id: string, fen: string, moves: list<string>, rating: int}),
  * $isSolved (bool), $solvedCount (int), $nextPosition (int, 0 = this was the last),
@@ -15,12 +17,14 @@
 use PhpChess\Domain\Ladder\Ladder;
 
 $chapterPath = $basePath . '/learn/ladder/' . $chapter;
-// After this puzzle: the next one, or back to the chapter after the last.
-$nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $chapterPath;
+// Back always leads to the map at this chapter (A193); after the tenth
+// puzzle of a dot, "next" does too.
+$mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
+$nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $mapPath;
 ?>
 <h1><?= e($t->text('ladder.puzzle_title', ['chapter' => $chapter, 'number' => $position])) ?></h1>
 <p>
-    <a href="<?= e($chapterPath) ?>"><?= e($t->text('ladder.back_to_chapter')) ?></a>
+    <a href="<?= e($mapPath) ?>"><?= e($t->text('ladder.back_to_map')) ?></a>
     · <span id="ladder-solved-count"><?= e($t->text('ladder.solved_so_far', ['count' => $solvedCount, 'of' => Ladder::PUZZLES_PER_CHAPTER])) ?></span>
     <?php if ($isSolved) : ?> · ✓ <?= e($t->text('ladder.already_solved')) ?><?php endif; ?>
 </p>
@@ -47,8 +51,9 @@ $nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $cha
                 <?= $template->render('partials/icon', ['icon' => 'hint']) ?>
             </button>
             <a class="button" id="ladder-next" href="<?= e($nextUrl) ?>">
-                <?= $template->render('partials/icon', ['icon' => 'next', 'size' => 20]) ?> <?= e($t->text($nextPosition > 0 ? 'puzzles.next' : 'ladder.back_to_chapter')) ?>
+                <?= $template->render('partials/icon', ['icon' => 'next', 'size' => 20]) ?> <?= e($t->text($nextPosition > 0 ? 'puzzles.next' : 'ladder.back_to_map')) ?>
             </a>
+            <a class="button button-secondary" href="<?= e($mapPath) ?>"><?= e($t->text('ladder.finished')) ?></a>
         </p>
     </section>
     <?php // The trainer's own buttons, kept hidden: puzzles.js expects them on the page. ?>

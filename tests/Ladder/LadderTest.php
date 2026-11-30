@@ -9,6 +9,7 @@ use PhpChess\Domain\Ladder\ChapterProgress;
 use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\Ladder\LadderBook;
 use PhpChess\Domain\Ladder\LadderMap;
+use PhpChess\Domain\Ladder\PieceTrainer;
 use PhpChess\Domain\Puzzles\PuzzleSet;
 use PHPUnit\Framework\TestCase;
 
@@ -29,16 +30,23 @@ final class LadderTest extends TestCase
         self::assertSame(800, Ladder::finalOpponentRating(7), 'The final opponent plays 100 above the chapter (A189).');
     }
 
-    public function testLevelsPutTheFirstSixChaptersTogether(): void
+    public function testChapterLabelsAndFirstTopics(): void
     {
-        $levels = Ladder::levels();
-        self::assertSame([1, 2, 3, 4, 5, 6], $levels[1]);
-        self::assertSame([20], $levels[15]);
-        self::assertCount(15, $levels);
-        self::assertSame('0–600', Ladder::levelLabel(1));
-        self::assertSame('700', Ladder::levelLabel(2));
-        self::assertSame(1, Ladder::levelOf(4));
-        self::assertSame(15, Ladder::levelOf(20));
+        self::assertSame('0–100', Ladder::chapterLabel(1));
+        self::assertSame('700', Ladder::chapterLabel(7));
+        self::assertSame('2000', Ladder::chapterLabel(20));
+        self::assertSame('knight', Ladder::FIRST_CHAPTER_TOPICS[3], 'A194: 200-300 is the knight.');
+        self::assertSame('stop', Ladder::FIRST_CHAPTER_TOPICS[6]);
+    }
+
+    public function testThePieceTrainerHasTasksForEveryPiece(): void
+    {
+        foreach (array_keys(PieceTrainer::PIECES) as $piece) {
+            $tasks = PieceTrainer::tasksFor($piece);
+            self::assertNotSame([], $tasks, $piece);
+            self::assertSame('explore', $tasks[0]['kind']);
+        }
+        self::assertSame([], PieceTrainer::tasksFor('dragon'));
     }
 
     public function testEveryChapterGetsAHundredPuzzlesFromTheBundledSet(): void
@@ -112,17 +120,24 @@ final class LadderTest extends TestCase
         }
     }
 
-    public function testTheMapHasFortyOneDotsPerChapter(): void
+    public function testTheMapShowsOneChapterInRowsOfTen(): void
     {
-        $map = LadderMap::build([1, 2], 1, [1 => (new ChapterProgress(1))->withLesson(1)], [1 => 3]);
-        self::assertCount(82, $map['dots']);
+        $map = LadderMap::build(true, (new ChapterProgress(1))->withLesson(1), [1, 2, 3]);
+        self::assertCount(41, $map['dots']);
         self::assertSame(LadderMap::DONE, $map['dots'][0]['state'], 'Lesson 1 done.');
         self::assertSame(LadderMap::NEXT, $map['dots'][1]['state'], 'Lesson 2 is next.');
         self::assertSame(LadderMap::SOON, $map['dots'][3]['state'], 'Tutor games come with C6-3b.');
         self::assertSame(LadderMap::OPEN, $map['dots'][4]['state'], 'Lesson 3 is there.');
         self::assertSame(LadderMap::SOON, $map['dots'][5]['state'], 'Lesson 4 is not there yet.');
         self::assertSame(LadderMap::FINAL, $map['dots'][40]['kind']);
-        self::assertSame(LadderMap::LOCKED, $map['dots'][41]['state'], 'Chapter 2 is not open yet.');
-        self::assertFalse($map['headings'][1]['isOpen']);
+        // Ten in a row; the second row runs back (A191).
+        self::assertSame($map['dots'][0]['y'], $map['dots'][9]['y']);
+        self::assertSame($map['dots'][9]['x'], $map['dots'][10]['x']);
+        self::assertGreaterThan($map['dots'][9]['y'], $map['dots'][10]['y']);
+
+        $closed = LadderMap::build(false, new ChapterProgress(2), []);
+        self::assertSame(LadderMap::LOCKED, $closed['dots'][0]['state']);
+        self::assertSame(2, LadderMap::puzzleDotOf(11));
+        self::assertSame(1, LadderMap::puzzleDotOf(10));
     }
 }

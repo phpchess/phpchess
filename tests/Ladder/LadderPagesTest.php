@@ -48,14 +48,16 @@ final class LadderPagesTest extends TestCase
         self::assertStringContainsString('Chapter 1 · 0–100', $map->body);
         self::assertStringContainsString('/learn/ladder/1/lessons/1', $map->body);
 
-        // The first fill: 100 puzzles in every chapter, 3 sample lessons in chapter 1 (A186, A187).
+        // The first fill: 100 puzzles in every chapter; sample lessons: the pawn
+        // and king trainers in chapter 1, the STOP boards in chapter 6 (A186, A194).
         $counts = $this->ladder->puzzleCounts();
         self::assertCount(Ladder::CHAPTERS, $counts);
         self::assertSame(Ladder::PUZZLES_PER_CHAPTER, $counts[20]);
-        self::assertCount(3, $this->ladder->lessons(1));
+        self::assertSame(['pawn', 'king'], array_column($this->ladder->lessons(1), 'trainer'));
+        self::assertCount(3, $this->ladder->lessons(6));
 
-        // A higher level is shown greyed; its chapters can't be opened.
-        self::assertStringContainsString('Not yet open', $anna->get('/learn/ladder', ['level' => '5'])->body);
+        // A chapter not yet open is shown greyed; it can't be opened.
+        self::assertStringContainsString('Not yet open', $anna->get('/learn/ladder', ['chapter' => '7'])->body);
         self::assertSame(404, $anna->get('/learn/ladder/7')->status);
         self::assertSame(404, $anna->postJson('/learn/ladder/7/puzzles/1/solved')->status);
     }
@@ -64,19 +66,27 @@ final class LadderPagesTest extends TestCase
     {
         $anna = $this->site->loggedInBrowser('anna');
         $anna->get('/learn/ladder');
-        $boardId = $this->ladder->lessons(1)[1];
+        // Lesson 1 is the pawn trainer (A194).
+        self::assertStringContainsString('data-piece="P"', $anna->get('/learn/ladder/1/lessons/1')->body);
 
-        $lesson = $anna->get('/learn/ladder/1/lessons/1');
-        self::assertSame("/chess/learn/boards/{$boardId}", $lesson->header('Location'));
-        self::assertSame(200, $anna->get("/learn/boards/{$boardId}")->status, 'Every member may read a ladder lesson.');
+        // A study-board lesson opens the board, readable by every member.
+        $root = $this->site->loggedInBrowser('root', true);
+        $root->get('/admin/ladder', ['chapter' => '1']);
+        $root->post('/admin/ladder/1/lessons/3', ['pgn' => '[Event "Knights"]' . PHP_EOL . PHP_EOL . '1. Nf3 Nf6 *']);
+        $boardId = $this->ladder->lessons(1)[3]['board_id'];
+        self::assertSame("/chess/learn/boards/{$boardId}", $anna->get('/learn/ladder/1/lessons/3')->header('Location'));
+        self::assertSame(200, $anna->get("/learn/boards/{$boardId}")->status);
 
-        self::assertStringContainsString('data-solved-url=', $anna->get('/learn/ladder/1/puzzles/1')->body);
+        $puzzle = $anna->get('/learn/ladder/1/puzzles/1')->body;
+        self::assertStringContainsString('data-solved-url=', $puzzle);
+        self::assertStringContainsString('/learn/ladder?chapter=1', $puzzle, 'Back and Finished lead to the map (A193).');
+        self::assertStringContainsString('data-next-url="/chess/learn/ladder?chapter=1"', $anna->get('/learn/ladder/1/puzzles/10')->body, 'After the tenth puzzle, back to the map.');
         $answer = json_decode($anna->postJson('/learn/ladder/1/puzzles/1/solved')->body, true);
         self::assertIsArray($answer);
         self::assertSame(1, $answer['solvedCount']);
 
         $progress = $this->ladder->chapterProgress($this->userId('anna'), 1);
-        self::assertSame([1], $progress->lessons);
+        self::assertSame([1, 3], $progress->lessons);
         self::assertSame([1], $progress->puzzles);
     }
 
@@ -110,6 +120,7 @@ final class LadderPagesTest extends TestCase
 
         self::assertStringContainsString('You passed this chapter', $anna->get('/learn/ladder/1')->body);
         self::assertSame(200, $anna->get('/learn/ladder/2')->status);
+        self::assertStringContainsString('Chapter 2 · 100–200', $anna->get('/learn/ladder')->body, 'The map moves on by itself (A191).');
         self::assertTrue($this->ladder->chapterProgress($annaId, 1)->isPassed());
     }
 
@@ -136,6 +147,9 @@ final class LadderPagesTest extends TestCase
         $root->get('/admin/ladder', ['chapter' => '2']);
         $root->post('/admin/ladder/2/lessons/4/remove');
         self::assertArrayNotHasKey(4, $this->ladder->lessons(2));
+        $root->get('/admin/ladder', ['chapter' => '2']);
+        $root->post('/admin/ladder/2/lessons/5/trainer', ['piece' => 'rook']);
+        self::assertSame('rook', $this->ladder->lessons(2)[5]['trainer']);
 
         // Players can't reach the admin page.
         self::assertNotSame(200, $this->site->loggedInBrowser('anna')->get('/admin/ladder')->status);

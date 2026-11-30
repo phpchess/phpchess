@@ -10,7 +10,7 @@
  *
  * The numbers are the player's own, never compared with others (A128).
  *
- * Variables: $chapter (int), $progress (ChapterProgress), $lessons (array<int, int>: slot => board id),
+ * Variables: $chapter (int), $progress (ChapterProgress), $lessons (array<int, array{board_id: int, trainer: string}>: slot => lesson),
  * $puzzleCount (int), $opponentName (string), $opponentRating (int), $basePath, $csrfToken, $t, $template.
  */
 
@@ -23,7 +23,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
 }
 ?>
 <h1><?= e($t->text('ladder.chapter_name', ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)])) ?></h1>
-<p><a href="<?= e($basePath) ?>/learn/ladder?level=<?= e((string) Ladder::levelOf($chapter)) ?>"><?= e($t->text('ladder.back_to_map')) ?></a></p>
+<p><a href="<?= e($basePath) ?>/learn/ladder?chapter=<?= e((string) $chapter) ?>"><?= e($t->text('ladder.back_to_map')) ?></a></p>
 
 <?php if ($progress->isPassed()) : ?>
     <p class="notice notice-success"><?= e($t->text('ladder.chapter_passed')) ?></p>

@@ -1,41 +1,45 @@
 <?php
 /**
- * The ladder map (C6-3, TU-05, A190).
+ * The ladder map (C6-3, TU-05, A190-A192).
  *
- * Two parts side by side (one under the other on a narrow phone):
- *   1. the map: the chosen level's chapters as a winding line of dots,
- *      like a board game (LadderMap); done dots filled, the next one ringed;
- *      a chapter not yet open is greyed with "not yet open" over it;
- *   2. the levels on the right: 2000 at the top, "0–600" at the bottom.
+ * Two parts side by side:
+ *   1. the map: the chosen chapter's 41 dots on a winding line, like a
+ *      board game (LadderMap), and never more than one chapter (A191);
+ *      done dots filled, the next one ringed. A chapter not yet open is
+ *      greyed with "not yet open" over it. The icons (A192): the tutor's
+ *      face for a lesson, 2x2 squares with "?" for puzzles, 2x2 squares
+ *      with a queen for a game; the final game's dot is larger.
+ *   2. the chapters on the right: 2000 at the top, "0–100" at the bottom.
  *
  * Progress is the player's own; nothing here compares players (A128).
  *
- * Variables: $levels (array<int, list<int>>, Ladder::levels()), $level (int, the level shown),
- * $highestOpen (int), $progress (array<int, ChapterProgress>),
- * $map (array{dots: list<array{chapter: int, kind: string, number: int, state: string, x: int, y: int}>, headings: list<array{chapter: int, y: int, isOpen: bool}>, height: int}),
- * $basePath, $csrfToken, $t, $template.
+ * Variables: $chapter (int, the chapter shown), $highestOpen (int), $progress (array<int, ChapterProgress>),
+ * $map (array{dots: list<array{kind: string, number: int, state: string, x: int, y: int}>, height: int}),
+ * $tutorFace (string, the address of the tutor's face), $basePath, $csrfToken, $t, $template.
  */
 
 use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\Ladder\LadderMap;
 
+$isOpen = $chapter <= $highestOpen;
+$solved = isset($progress[$chapter]) ? $progress[$chapter]->puzzles : [];
+$chapterPath = $basePath . '/learn/ladder/' . $chapter;
+
 /**
  * Where a dot leads: a lesson, the first unsolved puzzle of its ten, or
  * the chapter page (tutor games and the final game). '' = nowhere yet.
  *
- * @param array{chapter: int, kind: string, number: int, state: string} $dot
+ * @param array{kind: string, number: int, state: string} $dot
  */
-$linkOf = static function (array $dot) use ($basePath, $progress): string {
+$linkOf = static function (array $dot) use ($chapterPath, $solved): string {
     if (in_array($dot['state'], [LadderMap::LOCKED, LadderMap::SOON], true)) {
         return '';
     }
-    $chapterPath = $basePath . '/learn/ladder/' . $dot['chapter'];
     if ($dot['kind'] === LadderMap::LESSON) {
         return $chapterPath . '/lessons/' . $dot['number'];
     }
     if ($dot['kind'] === LadderMap::PUZZLES) {
         $first = LadderMap::firstPuzzleOf($dot['number']);
-        $solved = isset($progress[$dot['chapter']]) ? $progress[$dot['chapter']]->puzzles : [];
         for ($position = $first; $position < $first + 10; $position++) {
             if (!in_array($position, $solved, true)) {
                 return $chapterPath . '/puzzles/' . $position;
@@ -47,69 +51,73 @@ $linkOf = static function (array $dot) use ($basePath, $progress): string {
 
     return $chapterPath;
 };
-
-// The line through the dots, chapter by chapter (no line between chapters).
-$lines = [];
-foreach ($map['dots'] as $index => $dot) {
-    $previous = $map['dots'][$index - 1] ?? null;
-    if ($previous !== null && $previous['chapter'] === $dot['chapter']) {
-        $lines[] = [$previous['x'], $previous['y'], $dot['x'], $dot['y'], $dot['state'] === LadderMap::LOCKED];
-    }
-}
 ?>
-<h1><?= e($t->text('ladder.title')) ?></h1>
-<p class="muted"><?= e($t->text('ladder.intro')) ?></p>
+<h1><?= e($t->text('ladder.chapter_name', ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)])) ?></h1>
+<?php if (isset(Ladder::FIRST_CHAPTER_TOPICS[$chapter])) : ?>
+    <p class="muted"><?= e($t->text('ladder.topic.' . Ladder::FIRST_CHAPTER_TOPICS[$chapter])) ?></p>
+<?php endif; ?>
 
 <div class="ladder">
-    <?php // ===== 1. The map ===== ?>
-    <div class="ladder-map<?= $map['headings'][0]['isOpen'] ? '' : ' is-locked' ?>">
-        <?php if (!$map['headings'][0]['isOpen']) : ?>
+    <?php // ===== 1. The map: one chapter ===== ?>
+    <div class="ladder-map<?= $isOpen ? '' : ' is-locked' ?>">
+        <?php if (!$isOpen) : ?>
             <p class="ladder-locked-note"><?= e($t->text('ladder.not_open_long')) ?></p>
         <?php endif; ?>
-        <svg viewBox="0 0 <?= e((string) LadderMap::WIDTH) ?> <?= e((string) $map['height']) ?>" role="img" aria-label="<?= e($t->text('ladder.map_label', ['level' => Ladder::levelLabel($level)])) ?>">
-            <?php foreach ($lines as [$x1, $y1, $x2, $y2, $isLocked]) : ?>
-                <line class="ladder-path<?= $isLocked ? ' is-locked' : '' ?>" x1="<?= e((string) $x1) ?>" y1="<?= e((string) $y1) ?>" x2="<?= e((string) $x2) ?>" y2="<?= e((string) $y2) ?>"/>
+        <svg viewBox="0 0 <?= e((string) LadderMap::WIDTH) ?> <?= e((string) $map['height']) ?>" role="img" aria-label="<?= e($t->text('ladder.map_label', ['chapter' => $chapter])) ?>">
+            <defs>
+                <?php // The icons, drawn once and placed in every dot (A192): a 2x2 board of 12 units, centred on 0,0. ?>
+                <g id="ladder-squares">
+                    <rect class="ladder-square-light" x="-6" y="-6" width="12" height="12"/>
+                    <rect class="ladder-square-dark" x="-6" y="-6" width="6" height="6"/>
+                    <rect class="ladder-square-dark" x="0" y="0" width="6" height="6"/>
+                </g>
+                <clipPath id="ladder-face-clip"><circle cx="0" cy="0" r="<?= e((string) LadderMap::RADIUS) ?>"/></clipPath>
+            </defs>
+
+            <?php // The line through the dots ?>
+            <?php foreach ($map['dots'] as $index => $dot) : ?>
+                <?php if ($index > 0) : ?>
+                    <?php $previous = $map['dots'][$index - 1]; ?>
+                    <line class="ladder-path<?= $isOpen ? '' : ' is-locked' ?>" x1="<?= e((string) $previous['x']) ?>" y1="<?= e((string) $previous['y']) ?>" x2="<?= e((string) $dot['x']) ?>" y2="<?= e((string) $dot['y']) ?>"/>
+                <?php endif; ?>
             <?php endforeach; ?>
 
-            <?php foreach ($map['headings'] as $heading) : ?>
-                <text class="ladder-heading<?= $heading['isOpen'] ? '' : ' is-locked' ?>" x="10" y="<?= e((string) $heading['y']) ?>">
-                    <?= e($t->text('ladder.chapter_name', ['chapter' => $heading['chapter'], 'from' => Ladder::bottomOf($heading['chapter']), 'to' => Ladder::topOf($heading['chapter'])])) ?><?php if (!$heading['isOpen']) : ?> · <?= e($t->text('ladder.not_open')) ?><?php endif; ?>
-                </text>
-            <?php endforeach; ?>
-
+            <?php // The dots ?>
             <?php foreach ($map['dots'] as $dot) : ?>
                 <?php
-                $link = $linkOf($dot);
+                $link = $isOpen ? $linkOf($dot) : '';
                 $label = $t->text('ladder.dot.' . $dot['kind'], ['number' => $dot['number']]) . ' – ' . $t->text('ladder.state.' . $dot['state']);
+                $radius = $dot['kind'] === LadderMap::FINAL ? LadderMap::FINAL_RADIUS : LadderMap::RADIUS;
                 ?>
                 <?php if ($link !== '') : ?><a href="<?= e($link) ?>" aria-label="<?= e($label) ?>"><?php endif; ?>
-                <g class="ladder-dot ladder-dot-<?= e($dot['kind']) ?> is-<?= e($dot['state']) ?>">
+                <g class="ladder-dot ladder-dot-<?= e($dot['kind']) ?> is-<?= e($dot['state']) ?>" transform="translate(<?= e((string) $dot['x']) ?> <?= e((string) $dot['y']) ?>)">
                     <title><?= e($label) ?></title>
-                    <circle cx="<?= e((string) $dot['x']) ?>" cy="<?= e((string) $dot['y']) ?>" r="<?= $dot['kind'] === LadderMap::FINAL ? '20' : '15' ?>"/>
-                    <text x="<?= e((string) $dot['x']) ?>" y="<?= e((string) $dot['y'] + 5) ?>"><?= e($t->text('ladder.dot_mark.' . $dot['kind'])) ?></text>
+                    <circle class="ladder-dot-back" r="<?= e((string) $radius) ?>"/>
+                    <?php if ($dot['kind'] === LadderMap::LESSON) : ?>
+                        <image href="<?= e($tutorFace) ?>" x="<?= e((string) -LadderMap::RADIUS) ?>" y="<?= e((string) -LadderMap::RADIUS) ?>" width="<?= e((string) (2 * LadderMap::RADIUS)) ?>" height="<?= e((string) (2 * LadderMap::RADIUS)) ?>" clip-path="url(#ladder-face-clip)" preserveAspectRatio="xMidYMid slice"/>
+                    <?php else : ?>
+                        <use href="#ladder-squares"/>
+                        <text class="ladder-dot-sign" y="4"><?= e($dot['kind'] === LadderMap::PUZZLES ? '?' : '♛') ?></text>
+                    <?php endif; ?>
+                    <circle class="ladder-dot-ring" r="<?= e((string) $radius) ?>"/>
                 </g>
                 <?php if ($link !== '') : ?></a><?php endif; ?>
             <?php endforeach; ?>
         </svg>
-        <p class="ladder-key">
-            <?php foreach ([LadderMap::LESSON, LadderMap::PUZZLES, LadderMap::TUTOR_GAME, LadderMap::FINAL] as $kind) : ?>
-                <span><strong><?= e($t->text('ladder.dot_mark.' . $kind)) ?></strong> <?= e($t->text('ladder.kind.' . $kind)) ?></span>
-            <?php endforeach; ?>
-        </p>
+        <?php if ($isOpen) : ?>
+            <p><a href="<?= e($chapterPath) ?>"><?= e($t->text('ladder.chapter_details')) ?></a></p>
+        <?php endif; ?>
     </div>
 
-    <?php // ===== 2. The levels, highest at the top ===== ?>
+    <?php // ===== 2. The chapters, highest at the top ===== ?>
     <nav class="ladder-levels" aria-label="<?= e($t->text('ladder.levels')) ?>">
-        <?php foreach (array_reverse($levels, true) as $levelNumber => $chapters) : ?>
-            <?php
-            $isOpen = $chapters[0] <= $highestOpen;
-            $passed = count(array_filter($chapters, static fn (int $chapter): bool => isset($progress[$chapter]) && $progress[$chapter]->isPassed()));
-            ?>
-            <a class="ladder-level<?= $levelNumber === $level ? ' is-current' : '' ?><?= $isOpen ? '' : ' is-locked' ?>"
-               href="<?= e($basePath) ?>/learn/ladder?level=<?= e((string) $levelNumber) ?>"<?= $levelNumber === $level ? ' aria-current="page"' : '' ?>>
-                <?= e(Ladder::levelLabel($levelNumber)) ?>
-                <?php if ($passed === count($chapters)) : ?><span class="ladder-star" aria-label="<?= e($t->text('ladder.passed')) ?>">★</span><?php endif; ?>
+        <?php for ($number = Ladder::CHAPTERS; $number >= 1; $number--) : ?>
+            <?php $isPassed = isset($progress[$number]) && $progress[$number]->isPassed(); ?>
+            <a class="ladder-level<?= $number === $chapter ? ' is-current' : '' ?><?= $number <= $highestOpen ? '' : ' is-locked' ?>"
+               href="<?= e($basePath) ?>/learn/ladder?chapter=<?= e((string) $number) ?>"<?= $number === $chapter ? ' aria-current="page"' : '' ?>>
+                <?= e(Ladder::chapterLabel($number)) ?>
+                <?php if ($isPassed) : ?><span class="ladder-star" aria-label="<?= e($t->text('ladder.passed')) ?>">★</span><?php endif; ?>
             </a>
-        <?php endforeach; ?>
+        <?php endfor; ?>
     </nav>
 </div>

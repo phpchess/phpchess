@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace PhpChess\Domain\Ladder;
 
 /**
- * The dots of one level on the ladder map (C6-3, A190).
+ * The dots of one chapter on the ladder map (C6-3, A190-A192).
  *
- * A chapter becomes 41 dots on a winding path, like a board game:
+ * A chapter is 41 dots on a winding path, like a board game:
  *   - 20 lesson dots (one per lesson),
  *   - 10 puzzle dots (one per ten puzzles),
  *   - 10 tutor-game dots (one per game; C6-3b),
@@ -15,24 +15,26 @@ namespace PhpChess\Domain\Ladder;
  * They come in a repeating pattern so the kinds mix along the way:
  * lesson, lesson, puzzles, tutor game; ten times; then the final.
  *
- * The path snakes: DOTS_PER_ROW dots left to right, the next row right
- * to left, and so on, from the top down. The template draws the dots and
- * the line through them; this class only works out where each dot goes
- * and what it shows. Nothing here reads the database.
+ * The map shows one chapter only, never more (A191). The path snakes:
+ * DOTS_PER_ROW dots left to right, the next row right to left, and so on.
+ * The template draws the dots and the line through them; this class only
+ * works out where each dot goes and what it shows. Nothing here reads the
+ * database.
  */
 final class LadderMap
 {
-    public const int DOTS_PER_ROW = 5;
+    public const int DOTS_PER_ROW = 10;
 
     /** The drawing's width in SVG units; the template scales it to the screen. */
-    public const int WIDTH = 300;
+    public const int WIDTH = 320;
 
     /** Space between dots, across and down, in SVG units. */
-    public const int STEP_ACROSS = 60;
-    public const int STEP_DOWN = 56;
+    public const int STEP_ACROSS = 32;
+    public const int STEP_DOWN = 36;
 
-    /** Space above each chapter's first row for its name. */
-    public const int CHAPTER_GAP = 40;
+    /** A dot's radius; the final game's dot is larger (A192). */
+    public const int RADIUS = 10;
+    public const int FINAL_RADIUS = 13;
 
     public const string LESSON = 'lesson';
     public const string PUZZLES = 'puzzles';
@@ -48,41 +50,29 @@ final class LadderMap
     public const string LOCKED = 'locked';
 
     /**
-     * Every dot of these chapters, in path order, and the chapter headings.
+     * Every dot of one chapter, in path order, and the drawing's height.
      *
-     * @param list<int> $chapters
-     * @param array<int, ChapterProgress> $progress
-     * @param array<int, int> $lessonCounts chapter => how many lesson slots are filled
-     * @return array{dots: list<array{chapter: int, kind: string, number: int, state: string, x: int, y: int}>, headings: list<array{chapter: int, y: int, isOpen: bool}>, height: int}
+     * @param list<int> $filledSlots the lesson slots that hold a lesson
+     * @return array{dots: list<array{kind: string, number: int, state: string, x: int, y: int}>, height: int}
      */
-    public static function build(array $chapters, int $highestOpen, array $progress, array $lessonCounts): array
+    public static function build(bool $isOpen, ChapterProgress $progress, array $filledSlots): array
     {
         $dots = [];
-        $headings = [];
-        $y = 0;
-        foreach ($chapters as $chapter) {
-            $isOpen = $chapter <= $highestOpen;
-            $y += self::CHAPTER_GAP;
-            $headings[] = ['chapter' => $chapter, 'y' => $y - 14, 'isOpen' => $isOpen];
-
-            $chapterProgress = $progress[$chapter] ?? new ChapterProgress($chapter);
-            $kinds = self::kindsInOrder();
-            $nextMarked = false;
-            foreach ($kinds as $index => [$kind, $number]) {
-                $state = $isOpen ? self::stateOf($kind, $number, $chapterProgress, $lessonCounts[$chapter] ?? 0) : self::LOCKED;
-                // The first dot not done yet is "next" (only one per chapter).
-                if (!$nextMarked && in_array($state, [self::OPEN, self::PART], true)) {
-                    $state = self::NEXT;
-                    $nextMarked = true;
-                }
-                [$x, $rowY] = self::placeOf($index);
-                $dots[] = ['chapter' => $chapter, 'kind' => $kind, 'number' => $number, 'state' => $state, 'x' => $x, 'y' => $y + $rowY];
+        $nextMarked = false;
+        $kinds = self::kindsInOrder();
+        foreach ($kinds as $index => [$kind, $number]) {
+            $state = $isOpen ? self::stateOf($kind, $number, $progress, $filledSlots) : self::LOCKED;
+            // The first dot not done yet is "next" (only one).
+            if (!$nextMarked && in_array($state, [self::OPEN, self::PART], true)) {
+                $state = self::NEXT;
+                $nextMarked = true;
             }
-            $rows = intdiv(count($kinds) - 1, self::DOTS_PER_ROW) + 1;
-            $y += ($rows - 1) * self::STEP_DOWN + 30;
+            [$x, $y] = self::placeOf($index);
+            $dots[] = ['kind' => $kind, 'number' => $number, 'state' => $state, 'x' => $x, 'y' => $y];
         }
+        $rows = intdiv(count($kinds) - 1, self::DOTS_PER_ROW) + 1;
 
-        return ['dots' => $dots, 'headings' => $headings, 'height' => $y + 20];
+        return ['dots' => $dots, 'height' => ($rows - 1) * self::STEP_DOWN + 2 * (self::FINAL_RADIUS + 6)];
     }
 
     /**
@@ -105,7 +95,7 @@ final class LadderMap
     }
 
     /**
-     * Where the dot with this index goes within its chapter: x and y.
+     * Where the dot with this index goes: x and y.
      * Even rows run left to right, odd rows right to left.
      *
      * @return array{0: int, 1: int}
@@ -117,8 +107,9 @@ final class LadderMap
         if ($row % 2 === 1) {
             $column = self::DOTS_PER_ROW - 1 - $column;
         }
+        $margin = self::FINAL_RADIUS + 6;
 
-        return [30 + $column * self::STEP_ACROSS, $row * self::STEP_DOWN];
+        return [$margin + $column * self::STEP_ACROSS, $margin + $row * self::STEP_DOWN];
     }
 
     /**
@@ -130,7 +121,14 @@ final class LadderMap
         return ($dotNumber - 1) * 10 + 1;
     }
 
-    private static function stateOf(string $kind, int $number, ChapterProgress $progress, int $lessonCount): string
+    /** The puzzle dot a puzzle position belongs to: 1-10 => 1, 11-20 => 2 ... */
+    public static function puzzleDotOf(int $position): int
+    {
+        return intdiv(max(1, $position) - 1, 10) + 1;
+    }
+
+    /** @param list<int> $filledSlots */
+    private static function stateOf(string $kind, int $number, ChapterProgress $progress, array $filledSlots): string
     {
         switch ($kind) {
             case self::LESSON:
@@ -138,7 +136,7 @@ final class LadderMap
                     return self::DONE;
                 }
 
-                return $number <= $lessonCount ? self::OPEN : self::SOON;
+                return in_array($number, $filledSlots, true) ? self::OPEN : self::SOON;
             case self::PUZZLES:
                 $first = self::firstPuzzleOf($number);
                 $solved = count(array_filter($progress->puzzles, static fn (int $position): bool => $position >= $first && $position < $first + 10));

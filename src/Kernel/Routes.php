@@ -198,6 +198,7 @@ final class Routes
         $router->post('/admin/ladder/{chapter}/puzzles', fn (Request $request, array $parts): Response => $adminLadder->addPuzzle($request, $parts), Access::ADMINS);
         $router->post('/admin/ladder/{chapter}/puzzles/{n}/remove', fn (Request $request, array $parts): Response => $adminLadder->removePuzzle($request, $parts), Access::ADMINS);
         $router->post('/admin/ladder/{chapter}/lessons/{n}', fn (Request $request, array $parts): Response => $adminLadder->setLesson($request, $parts), Access::ADMINS);
+        $router->post('/admin/ladder/{chapter}/lessons/{n}/trainer', fn (Request $request, array $parts): Response => $adminLadder->setTrainer($request, $parts), Access::ADMINS);
         $router->post('/admin/ladder/{chapter}/lessons/{n}/remove', fn (Request $request, array $parts): Response => $adminLadder->removeLesson($request, $parts), Access::ADMINS);
 
         // --- Game analysis and review of an own finished game (C6-2, A137-A142) ---

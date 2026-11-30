@@ -10,6 +10,8 @@ use PhpChess\Domain\Ladder\ChapterProgress;
 use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\Ladder\LadderBook;
 use PhpChess\Domain\Ladder\LadderMap;
+use PhpChess\Domain\Ladder\PieceTrainer;
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Http\Request;
@@ -20,9 +22,9 @@ use PhpChess\Kernel\Services;
  * The ladder for players (C6-3, TU-05, A123, A185-A190).
  *
  * Addresses (Routes.php), members only, behind the "ladder" switch:
- *   GET  /learn/ladder                              the map: levels on the right, the chosen level's dots (A190)
+ *   GET  /learn/ladder?chapter=N                    the map: chapters on the right, one chapter's dots (A190, A191)
  *   GET  /learn/ladder/{chapter}                    one chapter: lessons, puzzles, tutor games, final game
- *   GET  /learn/ladder/{chapter}/lessons/{n}        opens lesson n on the study board and counts it as done
+ *   GET  /learn/ladder/{chapter}/lessons/{n}        opens lesson n (study board or piece trainer, A194) and counts it as done
  *   GET  /learn/ladder/{chapter}/puzzles/{n}        puzzle n on the puzzle board
  *   POST /learn/ladder/{chapter}/puzzles/{n}/solved the browser says it was solved (JSON answer)
  *   POST /learn/ladder/{chapter}/final              starts the final game (A189)
@@ -48,18 +50,21 @@ final class LadderController
         $progress = $this->progressWithFinalResults($user);
         $highestOpen = Ladder::highestOpen($this->startChapter($user), $progress);
 
-        // The level shown: the one asked for, or the one with the highest open chapter.
-        $level = (int) $request->queryValue('level', '0');
-        if (!isset(Ladder::levels()[$level])) {
-            $level = Ladder::levelOf($highestOpen);
+        // The chapter shown: the one asked for, or the highest open one. Passing a
+        // final game opens the next chapter, so the map moves on by itself (A191).
+        $chapter = (int) $request->queryValue('chapter', '0');
+        if (!Ladder::isChapter($chapter)) {
+            $chapter = $highestOpen;
         }
+        $chapterProgress = $progress[$chapter] ?? new ChapterProgress($chapter);
+        $lessons = $this->services->ladder()->lessons($chapter);
 
         return $this->pages->render($request, 'learn/ladder', 'ladder.title', [
-            'levels' => Ladder::levels(),
-            'level' => $level,
+            'chapter' => $chapter,
             'highestOpen' => $highestOpen,
             'progress' => $progress,
-            'map' => LadderMap::build(Ladder::levels()[$level], $highestOpen, $progress, $this->lessonCounts(Ladder::levels()[$level])),
+            'map' => LadderMap::build($chapter <= $highestOpen, $chapterProgress, array_keys($lessons)),
+            'tutorFace' => $request->basePath . Tutor::facePath((new Tutor($this->services->settings()))->tutorFor($user->id), 'neutral'),
         ]);
     }
 
@@ -89,8 +94,9 @@ final class LadderController
     // ===== Lessons =====
 
     /**
-     * Counts the lesson as done and opens it on the study board. Opening is
-     * counted, as the lessons are read, not marked (C6-5 may ask more).
+     * Counts the lesson as done and opens it: a study board, or the piece
+     * trainer (A194). Opening is counted, as the lessons are read, not
+     * marked (C6-5 may ask more).
      *
      * @param array<string, string> $parts
      */
@@ -99,14 +105,24 @@ final class LadderController
         $user = $this->pages->user();
         $chapter = $this->openChapter($user, $parts);
         $slot = MemberPages::idFrom($parts, 'n');
-        $boardId = $chapter === 0 ? 0 : ($this->services->ladder()->lessons($chapter)[$slot] ?? 0);
-        if ($boardId === 0) {
+        $lesson = $chapter === 0 ? null : ($this->services->ladder()->lessons($chapter)[$slot] ?? null);
+        if ($lesson === null) {
             return $this->pages->notFound($request);
         }
         $progress = $this->services->ladder()->chapterProgress($user->id, $chapter);
         $this->services->ladder()->saveProgress($user->id, $progress->withLesson($slot));
 
-        return Response::redirect($request->basePath . '/learn/boards/' . $boardId);
+        if ($lesson['trainer'] !== '') {
+            return $this->pages->render($request, 'learn/ladder_trainer', 'ladder.title', [
+                'chapter' => $chapter,
+                'slot' => $slot,
+                'piece' => $lesson['trainer'],
+                'tasks' => PieceTrainer::tasksFor($lesson['trainer']),
+                'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
+            ]);
+        }
+
+        return Response::redirect($request->basePath . '/learn/boards/' . $lesson['board_id']);
     }
 
     // ===== Puzzles =====
@@ -129,15 +145,14 @@ final class LadderController
             return $this->pages->notFound($request);
         }
 
-        // The next puzzle: the first one after this that isn't solved yet, else the next one.
+        // The next puzzle: the next one of the same dot (ten puzzles); after
+        // the tenth, back to the map (A193).
         $progress = $this->services->ladder()->chapterProgress($user->id, $chapter);
         $nextPosition = 0;
         foreach ($this->services->ladder()->puzzles($chapter) as $other) {
-            if ($other['position'] > $position && ($nextPosition === 0 || !in_array($other['position'], $progress->puzzles, true))) {
-                $nextPosition = $other['position'];
-                if (!in_array($other['position'], $progress->puzzles, true)) {
-                    break;
-                }
+            if ($other['position'] > $position) {
+                $nextPosition = LadderMap::puzzleDotOf($other['position']) === LadderMap::puzzleDotOf($position) ? $other['position'] : 0;
+                break;
             }
         }
 
@@ -258,21 +273,5 @@ final class LadderController
         }
 
         return $progress;
-    }
-
-    /**
-     * How many lessons each of these chapters has so far.
-     *
-     * @param list<int> $chapters
-     * @return array<int, int>
-     */
-    private function lessonCounts(array $chapters): array
-    {
-        $counts = [];
-        foreach ($chapters as $chapter) {
-            $counts[$chapter] = count($this->services->ladder()->lessons($chapter));
-        }
-
-        return $counts;
     }
 }

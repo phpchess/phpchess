@@ -11,7 +11,7 @@
  *      or remove one.
  *
  * Variables: $chapter (int), $puzzles (list of array{position: int, rating: int, themes: list<string>, source: string, fen: string}),
- * $lessons (array<int, array{id: int, title: string}|null>: slot => board), $puzzleBand (array{0: int, 1: int}), $puzzleThemes (list of string),
+ * $lessons (array<int, array{id: int, title: string}|null>: slot => board), $trainers (array<int, string>: slot => piece, A194), $pieces (list of string), $puzzleBand (array{0: int, 1: int}), $puzzleThemes (list of string),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
  */
 
@@ -46,7 +46,13 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
             <tr>
                 <td><?= e((string) $slot) ?></td>
                 <td>
-                    <?php if ($board !== null) : ?>
+                    <?php if (isset($trainers[$slot])) : ?>
+                        <?= e($t->text('ladder.trainer.title', ['piece' => $t->text('ladder.piece.' . $trainers[$slot])])) ?>
+                        <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>/remove" class="inline-form">
+                            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                            <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.remove')) ?></button>
+                        </form>
+                    <?php elseif ($board !== null) : ?>
                         <a href="<?= e($basePath) ?>/learn/boards/<?= e((string) $board['id']) ?>"><?= e($board['title']) ?></a>
                         <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>/remove" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -56,11 +62,20 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
                         <span class="muted"><?= e($t->text('ladder.coming_soon')) ?></span>
                     <?php endif; ?>
                     <details>
-                        <summary><?= e($t->text('admin.ladder.paste_lesson')) ?></summary>
+                        <summary><?= e($t->text('admin.ladder.set_lesson')) ?></summary>
                         <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <textarea name="pgn" rows="6" required></textarea>
                             <button type="submit" class="button"><?= e($t->text('admin.ladder.save_lesson')) ?></button>
+                        </form>
+                        <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>/trainer" class="inline-form">
+                            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                            <select name="piece" aria-label="<?= e($t->text('admin.ladder.trainer')) ?>">
+                                <?php foreach ($pieces as $piece) : ?>
+                                    <option value="<?= e($piece) ?>"><?= e($t->text('ladder.piece.' . $piece)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.trainer')) ?></button>
                         </form>
                     </details>
                 </td>
