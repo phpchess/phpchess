@@ -421,6 +421,9 @@ details.confirm summary { cursor: pointer; }
     margin: var(--space-1) 0 0;
 }
 .replay-controls .icon-button { min-width: 2.5rem; min-height: 2.5rem; padding: 0; }
+/* The controls are a paragraph: free them from the readable text width (base.css),
+   or on a big board they are centred in a narrower box, left of the board's middle. */
+.page .replay-controls { max-width: none; }
 /* The comments: a fixed box under the move table that scrolls by itself, so a long comment never moves the board. */
 .replay-comments {
     flex: 0 0 auto;
