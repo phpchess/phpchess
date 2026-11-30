@@ -234,8 +234,11 @@ export class ChessboardView {
                 cssClass += file % 2 ? " white" : " black"
             }
             const textElement = Svg.addElement(this.coordinatesGroup, "text", {
-                class: cssClass, x: x, y: y, style: `font-size: ${this.scalingY * 10}px`
+                class: cssClass, x: x, y: y
             })
+            // phpChess local change: the size through the style object, which the
+            // site's Content Security Policy allows (a style="" attribute is blocked).
+            textElement.style.fontSize = (this.scalingY * 10) + "px"
             if (this.chessboard.state.orientation === COLOR.white) {
                 textElement.textContent = String.fromCharCode(97 + file)
             } else {
@@ -257,8 +260,11 @@ export class ChessboardView {
                 }
             }
             const textElement = Svg.addElement(this.coordinatesGroup, "text", {
-                class: cssClass, x: x, y: y, style: `font-size: ${this.scalingY * 10}px`
+                class: cssClass, x: x, y: y
             })
+            // phpChess local change: the size through the style object, which the
+            // site's Content Security Policy allows (a style="" attribute is blocked).
+            textElement.style.fontSize = (this.scalingY * 10) + "px"
             if (this.chessboard.state.orientation === COLOR.white) {
                 textElement.textContent = "" + (8 - rank)
             } else {
