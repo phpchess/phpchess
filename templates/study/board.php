@@ -54,6 +54,10 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
             <?php endif; ?>
             <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
         </div>
+        <?php if ($evals !== null) : ?>
+            <?php // The scores of the whole game as a graph under the board, so the moves, comment and tools keep the right-hand column on wide screens; a tap jumps to that move (A154). ?>
+            <svg class="eval-graph needs-script" data-eval-graph viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="<?= e($t->text('review.eval_graph')) ?>"></svg>
+        <?php endif; ?>
     </div>
 
     <?php // ===== 3. Move buttons ===== ?>
@@ -66,10 +70,6 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
 
     <?php // ===== 4. The moves (drawn by study-board.js, as text only) ===== ?>
     <div class="study-moves needs-script" data-study-moves aria-live="polite"></div>
-    <?php if ($evals !== null) : ?>
-        <?php // The scores of the whole game as a graph; a tap jumps to that move (A154). ?>
-        <svg class="eval-graph needs-script" data-eval-graph viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="<?= e($t->text('review.eval_graph')) ?>"></svg>
-    <?php endif; ?>
 
     <?php // ===== 5. The comment on the board ===== ?>
     <p class="study-comment needs-script" data-study-comment></p>
