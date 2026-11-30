@@ -36,14 +36,14 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
         <p class="ladder-count"><?= e((string) count($progress->lessons)) ?> / <?= e((string) Ladder::LESSONS_PER_CHAPTER) ?></p>
     </section>
 
-    <?php // ===== 2. Puzzles ===== ?>
-    <section class="ladder-tile">
-        <h2><?= e($t->text('ladder.kind.puzzles')) ?></h2>
-        <p class="ladder-count"><?= e((string) count($progress->puzzles)) ?> / <?= e((string) $puzzleCount) ?></p>
-        <?php if ($puzzleCount > 0) : ?>
+    <?php // ===== 2. Puzzles (none in chapters 1-5, A195) ===== ?>
+    <?php if ($puzzleCount > 0) : ?>
+        <section class="ladder-tile">
+            <h2><?= e($t->text('ladder.kind.puzzles')) ?></h2>
+            <p class="ladder-count"><?= e((string) count($progress->puzzles)) ?> / <?= e((string) $puzzleCount) ?></p>
             <p><a class="button" href="<?= e($chapterPath) ?>/puzzles/<?= e((string) $nextPuzzle) ?>"><?= e($t->text('ladder.next_puzzle')) ?></a></p>
-        <?php endif; ?>
-    </section>
+        </section>
+    <?php endif; ?>
 
     <?php // ===== 3. Tutor games (C6-3b) ===== ?>
     <section class="ladder-tile">
@@ -60,7 +60,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
         <?php if ($progress->finalResult !== '') : ?>
             <p><?= e($t->text('ladder.final_result.' . $progress->finalResult)) ?></p>
         <?php endif; ?>
-        <?php if ($progress->isFinalOpen()) : ?>
+        <?php if ($progress->isFinalOpen(count($lessons), $puzzleCount)) : ?>
             <?php if ($opponentName !== '') : ?>
                 <p><?= e($t->text('ladder.final_opponent', ['name' => $opponentName, 'rating' => $opponentRating])) ?></p>
             <?php endif; ?>
@@ -70,8 +70,8 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
                 <button type="submit" class="button"><?= e($t->text($progress->finalGameId > 0 && $progress->finalResult === '' ? 'ladder.final_continue' : 'ladder.final_start')) ?></button>
             </form>
         <?php else : ?>
-            <p class="muted"><?= e($t->text(Ladder::tutorGamesAreBuilt() ? 'ladder.final_needs' : 'ladder.final_needs_no_tutor', [
-                'lessons' => Ladder::LESSONS_FOR_FINAL, 'puzzles' => Ladder::PUZZLES_FOR_FINAL, 'games' => Ladder::TUTOR_GAMES_FOR_FINAL,
+            <p class="muted"><?= e($t->text(Ladder::tutorGamesAreBuilt() ? 'ladder.final_needs' : ($puzzleCount > 0 ? 'ladder.final_needs_no_tutor' : 'ladder.final_needs_lessons'), [
+                'lessons' => Ladder::lessonsForFinal(count($lessons)), 'puzzles' => Ladder::puzzlesForFinal($puzzleCount), 'games' => Ladder::TUTOR_GAMES_FOR_FINAL,
             ])) ?></p>
         <?php endif; ?>
     </section>

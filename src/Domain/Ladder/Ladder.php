@@ -103,18 +103,30 @@ final class Ladder
         return self::topOf($chapter) + self::FINAL_OPPONENT_ABOVE;
     }
 
-    // ===== Puzzles: which ones belong to a chapter (A186) =====
+    // ===== Puzzles: which ones belong to a chapter (A186, A195) =====
+
+    /** The last chapter without puzzles: 0-500 is for learning the moves (A195). */
+    public const int LAST_CHAPTER_WITHOUT_PUZZLES = 5;
+
+    /** The chapter whose puzzles are mate in 1 only (500-600, A195). */
+    public const int MATE_IN_ONE_CHAPTER = 6;
+
+    /** True when the bundled set gives this chapter puzzles (an admin may still add own ones to any chapter). */
+    public static function hasBundledPuzzles(int $chapter): bool
+    {
+        return $chapter > self::LAST_CHAPTER_WITHOUT_PUZZLES;
+    }
 
     /**
-     * The rating band the chapter's puzzles come from. The bundled set starts
-     * at 600 (A186), so chapters 1-6 all use the easiest puzzles, 600-800.
+     * The rating band the chapter's puzzles come from. Chapter 6 takes the
+     * mate-in-1 puzzles up to 1200 (the bundled set has few easy ones, B79).
      *
      * @return array{0: int, 1: int} lowest and highest puzzle rating
      */
     public static function puzzleBand(int $chapter): array
     {
-        if ($chapter <= 6) {
-            return [600, 799];
+        if ($chapter <= self::MATE_IN_ONE_CHAPTER) {
+            return [0, 1199];
         }
 
         return [self::bottomOf($chapter), self::topOf($chapter) - 1];
@@ -123,27 +135,40 @@ final class Ladder
     /**
      * The themes a chapter's puzzles prefer, in the STOP spirit (A128): the
      * first chapters stay with simple, visible ideas. An empty list means
-     * any theme.
+     * any theme. Chapter 6 takes mate in 1 and nothing else (A195).
      *
      * @return list<string>
      */
     public static function puzzleThemes(int $chapter): array
     {
         return match (true) {
-            $chapter <= 3 => ['mateIn1', 'hangingPiece'],
-            $chapter <= 6 => ['mateIn1', 'hangingPiece', 'fork', 'pin'],
-            $chapter <= 10 => ['fork', 'pin', 'skewer', 'mateIn2', 'hangingPiece', 'discoveredAttack', 'backRankMate'],
+            $chapter <= self::MATE_IN_ONE_CHAPTER => ['mateIn1'],
+            $chapter <= 10 => ['fork', 'pin', 'skewer', 'mateIn1', 'mateIn2', 'hangingPiece', 'discoveredAttack', 'backRankMate'],
             default => [],
         };
     }
 
     /**
-     * Picks a chapter's puzzles from the bundled set (A186):
+     * How many solved puzzles the final game needs (A189): 70, or 70 % of the
+     * chapter's puzzles when it has fewer than 100; none without puzzles.
+     */
+    public static function puzzlesForFinal(int $puzzleCount): int
+    {
+        return min(self::PUZZLES_FOR_FINAL, (int) ceil($puzzleCount * self::PUZZLES_FOR_FINAL / self::PUZZLES_PER_CHAPTER));
+    }
+
+    /** How many lessons the final game needs: 15, or all of them while fewer are written (C6-5). */
+    public static function lessonsForFinal(int $lessonCount): int
+    {
+        return min(self::LESSONS_FOR_FINAL, $lessonCount);
+    }
+
+    /**
+     * Picks a chapter's puzzles from the bundled set (A186, A195):
+     *   0. chapters 1-5: none; chapter 6: mate in 1 only, however few;
      *   1. the puzzles in the chapter's band with one of its themes;
      *   2. if fewer than 100: any theme in the band;
-     *   3. if still fewer: the chapters just below (down to chapter 6).
-     * Chapters 1-6 share one band, so each takes its own slice of it; the
-     * slices only overlap when the band is too small.
+     *   3. if still fewer: the chapters just below (down to chapter 7).
      * The order is fixed (by rating, then id), so every player sees the same.
      *
      * @param list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}> $allPuzzles
@@ -151,6 +176,9 @@ final class Ladder
      */
     public static function pickPuzzles(int $chapter, array $allPuzzles): array
     {
+        if (!self::hasBundledPuzzles($chapter)) {
+            return [];
+        }
         [$lowest, $highest] = self::puzzleBand($chapter);
         $themes = self::puzzleThemes($chapter);
 
@@ -167,18 +195,13 @@ final class Ladder
                 $without[] = $puzzle;
             }
         }
-        $candidates = array_merge($withTheme, $without);
-
-        // Chapters 1-6 share the band: chapter n starts at its own place in it.
-        if ($chapter <= 6 && $candidates !== []) {
-            $start = (($chapter - 1) * self::PUZZLES_PER_CHAPTER) % count($candidates);
-            $candidates = array_merge(array_slice($candidates, $start), array_slice($candidates, 0, $start));
+        if ($chapter === self::MATE_IN_ONE_CHAPTER) {
+            return array_slice($withTheme, 0, self::PUZZLES_PER_CHAPTER);
         }
-
-        $picked = array_slice($candidates, 0, self::PUZZLES_PER_CHAPTER);
+        $picked = array_slice(array_merge($withTheme, $without), 0, self::PUZZLES_PER_CHAPTER);
 
         // 3. Top up from the bands below.
-        for ($below = $chapter - 1; count($picked) < self::PUZZLES_PER_CHAPTER && $below >= 6; $below--) {
+        for ($below = $chapter - 1; count($picked) < self::PUZZLES_PER_CHAPTER && $below > self::MATE_IN_ONE_CHAPTER; $below--) {
             $pickedIds = array_column($picked, 'id');
             foreach (self::pickPuzzles($below, $allPuzzles) as $puzzle) {
                 if (count($picked) >= self::PUZZLES_PER_CHAPTER) {

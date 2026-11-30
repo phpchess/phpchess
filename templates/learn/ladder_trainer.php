@@ -36,7 +36,7 @@ $mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
      data-base-path="<?= e($basePath) ?>">
     <p class="ladder-trainer-task" id="trainer-task" role="status" aria-live="polite"></p>
     <p class="muted" id="trainer-count"></p>
-    <div class="board-frame board-theme-<?= e($boardTheme) ?>" id="trainer-board"></div>
+    <div class="board-frame board-standard board-theme-<?= e($boardTheme) ?>" id="trainer-board"></div>
     <p class="button-row">
         <button type="button" class="button" id="trainer-next" hidden><?= $template->render('partials/icon', ['icon' => 'next', 'size' => 20]) ?> <?= e($t->text('ladder.trainer.next_task')) ?></button>
         <a class="button button-secondary" href="<?= e($mapPath) ?>"><?= e($t->text('ladder.finished')) ?></a>

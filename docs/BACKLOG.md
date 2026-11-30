@@ -84,7 +84,7 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | B76 | **Cleaner pattern definitions**: a pin only when the piece behind is worth more than the pinned piece (or is the king); a queen is never "pinned" to a pawn. Review every pattern's definition and its wording for clean, correct descriptions. | 2026-11-30 | User. |
 | B77 | **Name the mate pattern**: when a game ends in (or a line shows) mate, name its type, e.g. back-rank, smothered, Anastasia's, Arabian, Boden's, Legal's, epaulette, Damiano's (sources: Wikipedia "Checkmate pattern", chess.com "checkmate"). | 2026-11-30 | User. |
 | B78 | **Real-phone tests** (A18, A141, A153): Web Push on Android and iPhone, and the analysis speed and Look deeper on a phone. Chrome's USB port forwarding did not find the Samsung phone (ADB interface fine, no adb.exe running) on 2026-11-30; next try `adb reverse tcp:8080 tcp:80` with Android Studio's adb, or a public HTTPS test host (needed for the iPhone anyway). Steps: docs/proofs/web-push-phone-test.md. | 2026-11-30 | User. |
-| B79 | **Easier ladder puzzles** (A186): rebuild the bundled puzzle set with puzzles below 600 for ladder chapters 1–6 (C6-5); the run needs the user's go. | |
+| B79 | **Easier ladder puzzles** (A186): rebuild the bundled puzzle set with more easy mate-in-1 puzzles for ladder chapter 6 (A195; only about 40 up to 1200 today) and a fuller 600–700 band for chapter 7 (C6-5); the run needs the user's go. | |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: B44 move table, B45 replay controls, B47 last move highlight and B48 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in C5-1 (user, 2026-11-26).

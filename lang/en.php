@@ -2029,6 +2029,7 @@ return [
     'ladder.final_continue' => 'Go to your final game',
     'ladder.final_needs' => 'Opens after {lessons} lessons, {puzzles} puzzles and {games} tutor games.',
     'ladder.final_needs_no_tutor' => 'Opens after {lessons} lessons and {puzzles} puzzles.',
+    'ladder.final_needs_lessons' => 'Opens after {lessons} lessons.',
     'ladder.final_not_open' => 'The final game opens once enough of the chapter is done.',
     'ladder.final_result.won' => 'You won your last final game.',
     'ladder.final_result.drawn' => 'Your last final game was a draw.',

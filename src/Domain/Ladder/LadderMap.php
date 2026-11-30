@@ -7,9 +7,9 @@ namespace PhpChess\Domain\Ladder;
 /**
  * The dots of one chapter on the ladder map (C6-3, A190-A192).
  *
- * A chapter is 41 dots on a winding path, like a board game:
+ * A chapter is up to 41 dots on a winding path, like a board game:
  *   - 20 lesson dots (one per lesson),
- *   - 10 puzzle dots (one per ten puzzles),
+ *   - up to 10 puzzle dots (one per ten puzzles; none in chapters 1-5, A195),
  *   - 10 tutor-game dots (one per game; C6-3b),
  *   - 1 final dot (the final game).
  * They come in a repeating pattern so the kinds mix along the way:
@@ -26,15 +26,15 @@ final class LadderMap
     public const int DOTS_PER_ROW = 10;
 
     /** The drawing's width in SVG units; the template scales it to the screen. */
-    public const int WIDTH = 320;
+    public const int WIDTH = 412;
 
     /** Space between dots, across and down, in SVG units. */
-    public const int STEP_ACROSS = 32;
-    public const int STEP_DOWN = 36;
+    public const int STEP_ACROSS = 40;
+    public const int STEP_DOWN = 44;
 
     /** A dot's radius; the final game's dot is larger (A192). */
-    public const int RADIUS = 10;
-    public const int FINAL_RADIUS = 13;
+    public const int RADIUS = 15;
+    public const int FINAL_RADIUS = 20;
 
     public const string LESSON = 'lesson';
     public const string PUZZLES = 'puzzles';
@@ -53,15 +53,16 @@ final class LadderMap
      * Every dot of one chapter, in path order, and the drawing's height.
      *
      * @param list<int> $filledSlots the lesson slots that hold a lesson
+     * @param int $puzzleCount how many puzzles the chapter has
      * @return array{dots: list<array{kind: string, number: int, state: string, x: int, y: int}>, height: int}
      */
-    public static function build(bool $isOpen, ChapterProgress $progress, array $filledSlots): array
+    public static function build(bool $isOpen, ChapterProgress $progress, array $filledSlots, int $puzzleCount): array
     {
         $dots = [];
         $nextMarked = false;
-        $kinds = self::kindsInOrder();
+        $kinds = self::kindsInOrder((int) ceil($puzzleCount / 10));
         foreach ($kinds as $index => [$kind, $number]) {
-            $state = $isOpen ? self::stateOf($kind, $number, $progress, $filledSlots) : self::LOCKED;
+            $state = $isOpen ? self::stateOf($kind, $number, $progress, $filledSlots, $puzzleCount) : self::LOCKED;
             // The first dot not done yet is "next" (only one).
             if (!$nextMarked && in_array($state, [self::OPEN, self::PART], true)) {
                 $state = self::NEXT;
@@ -76,17 +77,20 @@ final class LadderMap
     }
 
     /**
-     * The chapter's dots in path order: [kind, number].
+     * The chapter's dots in path order: [kind, number]; puzzle dots only
+     * as many as the chapter has tens of puzzles.
      *
      * @return list<array{0: string, 1: int}>
      */
-    public static function kindsInOrder(): array
+    public static function kindsInOrder(int $puzzleDots): array
     {
         $kinds = [];
         for ($round = 1; $round <= Ladder::TUTOR_GAMES_PER_CHAPTER; $round++) {
             $kinds[] = [self::LESSON, $round * 2 - 1];
             $kinds[] = [self::LESSON, $round * 2];
-            $kinds[] = [self::PUZZLES, $round];
+            if ($round <= $puzzleDots) {
+                $kinds[] = [self::PUZZLES, $round];
+            }
             $kinds[] = [self::TUTOR_GAME, $round];
         }
         $kinds[] = [self::FINAL, 1];
@@ -128,7 +132,7 @@ final class LadderMap
     }
 
     /** @param list<int> $filledSlots */
-    private static function stateOf(string $kind, int $number, ChapterProgress $progress, array $filledSlots): string
+    private static function stateOf(string $kind, int $number, ChapterProgress $progress, array $filledSlots, int $puzzleCount): string
     {
         switch ($kind) {
             case self::LESSON:
@@ -157,7 +161,7 @@ final class LadderMap
                     return self::DONE;
                 }
 
-                return $progress->isFinalOpen() ? self::OPEN : self::SOON;
+                return $progress->isFinalOpen(count($filledSlots), $puzzleCount) ? self::OPEN : self::SOON;
         }
     }
 }

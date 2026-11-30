@@ -49,25 +49,36 @@ final class LadderTest extends TestCase
         self::assertSame([], PieceTrainer::tasksFor('dragon'));
     }
 
-    public function testEveryChapterGetsAHundredPuzzlesFromTheBundledSet(): void
+    public function testPuzzlesFromTheBundledSet(): void
     {
         $all = (new PuzzleSet())->all();
-        foreach ([1, 6, 7, 9, 12, 20] as $chapter) {
+        foreach ([1, 3, 5] as $chapter) {
+            self::assertSame([], Ladder::pickPuzzles($chapter, $all), "No puzzles in chapter {$chapter} (A195).");
+        }
+        $mates = Ladder::pickPuzzles(6, $all);
+        self::assertNotSame([], $mates);
+        foreach ($mates as $puzzle) {
+            self::assertContains('mateIn1', $puzzle['themes'], 'Chapter 6 is mate in 1 only (A195).');
+        }
+        foreach ([9, 12, 20] as $chapter) {
             $picked = Ladder::pickPuzzles($chapter, $all);
             self::assertCount(Ladder::PUZZLES_PER_CHAPTER, $picked, "chapter {$chapter}");
             self::assertCount(Ladder::PUZZLES_PER_CHAPTER, array_unique(array_column($picked, 'id')), "no repeats in chapter {$chapter}");
         }
         // The pick is fixed: the same every time (every player sees the same).
         self::assertSame(Ladder::pickPuzzles(9, $all), Ladder::pickPuzzles(9, $all));
-        // The first chapters prefer simple themes (A186).
-        $first = Ladder::pickPuzzles(1, $all)[0];
-        self::assertNotSame([], array_intersect(['mateIn1', 'hangingPiece'], $first['themes']));
+        // The final game asks for 70 %, and nothing without puzzles.
+        self::assertSame(70, Ladder::puzzlesForFinal(100));
+        self::assertSame(29, Ladder::puzzlesForFinal(41));
+        self::assertSame(0, Ladder::puzzlesForFinal(0));
+        self::assertSame(2, Ladder::lessonsForFinal(2));
+        self::assertSame(15, Ladder::lessonsForFinal(20));
     }
 
     public function testTheFinalGameOpensAndAWinOrDrawPasses(): void
     {
         $progress = new ChapterProgress(3);
-        self::assertFalse($progress->isFinalOpen());
+        self::assertFalse($progress->isFinalOpen(20, 100));
         for ($slot = 1; $slot <= Ladder::LESSONS_FOR_FINAL; $slot++) {
             $progress = $progress->withLesson($slot)->withLesson($slot);
         }
@@ -75,7 +86,8 @@ final class LadderTest extends TestCase
         for ($position = 1; $position <= Ladder::PUZZLES_FOR_FINAL; $position++) {
             $progress = $progress->withPuzzle($position);
         }
-        self::assertTrue($progress->isFinalOpen(), 'Without C6-3b, lessons and puzzles open the final game.');
+        self::assertTrue($progress->isFinalOpen(20, 100), 'Without C6-3b, lessons and puzzles open the final game.');
+        self::assertTrue((new ChapterProgress(1))->withLesson(1)->withLesson(2)->isFinalOpen(2, 0), 'A chapter with 2 lessons and no puzzles (A195).');
 
         $lost = $progress->withFinalGame(12)->withFinalResult(ChapterProgress::LOST, 1000);
         self::assertFalse($lost->isPassed());
@@ -122,7 +134,7 @@ final class LadderTest extends TestCase
 
     public function testTheMapShowsOneChapterInRowsOfTen(): void
     {
-        $map = LadderMap::build(true, (new ChapterProgress(1))->withLesson(1), [1, 2, 3]);
+        $map = LadderMap::build(true, (new ChapterProgress(7))->withLesson(1), [1, 2, 3], 100);
         self::assertCount(41, $map['dots']);
         self::assertSame(LadderMap::DONE, $map['dots'][0]['state'], 'Lesson 1 done.');
         self::assertSame(LadderMap::NEXT, $map['dots'][1]['state'], 'Lesson 2 is next.');
@@ -135,8 +147,9 @@ final class LadderTest extends TestCase
         self::assertSame($map['dots'][9]['x'], $map['dots'][10]['x']);
         self::assertGreaterThan($map['dots'][9]['y'], $map['dots'][10]['y']);
 
-        $closed = LadderMap::build(false, new ChapterProgress(2), []);
+        $closed = LadderMap::build(false, new ChapterProgress(2), [], 0);
         self::assertSame(LadderMap::LOCKED, $closed['dots'][0]['state']);
+        self::assertCount(31, $closed['dots'], 'No puzzle dots without puzzles (A195).');
         self::assertSame(2, LadderMap::puzzleDotOf(11));
         self::assertSame(1, LadderMap::puzzleDotOf(10));
     }

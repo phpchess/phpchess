@@ -63,7 +63,7 @@ final class LadderController
             'chapter' => $chapter,
             'highestOpen' => $highestOpen,
             'progress' => $progress,
-            'map' => LadderMap::build($chapter <= $highestOpen, $chapterProgress, array_keys($lessons)),
+            'map' => LadderMap::build($chapter <= $highestOpen, $chapterProgress, array_keys($lessons), count($this->services->ladder()->puzzles($chapter))),
             'tutorFace' => $request->basePath . Tutor::facePath((new Tutor($this->services->settings()))->tutorFor($user->id), 'neutral'),
         ]);
     }
@@ -199,7 +199,7 @@ final class LadderController
         }
         $chapterPath = '/learn/ladder/' . $chapter;
         $progress = $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter);
-        if (!$progress->isFinalOpen()) {
+        if (!$progress->isFinalOpen(count($this->services->ladder()->lessons($chapter)), count($this->services->ladder()->puzzles($chapter)))) {
             return $this->pages->refused($request, $chapterPath, new ActionRefused('ladder.final_not_open'));
         }
 

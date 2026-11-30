@@ -32,6 +32,17 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
    20 % smaller, so the page needs no scroll bar). One number for all boards. */
 :root { --board-scale: 0.8; }
 
+/* The one board size (user, 2026-11-30: one sizing rule for every board you
+   can see or play): the share above of the smaller of the screen's width and
+   its height less the room for the header and the buttons. Every page with a
+   board uses var(--board-size); pages with a column beside the board (game
+   page, replay) work it out the same way, less that column. */
+:root { --board-size: calc(var(--board-scale) * min(calc(100vw - 3rem), calc(100vh - 14rem))); }
+@supports (height: 100dvh) {
+    :root { --board-size: calc(var(--board-scale) * min(calc(100vw - 3rem), calc(100dvh - 14rem))); }
+}
+.board-standard { width: var(--board-size); min-width: 16rem; margin-inline: auto; }
+
 .page:has(> .game-page) { max-width: none; margin-top: 0; padding: 0.5rem; }
 .game-page {
     --board-size: calc(var(--board-scale) * min(calc(100vw - 3rem), calc(100vh - 14rem)));
@@ -286,7 +297,7 @@ details.confirm summary { cursor: pointer; }
 
 /* --- Strength test (B15): a square board as big as the screen allows --- */
 .strength-test .board-frame {
-    width: calc(var(--board-scale) * min(calc(100vw - 2rem), calc(100dvh - 12rem), 36rem));
+    width: var(--board-size);
     margin: 0 auto;
 }
 
@@ -488,7 +499,7 @@ details.confirm summary { cursor: pointer; }
 .study-game-pgn { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
 
 /* The puzzle and TV boards: as wide as the phone, never wider than a laptop needs. */
-#puzzle-board { max-width: calc(var(--board-scale) * 36rem); margin-inline: auto; }
+#puzzle-board { width: var(--board-size); margin-inline: auto; }
 .puzzle-trainer .choice-group, .lichess-tv .choice-group { margin-bottom: var(--space-3); }
 .lichess-tv-players { font-weight: 700; min-height: 1.5em; }
 
@@ -574,7 +585,7 @@ details.confirm summary { cursor: pointer; }
 /* --- Study board (C6-1): board, move tree, annotation tools ---
  * Mobile first (A18): the board is as wide as the screen allows but never
  * taller than the screen; the moves and tools follow below it. */
-.study-board-frame { width: calc(var(--board-scale) * min(100%, calc(100dvh - 12rem))); margin-inline: auto; }
+.study-board-frame { width: var(--board-size); max-width: 100%; margin-inline: auto; }
 .study-moves {
     margin-block: var(--space-3);
     padding: var(--space-2);
@@ -667,16 +678,18 @@ details.confirm summary { cursor: pointer; }
 /* ===== The ladder (C6-3, A190): a winding line of dots and the levels beside it ===== */
 .ladder { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .ladder-map { position: relative; background: var(--colour-surface); border: 1px solid var(--colour-border); border-radius: 12px; padding: var(--space-2); }
-.ladder-map svg { display: block; width: 100%; max-width: 40rem; height: auto; }
+.ladder-map svg { display: block; width: 100%; max-width: 52rem; height: auto; }
 .ladder-map.is-locked svg { opacity: 0.35; }
 .ladder-locked-note { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: var(--text-large); font-weight: 600; }
-.ladder-path { stroke: var(--colour-border); stroke-width: 5; stroke-linecap: round; }
+/* Line widths are screen pixels: they stay the same whatever the map's size (vector-effect). */
+.ladder-path { stroke: var(--colour-border); stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .ladder-path.is-locked { stroke-dasharray: 2 8; }
 .ladder-dot-back { fill: var(--colour-surface); }
-.ladder-dot-ring { fill: none; stroke: var(--colour-accent); stroke-width: 2; }
+.ladder-dot-ring { fill: none; stroke: var(--colour-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ladder-square-light { fill: #f0d9b5; }
 .ladder-square-dark { fill: #b58863; }
-.ladder-dot-sign { font-size: 11px; font-weight: 700; text-anchor: middle; fill: #1f2328; pointer-events: none; }
+.ladder-dot-sign.is-final { font-size: 22px; }
+.ladder-dot-sign { font-size: 16px; font-weight: 700; text-anchor: middle; fill: #1f2328; pointer-events: none; }
 .ladder-dot.is-done .ladder-dot-ring { stroke-width: 3; }
 .ladder-dot.is-done .ladder-dot-back { fill: var(--colour-accent); }
 .ladder-dot.is-part .ladder-dot-ring { stroke-dasharray: 4 2; }
