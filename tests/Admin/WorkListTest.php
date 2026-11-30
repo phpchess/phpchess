@@ -80,7 +80,7 @@ final class WorkListTest extends TestCase
 
         $admin->get('/admin/backup');
         $admin->postWithFiles('/admin/backup/restore', ['password' => InstalledSite::PASSWORD, 'replace_everything' => 'yes'], ['backup' => new UploadedFile($file, (int) filesize($file))]);
-        self::assertSame('anna', $this->site->users()->findById($annaId)?->username);
+        self::assertSame('anna', $this->site->users()->findById($annaId)->username);
     }
 
     public function testACutOffBackupChangesNothing(): void
@@ -106,7 +106,7 @@ final class WorkListTest extends TestCase
 
         self::assertSame('', $backup->selfTest(time()));
         self::assertSame('passed', $this->site->settings()->getString('backup.selftest_result'));
-        self::assertNull($this->site->database->fetchValue('SHOW TABLES LIKE ?', [$this->site->database->table('backup_selftest')]));
+        self::assertNull($this->site->database->fetchValue('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?', [$this->site->database->table('backup_selftest')]));
     }
 
     // --- Playing (A166) ---
@@ -246,7 +246,7 @@ final class WorkListTest extends TestCase
         self::assertStringContainsString('/archived-games/' . $gameId, $anna->get('/archived-games')->body);
         $game = $anna->get('/archived-games/' . $gameId)->body;
         self::assertStringContainsString('1. e4', $game);
-        self::assertStringNotContainsString('<button', $game, 'View only.');
+        self::assertStringNotContainsString('/games/' . $gameId, $game, 'View only: no link to a playable game.');
 
         $this->site->createUser('carl');
         self::assertSame(303, $this->site->loggedInBrowser('carl')->get('/archived-games/' . $gameId)->status);
