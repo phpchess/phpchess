@@ -36,7 +36,7 @@ $gamePath = $basePath . '/games/' . $game->id;
      data-mode="<?= e($mode) ?>"
      data-facts-url="<?= e($gamePath) ?>/review/facts"
      data-start-url="<?= e($gamePath) ?>/review/start"
-     data-worker-url="<?= e($basePath) ?>/assets/js/review/analysis.worker.js?v=2"
+     data-worker-url="<?= e($basePath) ?>/assets/js/review/analysis.worker.js?v=3"
      data-csrf="<?= e($csrfToken) ?>"
      data-text-progress="<?= e($t->text('review.progress')) ?>"
      data-text-failed="<?= e($t->text('review.failed')) ?>"
@@ -51,4 +51,4 @@ $gamePath = $basePath . '/games/' . $game->id;
     <ol id="review-notes" class="text-list review-notes"<?= $mode === 'review' ? ' hidden' : '' ?>></ol>
 </div>
 
-<script src="<?= e($basePath) ?>/assets/js/review/review-page.js?v=2"></script>
+<script src="<?= e($basePath) ?>/assets/js/review/review-page.js?v=3"></script>

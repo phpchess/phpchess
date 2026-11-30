@@ -9,6 +9,10 @@
  *
  * Messages in:
  *   { type: "probe" }   how fast this device is: the answer picks the depth (A153)
+ *   { type: "deeper", fen, depth, milliseconds }   Look deeper (A148, A181): the best
+ *     moves of one position, searched deeper and deeper until the time is used up
+ *   { type: "positions", id, fen, moves }   a line of UCI moves as positions, to play it
+ *     out on the board (A181)
  *   { type: "analyse", ply, fen, played, movesSoFar, depth }
  *     fen: the position before the move; played: the move as UCI ("e2e4");
  *     movesSoFar: the game's moves before it (UCI), or null from a set position.
@@ -16,6 +20,9 @@
  *   { type: "probe", depth }   the depth tier for this device: 4, 5 or 6
  *   { type: "facts", facts: { ply, depth, book, best, bestCp, bestMate, playedCp, playedMate, good, tags, bestLine, playedLine } }
  *     bestLine / playedLine: the engine's expected line after the best and the played move (A151)
+ *   { type: "deeper", depth, top: [{ move, cp, mate }], line: [positions] }
+ *     top: the three best moves found, for the side to move; line: the best line as positions
+ *   { type: "positions", id, positions: [{ fen, san, from, to }] }
  *   { type: "error", ply, message }
  * The facts' meaning is in src/Domain/Review/AnalysisFacts.php.
  *
@@ -145,10 +152,88 @@ function analysePly(message) {
     return facts;
 }
 
+// --- Look deeper (A148, A181) ---
+
+/** The longest line Look deeper shows. */
+const DEEPER_LINE_PLIES = 8;
+
+/**
+ * Searches one position deeper and deeper, from depth 2 up to the given
+ * depth. A deeper search is only started when it should still fit in the
+ * time (each ply costs about three times the one before), so the answer
+ * comes in about the given milliseconds with the deepest result found.
+ */
+function lookDeeper(message) {
+    const started = Date.now();
+    let found = null;
+    let lastMilliseconds = 0;
+    for (let depth = 2; depth <= message.depth; depth++) {
+        const elapsed = Date.now() - started;
+        if (found !== null && elapsed + lastMilliseconds * 3 > message.milliseconds) {
+            break;
+        }
+        const searchStarted = Date.now();
+        const scores = scoreAllMoves(message.fen, depth);
+        lastMilliseconds = Date.now() - searchStarted;
+        if (scores.length === 0) {
+            break;
+        }
+        found = { depth: depth, scores: scores };
+        postMessage({ type: "deeper-progress", depth: depth });
+    }
+    if (found === null) {
+        return { type: "deeper", depth: 0, top: [], line: [] };
+    }
+    const top = found.scores.slice(0, 3).map((scored) => ({ move: scored.move, cp: scored.centipawns, mate: scored.mateIn }));
+    const line = lineAfterMove(message.fen, top[0].move, found.depth, DEEPER_LINE_PLIES);
+    return { type: "deeper", depth: found.depth, top: top, line: positionsOfLine(message.fen, line) };
+}
+
+/**
+ * A line of UCI moves as positions: after each move its FEN, the move in
+ * SAN and its two squares. Stops at the first move that is not legal.
+ */
+function positionsOfLine(fen, moves) {
+    loadPosition(fen);
+    const positions = [];
+    const made = [];
+    for (const uci of moves) {
+        const legalMoves = GenerateValidMoves();
+        const move = legalMoves.find((candidate) => FormatMove(candidate) === uci);
+        if (move === undefined) {
+            break;
+        }
+        const san = GetMoveSAN(move, legalMoves);
+        MakeMove(move);
+        made.push(move);
+        positions.push({ fen: GetFen(), san: san, from: uci.substring(0, 2), to: uci.substring(2, 4) });
+    }
+    while (made.length > 0) {
+        UnmakeMove(made.pop());
+    }
+    return positions;
+}
+
 onmessage = function (event) {
     const message = event.data || {};
     if (message.type === "probe") {
         postMessage({ type: "probe", depth: probeDepth() });
+        return;
+    }
+    if (message.type === "deeper") {
+        try {
+            postMessage(lookDeeper(message));
+        } catch (problem) {
+            postMessage({ type: "error", ply: -1, message: String(problem && problem.message ? problem.message : problem) });
+        }
+        return;
+    }
+    if (message.type === "positions") {
+        try {
+            postMessage({ type: "positions", id: message.id, positions: positionsOfLine(message.fen, message.moves || []) });
+        } catch (problem) {
+            postMessage({ type: "positions", id: message.id, positions: [] });
+        }
         return;
     }
     if (message.type !== "analyse") {

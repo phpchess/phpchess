@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpChess\Domain\Review;
 
 use PhpChess\Domain\Chess\Move;
+use PhpChess\Domain\Chess\MoveGenerator;
 use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Study\MoveTree;
 
@@ -36,7 +37,7 @@ final class Commentary
      * @param list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $moments
      * @param list<PlyFacts> $facts  the analysis, for the turning points' lines (A157)
      */
-    public function reviewTree(GameLine $line, array $moments, array $facts = []): MoveTree
+    public function reviewTree(GameLine $line, array $moments, array $facts = [], string $closingKey = ''): MoveTree
     {
         [$tree, $nodes] = $line->toTree();
         $tree->setComment(0, $this->translator->text($moments === [] ? 'review.intro_none' : 'review.intro', ['count' => count($moments)]));
@@ -47,6 +48,13 @@ final class Commentary
             }
             $tree->setComment($nodes[$ply], $this->momentText($line, $moment, $facts[$ply] ?? null));
             $tree->setDrawings($nodes[$ply], $this->momentDrawings($moment));
+        }
+        // A game that ended in mate gets a warm last word (A146, A180); it is
+        // written into the board once, so it never changes afterwards.
+        $lastNode = $nodes[$line->plyCount() - 1] ?? null;
+        if ($closingKey !== '' && $lastNode !== null) {
+            $existing = $tree->node($lastNode)->comment ?? '';
+            $tree->setComment($lastNode, trim($existing . ' ' . $this->translator->text($closingKey)));
         }
 
         return $tree;
@@ -102,6 +110,26 @@ final class Commentary
         }
 
         return $drawings;
+    }
+
+    /**
+     * The language key of the warm last word after a mate (A146, A180), or ''
+     * when the game did not end in mate. Five texts for a win, five for a
+     * loss; the game's id picks one, so the same game always gets the same.
+     */
+    public static function closingKeyFor(GameLine $line, string $colour, int $gameId): string
+    {
+        if ($line->plyCount() === 0) {
+            return '';
+        }
+        $last = $line->after($line->plyCount() - 1);
+        if (MoveGenerator::legalMoves($last) !== []|| !MoveGenerator::isInCheck($last, $last->sideToMove)) {
+            return '';
+        }
+        // The side that is mated is the side to move; the other one won.
+        $playerWon = $last->sideToMove !== $colour;
+
+        return 'review.mate_' . ($playerWon ? 'win' : 'loss') . '.' . ($gameId % 5 + 1);
     }
 
     // ===== Helpers =====
