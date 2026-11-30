@@ -79,6 +79,8 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | B71 | **Tournament status editable**: an organiser or admin can change the status of a tournament, also reopen a finished one (for example for an extension or a tie-break). | 2026-11-30 | User. |
 | B72 | (placed in C6-2c, A178) **Evaluation bar instead of the balance line**: a narrow vertical bar next to the board, White at the bottom and Black at the top, like a thermometer; it shows the swing of a move (from -> to). | 2026-11-30 | User (C6-2 review). |
 | B73 | **Review progress reaches 100% only when done**: after the analysis counts to 100% there is a further wait (writing the review). Count that step into the progress, so 100% switches straight to the board. Fits C6-2c. | 2026-11-30 | User. |
+| B74 | **Annotations that look forward**: the automatic comments also say what a move prepares or prevents (a chance it creates, a threat it stops), from deeper engine lines, deeper still near the end of the game. | 2026-11-30 | User. |
+| B75 | **Back in an opening**: notice when a position (also after other move orders) is a known opening position, and name the opening (the local opening names list). | 2026-11-30 | User. |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: B44 move table, B45 replay controls, B47 last move highlight and B48 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in C5-1 (user, 2026-11-26).
