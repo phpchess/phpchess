@@ -278,9 +278,10 @@ final class Backup
         foreach ($expected as $index => $row) {
             foreach ($row as $column => $value) {
                 $got = $actual[$index][$column] ?? null;
-                $same = $value === null ? $got === null : $got !== null && (string) $got === (string) $value;
+                // Compared as text: the database gives numbers and times back as text.
+                $same = $value === null ? $got === null : is_scalar($got) && is_scalar($value) && (string) $got === (string) $value;
                 if (!$same) {
-                    return "row {$row['id']}, column {$column} came back different";
+                    return 'row ' . ($index + 1) . ", column {$column} came back different";
                 }
             }
         }

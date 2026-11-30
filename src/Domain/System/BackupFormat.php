@@ -182,8 +182,9 @@ final class BackupFormat
         $values = [];
         $position = 0;
         $length = strlen($text);
-        // One value, then either ", " and the next, or the end.
-        $valuePattern = "/\\GNULL|\\G-?[0-9]+(\\.[0-9]+)?(E[-+]?[0-9]+)?|\\G'[^'\\\\]*'|\\G0x[0-9A-F]+/";
+        // One value, then either ", " and the next, or the end. Hex comes
+        // before numbers, or the "0" of "0x41" would be read as a number.
+        $valuePattern = "/\\GNULL|\\G0x[0-9A-F]+|\\G-?[0-9]+(\\.[0-9]+)?(E[-+]?[0-9]+)?|\\G'[^'\\\\]*'/";
         while ($position < $length) {
             if (preg_match($valuePattern, $text, $match, 0, $position) !== 1) {
                 return null;
