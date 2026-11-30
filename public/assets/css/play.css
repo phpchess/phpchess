@@ -28,13 +28,17 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
  *           buttons under it are in view without scrolling.
  * Play and planning mode use this size; the moves (play mode) come below.
  */
+/* Every board on the site is this share of the room it could take (user, 2026-11-30:
+   20 % smaller, so the page needs no scroll bar). One number for all boards. */
+:root { --board-scale: 0.8; }
+
 .page:has(> .game-page) { max-width: none; margin-top: 0; padding: 0.5rem; }
 .game-page {
-    --board-size: min(calc(100vw - 3rem), calc(100vh - 14rem));
+    --board-size: calc(var(--board-scale) * min(calc(100vw - 3rem), calc(100vh - 14rem)));
     --move-column: 17rem;
 }
 @supports (height: 100dvh) {
-    .game-page { --board-size: min(calc(100vw - 3rem), calc(100dvh - 14rem)); }
+    .game-page { --board-size: calc(var(--board-scale) * min(calc(100vw - 3rem), calc(100dvh - 14rem))); }
 }
 .game-page > * { width: var(--board-size); min-width: 16rem; margin-left: auto; margin-right: auto; }
 
@@ -45,7 +49,7 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
  */
 @media (min-width: 40rem) {
     .game-page.mode-replay {
-        --board-size: min(calc(100vw - 4.5rem - var(--move-column)), calc(100vh - 14rem));
+        --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem - var(--move-column)), calc(100vh - 14rem)));
         display: grid;
         grid-template-columns: var(--board-size) var(--move-column);
         column-gap: 1.5rem;
@@ -53,7 +57,7 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
         align-items: start;
     }
     @supports (height: 100dvh) {
-        .game-page.mode-replay { --board-size: min(calc(100vw - 4.5rem - var(--move-column)), calc(100dvh - 14rem)); }
+        .game-page.mode-replay { --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem - var(--move-column)), calc(100dvh - 14rem))); }
     }
     .game-page.mode-replay > * { grid-column: 1; margin-left: 0; margin-right: 0; }
     .game-page.mode-replay > .move-panel {
@@ -282,7 +286,7 @@ details.confirm summary { cursor: pointer; }
 
 /* --- Strength test (B15): a square board as big as the screen allows --- */
 .strength-test .board-frame {
-    width: min(calc(100vw - 2rem), calc(100dvh - 12rem), 36rem);
+    width: calc(var(--board-scale) * min(calc(100vw - 2rem), calc(100dvh - 12rem), 36rem));
     margin: 0 auto;
 }
 
@@ -388,7 +392,7 @@ details.confirm summary { cursor: pointer; }
 .replay { container-type: inline-size; }
 .replay-layout {
     /* Phone held upright: the whole width, but never taller than the screen allows. */
-    --replay-board-size: min(100cqw, calc(100dvh - 13rem));
+    --replay-board-size: calc(var(--board-scale) * min(100cqw, calc(100dvh - 13rem)));
     display: grid;
     grid-template-columns: var(--replay-board-size);
     justify-content: center;
@@ -403,7 +407,7 @@ details.confirm summary { cursor: pointer; }
 @container (min-width: 37.5rem) {
     .replay-layout {
         --replay-table-width: 11rem;
-        --replay-board-size: min(calc(100cqw - var(--replay-table-width) - var(--space-3)), calc(100dvh - 13rem));
+        --replay-board-size: calc(var(--board-scale) * min(calc(100cqw - var(--replay-table-width) - var(--space-3)), calc(100dvh - 13rem)));
         grid-template-columns: var(--replay-board-size) var(--replay-table-width);
         align-items: start;
     }
@@ -484,7 +488,7 @@ details.confirm summary { cursor: pointer; }
 .study-game-pgn { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
 
 /* The puzzle and TV boards: as wide as the phone, never wider than a laptop needs. */
-#puzzle-board { max-width: 36rem; }
+#puzzle-board { max-width: calc(var(--board-scale) * 36rem); margin-inline: auto; }
 .puzzle-trainer .choice-group, .lichess-tv .choice-group { margin-bottom: var(--space-3); }
 .lichess-tv-players { font-weight: 700; min-height: 1.5em; }
 
@@ -570,7 +574,7 @@ details.confirm summary { cursor: pointer; }
 /* --- Study board (C6-1): board, move tree, annotation tools ---
  * Mobile first (A18): the board is as wide as the screen allows but never
  * taller than the screen; the moves and tools follow below it. */
-.study-board-frame { width: min(100%, calc(100dvh - 12rem)); margin-inline: auto; }
+.study-board-frame { width: calc(var(--board-scale) * min(100%, calc(100dvh - 12rem))); margin-inline: auto; }
 .study-moves {
     margin-block: var(--space-3);
     padding: var(--space-2);
@@ -604,7 +608,7 @@ details.confirm summary { cursor: pointer; }
 @media (min-width: 60rem) {
     .study-board { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: var(--space-3); align-items: start; }
     .study-board-main { grid-row: span 4; }
-    .study-board-frame { width: 100%; }
+    .study-board-frame { width: calc(var(--board-scale) * min(100%, calc(100dvh - 12rem))); }
     .study-moves { max-height: 24rem; margin-block: 0; }
 }
 
@@ -612,7 +616,8 @@ details.confirm summary { cursor: pointer; }
  * The bar sits left of the board and is as tall as it; White's share is the
  * board's light colour, Black's the dark colour. .is-turned: Black at the bottom. */
 .study-board-row { display: flex; gap: var(--space-1); align-items: stretch; }
-.study-board-row .study-board-frame { flex: 1 1 auto; min-width: 0; }
+.study-board-row { justify-content: center; }
+.study-board-row .study-board-frame { flex: 0 1 auto; min-width: 0; margin-inline: 0; }
 .eval-bar {
     position: relative;
     flex: none;
