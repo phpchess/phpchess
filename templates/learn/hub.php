@@ -13,13 +13,20 @@
  * Variables: $themes (list of array{id: int, title: string, section: string, topic: string, games: int}),
  * $sectionOrder (StudyTopics::SECTIONS, for the order of the headings),
  * $ownGames (list of array{id, white, black, event, played_on, result, opening}),
- * $lichessIsOn (bool), $importsAreOn (bool: Lichess imports on, A96), $pasteIsOpen (bool), $maxOwnGames (int), $maxBytes (int), $ownGameDays (int), $basePath, $csrfToken, $t, $template.
+ * $lichessIsOn (bool), $ladderIsOn (bool, C6-3), $importsAreOn (bool: Lichess imports on, A96), $pasteIsOpen (bool), $maxOwnGames (int), $maxBytes (int), $ownGameDays (int), $basePath, $csrfToken, $t, $template.
  */
 ?>
 <h1><?= e($t->text('learn.title')) ?></h1>
 
 <?php // ===== 1. The tiles (A84: icons over text; the name is read out and shown on pointing) ===== ?>
 <div class="play-tiles">
+    <?php if ($ladderIsOn) : ?>
+        <?php // The ladder: chapters from 0 to 2000 (C6-3, A123). ?>
+        <a class="play-tile" href="<?= e($basePath) ?>/learn/ladder"
+           aria-label="<?= e($t->text('ladder.title')) ?>" title="<?= e($t->text('ladder.title')) ?>">
+            <?= $template->render('partials/icon', ['icon' => 'ladder', 'size' => 64]) ?>
+        </a>
+    <?php endif; ?>
     <a class="play-tile" href="<?= e($basePath) ?>/learn/puzzles"
        aria-label="<?= e($t->text('puzzles.title')) ?>" title="<?= e($t->text('puzzles.title')) ?>">
         <?= $template->render('partials/icon', ['icon' => 'puzzle', 'size' => 64]) ?>

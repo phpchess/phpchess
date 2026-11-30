@@ -17,6 +17,10 @@
  * The daily puzzle page (A96) puts one puzzle on the page (data-daily-puzzle):
  * then it starts at once, and the choices and "Next" are hidden.
  *
+ * The ladder (C6-3, A186) uses the same page in its own way: the puzzle is
+ * given like the daily puzzle, and a puzzle solved without "Show me" is
+ * reported to data-solved-url, so it counts for the chapter.
+ *
  * The same rules as the strength test (account/strength-test.js), without
  * the scoring: a puzzle here is practice.
  *
@@ -53,6 +57,7 @@ let game = null;         // chess.js, the position on the board
 let nextMoveIndex = 0;   // which move of puzzle.moves comes next
 let playerColour = 'w';
 let isFinished = false;
+let usedShowMe = false;  // "Show me" was pressed: the ladder doesn't count it
 
 startButton.addEventListener('click', askForPuzzle);
 nextButton.addEventListener('click', askForPuzzle);
@@ -95,6 +100,7 @@ function showPuzzle(newPuzzle) {
     game = new Chess(puzzle.fen);
     nextMoveIndex = 0;
     isFinished = false;
+    usedShowMe = false;
 
     // The player is the side that moves after the opponent's first move.
     playerColour = game.turn() === 'w' ? 'b' : 'w';
@@ -211,6 +217,7 @@ function showSolution() {
     if (puzzle === null || isFinished) {
         return;
     }
+    usedShowMe = true;
     board.disableMoveInput();
     const playRest = () => {
         if (nextMoveIndex >= puzzle.moves.length) {
@@ -229,8 +236,30 @@ function finish(message) {
     if (message !== '') {
         statusLine.textContent = message;
     }
-    lichessLink.hidden = false;
+    lichessLink.hidden = page.dataset.lichessTraining === '';
     nextButton.focus();
+    if (page.dataset.solvedUrl && message !== '' && !usedShowMe) {
+        reportSolved();
+    }
+}
+
+/** The ladder: tells the server this puzzle was solved and shows the new count. */
+async function reportSolved() {
+    try {
+        const response = await fetch(page.dataset.solvedUrl, {
+            method: 'POST',
+            headers: {'Accept': 'application/json'},
+            credentials: 'same-origin',
+            body: new URLSearchParams({_csrf: csrfToken}),
+        });
+        const answer = await response.json();
+        const countLine = document.getElementById('ladder-solved-count');
+        if (response.ok && countLine && typeof answer.solvedCount === 'number') {
+            countLine.textContent = page.dataset.textSolvedCount.replace('{count}', answer.solvedCount);
+        }
+    } catch (error) {
+        // Not counted this time; the puzzle can be solved again.
+    }
 }
 
 // --- Helpers ---

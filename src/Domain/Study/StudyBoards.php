@@ -60,11 +60,16 @@ final class StudyBoards
     /**
      * True when this member may look at a board.
      *
-     * @param array{owner_id: int, visibility: string, is_approved: bool} $board
+     * @param array{owner_id: int, kind: string, visibility: string, is_approved: bool} $board
      */
     public static function maySee(User $user, array $board): bool
     {
         if ($board['owner_id'] === $user->id || $user->isAdmin()) {
+            return true;
+        }
+
+        // Ladder lessons belong to the site and are for every member (C6-3, A187).
+        if ($board['kind'] === 'ladder') {
             return true;
         }
 

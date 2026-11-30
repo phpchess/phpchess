@@ -663,3 +663,33 @@ details.confirm summary { cursor: pointer; }
 .replay-board-wrap { position: relative; }
 .replay-board-wrap .eval-bar { position: absolute; top: 0; bottom: 0; right: 100%; width: 0.6rem; margin-right: 3px; }
 .replay-board-wrap .eval-bar-text { display: none; }
+
+/* ===== The ladder (C6-3, A190): a winding line of dots and the levels beside it ===== */
+.ladder { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.ladder-map { position: relative; background: var(--colour-surface); border: 1px solid var(--colour-border); border-radius: 12px; padding: var(--space-2); }
+.ladder-map svg { display: block; width: 100%; height: auto; }
+.ladder-map.is-locked svg { opacity: 0.35; }
+.ladder-locked-note { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: var(--text-large); font-weight: 600; }
+.ladder-path { stroke: var(--colour-border); stroke-width: 8; stroke-linecap: round; }
+.ladder-path.is-locked { stroke-dasharray: 2 10; }
+.ladder-heading { font-size: 13px; font-weight: 600; fill: var(--colour-text); }
+.ladder-heading.is-locked { fill: var(--colour-muted-text); }
+.ladder-dot circle { fill: var(--colour-surface); stroke: var(--colour-accent); stroke-width: 3; }
+.ladder-dot text { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--colour-accent); pointer-events: none; }
+.ladder-dot.is-done circle { fill: var(--colour-accent); }
+.ladder-dot.is-done text { fill: var(--colour-accent-text); }
+.ladder-dot.is-part circle { fill: var(--colour-success-background); }
+.ladder-dot.is-next circle { stroke-width: 6; stroke: var(--colour-focus); }
+.ladder-dot.is-soon circle, .ladder-dot.is-locked circle { stroke: var(--colour-border); stroke-dasharray: 4 3; }
+.ladder-dot.is-soon text, .ladder-dot.is-locked text { fill: var(--colour-muted-text); }
+.ladder-dot-final circle { stroke-width: 4; }
+.ladder-key { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-compact); color: var(--colour-muted-text); }
+.ladder-levels { display: flex; flex-direction: column; gap: var(--space-1); }
+.ladder-level { display: block; min-width: 4.5rem; padding: var(--space-2); border: 1px solid var(--colour-border); border-radius: 8px; text-align: center; text-decoration: none; color: var(--colour-text); background: var(--colour-surface); }
+.ladder-level.is-current { background: var(--colour-accent); color: var(--colour-accent-text); border-color: var(--colour-accent); }
+.ladder-level.is-locked { color: var(--colour-muted-text); border-style: dashed; }
+.ladder-star { margin-left: 0.25em; }
+.ladder-tiles { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--space-4); }
+.ladder-tile { border: 1px solid var(--colour-border); border-radius: 12px; padding: var(--space-3); background: var(--colour-surface); }
+.ladder-tile h2 { margin-top: 0; font-size: var(--text-large); }
+.ladder-count { font-size: var(--heading-page); font-weight: 700; }

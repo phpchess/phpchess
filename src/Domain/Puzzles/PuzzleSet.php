@@ -74,11 +74,12 @@ final class PuzzleSet
     }
 
     /**
-     * Every puzzle, read from the file once.
+     * Every puzzle, read from the file once (the ladder picks its chapters'
+     * puzzles from these, A186).
      *
      * @return list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}>
      */
-    private function all(): array
+    public function all(): array
     {
         if ($this->puzzles !== null) {
             return $this->puzzles;

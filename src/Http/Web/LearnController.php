@@ -66,6 +66,7 @@ final class LearnController
             'sectionOrder' => StudyTopics::SECTIONS,
             'ownGames' => $this->services->studies()->ownGames($user->id),
             'lichessIsOn' => $this->services->switches()->isOn(FeatureSwitches::EXTERNAL_CONTENT),
+            'ladderIsOn' => $this->services->switches()->isOn(FeatureSwitches::LADDER),
             'importsAreOn' => $this->lichessContent()->isShown(LichessContent::IMPORTS),
             'pasteIsOpen' => $this->mayPaste($user->isAdmin()),
             'maxOwnGames' => StudyImport::maxOwnGamesIn($this->services->settings()),

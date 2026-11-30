@@ -30,6 +30,7 @@ final class FeatureSwitches
     public const string FILE_UPLOADS = 'file_uploads';
     public const string PUSH_NOTIFICATIONS = 'push_notifications';
     public const string EXTERNAL_CONTENT = 'external_content';
+    public const string LADDER = 'ladder';
 
     /**
      * Every switch: name => on by default. Its label and explanation are in
@@ -47,6 +48,7 @@ final class FeatureSwitches
         self::FILE_UPLOADS => true,
         self::PUSH_NOTIFICATIONS => false,
         self::EXTERNAL_CONTENT => false,
+        self::LADDER => true,
     ];
 
     public function __construct(private readonly SettingsRepository $settings)

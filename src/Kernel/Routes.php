@@ -44,6 +44,8 @@ use PhpChess\Http\Web\PreferencesController;
 use PhpChess\Http\Web\SiteNewsController;
 use PhpChess\Http\Web\StrengthTestController;
 use PhpChess\Http\Web\LearnController;
+use PhpChess\Http\Web\LadderController;
+use PhpChess\Http\Web\Admin\LadderAdminController;
 use PhpChess\Http\Web\ReviewController;
 use PhpChess\Http\Web\StudyBoardController;
 use PhpChess\Http\Web\LichessPagesController;
@@ -180,6 +182,23 @@ final class Routes
         $router->post('/learn/boards/{id}/visibility', fn (Request $request, array $parts): Response => $boards->visibility($request, $parts), Access::MEMBERS);
         $router->post('/learn/boards/{id}/approve', fn (Request $request, array $parts): Response => $boards->approve($request, $parts), Access::ADMINS);
         $router->post('/learn/boards/{id}/remove', fn (Request $request, array $parts): Response => $boards->remove($request, $parts), Access::MEMBERS);
+
+        // --- The ladder: chapters, lessons, puzzles, final game (C6-3, A185-A190) ---
+        $ladder = new LadderController($services, new MemberPages($services));
+        $ladderSwitch = FeatureSwitches::LADDER;
+        $router->get('/learn/ladder', fn (Request $request): Response => $ladder->map($request), Access::MEMBERS, $ladderSwitch);
+        $router->get('/learn/ladder/{chapter}', fn (Request $request, array $parts): Response => $ladder->chapter($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->get('/learn/ladder/{chapter}/lessons/{n}', fn (Request $request, array $parts): Response => $ladder->lesson($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->get('/learn/ladder/{chapter}/puzzles/{n}', fn (Request $request, array $parts): Response => $ladder->puzzle($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->post('/learn/ladder/{chapter}/puzzles/{n}/solved', fn (Request $request, array $parts): Response => $ladder->solved($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->post('/learn/ladder/{chapter}/final', fn (Request $request, array $parts): Response => $ladder->startFinal($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $adminLadder = new LadderAdminController($services, $adminPages);
+        $router->get('/admin/ladder', fn (Request $request): Response => $adminLadder->show($request), Access::ADMINS);
+        $router->post('/admin/ladder/{chapter}/repick', fn (Request $request, array $parts): Response => $adminLadder->repick($request, $parts), Access::ADMINS);
+        $router->post('/admin/ladder/{chapter}/puzzles', fn (Request $request, array $parts): Response => $adminLadder->addPuzzle($request, $parts), Access::ADMINS);
+        $router->post('/admin/ladder/{chapter}/puzzles/{n}/remove', fn (Request $request, array $parts): Response => $adminLadder->removePuzzle($request, $parts), Access::ADMINS);
+        $router->post('/admin/ladder/{chapter}/lessons/{n}', fn (Request $request, array $parts): Response => $adminLadder->setLesson($request, $parts), Access::ADMINS);
+        $router->post('/admin/ladder/{chapter}/lessons/{n}/remove', fn (Request $request, array $parts): Response => $adminLadder->removeLesson($request, $parts), Access::ADMINS);
 
         // --- Game analysis and review of an own finished game (C6-2, A137-A142) ---
         $reviews = new ReviewController($services, new MemberPages($services));

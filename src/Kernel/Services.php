@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace PhpChess\Kernel;
 
 use Closure;
+use PhpChess\Domain\Ladder\LadderBook;
+use PhpChess\Infra\Ladder\LadderRepository;
+use PhpChess\Domain\Study\StudyScanner;
 use PhpChess\Domain\Community\Avatars;
 use PhpChess\Domain\Community\GameChat;
 use PhpChess\Domain\Community\Messages;
@@ -519,6 +522,18 @@ final class Services
         }
 
         return $lines;
+    }
+
+    /** The ladder's tables (C6-3, migration 17). */
+    public function ladder(): LadderRepository
+    {
+        return new LadderRepository($this->database());
+    }
+
+    /** The ladder's work across tables: first fill, lessons, final game (C6-3). */
+    public function ladderBook(): LadderBook
+    {
+        return new LadderBook($this->ladder(), $this->studyBoards(), $this->puzzleSet(), new StudyScanner($this->wordFilter()));
     }
 
     /** Study boards with side lines (C6-1). */

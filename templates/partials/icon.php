@@ -84,6 +84,7 @@ $drawings = [
     'replay-forward' => '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
     'replay-last' => '<path d="M4 6l6 6-6 6M11 6l6 6-6 6M19 5v14"/>',
     // Study board (C6-1)
+    'ladder' => '<path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"/>', // the ladder (C6-3)
     'study_board' => '<rect x="3" y="3" width="14" height="14"/><path d="M3 10h14M10 3v14"/><path d="M14 21l7-7"/><path d="M17 21h4v-4"/>',
     'arrow' => '<path d="M5 19L19 5M11 5h8v8"/>',
     'promote' => '<path d="M12 20V6M6 12l6-6 6 6M5 3h14"/>',

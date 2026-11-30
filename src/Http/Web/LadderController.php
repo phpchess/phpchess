@@ -1,0 +1,278 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpChess\Http\Web;
+
+use PhpChess\Domain\ActionRefused;
+use PhpChess\Domain\Identity\User;
+use PhpChess\Domain\Ladder\ChapterProgress;
+use PhpChess\Domain\Ladder\Ladder;
+use PhpChess\Domain\Ladder\LadderBook;
+use PhpChess\Domain\Ladder\LadderMap;
+use PhpChess\Domain\Play\Game;
+use PhpChess\Domain\Play\PlayRefused;
+use PhpChess\Http\Request;
+use PhpChess\Http\Response;
+use PhpChess\Kernel\Services;
+
+/**
+ * The ladder for players (C6-3, TU-05, A123, A185-A190).
+ *
+ * Addresses (Routes.php), members only, behind the "ladder" switch:
+ *   GET  /learn/ladder                              the map: levels on the right, the chosen level's dots (A190)
+ *   GET  /learn/ladder/{chapter}                    one chapter: lessons, puzzles, tutor games, final game
+ *   GET  /learn/ladder/{chapter}/lessons/{n}        opens lesson n on the study board and counts it as done
+ *   GET  /learn/ladder/{chapter}/puzzles/{n}        puzzle n on the puzzle board
+ *   POST /learn/ladder/{chapter}/puzzles/{n}/solved the browser says it was solved (JSON answer)
+ *   POST /learn/ladder/{chapter}/final              starts the final game (A189)
+ *
+ * Only chapters up to the player's highest open one can be opened
+ * (Ladder::highestOpen). Progress is the player's own; nothing here
+ * compares players (A128).
+ */
+final class LadderController
+{
+    public function __construct(
+        private readonly Services $services,
+        private readonly MemberPages $pages,
+    ) {
+    }
+
+    // ===== The map (A190) =====
+
+    public function map(Request $request): Response
+    {
+        $user = $this->pages->user();
+        $this->services->ladderBook()->fillIfEmpty();
+        $progress = $this->progressWithFinalResults($user);
+        $highestOpen = Ladder::highestOpen($this->startChapter($user), $progress);
+
+        // The level shown: the one asked for, or the one with the highest open chapter.
+        $level = (int) $request->queryValue('level', '0');
+        if (!isset(Ladder::levels()[$level])) {
+            $level = Ladder::levelOf($highestOpen);
+        }
+
+        return $this->pages->render($request, 'learn/ladder', 'ladder.title', [
+            'levels' => Ladder::levels(),
+            'level' => $level,
+            'highestOpen' => $highestOpen,
+            'progress' => $progress,
+            'map' => LadderMap::build(Ladder::levels()[$level], $highestOpen, $progress, $this->lessonCounts(Ladder::levels()[$level])),
+        ]);
+    }
+
+    // ===== One chapter =====
+
+    /** @param array<string, string> $parts */
+    public function chapter(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $chapter = $this->openChapter($user, $parts);
+        if ($chapter === 0) {
+            return $this->pages->notFound($request);
+        }
+        $progress = $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter);
+        $opponent = LadderBook::finalOpponent($chapter, $this->services->play()->computerGames()->allPlayers());
+
+        return $this->pages->render($request, 'learn/ladder_chapter', 'ladder.title', [
+            'chapter' => $chapter,
+            'progress' => $progress,
+            'lessons' => $this->services->ladder()->lessons($chapter),
+            'puzzleCount' => count($this->services->ladder()->puzzles($chapter)),
+            'opponentName' => $opponent === null ? '' : $opponent->name,
+            'opponentRating' => $opponent === null ? 0 : $opponent->elo,
+        ]);
+    }
+
+    // ===== Lessons =====
+
+    /**
+     * Counts the lesson as done and opens it on the study board. Opening is
+     * counted, as the lessons are read, not marked (C6-5 may ask more).
+     *
+     * @param array<string, string> $parts
+     */
+    public function lesson(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $chapter = $this->openChapter($user, $parts);
+        $slot = MemberPages::idFrom($parts, 'n');
+        $boardId = $chapter === 0 ? 0 : ($this->services->ladder()->lessons($chapter)[$slot] ?? 0);
+        if ($boardId === 0) {
+            return $this->pages->notFound($request);
+        }
+        $progress = $this->services->ladder()->chapterProgress($user->id, $chapter);
+        $this->services->ladder()->saveProgress($user->id, $progress->withLesson($slot));
+
+        return Response::redirect($request->basePath . '/learn/boards/' . $boardId);
+    }
+
+    // ===== Puzzles =====
+
+    /** @param array<string, string> $parts */
+    public function puzzle(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $chapter = $this->openChapter($user, $parts);
+        $position = MemberPages::idFrom($parts, 'n');
+        $puzzle = $chapter === 0 ? null : $this->services->ladder()->puzzle($chapter, $position);
+        if ($puzzle === null) {
+            // An admin may have removed this one: go on to the next that is there.
+            foreach ($chapter === 0 ? [] : $this->services->ladder()->puzzles($chapter) as $later) {
+                if ($later['position'] > $position) {
+                    return Response::redirect($request->basePath . '/learn/ladder/' . $chapter . '/puzzles/' . $later['position']);
+                }
+            }
+
+            return $this->pages->notFound($request);
+        }
+
+        // The next puzzle: the first one after this that isn't solved yet, else the next one.
+        $progress = $this->services->ladder()->chapterProgress($user->id, $chapter);
+        $nextPosition = 0;
+        foreach ($this->services->ladder()->puzzles($chapter) as $other) {
+            if ($other['position'] > $position && ($nextPosition === 0 || !in_array($other['position'], $progress->puzzles, true))) {
+                $nextPosition = $other['position'];
+                if (!in_array($other['position'], $progress->puzzles, true)) {
+                    break;
+                }
+            }
+        }
+
+        return $this->pages->render($request, 'learn/ladder_puzzle', 'ladder.title', [
+            'chapter' => $chapter,
+            'position' => $position,
+            'puzzle' => ['id' => (string) $puzzle['position'], 'fen' => $puzzle['fen'], 'moves' => $puzzle['moves'], 'rating' => $puzzle['rating']],
+            'isSolved' => in_array($position, $progress->puzzles, true),
+            'solvedCount' => count($progress->puzzles),
+            'nextPosition' => $nextPosition,
+            'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
+        ]);
+    }
+
+    /**
+     * The browser solved the puzzle without "Show me". It checks the moves
+     * itself: a ladder puzzle is practice, there is nothing to win by cheating.
+     *
+     * @param array<string, string> $parts
+     */
+    public function solved(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $chapter = $this->openChapter($user, $parts);
+        $position = MemberPages::idFrom($parts, 'n');
+        if ($chapter === 0 || $this->services->ladder()->puzzle($chapter, $position) === null) {
+            return Response::json(['error' => $this->pages->text('page.not_found')], 404);
+        }
+        $progress = $this->services->ladder()->chapterProgress($user->id, $chapter)->withPuzzle($position);
+        $this->services->ladder()->saveProgress($user->id, $progress);
+
+        return Response::json(['solvedCount' => count($progress->puzzles)]);
+    }
+
+    // ===== The final game (A189) =====
+
+    /** @param array<string, string> $parts */
+    public function startFinal(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $chapter = $this->openChapter($user, $parts);
+        if ($chapter === 0) {
+            return $this->pages->notFound($request);
+        }
+        $chapterPath = '/learn/ladder/' . $chapter;
+        $progress = $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter);
+        if (!$progress->isFinalOpen()) {
+            return $this->pages->refused($request, $chapterPath, new ActionRefused('ladder.final_not_open'));
+        }
+
+        // A final game still running is opened, not started again.
+        $running = $progress->finalGameId > 0 ? $this->services->play()->gameRepository()->find($progress->finalGameId) : null;
+        if ($running !== null && $running->state === Game::STATE_RUNNING) {
+            return Response::redirect($request->basePath . '/games/' . $running->id);
+        }
+
+        $computerGames = $this->services->play()->computerGames();
+        $opponent = LadderBook::finalOpponent($chapter, $computerGames->allPlayers());
+        if ($opponent === null) {
+            return $this->pages->refused($request, $chapterPath, new ActionRefused('computer.player_not_found'));
+        }
+        try {
+            $gameId = $computerGames->start($user->id, $opponent->id, 'random', $this->services->now);
+        } catch (PlayRefused $refusal) {
+            return $this->pages->refused($request, $chapterPath, new ActionRefused($refusal->languageKey));
+        }
+        $this->services->ladder()->saveProgress($user->id, $progress->withFinalGame($gameId));
+
+        return Response::redirect($request->basePath . '/games/' . $gameId);
+    }
+
+    // ===== Helpers =====
+
+    /**
+     * The chapter from the address when the player may open it, else 0.
+     *
+     * @param array<string, string> $parts
+     */
+    private function openChapter(User $user, array $parts): int
+    {
+        $chapter = MemberPages::idFrom($parts, 'chapter');
+        if (!Ladder::isChapter($chapter)) {
+            return 0;
+        }
+        $this->services->ladderBook()->fillIfEmpty();
+        $highestOpen = Ladder::highestOpen($this->startChapter($user), $this->progressWithFinalResults($user));
+
+        return $chapter <= $highestOpen ? $chapter : 0;
+    }
+
+    /** Where this player starts: from their rating, if it says something yet (A189). */
+    private function startChapter(User $user): int
+    {
+        $row = $this->services->play()->ratingRepository()->find($user->id, Game::SPEED_CORRESPONDENCE);
+
+        return Ladder::startChapter($row, $this->services->play()->ratings()->startValue());
+    }
+
+    /**
+     * The player's progress, with the result of any final game that ended
+     * since the last look written down (a win or draw passes the chapter).
+     *
+     * @return array<int, ChapterProgress>
+     */
+    private function progressWithFinalResults(User $user): array
+    {
+        $progress = $this->services->ladder()->progressOf($user->id);
+        foreach ($progress as $chapter => $chapterProgress) {
+            if ($chapterProgress->finalGameId === 0 || $chapterProgress->finalResult !== '') {
+                continue;
+            }
+            $game = $this->services->play()->gameRepository()->find($chapterProgress->finalGameId);
+            $result = $game === null ? '' : LadderBook::finalResultFor($game, $user->id);
+            if ($result !== '') {
+                $progress[$chapter] = $chapterProgress->withFinalResult($result, $this->services->now);
+                $this->services->ladder()->saveProgress($user->id, $progress[$chapter]);
+            }
+        }
+
+        return $progress;
+    }
+
+    /**
+     * How many lessons each of these chapters has so far.
+     *
+     * @param list<int> $chapters
+     * @return array<int, int>
+     */
+    private function lessonCounts(array $chapters): array
+    {
+        $counts = [];
+        foreach ($chapters as $chapter) {
+            $counts[$chapter] = count($this->services->ladder()->lessons($chapter));
+        }
+
+        return $counts;
+    }
+}

@@ -1,0 +1,93 @@
+<?php
+/**
+ * One ladder chapter (C6-3, TU-05, A123, A189).
+ *
+ * Four tiles, each with what is done so far and a "next" button:
+ *   1. lessons (the list below: done ones ticked, empty slots "coming soon");
+ *   2. puzzles (the next one not solved);
+ *   3. tutor games (C6-3b: "coming soon" until then);
+ *   4. the final game: what it needs, the opponent, and the start button.
+ *
+ * The numbers are the player's own, never compared with others (A128).
+ *
+ * Variables: $chapter (int), $progress (ChapterProgress), $lessons (array<int, int>: slot => board id),
+ * $puzzleCount (int), $opponentName (string), $opponentRating (int), $basePath, $csrfToken, $t, $template.
+ */
+
+use PhpChess\Domain\Ladder\Ladder;
+
+$chapterPath = $basePath . '/learn/ladder/' . $chapter;
+$nextPuzzle = 1;
+while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleCount) {
+    $nextPuzzle++;
+}
+?>
+<h1><?= e($t->text('ladder.chapter_name', ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)])) ?></h1>
+<p><a href="<?= e($basePath) ?>/learn/ladder?level=<?= e((string) Ladder::levelOf($chapter)) ?>"><?= e($t->text('ladder.back_to_map')) ?></a></p>
+
+<?php if ($progress->isPassed()) : ?>
+    <p class="notice notice-success"><?= e($t->text('ladder.chapter_passed')) ?></p>
+<?php endif; ?>
+
+<div class="ladder-tiles">
+    <?php // ===== 1. Lessons ===== ?>
+    <section class="ladder-tile">
+        <h2><?= e($t->text('ladder.kind.lesson')) ?></h2>
+        <p class="ladder-count"><?= e((string) count($progress->lessons)) ?> / <?= e((string) Ladder::LESSONS_PER_CHAPTER) ?></p>
+    </section>
+
+    <?php // ===== 2. Puzzles ===== ?>
+    <section class="ladder-tile">
+        <h2><?= e($t->text('ladder.kind.puzzles')) ?></h2>
+        <p class="ladder-count"><?= e((string) count($progress->puzzles)) ?> / <?= e((string) $puzzleCount) ?></p>
+        <?php if ($puzzleCount > 0) : ?>
+            <p><a class="button" href="<?= e($chapterPath) ?>/puzzles/<?= e((string) $nextPuzzle) ?>"><?= e($t->text('ladder.next_puzzle')) ?></a></p>
+        <?php endif; ?>
+    </section>
+
+    <?php // ===== 3. Tutor games (C6-3b) ===== ?>
+    <section class="ladder-tile">
+        <h2><?= e($t->text('ladder.kind.tutor')) ?></h2>
+        <p class="ladder-count"><?= e((string) count($progress->tutorGames)) ?> / <?= e((string) Ladder::TUTOR_GAMES_PER_CHAPTER) ?></p>
+        <?php if (!Ladder::tutorGamesAreBuilt()) : ?>
+            <p class="muted"><?= e($t->text('ladder.coming_soon')) ?></p>
+        <?php endif; ?>
+    </section>
+
+    <?php // ===== 4. The final game (A189) ===== ?>
+    <section class="ladder-tile">
+        <h2><?= e($t->text('ladder.kind.final')) ?></h2>
+        <?php if ($progress->finalResult !== '') : ?>
+            <p><?= e($t->text('ladder.final_result.' . $progress->finalResult)) ?></p>
+        <?php endif; ?>
+        <?php if ($progress->isFinalOpen()) : ?>
+            <?php if ($opponentName !== '') : ?>
+                <p><?= e($t->text('ladder.final_opponent', ['name' => $opponentName, 'rating' => $opponentRating])) ?></p>
+            <?php endif; ?>
+            <p class="muted"><?= e($t->text('ladder.final_earnest')) ?></p>
+            <form method="post" action="<?= e($chapterPath) ?>/final">
+                <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                <button type="submit" class="button"><?= e($t->text($progress->finalGameId > 0 && $progress->finalResult === '' ? 'ladder.final_continue' : 'ladder.final_start')) ?></button>
+            </form>
+        <?php else : ?>
+            <p class="muted"><?= e($t->text(Ladder::tutorGamesAreBuilt() ? 'ladder.final_needs' : 'ladder.final_needs_no_tutor', [
+                'lessons' => Ladder::LESSONS_FOR_FINAL, 'puzzles' => Ladder::PUZZLES_FOR_FINAL, 'games' => Ladder::TUTOR_GAMES_FOR_FINAL,
+            ])) ?></p>
+        <?php endif; ?>
+    </section>
+</div>
+
+<?php // ===== The lessons, in order ===== ?>
+<h2><?= e($t->text('ladder.kind.lesson')) ?></h2>
+<ol class="plain-list">
+    <?php for ($slot = 1; $slot <= Ladder::LESSONS_PER_CHAPTER; $slot++) : ?>
+        <li>
+            <?php if (isset($lessons[$slot])) : ?>
+                <a href="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>"><?= e($t->text('ladder.dot.lesson', ['number' => $slot])) ?></a>
+                <?php if (in_array($slot, $progress->lessons, true)) : ?> ✓<?php endif; ?>
+            <?php else : ?>
+                <span class="muted"><?= e($t->text('ladder.dot.lesson', ['number' => $slot])) ?> – <?= e($t->text('ladder.coming_soon')) ?></span>
+            <?php endif; ?>
+        </li>
+    <?php endfor; ?>
+</ol>

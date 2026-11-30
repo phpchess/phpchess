@@ -34,7 +34,8 @@ The plan is six blocks, split into eleven large chunks.
 | | C6-2 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126, A137–A143) | built 2026-11-29, in review |
 | | C6-2b Deeper analysis | lines, depth by device, evaluation bar and graph, comments on most moves, pressure, review from swings (A150–A157) | built 2026-11-29, in review |
 | | C6-2c Review screen and tutors | Review on its own screen with the shared replay, tighter moments, Look deeper, the four tutors, the evaluation bar as a thermometer (A145–A149, B72, A178–A183) | built 2026-11-30, waiting for review |
-| | C6-3 Ladder | 20 chapters, 0 to 2000, lessons, puzzles, tutor games, final game (A123) | planned |
+| | C6-3 Ladder | 20 chapters, 0 to 2000, map, lessons, puzzles, final game, progress (A123, A185–A190) | built 2026-11-30, waiting for review |
+| | C6-3b Tutor games | the teaching game: tutor plays to teach on the chapter's theme, live STOP panel, ends with the review (A188) | planned |
 | | C6-4 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | C6-5 Ladder content | the lessons, chapter by chapter (A123) | planned |
 | 7 Release | C7-1 Admin work list | the technical admin's workflow: safety and updates, backups, errors, guide and manual, messages, performance and archive, bug reports (A160, A165-A167, A170-A177) | done 2026-11-30, reviewed |
@@ -48,7 +49,7 @@ The plan is six blocks, split into eleven large chunks.
 
 Release 6.0 is every chunk above (A127, A158), plus a check on a real shared host before release.
 
-**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> C6-2c -> C6-3 -> C6-4 -> C6-5 -> C4-2 -> C7-1 -> C7-2 -> C7-3 -> C7-4 -> C7-5 -> C7-6 -> C7-7 -> C7-8 -> shared-host check.
+**Order to release (A158)**: Web Push phone test (A18) -> review pass of the built chunks -> C6-2c -> C6-3 -> C6-3b -> C6-4 -> C6-5 -> C4-2 -> C7-1 -> C7-2 -> C7-3 -> C7-4 -> C7-5 -> C7-6 -> C7-7 -> C7-8 -> shared-host check.
 
 ---
 
@@ -294,6 +295,10 @@ Release 6.0 is every chunk above (A127, A158), plus a check on a real shared hos
   - 20 chapters of 100 rating points each, from 0 to 2000.
   - Each chapter has 20 lessons, 100 puzzles (Lichess, CC0, by theme and rating), 10 tutor games and a final game against a computer player at the chapter's level.
   - Progress and unlocking (A123).
+  - **As built (2026-11-30, A185–A190, TU-05)**: migration 17 (`ladder_puzzles`, `ladder_lessons`, `ladder_progress`). `Domain/Ladder`: `Ladder` (chapters, levels, puzzle bands and themes, `pickPuzzles`, `highestOpen`, `startChapter`), `ChapterProgress`, `LadderMap` (41 dots per chapter on a winding path), `LadderBook` (first fill from the bundled set and the sample lessons in `sample-lessons.pgn`, re-pick, own puzzles checked with our rules, lesson import, final opponent and result). `Infra/Ladder/LadderRepository`. `LadderController` (`/learn/ladder`, chapter, lessons, puzzles, final game) and `Admin/LadderAdminController` (`/admin/ladder`). Templates `learn/ladder*.php`, `admin/ladder.php`; `learn/puzzles.js` has a ladder mode (reports a solve without "Show me"). Switch `ladder` (on). Ladder lessons (kind `ladder`) are readable by every member.
+  - Tests: `tests/Ladder/LadderTest.php`, `tests/Ladder/LadderPagesTest.php`.
+  - **Not done**: tutor games (C6-3b; their dots say "coming soon" and the final game does not ask for them until `Ladder::tutorGamesAreBuilt()` is true); lesson content beyond chapter 1's three samples (C6-5); easier puzzles below 600 (B79). A lesson counts as done when opened. The final game's "no take-backs" relies on computer games having none today; nothing extra blocks hints.
+- **C6-3b Tutor games** (A188): the teaching game. Planned.
 - **C6-4 Teacher and lesson games**:
   - One teacher role with two scopes, class and 1:1 (A124).
   - Lesson games against a person or the computer, where both sides annotate.
