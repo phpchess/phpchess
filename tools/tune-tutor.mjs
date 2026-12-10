@@ -143,6 +143,7 @@ function playTutorGame(chapter, slot) {
     const seen = new Map();
     let tutorMoves = 0;
     let waitingReply = "";
+    let giftOwed = false;
 
     for (let ply = 0; ply < MAX_PLIES; ply++) {
         const state = sideToMoveState(engine, fen);
@@ -157,6 +158,7 @@ function playTutorGame(chapter, slot) {
             move = engine.decideMove(fen, studentSettings, gameId, ply, null).move;
             if (waitingReply !== "" && move === waitingReply) {
                 facts.found++;
+                giftOwed = true;
             }
             waitingReply = "";
         } else {
@@ -181,7 +183,10 @@ function playTutorGame(chapter, slot) {
             // here the same player as the student, capped at the tuning depth.
             const chapterMove = engine.tutorValue(scores[0]) <= 0 ? engine.decideMove(fen, tutorChapterSettings, gameId, ply, null).move : "";
             const blatant = engine.findBlatantMove(fen);
-            const choice = engine.chooseTutorMove(scores, offers, { deliberateTurn, gentle, ply, blatant, chapterMove });
+            if (engine.tutorValue(scores[0]) >= 0) {
+                giftOwed = false;
+            }
+            const choice = engine.chooseTutorMove(scores, offers, { deliberateTurn, gentle, ply, blatant, chapterMove, giftOwed });
             facts.reasons[choice.reason] = (facts.reasons[choice.reason] || 0) + 1;
             facts.tutorMilliseconds.push(Math.round(performance.now() - startedAt));
             facts.scores.push(engine.tutorValue(scores.find((scored) => scored.move === choice.move)));

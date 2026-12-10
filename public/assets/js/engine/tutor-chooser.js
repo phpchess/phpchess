@@ -40,7 +40,7 @@ const TUTOR_GENTLE_TARGET = -150;
 // A deliberate move costs the tutor at least this much (it must be
 // punishable) and at most this much (it must not look absurd).
 const TUTOR_OFFER_LEAST_LOSS = 100;
-const TUTOR_OFFER_MOST_LOSS = 600;
+const TUTOR_OFFER_MOST_LOSS = 500;   // one minor piece at most (A209)
 
 // How many candidate deliberate moves are checked, and how deep the
 // student's reply is searched (phones, A198).
@@ -130,11 +130,13 @@ function isEnding(fen) {
  *   gentle: a gentle game (A203);
  *   ply: the game's ply before this move;
  *   blatant: the move that punishes a blatant student mistake (findBlatantMove), or "";
- *   chapterMove: the move the computer player of the chapter's strength would play (A206).
+ *   chapterMove: the move the computer player of the chapter's strength would play (A206);
+ *   giftOwed: true while the student's lead comes from a deliberate move they
+ *     took (A209): then the tutor plays its best until the game is level again.
  */
 function chooseTutorMove(scores, offers, context) {
     const best = scores[0];
-    const choice = (move, reason) => ({ move: move, deliberate: false, theme: "", reply: "", reason: reason });
+    const choice = (move, reason) => ({ move: move, deliberate: false, theme: "", reply: "", loss: 0, reason: reason });
 
     // 1. A blatant mistake is taken, to bring the game back to level (A207).
     //    Not when the tutor is already far ahead: then it steers back to level instead.
@@ -145,17 +147,22 @@ function chooseTutorMove(scores, offers, context) {
     // 2. The deliberate move on the chapter's theme, when it is due.
     if (context.deliberateTurn && offers.length > 0) {
         const offer = offers[0];
-        return { move: offer.move, deliberate: true, theme: offer.theme, reply: offer.reply, reason: "deliberate" };
+        return { move: offer.move, deliberate: true, theme: offer.theme, reply: offer.reply, loss: offer.loss, reason: "deliberate" };
     }
 
-    // 3. Behind (the student leads): play at the chapter's strength, never
+    // 3. Behind because of a gift (A209): the best move, back to level.
+    if (context.giftOwed && tutorValue(best) < TUTOR_LEVEL_TARGET) {
+        return choice(best.move, "gift back");
+    }
+
+    // 4. Behind (the student leads): play at the chapter's strength, never
     //    stronger, so an earned lead is kept (A206). A gentle game aims lower.
     const target = context.gentle && tutorValue(best) <= 0 ? TUTOR_GENTLE_TARGET : TUTOR_LEVEL_TARGET;
     if (tutorValue(best) <= target) {
         return choice(context.chapterMove || best.move, "chapter level");
     }
 
-    // 4. Ahead: the move whose score comes closest to the target, never one
+    // 5. Ahead: the move whose score comes closest to the target, never one
     //    that walks into mate. Equal moves: quiet before move 25, trades after (A205).
     const wantsTrades = context.ply >= TUTOR_TRADES_FROM_PLY;
     let chosen = best;

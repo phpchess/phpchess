@@ -42,6 +42,13 @@ test("when behind the tutor plays at the chapter's strength, never stronger (A20
     assert.equal(tutor.chooseTutorMove(scores, [], { deliberateTurn: false, gentle: false, ply: 10 }).move, "a", "no chapter player: the best move");
 });
 
+test("after a gift the tutor plays its best back to level (A209)", () => {
+    const scores = [scored("best", -150), scored("weak", -400)];
+    const context = { deliberateTurn: false, gentle: false, ply: 30, chapterMove: "weak", giftOwed: true };
+    assert.equal(tutor.chooseTutorMove(scores, [], context).move, "best");
+    assert.equal(tutor.chooseTutorMove(scores, [], { ...context, giftOwed: false }).move, "weak", "an earned lead is kept");
+});
+
 test("a blatant mistake is taken, unless the tutor is far ahead already (A207)", () => {
     const context = { deliberateTurn: false, gentle: false, ply: 30, blatant: "d4e5", chapterMove: "h2h3" };
     assert.equal(tutor.chooseTutorMove([scored("d4e5", 250, true), scored("h2h3", 0)], [], context).move, "d4e5");
@@ -72,7 +79,7 @@ test("in the opening a quiet move beats an equal trade", () => {
 test("a deliberate move is played when due and found", () => {
     const offers = [{ move: "h", theme: "fork", reply: "c3d5", loss: 250 }];
     const choice = tutor.chooseTutorMove([scored("a", 0)], offers, { deliberateTurn: true, gentle: false, ply: 20 });
-    assert.deepEqual(choice, { move: "h", deliberate: true, theme: "fork", reply: "c3d5", reason: "deliberate" });
+    assert.deepEqual(choice, { move: "h", deliberate: true, theme: "fork", reply: "c3d5", loss: 250, reason: "deliberate" });
 });
 
 test("a deliberate move comes every 4 to 6 tutor moves", () => {
