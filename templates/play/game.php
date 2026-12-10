@@ -46,7 +46,7 @@
  * engineJson, depthCap}, else null. Then the engine runs in this page
  * (computer-opponent.js) and there are no draw offers, pace changes or rematches.
  * $tutor: for the student of a ladder tutor game (C6-3b, A197-A204),
- * array{json, announce, faceUrl}, else null. Then tutor-opponent.js runs
+ * array{json, announce, faceUrl, chapter}, else null. Then tutor-opponent.js runs
  * instead of computer-opponent.js, and the tutor's STOP panel shows under
  * the board (A201).
  */
@@ -89,7 +89,7 @@ $partVariables = [
 ?>
 <?= $template->render('play/icons', []) ?>
 
-<div class="game-page" id="game-page"
+<div class="game-page<?= $tutor !== null ? ' has-tutor' : '' ?>" id="game-page"
      data-state="<?= e($stateJson) ?>"
      data-base-path="<?= e($basePath) ?>"
      data-csrf-token="<?= e($csrfToken) ?>"
@@ -296,6 +296,8 @@ $partVariables = [
                 <p id="tutor-text"><?= e($tutor['announce']) ?></p>
                 <div class="tutor-buttons" id="tutor-buttons"></div>
                 <button type="button" class="button" id="tutor-my-side"><?= e($t->text('tutor.my_side_button')) ?></button>
+                <?php // The way back to the ladder, to go on with the chapter (lessons, the next tutor game). ?>
+                <p><a href="<?= e($basePath) ?>/learn/ladder/<?= e((string) $tutor['chapter']) ?>"><?= e($t->text('tutor.back_to_chapter', ['chapter' => $tutor['chapter']])) ?></a></p>
             </div>
         </section>
     <?php endif; ?>
