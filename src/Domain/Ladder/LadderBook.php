@@ -205,6 +205,25 @@ final class LadderBook
     }
 
     /**
+     * The computer account the tutor plays from (A197, A198): the strongest
+     * computer player. Its engine settings are not used: the tutor chooses
+     * its own moves (public/assets/js/engine/tutor-chooser.js).
+     *
+     * @param list<ComputerPlayer> $players
+     */
+    public static function tutorPlayer(array $players): ?ComputerPlayer
+    {
+        $best = null;
+        foreach ($players as $player) {
+            if ($best === null || $player->elo > $best->elo) {
+                $best = $player;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
      * How a finished game went for this player: WON, DRAWN or LOST;
      * '' while it runs, and for an aborted game (it doesn't count).
      */

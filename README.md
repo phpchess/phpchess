@@ -38,6 +38,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 | C6-2b Deeper analysis | Why a move cost material, comments on most moves, pressure, evaluation bar and graph | Built, in review |
 | C6-2c Review screen and tutors | Review on its own screen, Look deeper, the four tutors, evaluation bar as a thermometer | Built, in review |
 | C6-3 Ladder | 20 chapters from 0 to 2000 on a map of dots: lessons, puzzles, final game, progress and unlocking | Built, in review |
+| C6-3b Tutor games | the tutor plays to teach on the chapter's theme, live STOP panel, take-back after a blunder, ends with the review | Built, in review |
 | C7-1 Admin work list | The admin's start page: backups (download, restore, self-test), errors with what to do, messages, tasks and reminders, speed, playing switch, guide and manual | ✅ Done |
 
 **Built so far**

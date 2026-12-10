@@ -10,6 +10,7 @@ use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\Ladder\LadderBook;
 use PhpChess\Domain\Ladder\LadderMap;
 use PhpChess\Domain\Ladder\PieceTrainer;
+use PhpChess\Domain\Play\Games;
 use PhpChess\Domain\Puzzles\PuzzleSet;
 use PHPUnit\Framework\TestCase;
 
@@ -86,8 +87,17 @@ final class LadderTest extends TestCase
         for ($position = 1; $position <= Ladder::PUZZLES_FOR_FINAL; $position++) {
             $progress = $progress->withPuzzle($position);
         }
-        self::assertTrue($progress->isFinalOpen(20, 100), 'Without C6-3b, lessons and puzzles open the final game.');
-        self::assertTrue((new ChapterProgress(1))->withLesson(1)->withLesson(2)->isFinalOpen(2, 0), 'A chapter with 2 lessons and no puzzles (A195).');
+        self::assertFalse($progress->isFinalOpen(20, 100), 'Tutor games are asked for too (C6-3b).');
+        for ($slot = 1; $slot <= Ladder::TUTOR_GAMES_FOR_FINAL; $slot++) {
+            $progress = $progress->withTutorGame($slot)->withTutorGame($slot);
+        }
+        self::assertCount(Ladder::TUTOR_GAMES_FOR_FINAL, $progress->tutorGames, 'A tutor game counts once.');
+        self::assertTrue($progress->isFinalOpen(20, 100));
+        $fewLessons = (new ChapterProgress(1))->withLesson(1)->withLesson(2);
+        for ($slot = 1; $slot <= Ladder::TUTOR_GAMES_FOR_FINAL; $slot++) {
+            $fewLessons = $fewLessons->withTutorGame($slot);
+        }
+        self::assertTrue($fewLessons->isFinalOpen(2, 0), 'A chapter with 2 lessons and no puzzles (A195).');
 
         $lost = $progress->withFinalGame(12)->withFinalResult(ChapterProgress::LOST, 1000);
         self::assertFalse($lost->isPassed());
@@ -138,7 +148,9 @@ final class LadderTest extends TestCase
         self::assertCount(41, $map['dots']);
         self::assertSame(LadderMap::DONE, $map['dots'][0]['state'], 'Lesson 1 done.');
         self::assertSame(LadderMap::NEXT, $map['dots'][1]['state'], 'Lesson 2 is next.');
-        self::assertSame(LadderMap::SOON, $map['dots'][3]['state'], 'Tutor games come with C6-3b.');
+        self::assertSame(LadderMap::OPEN, $map['dots'][3]['state'], 'Tutor game 1 is open (C6-3b).');
+        $withTutorGame = LadderMap::build(true, (new ChapterProgress(7))->withTutorGame(1), [1, 2, 3], 100);
+        self::assertSame(LadderMap::DONE, $withTutorGame['dots'][3]['state'], 'Tutor game 1 done.');
         self::assertSame(LadderMap::OPEN, $map['dots'][4]['state'], 'Lesson 3 is there.');
         self::assertSame(LadderMap::SOON, $map['dots'][5]['state'], 'Lesson 4 is not there yet.');
         self::assertSame(LadderMap::FINAL, $map['dots'][40]['kind']);
@@ -152,5 +164,26 @@ final class LadderTest extends TestCase
         self::assertCount(31, $closed['dots'], 'No puzzle dots without puzzles (A195).');
         self::assertSame(2, LadderMap::puzzleDotOf(11));
         self::assertSame(1, LadderMap::puzzleDotOf(10));
+    }
+
+    public function testTheTutorGamesRules(): void
+    {
+        // Chapters 1-6: small start positions, the student White; then the normal start, colours in turn (A200).
+        self::assertSame(Ladder::TUTOR_START_FENS[3], Ladder::tutorStartFen(3));
+        self::assertSame('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', Ladder::tutorStartFen(7));
+        self::assertSame('w', Ladder::tutorColour(2, 2));
+        self::assertSame('w', Ladder::tutorColour(8, 1));
+        self::assertSame('b', Ladder::tutorColour(8, 2));
+        foreach (Ladder::TUTOR_START_FENS as $fen) {
+            Games::checkedStartPosition($fen);
+        }
+
+        // Themes (A199) and gentle games (A203).
+        self::assertSame(['wins_hanging'], Ladder::tutorThemes(1));
+        self::assertContains('mate', Ladder::tutorThemes(6));
+        self::assertContains('fork', Ladder::tutorThemes(12));
+        self::assertTrue(Ladder::isSafeTutorGame(10, 3));
+        self::assertFalse(Ladder::isSafeTutorGame(10, 4));
+        self::assertFalse(Ladder::isSafeTutorGame(11, 1));
     }
 }

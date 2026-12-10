@@ -10,7 +10,7 @@ namespace PhpChess\Domain\Ladder;
  * A chapter is up to 41 dots on a winding path, like a board game:
  *   - 20 lesson dots (one per lesson),
  *   - up to 10 puzzle dots (one per ten puzzles; none in chapters 1-5, A195),
- *   - 10 tutor-game dots (one per game; C6-3b),
+ *   - 10 tutor-game dots (one per game, done when played and reviewed; C6-3b, A204),
  *   - 1 final dot (the final game).
  * They come in a repeating pattern so the kinds mix along the way:
  * lesson, lesson, puzzles, tutor game; ten times; then the final.
@@ -155,7 +155,7 @@ final class LadderMap
                     return self::SOON;
                 }
 
-                return count($progress->tutorGames) >= $number ? self::DONE : self::OPEN;
+                return in_array($number, $progress->tutorGames, true) ? self::DONE : self::OPEN;
             default:
                 if ($progress->isPassed()) {
                     return self::DONE;

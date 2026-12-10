@@ -7,11 +7,13 @@ namespace PhpChess\Http\Web\Play;
 use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Chess\Pgn;
 use PhpChess\Domain\Community\GameChat;
+use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\Games;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Domain\Rating\Ratings;
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Http\GamePoll;
 use PhpChess\Http\GameStateJson;
 use PhpChess\Http\Request;
@@ -119,6 +121,7 @@ final class GameController
             'paceChoices' => $this->paceChoices(),
             'currentPace' => Games::paceOf($game),
             'computer' => $this->computerFor($game, $user->id),
+            'tutor' => $this->tutorFor($game, $user->id, $request->basePath),
             'tournamentLine' => $this->tournamentLineFor($game),
         ]);
     }
@@ -212,6 +215,59 @@ final class GameController
             'depthCap' => $computerGames->depthCap($this->services->settings()),
             'delay' => $this->services->preferenceRepository()->computerDelay($viewerId),
             'replyText' => $this->computerReplyText($game->id),
+        ];
+    }
+
+    /** The texts the tutor's panel uses (lang/en.php), sent to the page once. */
+    private const array TUTOR_TEXT_KEYS = [
+        'tutor.prompt.offer', 'tutor.prompt.offer_explain', 'tutor.prompt.threat', 'tutor.prompt.safety',
+        'tutor.prompt.plan_1', 'tutor.prompt.plan_2', 'tutor.prompt.plan_3',
+        'tutor.found', 'tutor.blunder', 'tutor.try_again', 'tutor.play_on', 'tutor.my_side',
+        'tutor.resigns', 'tutor.draw_offer', 'tutor.game_over', 'tutor.connection', 'tutor.engine_failed',
+        'tutor.theme.fork', 'tutor.theme.pin', 'tutor.theme.skewer', 'tutor.theme.wins_hanging', 'tutor.theme.mate',
+    ];
+
+    /**
+     * For the student of a ladder tutor game (C6-3b, A197-A204): what the
+     * tutor's panel needs, else null. The page then runs tutor-opponent.js
+     * instead of computer-opponent.js.
+     *
+     * @return array{json: string, announce: string, faceUrl: string}|null
+     */
+    private function tutorFor(Game $game, int $viewerId, string $basePath): ?array
+    {
+        $tutorGame = $this->services->ladder()->tutorGame($game->id);
+        if ($tutorGame === null || $tutorGame['user_id'] !== $viewerId) {
+            return null;
+        }
+        $chapter = $tutorGame['chapter'];
+        $tutorNumber = (new Tutor($this->services->settings()))->tutorFor($viewerId);
+        $faces = [];
+        foreach (array_keys(Tutor::FACES) as $mood) {
+            $faces[$mood] = $basePath . Tutor::facePath($tutorNumber, $mood);
+        }
+        $texts = [];
+        foreach (self::TUTOR_TEXT_KEYS as $key) {
+            $texts[$key] = $this->pages->text($key);
+        }
+        $themes = Ladder::tutorThemes($chapter);
+        $data = [
+            'chapter' => $chapter,
+            'slot' => $tutorGame['slot'],
+            'themes' => $themes,
+            'gentle' => Ladder::isSafeTutorGame($chapter, $tutorGame['slot']),
+            // Early chapters nudge first and explain after a miss (A203).
+            'explainAtOnce' => $chapter > Ladder::GENTLE_CHAPTERS,
+            'faces' => $faces,
+            'texts' => $texts,
+        ];
+        $themeNames = array_map(fn (string $theme): string => $this->pages->text('tutor.theme.' . $theme), $themes);
+
+        return [
+            'json' => json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            // The tutor names the theme at the start (A188).
+            'announce' => $this->pages->text('tutor.announce', ['chapter' => $chapter, 'themes' => implode(', ', $themeNames)]),
+            'faceUrl' => $faces['neutral'],
         ];
     }
 
@@ -327,6 +383,7 @@ final class GameController
                 $request->formValue('move'),
                 $this->services->now,
                 $this->services->nowMs(),
+                $this->services->ladder()->tutorGame($gameId) !== null,
             );
         } catch (PlayRefused $refusal) {
             return $this->answer($request, $gameId, $refusal);

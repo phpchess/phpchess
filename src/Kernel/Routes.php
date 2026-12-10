@@ -183,7 +183,7 @@ final class Routes
         $router->post('/learn/boards/{id}/approve', fn (Request $request, array $parts): Response => $boards->approve($request, $parts), Access::ADMINS);
         $router->post('/learn/boards/{id}/remove', fn (Request $request, array $parts): Response => $boards->remove($request, $parts), Access::MEMBERS);
 
-        // --- The ladder: chapters, lessons, puzzles, final game (C6-3, A185-A190) ---
+        // --- The ladder: chapters, lessons, puzzles, tutor games, final game (C6-3, C6-3b, A185-A204) ---
         $ladder = new LadderController($services, new MemberPages($services));
         $ladderSwitch = FeatureSwitches::LADDER;
         $router->get('/learn/ladder', fn (Request $request): Response => $ladder->map($request), Access::MEMBERS, $ladderSwitch);
@@ -192,6 +192,9 @@ final class Routes
         $router->get('/learn/ladder/{chapter}/puzzles/{n}', fn (Request $request, array $parts): Response => $ladder->puzzle($request, $parts), Access::MEMBERS, $ladderSwitch);
         $router->post('/learn/ladder/{chapter}/puzzles/{n}/solved', fn (Request $request, array $parts): Response => $ladder->solved($request, $parts), Access::MEMBERS, $ladderSwitch);
         $router->post('/learn/ladder/{chapter}/final', fn (Request $request, array $parts): Response => $ladder->startFinal($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->post('/learn/ladder/{chapter}/tutor/{n}', fn (Request $request, array $parts): Response => $ladder->startTutorGame($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->post('/games/{id}/tutor/take-back', fn (Request $request, array $parts): Response => $ladder->takeBack($request, $parts), Access::MEMBERS, $ladderSwitch);
+        $router->post('/games/{id}/tutor/end', fn (Request $request, array $parts): Response => $ladder->tutorEnd($request, $parts), Access::MEMBERS, $ladderSwitch);
         $adminLadder = new LadderAdminController($services, $adminPages);
         $router->get('/admin/ladder', fn (Request $request): Response => $adminLadder->show($request), Access::ADMINS);
         $router->post('/admin/ladder/{chapter}/repick', fn (Request $request, array $parts): Response => $adminLadder->repick($request, $parts), Access::ADMINS);

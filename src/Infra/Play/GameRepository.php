@@ -256,6 +256,20 @@ final class GameRepository extends Repository
         );
     }
 
+    /**
+     * Takes the game's last move back (a tutor game's "Try that move again",
+     * A202; inside Games::takeBack's transaction): the move row goes and the
+     * game returns to the position before it.
+     */
+    public function removeLastMove(int $gameId, int $ply, string $fenBefore): void
+    {
+        $this->database->run('DELETE FROM ' . $this->table('game_moves') . ' WHERE game_id = ? AND ply = ?', [$gameId, $ply]);
+        $this->database->run(
+            'UPDATE ' . $this->table('games') . ' SET current_fen = ?, ply = ?, draw_offered_by = NULL WHERE id = ?',
+            [$fenBefore, $ply - 1, $gameId],
+        );
+    }
+
     // --- The end of a game (K3) ---
 
     /** Writes the result. Only Games::end() calls this, with the row locked. */

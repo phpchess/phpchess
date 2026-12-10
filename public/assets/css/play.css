@@ -668,6 +668,10 @@ details.confirm summary { cursor: pointer; }
 .tutor-choice { display: flex; flex-wrap: wrap; gap: var(--space-2); border: none; padding: 0; }
 .tutor-option { display: inline-flex; align-items: center; gap: var(--space-1); }
 .tutor-option img { border-radius: 50%; }
+/* The tutor game's STOP panel (C6-3b, A201): the letter, the words, the buttons. */
+.tutor-words { flex: 1 1 auto; min-width: 0; }
+.tutor-letter { display: inline-block; min-width: var(--control-normal); padding-inline: var(--space-1); border-radius: 0.25rem; background: var(--colour-accent); color: var(--colour-accent-text); font-weight: bold; text-align: center; }
+.tutor-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
 /* The review screen's evaluation bar (B72): a narrow thermometer just outside
    the board's left edge. The board keeps its usual size, and the controls
    stay centred under it. The score is in the bar's title, not written on it. */

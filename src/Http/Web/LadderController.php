@@ -15,6 +15,7 @@ use PhpChess\Domain\Ladder\PieceTrainer;
 use PhpChess\Domain\Review\Tutor;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\PlayRefused;
+use PhpChess\Http\GamePoll;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
@@ -29,6 +30,9 @@ use PhpChess\Kernel\Services;
  *   GET  /learn/ladder/{chapter}/puzzles/{n}        puzzle n on the puzzle board
  *   POST /learn/ladder/{chapter}/puzzles/{n}/solved the browser says it was solved (JSON answer)
  *   POST /learn/ladder/{chapter}/final              starts the final game (A189)
+ *   POST /learn/ladder/{chapter}/tutor/{n}          starts (or opens) tutor game n (C6-3b, A197)
+ *   POST /games/{id}/tutor/take-back                "Try that move again" in a tutor game (A202)
+ *   POST /games/{id}/tutor/end                      the tutor resigns or offers a draw (A204)
  *
  * Only chapters up to the player's highest open one can be opened
  * (Ladder::highestOpen). Progress is the player's own; nothing here
@@ -57,7 +61,7 @@ final class LadderController
         if (!Ladder::isChapter($chapter)) {
             $chapter = $highestOpen;
         }
-        $chapterProgress = $progress[$chapter] ?? new ChapterProgress($chapter);
+        $chapterProgress = $this->withTutorGamesDone($user, $progress[$chapter] ?? new ChapterProgress($chapter));
         $lessons = $this->services->ladder()->lessons($chapter);
 
         return $this->pages->render($request, 'learn/ladder', 'ladder.title', [
@@ -79,7 +83,7 @@ final class LadderController
         if ($chapter === 0) {
             return $this->pages->notFound($request);
         }
-        $progress = $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter);
+        $progress = $this->withTutorGamesDone($user, $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter));
         $opponent = LadderBook::finalOpponent($chapter, $this->services->play()->computerGames()->allPlayers());
 
         return $this->pages->render($request, 'learn/ladder_chapter', 'ladder.title', [
@@ -199,7 +203,7 @@ final class LadderController
             return $this->pages->notFound($request);
         }
         $chapterPath = '/learn/ladder/' . $chapter;
-        $progress = $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter);
+        $progress = $this->withTutorGamesDone($user, $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter));
         if (!$progress->isFinalOpen(count($this->services->ladder()->lessons($chapter)), count($this->services->ladder()->puzzles($chapter)))) {
             return $this->pages->refused($request, $chapterPath, new ActionRefused('ladder.final_not_open'));
         }
@@ -226,6 +230,140 @@ final class LadderController
         $this->services->ladder()->saveProgress($user->id, $progress->withFinalGame($gameId));
 
         return Response::redirect($request->basePath . '/games/' . $gameId);
+    }
+
+    // ===== Tutor games (C6-3b, A188, A197-A204) =====
+
+    /**
+     * Starts tutor game n of the chapter, or opens the one still running
+     * for that dot. A done dot may be played again: a new game (A204).
+     *
+     * @param array<string, string> $parts
+     */
+    public function startTutorGame(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $chapter = $this->openChapter($user, $parts);
+        $slot = MemberPages::idFrom($parts, 'n');
+        if ($chapter === 0 || $slot < 1 || $slot > Ladder::TUTOR_GAMES_PER_CHAPTER) {
+            return $this->pages->notFound($request);
+        }
+        foreach ($this->services->ladder()->tutorGamesOf($user->id, $chapter) as $tutorGame) {
+            $game = $tutorGame['slot'] === $slot ? $this->services->play()->gameRepository()->find($tutorGame['game_id']) : null;
+            if ($game !== null && $game->state === Game::STATE_RUNNING) {
+                return Response::redirect($request->basePath . '/games/' . $game->id);
+            }
+        }
+
+        $chapterPath = '/learn/ladder/' . $chapter;
+        $computerGames = $this->services->play()->computerGames();
+        $tutor = LadderBook::tutorPlayer($computerGames->allPlayers());
+        if ($tutor === null) {
+            return $this->pages->refused($request, $chapterPath, new ActionRefused('computer.player_not_found'));
+        }
+        try {
+            // No clock (A197): a correspondence game whose replies come at once.
+            $gameId = $computerGames->start(
+                $user->id, $tutor->id, Ladder::tutorColour($chapter, $slot), $this->services->now, ComputerGames::DAYS_PER_MOVE,
+                '', null, Ladder::tutorStartFen($chapter),
+            );
+        } catch (PlayRefused $refusal) {
+            return $this->pages->refused($request, $chapterPath, new ActionRefused($refusal->languageKey));
+        }
+        $this->services->ladder()->addTutorGame($gameId, $user->id, $chapter, $slot);
+
+        return Response::redirect($request->basePath . '/games/' . $gameId);
+    }
+
+    /**
+     * "Try that move again" (A202): takes the student's last move back, only
+     * in a tutor game. Answers with the game's state, like a move.
+     *
+     * @param array<string, string> $parts
+     */
+    public function takeBack(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $gameId = MemberPages::idFrom($parts);
+        $tutorGame = $this->services->ladder()->tutorGame($gameId);
+        if ($tutorGame === null || $tutorGame['user_id'] !== $user->id) {
+            return Response::json(['error' => $this->pages->text('page.not_found')], 404);
+        }
+        try {
+            $this->services->play()->games()->takeBack($gameId, $user->id, (int) $request->formValue('ply', '-1'));
+        } catch (PlayRefused $refusal) {
+            return Response::json(['error' => $this->pages->text($refusal->languageKey, $refusal->values)], 409);
+        }
+
+        return $this->gameState($gameId, $user);
+    }
+
+    /**
+     * The tutor ends the game (A204): "resign" when it is clearly lost, or
+     * "draw" to offer a draw the student may accept. The student's browser
+     * decides this, as it decides the tutor's moves; a tutor game is never
+     * rated, so nothing is won by sending it falsely (as A4 for computer games).
+     *
+     * @param array<string, string> $parts
+     */
+    public function tutorEnd(Request $request, array $parts): Response
+    {
+        $user = $this->pages->user();
+        $gameId = MemberPages::idFrom($parts);
+        $tutorGame = $this->services->ladder()->tutorGame($gameId);
+        $game = $tutorGame === null ? null : $this->services->play()->gameRepository()->find($gameId);
+        $computer = $game === null ? null : $this->services->play()->computerGames()->computerSideOf($game);
+        if ($tutorGame === null || $game === null || $computer === null || $tutorGame['user_id'] !== $user->id) {
+            return Response::json(['error' => $this->pages->text('page.not_found')], 404);
+        }
+        $tutorId = $game->playerOf($computer['colour']);
+        $games = $this->services->play()->games();
+        try {
+            if ($request->formValue('outcome') === 'resign') {
+                $games->resign($gameId, $tutorId, $this->services->now);
+            } elseif ($game->drawOfferedBy === null) {
+                $games->offerDraw($gameId, $tutorId, $this->services->now);
+            }
+        } catch (PlayRefused $refusal) {
+            return Response::json(['error' => $this->pages->text($refusal->languageKey, $refusal->values)], 409);
+        }
+
+        return $this->gameState($gameId, $user);
+    }
+
+    /** The game's state after a tutor action, in the shape the game page reads (GamePoll). */
+    private function gameState(int $gameId, User $user): Response
+    {
+        $game = $this->services->play()->gameRepository()->find($gameId);
+        if ($game === null) {
+            return Response::json(['error' => $this->pages->text('page.not_found')], 404);
+        }
+
+        return Response::json((new GamePoll($this->services))->answer($game, $user->id, 0, ''));
+    }
+
+    /**
+     * The chapter's progress with every tutor game that is finished and
+     * reviewed counted as done (A204). An aborted game does not count.
+     */
+    private function withTutorGamesDone(User $user, ChapterProgress $progress): ChapterProgress
+    {
+        $changed = $progress;
+        foreach ($this->services->ladder()->tutorGamesOf($user->id, $progress->chapter) as $tutorGame) {
+            if (in_array($tutorGame['slot'], $changed->tutorGames, true)) {
+                continue;
+            }
+            $game = $this->services->play()->gameRepository()->find($tutorGame['game_id']);
+            $analysis = $this->services->gameAnalyses()->find($user->id, $tutorGame['game_id']);
+            if ($game !== null && LadderBook::finalResultFor($game, $user->id) !== '' && $analysis !== null && $analysis['review_board_id'] !== null) {
+                $changed = $changed->withTutorGame($tutorGame['slot']);
+            }
+        }
+        if ($changed !== $progress) {
+            $this->services->ladder()->saveProgress($user->id, $changed);
+        }
+
+        return $changed;
     }
 
     // ===== Helpers =====

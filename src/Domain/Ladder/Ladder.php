@@ -36,13 +36,12 @@ final class Ladder
     public const int TUTOR_GAMES_FOR_FINAL = 5;
 
     /**
-     * Tutor games are built in C6-3b (A185). Until then they are not asked
-     * for before the final game, and their dots say "coming soon".
-     * Change to true when C6-3b is built.
+     * Tutor games are built (C6-3b, A188, A197-A204): they are asked for
+     * before the final game, and their dots open a game.
      */
     public static function tutorGamesAreBuilt(): bool
     {
-        return false;
+        return true;
     }
 
     /** The final game's opponent plays this much above the chapter's top (A189). */
@@ -67,6 +66,66 @@ final class Ladder
     public static function finalColour(int $chapter): string
     {
         return $chapter <= self::MATE_IN_ONE_CHAPTER ? 'w' : 'random';
+    }
+
+    // ===== Tutor games (C6-3b, A188, A197-A204) =====
+
+    /** Up to this chapter the tutor nudges first and lets the early games be won (A203). */
+    public const int GENTLE_CHAPTERS = 10;
+
+    /** In the gentle chapters, games 1-3 make sure the student keeps a lead (A203). */
+    public const int SAFE_TUTOR_GAMES = 3;
+
+    /**
+     * Chapters 1-6 start from kings and pawns plus the chapter's piece,
+     * the student White (A200). Chapter 6 (STOP) gets every piece but the queen.
+     */
+    public const array TUTOR_START_FENS = [
+        1 => '4k3/pppp1ppp/8/8/8/8/PPPP1PPP/4K3 w - - 0 1',
+        2 => '2b1k3/pppp1ppp/8/8/8/8/PPPP1PPP/2B1K3 w - - 0 1',
+        3 => '1n2k3/pppp1ppp/8/8/8/8/PPPP1PPP/1N2K3 w - - 0 1',
+        4 => 'r3k3/pppp1ppp/8/8/8/8/PPPP1PPP/R3K3 w - - 0 1',
+        5 => '3qk3/pppp1ppp/8/8/8/8/PPPP1PPP/3QK3 w - - 0 1',
+        6 => 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1',
+    ];
+
+    /** A tutor game's start position (A200): a small one in chapters 1-6, else the normal start. */
+    public static function tutorStartFen(int $chapter): string
+    {
+        return self::TUTOR_START_FENS[$chapter] ?? Position::START_FEN;
+    }
+
+    /** The student's colour in tutor game $slot (A200): White in chapters 1-6, then White and Black in turn. */
+    public static function tutorColour(int $chapter, int $slot): string
+    {
+        if (isset(self::TUTOR_START_FENS[$chapter])) {
+            return Position::WHITE;
+        }
+
+        return $slot % 2 === 1 ? Position::WHITE : Position::BLACK;
+    }
+
+    /**
+     * The patterns the tutor's deliberate moves offer (A199), as the
+     * detectors name them (public/assets/js/review/detectors.js):
+     * chapters 1-5 take loose pieces, chapter 6 adds mate, from chapter 7
+     * on everything the detectors know.
+     *
+     * @return list<string>
+     */
+    public static function tutorThemes(int $chapter): array
+    {
+        return match (true) {
+            $chapter <= self::LAST_CHAPTER_WITHOUT_PUZZLES => ['wins_hanging'],
+            $chapter === self::MATE_IN_ONE_CHAPTER => ['wins_hanging', 'mate'],
+            default => ['fork', 'pin', 'skewer', 'wins_hanging', 'mate'],
+        };
+    }
+
+    /** True when the tutor plays gently in this game: nudges, and the student keeps a lead (A203). */
+    public static function isSafeTutorGame(int $chapter, int $slot): bool
+    {
+        return $chapter <= self::GENTLE_CHAPTERS && $slot <= self::SAFE_TUTOR_GAMES;
     }
 
     // ===== The list beside the map (A190, A191) =====
