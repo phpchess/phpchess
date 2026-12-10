@@ -10,12 +10,14 @@
  * GarboChess helpers, the review's pattern detectors, the tutor's choices.
  *
  * Messages in:
- *   { type: "teach", fen, gameId, ply, tutorMoveNumber, themes, gentle, depthCap, chapterEngine }
+ *   { type: "teach", fen, gameId, ply, tutorMoveNumber, themes, gentle, depthCap, chapterEngine, giftOwed }
+ *       giftOwed: the student took a deliberate move and leads by it (A209)
  *       chapterEngine: the engine block of the computer player of the chapter's
  *       strength (computer-players.json), played when the tutor is behind (A206)
  *   { type: "study", fen, depthCap }     the student's turn: their moves scored, the tutor's idea
  * Messages out:
- *   { type: "taught", move, deliberate, theme, reply, ending, tutorKinds }
+ *   { type: "taught", move, deliberate, theme, reply, ending, tutorKinds, isLevel }
+ *       isLevel: the tutor is level or ahead again (a gift is paid back, A209)
  *       ending: "resign", "draw" or "" (A204), decided before the move;
  *       tutorKinds: the patterns the tutor's move shows (for the T prompt)
  *   { type: "studied", fen, scores, idea, looseSquares }
@@ -72,6 +74,7 @@ function teach(request) {
         blatant: findBlatantMove(request.fen),
         // Only needed when the tutor is behind or level (saves time on phones).
         chapterMove: tutorValue(scores[0]) <= 0 ? chapterMove(request, gameId) : "",
+        giftOwed: request.giftOwed === true,
     });
     return {
         type: "taught",
@@ -81,6 +84,7 @@ function teach(request) {
         reply: choice.reply,
         ending: ending,
         tutorKinds: choice.deliberate ? [] : patternKindsOf(request.fen, choice.move),
+        isLevel: tutorValue(scores[0]) >= 0,
     };
 }
 

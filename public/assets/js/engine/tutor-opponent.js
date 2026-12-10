@@ -67,6 +67,7 @@ let studied = null;              // {ply, fen, scores, idea, looseSquares} of th
 let lastTutorMove = null;        // {ply, move, deliberate, theme, reply, tutorKinds} of the tutor's last move
 let waitingForChoice = false;    // a blunder is shown: the tutor waits for "try again" or "play on"
 let missedOffer = false;         // the student missed the last deliberate move: explain next time (A203)
+let giftOwed = false;            // the student leads by a deliberate move they took: the tutor plays back to level (A209)
 let drawOffered = false;         // the tutor offers a draw once per visit (A204)
 let showingMySide = false;       // the board is turned to the tutor's side
 
@@ -185,6 +186,7 @@ function judgeStudentMove(state) {
     // Found first (A128): the student answered the deliberate move.
     if (offer && last.uci === offer.reply) {
         missedOffer = false;
+        giftOwed = true;
         showPanel('found', 'O', text('tutor.found', {theme: offer.theme}));
         return false;
     }
@@ -229,6 +231,9 @@ function takeTurnIfNeeded(state) {
     }
     decidingPly = state.ply;
     onTaught = (answer) => {
+        if (answer.isLevel) {
+            giftOwed = false;
+        }
         if (answer.ending === 'resign') {
             showPanel('win', '', text('tutor.resigns'));
             endGame(state, 'resign');
@@ -248,7 +253,7 @@ function takeTurnIfNeeded(state) {
     worker.postMessage({
         type: 'teach', fen: state.fen, gameId: String(state.id), ply: state.ply,
         tutorMoveNumber: tutorMoveNumber(state), themes: tutor.themes, gentle: tutor.gentle, depthCap: depthCap,
-        chapterEngine: tutor.chapterEngine,
+        chapterEngine: tutor.chapterEngine, giftOwed: giftOwed,
     });
 }
 
