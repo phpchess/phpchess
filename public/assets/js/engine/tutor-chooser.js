@@ -9,7 +9,10 @@
  *     reply really shows that theme (a fork, a pin, a loose piece, mate...);
  *   - in a gentle game (chapters up to 10, games 1-3, A203) it lets the
  *     student keep a lead once they have one;
- *   - it resigns when clearly lost and offers a draw in a dead ending (A204).
+ *   - when behind it plays at the chapter's strength, so a lead the student
+ *     earns is kept (A206), but it takes blatant mistakes (A207);
+ *   - games last about 40 moves (A205); it resigns or offers a draw, but lets
+ *     a student who leads in an ending win it (A204, A208).
  *
  * It also picks the short STOP prompt the panel shows before each student
  * move (A201): Safety, Threats, Opportunities, Plan.
@@ -47,16 +50,32 @@ const TUTOR_REPLY_DEPTH = 3;
 // A student move that loses this much is shown as a blunder (A202).
 const TUTOR_BLUNDER_LOSS = 200;
 
-// The tutor resigns at this score or worse (A204), and offers a draw after
-// this many plies (move 60) when the score is within the draw margin.
+// The end (A204, A208): the tutor resigns at this score or worse, but not
+// in an ending, where the student learns to win it. From move 60 it offers
+// a draw within the draw margin; from move 70 outside such an ending; at
+// move 100 always.
 const TUTOR_RESIGN_SCORE = -500;
 const TUTOR_DRAW_FROM_PLY = 120;
-const TUTOR_DRAW_MARGIN = 50;
+const TUTOR_DRAW_MARGIN = 150;
+const TUTOR_LATE_DRAW_PLY = 140;
+const TUTOR_LAST_PLY = 200;
 
-// In the opening, moves within this much of each other count as equal, and
-// the tutor prefers the one that does not trade (all phases are played, A200).
+// An ending: at most this many pieces besides kings and pawns, both sides together.
+const TUTOR_ENDING_PIECES = 4;
+
+// Game length (A205: about 40 moves). Moves within this much of each other
+// count as equal: before TUTOR_TRADES_FROM_PLY (move 25) the tutor prefers
+// the one that does not trade, after it the one that does.
 const TUTOR_QUIET_MARGIN = 30;
-const TUTOR_OPENING_PLIES = 30;
+const TUTOR_TRADES_FROM_PLY = 50;
+
+// From move 40 the deliberate moves come every 2-3 tutor moves (A205).
+const TUTOR_LATE_RHYTHM_PLY = 80;
+
+// A blatant mistake (A207): a capture found at depth 2 that wins this much.
+const TUTOR_BLATANT_DEPTH = 2;
+const TUTOR_BLATANT_GAIN = 200;
+const TUTOR_BLATANT_LIMIT = 600;
 
 // ===== Small helpers =====
 
@@ -81,45 +100,64 @@ function tutorSeed(text) {
 
 /**
  * True when this tutor move is the one for a deliberate, punishable move:
- * every 4, 5 or 6 tutor moves (the number fixed per game, A199). The first
- * comes only after the opening's first few moves.
+ * every 4, 5 or 6 tutor moves (the number fixed per game, A199); from move
+ * 40 every 2 or 3 (A205). The first comes only after the opening's first moves.
  *
  * tutorMoveNumber: 1 for the tutor's first move in the game, then 2, 3 ...
+ * ply: the game's ply now.
  */
-function isDeliberateTurn(gameId, tutorMoveNumber) {
-    const rhythm = 4 + (tutorSeed("tutor " + gameId) % 3);   // 4, 5 or 6
+function isDeliberateTurn(gameId, tutorMoveNumber, ply = 0) {
+    const late = ply >= TUTOR_LATE_RHYTHM_PLY;
+    const rhythm = late ? 2 + (tutorSeed("late " + gameId) % 2) : 4 + (tutorSeed("tutor " + gameId) % 3);
     return tutorMoveNumber >= rhythm && tutorMoveNumber % rhythm === 0;
+}
+
+/** True when the FEN is an ending: few pieces besides kings and pawns (A208). */
+function isEnding(fen) {
+    const pieces = fen.split(" ")[0].replace(/[^nbrqNBRQ]/g, "");
+    return pieces.length <= TUTOR_ENDING_PIECES;
 }
 
 // ===== Choosing the tutor's move =====
 
 /**
- * The tutor's move. Returns { move, deliberate, theme, reply }.
+ * The tutor's move. Returns { move, deliberate, theme, reply, reason }.
  *
  * scores:  every legal move, best first (scoreAllMoves).
  * offers:  checked deliberate moves (findTeachingOffers), may be empty.
- * context: { deliberateTurn, gentle, ply }
+ * context: { deliberateTurn, gentle, ply, blatant, chapterMove }
  *   deliberateTurn: isDeliberateTurn() for this move;
  *   gentle: a gentle game (A203);
- *   ply: the game's ply before this move.
+ *   ply: the game's ply before this move;
+ *   blatant: the move that punishes a blatant student mistake (findBlatantMove), or "";
+ *   chapterMove: the move the computer player of the chapter's strength would play (A206).
  */
 function chooseTutorMove(scores, offers, context) {
     const best = scores[0];
+    const choice = (move, reason) => ({ move: move, deliberate: false, theme: "", reply: "", reason: reason });
 
-    // 1. The deliberate move on the chapter's theme, when it is due.
+    // 1. A blatant mistake is taken, to bring the game back to level (A207).
+    //    Not when the tutor is already far ahead: then it steers back to level instead.
+    if (context.blatant && tutorValue(best) <= TUTOR_BLATANT_LIMIT) {
+        return choice(context.blatant, "blatant");
+    }
+
+    // 2. The deliberate move on the chapter's theme, when it is due.
     if (context.deliberateTurn && offers.length > 0) {
         const offer = offers[0];
-        return { move: offer.move, deliberate: true, theme: offer.theme, reply: offer.reply };
+        return { move: offer.move, deliberate: true, theme: offer.theme, reply: offer.reply, reason: "deliberate" };
     }
 
-    // 2. Losing (below the target): play the best move, as a strong player would.
+    // 3. Behind (the student leads): play at the chapter's strength, never
+    //    stronger, so an earned lead is kept (A206). A gentle game aims lower.
     const target = context.gentle && tutorValue(best) <= 0 ? TUTOR_GENTLE_TARGET : TUTOR_LEVEL_TARGET;
     if (tutorValue(best) <= target) {
-        return { move: best.move, deliberate: false, theme: "", reply: "" };
+        return choice(context.chapterMove || best.move, "chapter level");
     }
 
-    // 3. Ahead: the move whose score comes closest to the target, never one
-    //    that walks into mate. In the opening, a quiet move beats an equal trade.
+    // 4. Ahead: the move whose score comes closest to the target, never one
+    //    that walks into mate. Equal moves: quiet before move 25, trades after (A205).
+    const wantsTrades = context.ply >= TUTOR_TRADES_FROM_PLY;
     let chosen = best;
     for (const scored of scores) {
         if (scored.mateIn !== null && scored.mateIn !== undefined && scored.mateIn < 0) {
@@ -127,29 +165,44 @@ function chooseTutorMove(scores, offers, context) {
         }
         const distance = Math.abs(tutorValue(scored) - target);
         const chosenDistance = Math.abs(tutorValue(chosen) - target);
-        const isCloser = distance < chosenDistance;
-        const isQuieterTwin = context.ply < TUTOR_OPENING_PLIES && chosen.isCapture && !scored.isCapture
-            && Math.abs(distance - chosenDistance) <= TUTOR_QUIET_MARGIN;
-        if (isCloser || isQuieterTwin) {
+        const isCloser = distance < chosenDistance - TUTOR_QUIET_MARGIN;
+        const isEqual = Math.abs(distance - chosenDistance) <= TUTOR_QUIET_MARGIN;
+        const isBetterKind = scored.isCapture === wantsTrades && chosen.isCapture !== wantsTrades;
+        const isNearerTwin = isEqual && scored.isCapture === chosen.isCapture && distance < chosenDistance;
+        if (isCloser || (isEqual && isBetterKind) || isNearerTwin) {
             chosen = scored;
         }
     }
-    return { move: chosen.move, deliberate: false, theme: "", reply: "" };
+    return choice(chosen.move, "level");
 }
 
 /**
- * "resign", "draw" or "" (A204): the tutor resigns at -5 or worse, or when
- * it is mated by force; it offers a draw after move 60 in a level ending.
+ * "resign", "draw" or "" (A204, A208). fen: the position (for "ending").
+ *   - resign: mated by force, or 5 pawns behind before the ending;
+ *   - draw: from move 60 within 1.5 pawns; from move 70 unless the student
+ *     is ahead in an ending (they learn to win it); at move 100 always.
  */
-function tutorEnding(scores, ply) {
+function tutorEnding(scores, ply, fen) {
     const best = scores[0];
     if (best === undefined) {
         return "";
     }
-    if ((best.mateIn !== null && best.mateIn !== undefined && best.mateIn < 0) || tutorValue(best) <= TUTOR_RESIGN_SCORE) {
+    const value = tutorValue(best);
+    const ending = isEnding(fen);
+    const studentWinsEnding = ending && value < -TUTOR_DRAW_MARGIN;
+    if (best.mateIn !== null && best.mateIn !== undefined && best.mateIn < 0 && !ending) {
         return "resign";
     }
-    if (ply >= TUTOR_DRAW_FROM_PLY && Math.abs(tutorValue(best)) <= TUTOR_DRAW_MARGIN) {
+    if (value <= TUTOR_RESIGN_SCORE && !ending) {
+        return "resign";
+    }
+    if (ply >= TUTOR_LAST_PLY) {
+        return "draw";
+    }
+    if (ply >= TUTOR_DRAW_FROM_PLY && Math.abs(value) <= TUTOR_DRAW_MARGIN) {
+        return "draw";
+    }
+    if (ply >= TUTOR_LATE_DRAW_PLY && !studentWinsEnding) {
         return "draw";
     }
     return "";
@@ -284,6 +337,26 @@ function findTeachingOffers(fen, scores, themes, depth) {
         }
     }
     return offers;
+}
+
+/**
+ * The move that punishes a blatant student mistake (engine, A207), or "":
+ * at depth 2 (the capture plus one ply), a mate, or a capture that scores
+ * TUTOR_BLATANT_GAIN or more above the best move that captures nothing:
+ * material that is there only now. Subtler chances are left to the chapter level.
+ */
+function findBlatantMove(fen) {
+    const quick = scoreAllMoves(fen, TUTOR_BLATANT_DEPTH);
+    const bestCapture = quick.find((scored) => scored.isCapture);
+    const bestQuiet = quick.find((scored) => !scored.isCapture);
+    if (quick.length > 0 && quick[0].mateIn !== null && quick[0].mateIn > 0) {
+        return quick[0].move;
+    }
+    if (bestCapture === undefined) {
+        return "";
+    }
+    const quietValue = bestQuiet === undefined ? -100000 : tutorValue(bestQuiet);
+    return tutorValue(bestCapture) - quietValue >= TUTOR_BLATANT_GAIN ? bestCapture.move : "";
 }
 
 /**

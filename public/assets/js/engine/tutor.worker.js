@@ -10,7 +10,9 @@
  * GarboChess helpers, the review's pattern detectors, the tutor's choices.
  *
  * Messages in:
- *   { type: "teach", fen, gameId, ply, tutorMoveNumber, themes, gentle, depthCap }
+ *   { type: "teach", fen, gameId, ply, tutorMoveNumber, themes, gentle, depthCap, chapterEngine }
+ *       chapterEngine: the engine block of the computer player of the chapter's
+ *       strength (computer-players.json), played when the tutor is behind (A206)
  *   { type: "study", fen, depthCap }     the student's turn: their moves scored, the tutor's idea
  * Messages out:
  *   { type: "taught", move, deliberate, theme, reply, ending, tutorKinds }
@@ -25,6 +27,7 @@
 importScripts(
     "../../vendor/garbochess/garbochess.js",
     "move-chooser.js",
+    "opening-book.js",
     "garbochess-engine.js",
     "../review/detectors.js",
     "tutor-chooser.js"
@@ -57,11 +60,19 @@ function depthForDevice(depthCap) {
 
 function teach(request) {
     const depth = depthForDevice(request.depthCap);
+    const gameId = String(request.gameId);
     const scores = scoreAllMoves(request.fen, depth);
-    const ending = tutorEnding(scores, request.ply);
-    const deliberateTurn = isDeliberateTurn(String(request.gameId), request.tutorMoveNumber);
+    const ending = tutorEnding(scores, request.ply, request.fen);
+    const deliberateTurn = isDeliberateTurn(gameId, request.tutorMoveNumber, request.ply);
     const offers = deliberateTurn ? findTeachingOffers(request.fen, scores, request.themes, depth) : [];
-    const choice = chooseTutorMove(scores, offers, { deliberateTurn: deliberateTurn, gentle: request.gentle, ply: request.ply });
+    const choice = chooseTutorMove(scores, offers, {
+        deliberateTurn: deliberateTurn,
+        gentle: request.gentle,
+        ply: request.ply,
+        blatant: findBlatantMove(request.fen),
+        // Only needed when the tutor is behind or level (saves time on phones).
+        chapterMove: tutorValue(scores[0]) <= 0 ? chapterMove(request, gameId) : "",
+    });
     return {
         type: "taught",
         move: choice.move,
@@ -71,6 +82,24 @@ function teach(request) {
         ending: ending,
         tutorKinds: choice.deliberate ? [] : patternKindsOf(request.fen, choice.move),
     };
+}
+
+/**
+ * The move of the computer player of the chapter's strength (A206), with
+ * its own depth and blind spots, never deeper than the device allows; ""
+ * when the page sent no player.
+ */
+function chapterMove(request, gameId) {
+    if (!request.chapterEngine) {
+        return "";
+    }
+    const player = JSON.parse(JSON.stringify(settingsForGame(request.chapterEngine, gameId)));
+    const cap = depthForDevice(request.depthCap);
+    if (player.depth) {
+        player.depth.depthCap = Math.min(player.depth.depthCap || cap, cap);
+        player.depth.baseDepth = Math.min(player.depth.baseDepth, cap);
+    }
+    return decideMove(request.fen, player, gameId, request.ply, null).move;
 }
 
 // ===== The student's turn =====

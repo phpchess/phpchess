@@ -10,7 +10,9 @@
  *     tutor's moves; A199 aims at about one pawn);
  *   - deliberate moves per game, and how often the student found the reply;
  *   - resignations and draw offers (A204);
- *   - the time per tutor move (A198: the phone budget).
+ *   - the time per tutor move (A198: the phone budget);
+ *   - game length in moves: average, longest, how many past move 60 (A205);
+ *   - how the tutor chose: level, chapter level (A206), blatant (A207), deliberate.
  *
  * Any number in tutor-chooser.js can be tried without editing it:
  *   --set=TUTOR_OFFER_MOST_LOSS=400 --set=TUTOR_RESIGN_SCORE=-700
@@ -106,7 +108,7 @@ function loadTutorEngine() {
     const names = [
         "loadPosition", "GenerateValidMoves", "FormatMove", "MakeMove", "GetFen", "isCaptureMove",
         "scoreAllMoves", "decideMove", "settingsForGame",
-        "chooseTutorMove", "tutorEnding", "isDeliberateTurn", "findTeachingOffers", "isBlunder", "tutorValue",
+        "chooseTutorMove", "tutorEnding", "isDeliberateTurn", "findTeachingOffers", "findBlatantMove", "isBlunder", "tutorValue",
     ];
     const exportCode = "\nreturn {" + names.map((name) => name + ": " + name).join(", ")
         + ", get g_board() { return g_board; }, get g_inCheck() { return g_inCheck; } };";
@@ -134,9 +136,10 @@ function playTutorGame(chapter, slot) {
     const studentSettings = engine.settingsForGame(student.engine, gameId);
     const studentSide = studentColour(chapter, slot);
     const gentle = isGentle(chapter, slot);
+    const tutorChapterSettings = engine.settingsForGame(student.engine, gameId + "-tutor");
     let fen = TUTOR_START_FENS[chapter] || NORMAL_START;
     const facts = { chapter, slot, gentle, student: student.name, result: "", reason: "", plies: 0,
-        deliberate: 0, found: 0, scores: [], tutorMilliseconds: [] };
+        deliberate: 0, found: 0, scores: [], tutorMilliseconds: [], reasons: {} };
     const seen = new Map();
     let tutorMoves = 0;
     let waitingReply = "";
@@ -161,7 +164,7 @@ function playTutorGame(chapter, slot) {
             const startedAt = performance.now();
             tutorMoves++;
             const scores = engine.scoreAllMoves(fen, depth);
-            const ending = engine.tutorEnding(scores, ply);
+            const ending = engine.tutorEnding(scores, ply, fen);
             if (ending === "resign") {
                 facts.result = "won";
                 facts.reason = "tutor resigned";
@@ -172,9 +175,14 @@ function playTutorGame(chapter, slot) {
                 facts.reason = "draw offered";
                 break;
             }
-            const deliberateTurn = engine.isDeliberateTurn(gameId, tutorMoves);
+            const deliberateTurn = engine.isDeliberateTurn(gameId, tutorMoves, ply);
             const offers = deliberateTurn ? engine.findTeachingOffers(fen, scores, tutorThemes(chapter), depth) : [];
-            const choice = engine.chooseTutorMove(scores, offers, { deliberateTurn, gentle, ply });
+            // When behind, the tutor plays like the chapter's computer player (A206),
+            // here the same player as the student, capped at the tuning depth.
+            const chapterMove = engine.tutorValue(scores[0]) <= 0 ? engine.decideMove(fen, tutorChapterSettings, gameId, ply, null).move : "";
+            const blatant = engine.findBlatantMove(fen);
+            const choice = engine.chooseTutorMove(scores, offers, { deliberateTurn, gentle, ply, blatant, chapterMove });
+            facts.reasons[choice.reason] = (facts.reasons[choice.reason] || 0) + 1;
             facts.tutorMilliseconds.push(Math.round(performance.now() - startedAt));
             facts.scores.push(engine.tutorValue(scores.find((scored) => scored.move === choice.move)));
             if (choice.deliberate) {
@@ -206,10 +214,21 @@ function average(numbers) {
     return numbers.length === 0 ? 0 : numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
 }
 
+/** How often the tutor chose each way: "level 40, chapter level 12, blatant 3, deliberate 5". */
+function reasonSummary(games) {
+    const totals = {};
+    for (const game of games) {
+        for (const [reason, count] of Object.entries(game.reasons)) {
+            totals[reason] = (totals[reason] || 0) + count;
+        }
+    }
+    return Object.entries(totals).map(([reason, count]) => reason + " " + count).join(", ");
+}
+
 const allGames = [];
 console.log("Tutor tuning: depth " + depth + ", " + gamesPerChapter + " games per chapter"
     + (overrides.length > 0 ? ", " + overrides.map((pair) => pair.join("=")).join(" ") : ""));
-console.log("chapter | student            | W-D-L  | plies | level avg/max | deliberate/game | found | resigns | draws | ms/move avg/max");
+console.log("chapter | student            | W-D-L  | moves avg/max/>60 | level avg/max | deliberate/game | found | resigns | draws | ms/move avg/max | tutor's choices");
 for (const chapter of chapters) {
     const games = [];
     for (let slot = 1; slot <= gamesPerChapter; slot++) {
@@ -225,13 +244,15 @@ for (const chapter of chapters) {
         String(chapter).padStart(7),
         games[0].student.padEnd(18),
         (count("won") + "-" + count("drawn") + "-" + count("lost")).padEnd(6),
-        String(Math.round(average(games.map((game) => game.plies)))).padStart(5),
+        (Math.round(average(games.map((game) => game.plies)) / 2) + "/" + Math.ceil(Math.max(...games.map((game) => game.plies)) / 2)
+            + "/" + games.filter((game) => game.plies > 120).length).padStart(17),
         (Math.round(average(levels)) + "/" + Math.max(0, ...levels)).padStart(13),
         (deliberate / games.length).toFixed(1).padStart(15),
         (deliberate === 0 ? "-" : Math.round(100 * found / deliberate) + "%").padStart(5),
         String(games.filter((game) => game.reason === "tutor resigned").length).padStart(7),
         String(games.filter((game) => game.reason === "draw offered").length).padStart(5),
         (Math.round(average(times)) + "/" + Math.max(0, ...times)).padStart(15),
+        reasonSummary(games),
     ].join(" | "));
 }
 
