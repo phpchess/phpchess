@@ -167,8 +167,9 @@ final class WorkListTest extends TestCase
         $admin->post("/admin/errors/{$groupId}/handled");
         self::assertSame(0, $groups->countWaiting());
 
-        // It happens again: it waits again.
-        file_put_contents($log, "[2026-12-01 09:00:00] RuntimeException: game 14 not found in /x/src/A.php:5\n", FILE_APPEND);
+        // It happens again (after "handled", so dated from today, not a fixed day): it waits again.
+        $later = gmdate('Y-m-d H:i:s', time() + 86_400);
+        file_put_contents($log, "[{$later}] RuntimeException: game 14 not found in /x/src/A.php:5\n", FILE_APPEND);
         $admin->get('/admin/errors');
         self::assertSame(1, $groups->countWaiting());
 
