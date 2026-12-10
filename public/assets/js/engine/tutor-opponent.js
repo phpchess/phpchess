@@ -1,0 +1,322 @@
+/**
+ * The tutor on the game page of a ladder tutor game (Tutor-10, A188, A197-A204).
+ *
+ * templates/play/game.php loads this script instead of computer-opponent.js
+ * when the game is a tutor game. It does three things:
+ *
+ *   1. The tutor's move: on the tutor's turn it asks tutor.worker.js for a
+ *      teaching move and sends it to POST /games/{id}/computer-move; the
+ *      server checks it like every move (K1) and answers at once (A197).
+ *   2. The STOP panel (A201): before each student move a short prompt with
+ *      the tutor's face, picked by pickPrompt (tutor-chooser.js). "See it
+ *      from my side" turns the board round and shows the tutor's idea.
+ *   3. The student's move: a deliberate move found is named first (A128);
+ *      a blunder is shown with "Try that move again" (a take-back) or
+ *      "Play on" (A202). The tutor waits for the choice.
+ *
+ * game-page.js tells this script every new state ("game-state") and draws
+ * what this script asks ("tutor-arrows", "tutor-flip").
+ *
+ * Page data used: data-state, data-base-path, data-csrf-token,
+ * data-computer-colour, data-computer-depth-cap, data-tutor (JSON:
+ * chapter, slot, themes, gentle, explainAtOnce, faces {mood: address},
+ * texts {key: text}).
+ */
+
+// ===== Reading what the server put on the page =====
+
+const page = document.getElementById('game-page');
+const basePath = page.dataset.basePath;
+const csrfToken = page.dataset.csrfToken;
+const tutorColour = page.dataset.computerColour;
+const depthCap = parseInt(page.dataset.computerDepthCap, 10);
+const tutor = JSON.parse(page.dataset.tutor);
+
+const panel = document.getElementById('tutor-panel');
+const panelFace = document.getElementById('tutor-face');
+const panelLetter = document.getElementById('tutor-letter');
+const panelText = document.getElementById('tutor-text');
+const panelButtons = document.getElementById('tutor-buttons');
+const sideButton = document.getElementById('tutor-my-side');
+
+const worker = new Worker(basePath + '/assets/js/engine/tutor.worker.js');
+
+// The worker answers in the order it was asked; each answer goes to the
+// handler waiting for its type. A study may still run when the student
+// moves, so the two kinds never share one handler.
+let onTaught = null;
+let onStudied = null;
+worker.onmessage = (event) => {
+    const answer = event.data;
+    if (answer.type === 'taught' && onTaught !== null) {
+        onTaught(answer);
+    } else if (answer.type === 'studied' && onStudied !== null) {
+        onStudied(answer);
+    } else if (answer.type === 'error') {
+        decidingPly = null;
+        showPanel('missed', '', text('tutor.engine_failed'));
+    }
+};
+
+// ===== What the script remembers during the game =====
+
+let decidingPly = null;          // the ply the tutor is deciding, so no turn is played twice
+let studiedPly = null;           // the ply whose student position was studied
+let studied = null;              // {ply, fen, scores, idea, looseSquares} of the student's last turn
+let lastTutorMove = null;        // {ply, move, deliberate, theme, reply, tutorKinds} of the tutor's last move
+let waitingForChoice = false;    // a blunder is shown: the tutor waits for "try again" or "play on"
+let missedOffer = false;         // the student missed the last deliberate move: explain next time (A203)
+let drawOffered = false;         // the tutor offers a draw once per visit (A204)
+let showingMySide = false;       // the board is turned to the tutor's side
+
+// ===== Texts and the panel =====
+
+/** A text from lang/en.php with {name} filled in. */
+function text(key, values = {}) {
+    let result = tutor.texts[key] || key;
+    for (const [name, value] of Object.entries(values)) {
+        const shown = name === 'theme' ? (tutor.texts['tutor.theme.' + value] || value) : String(value);
+        result = result.replaceAll('{' + name + '}', shown);
+    }
+    return result;
+}
+
+/** Shows the panel: a mood (face), a STOP letter ('' for none), a text and buttons. */
+function showPanel(mood, letter, message, buttons = []) {
+    panelFace.src = tutor.faces[mood] || tutor.faces.neutral;
+    panelLetter.textContent = letter;
+    panelLetter.hidden = letter === '';
+    panelText.textContent = message;
+    panelButtons.innerHTML = '';
+    for (const button of buttons) {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'button';
+        element.textContent = button.label;
+        element.addEventListener('click', button.onClick);
+        panelButtons.appendChild(element);
+    }
+    panel.hidden = false;
+}
+
+function drawArrows(arrows) {
+    page.dispatchEvent(new CustomEvent('tutor-arrows', {detail: arrows}));
+}
+
+// ===== Talking to the server =====
+
+async function post(path, fields) {
+    const body = new URLSearchParams({_csrf: csrfToken, ...fields});
+    const response = await fetch(basePath + path, {
+        method: 'POST', headers: {'Accept': 'application/json'}, body: body, credentials: 'same-origin',
+    });
+    return {ok: response.ok, answer: await response.json()};
+}
+
+/** Sends the tutor's move and hands the server's answer to the board. */
+async function sendTutorMove(state, uci) {
+    try {
+        const sent = await post('/games/' + state.id + '/computer-move', {ply: String(state.ply), move: uci});
+        if (!sent.ok) {
+            decidingPly = null;   // another tab was first: the next news shows it
+            return;
+        }
+        page.dispatchEvent(new CustomEvent('game-news', {detail: sent.answer}));
+    } catch (error) {
+        decidingPly = null;
+        showPanel('missed', '', text('tutor.connection'));
+    }
+}
+
+/** The tutor resigns or offers a draw (A204). */
+async function endGame(state, outcome) {
+    const sent = await post('/games/' + state.id + '/tutor/end', {outcome: outcome});
+    if (sent.ok) {
+        page.dispatchEvent(new CustomEvent('game-news', {detail: sent.answer}));
+    }
+}
+
+/** "Try that move again" (A202): the student's move goes back; the page reloads to show it. */
+async function takeBack(state) {
+    const sent = await post('/games/' + state.id + '/tutor/take-back', {ply: String(state.ply)});
+    if (sent.ok) {
+        window.location.reload();
+    }
+}
+
+// ===== Whose move =====
+
+/** Who played the move that led to this ply (1 = the first move). */
+function moverOf(state, ply) {
+    const firstMover = state.start_fen.split(' ')[1];
+    if (ply % 2 === 1) {
+        return firstMover;
+    }
+    return firstMover === 'w' ? 'b' : 'w';
+}
+
+/** 1 for the tutor's first move in the game, then 2, 3 ... */
+function tutorMoveNumber(state) {
+    let count = 0;
+    for (let ply = 1; ply <= state.ply; ply++) {
+        if (moverOf(state, ply) === tutorColour) {
+            count++;
+        }
+    }
+    return count + 1;
+}
+
+// ===== The student's move, just played =====
+
+/**
+ * Looks at the student's last move before the tutor answers: a deliberate
+ * move found, a deliberate move missed, or a blunder. Returns true when
+ * the tutor must wait for the student's choice.
+ */
+function judgeStudentMove(state) {
+    const last = state.moves[state.moves.length - 1];
+    if (!last || !studied || studied.ply !== state.ply - 1) {
+        return false;
+    }
+    drawArrows([]);
+    const offer = lastTutorMove && lastTutorMove.deliberate && lastTutorMove.ply === state.ply - 1 ? lastTutorMove : null;
+
+    // Found first (A128): the student answered the deliberate move.
+    if (offer && last.uci === offer.reply) {
+        missedOffer = false;
+        showPanel('found', 'O', text('tutor.found', {theme: offer.theme}));
+        return false;
+    }
+    if (offer) {
+        missedOffer = true;
+    }
+
+    // A blunder: show it, offer the take-back, wait (A202).
+    if (window.isBlunder(studied.scores, last.uci)) {
+        const best = studied.scores[0];
+        waitingForChoice = true;
+        drawArrows([{from: best.move.slice(0, 2), to: best.move.slice(2, 4), kind: 'good'}]);
+        showPanel('missed', 'S', text('tutor.blunder', {square: last.uci.slice(2, 4)}), [
+            {label: text('tutor.try_again'), onClick: () => takeBack(state)},
+            {label: text('tutor.play_on'), onClick: () => {
+                waitingForChoice = false;
+                drawArrows([]);
+                takeTurnIfNeeded(state);
+            }},
+        ]);
+        return true;
+    }
+    return false;
+}
+
+// ===== The tutor's turn =====
+
+function takeTurnIfNeeded(state) {
+    if (state.state !== 'running') {
+        showEnd(state);
+        return;
+    }
+    if (state.side_to_move !== tutorColour) {
+        studyIfNeeded(state);
+        return;
+    }
+    if (decidingPly === state.ply || waitingForChoice) {
+        return;
+    }
+    if (judgeStudentMove(state)) {
+        return;
+    }
+    decidingPly = state.ply;
+    onTaught = (answer) => {
+        if (answer.ending === 'resign') {
+            showPanel('win', '', text('tutor.resigns'));
+            endGame(state, 'resign');
+            return;
+        }
+        if (answer.ending === 'draw' && !drawOffered && state.draw_offered_by === null) {
+            drawOffered = true;
+            decidingPly = null;
+            showPanel('neutral', '', text('tutor.draw_offer'));
+            endGame(state, 'draw');
+            return;
+        }
+        lastTutorMove = {ply: state.ply + 1, move: answer.move, deliberate: answer.deliberate, theme: answer.theme, reply: answer.reply, tutorKinds: answer.tutorKinds};
+        // A short pause, so the move never appears in the same instant (phones).
+        window.setTimeout(() => sendTutorMove(state, answer.move), 600);
+    };
+    worker.postMessage({
+        type: 'teach', fen: state.fen, gameId: String(state.id), ply: state.ply,
+        tutorMoveNumber: tutorMoveNumber(state), themes: tutor.themes, gentle: tutor.gentle, depthCap: depthCap,
+    });
+}
+
+// ===== The student's turn: study the position, show the prompt =====
+
+function studyIfNeeded(state) {
+    if (studiedPly === state.ply) {
+        return;
+    }
+    studiedPly = state.ply;
+    showingMySide = false;
+    onStudied = (answer) => {
+        if (answer.fen !== state.fen) {
+            return;   // an older position's study: the game has moved on
+        }
+        studied = {ply: state.ply, fen: answer.fen, scores: answer.scores, idea: answer.idea, looseSquares: answer.looseSquares};
+        showPrompt(state);
+    };
+    worker.postMessage({type: 'study', fen: state.fen, depthCap: depthCap});
+}
+
+/** The STOP prompt before the student's move (A201). */
+function showPrompt(state) {
+    const tutorJustMoved = lastTutorMove !== null && lastTutorMove.ply === state.ply;
+    const facts = {
+        offer: tutorJustMoved && lastTutorMove.deliberate ? lastTutorMove : null,
+        explain: tutor.explainAtOnce || missedOffer,
+        tutorKinds: tutorJustMoved ? lastTutorMove.tutorKinds : [],
+        tutorMove: tutorJustMoved ? lastTutorMove.move : '',
+        looseSquares: studied.looseSquares,
+        ply: state.ply,
+    };
+    const prompt = pickTutorPrompt(facts);
+    const mood = prompt.letter === 'T' ? 'threat' : 'neutral';
+    showPanel(mood, prompt.letter, text(prompt.key, prompt.values));
+    drawArrows(prompt.arrows);
+    if (facts.offer) {
+        missedOffer = false;
+    }
+}
+
+// pickPrompt and isBlunder live in tutor-chooser.js (a plain script for the
+// worker and the tests). The page loads the same file as a classic script
+// before this one, so they are found on window.
+const pickTutorPrompt = window.pickPrompt;
+
+// ===== "See it from my side" (A201) =====
+
+sideButton.addEventListener('click', () => {
+    page.dispatchEvent(new CustomEvent('tutor-flip'));
+    showingMySide = !showingMySide;
+    if (showingMySide && studied && studied.idea) {
+        drawArrows([{from: studied.idea.slice(0, 2), to: studied.idea.slice(2, 4), kind: 'idea'}]);
+        showPanel('neutral', 'T', text('tutor.my_side'));
+    } else {
+        drawArrows([]);
+    }
+});
+
+// ===== The end: on to the review (A188) =====
+
+function showEnd(state) {
+    sideButton.hidden = true;
+    drawArrows([]);
+    const studentWon = (state.result === 'white_won' && tutorColour === 'b') || (state.result === 'black_won' && tutorColour === 'w');
+    const mood = state.result === 'draw' ? 'neutral' : (studentWon ? 'win' : 'loss');
+    showPanel(mood, '', text('tutor.game_over'));
+}
+
+// ===== Start =====
+
+page.addEventListener('game-state', (event) => takeTurnIfNeeded(event.detail));
+takeTurnIfNeeded(JSON.parse(page.dataset.state));

@@ -342,6 +342,29 @@ final class Games
         });
     }
 
+    /**
+     * Takes back the player's own last move (A202). Only the ladder's tutor
+     * games allow this; the caller checks that it is one (LadderController).
+     * $expectedPly is the ply the player's page shows, so a take-back never
+     * removes a move the page has not seen.
+     */
+    public function takeBack(int $gameId, int $userId, int $expectedPly): void
+    {
+        $this->database->transaction(function () use ($gameId, $userId, $expectedPly): void {
+            $game = $this->lockedRunningPlayerGame($gameId, $userId);
+            if ($game->ply !== $expectedPly || $game->ply < 1) {
+                throw new PlayRefused('play.board_out_of_date');
+            }
+            // The last move must be the player's own: it is now the other side's turn.
+            if ($game->playerToMoveId() === $userId) {
+                throw new PlayRefused('play.not_your_turn');
+            }
+            $earlier = $this->games->moves($game->id, $game->ply - 2);
+            $fenBefore = $game->ply >= 2 && $earlier !== [] ? $earlier[0]['fen_after'] : $game->startFen;
+            $this->games->removeLastMove($game->id, $game->ply, $fenBefore);
+        });
+    }
+
     /** The legal move for UCI or SAN text, or null. SAN is compared without its "+" or "#". */
     public static function readMove(Position $position, string $moveText): ?Move
     {

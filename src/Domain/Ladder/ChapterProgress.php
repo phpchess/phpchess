@@ -20,7 +20,7 @@ final class ChapterProgress
     /**
      * @param list<int> $lessons     lesson slots done (1-20)
      * @param list<int> $puzzles     puzzle positions solved (1-100)
-     * @param list<int> $tutorGames  ids of reviewed tutor games (Tutor-10)
+     * @param list<int> $tutorGames  tutor-game slots done (1-10): finished and reviewed (A204)
      * @param int $finalGameId       the last final game, 0 = none yet
      * @param string $finalResult    WON, DRAWN, LOST, or '' while it runs
      * @param ?int $passedAt         when the chapter was passed, or null
@@ -67,6 +67,12 @@ final class ChapterProgress
     public function withPuzzle(int $position): self
     {
         return new self($this->chapter, $this->lessons, self::added($this->puzzles, $position), $this->tutorGames, $this->finalGameId, $this->finalResult, $this->passedAt);
+    }
+
+    /** The same progress with a tutor-game slot done (finished and reviewed, A204). */
+    public function withTutorGame(int $slot): self
+    {
+        return new self($this->chapter, $this->lessons, $this->puzzles, self::added($this->tutorGames, $slot), $this->finalGameId, $this->finalResult, $this->passedAt);
     }
 
     /** A new final game has started; the earlier result is forgotten, a pass is kept. */

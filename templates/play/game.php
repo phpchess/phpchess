@@ -45,6 +45,10 @@
  * $computer: when the viewer plays the computer (Engine-1), array{colour, name,
  * engineJson, depthCap}, else null. Then the engine runs in this page
  * (computer-opponent.js) and there are no draw offers, pace changes or rematches.
+ * $tutor: for the student of a ladder tutor game (Tutor-10, A197-A204),
+ * array{json, announce, faceUrl}, else null. Then tutor-opponent.js runs
+ * instead of computer-opponent.js, and the tutor's STOP panel shows under
+ * the board (A201).
  */
 
 use PhpChess\Domain\Chess\Position;
@@ -113,6 +117,9 @@ $partVariables = [
      data-text-computer-thinking="<?= e($t->text('computer.thinking', ['name' => $computer['name']])) ?>"
      data-text-computer-failed="<?= e($t->text('computer.engine_failed')) ?>"
      data-computer-reply-waiting="<?= e($computer['replyText']) ?>"
+     <?php endif; ?>
+     <?php if ($tutor !== null) : ?>
+     data-tutor="<?= e($tutor['json']) ?>"
      <?php endif; ?>>
 
     <!-- ===== Above the board: White | clock | Black ===== -->
@@ -280,6 +287,19 @@ $partVariables = [
         </table>
     </div>
 
+    <?php // ===== The tutor's STOP panel (Tutor-10, A201): filled by tutor-opponent.js ===== ?>
+    <?php if ($tutor !== null) : ?>
+        <section class="tutor-panel" id="tutor-panel" aria-live="polite">
+            <img class="tutor-face" id="tutor-face" src="<?= e($tutor['faceUrl']) ?>" alt="<?= e($t->text('review.tutor')) ?>" width="64" height="64">
+            <div class="tutor-words">
+                <span class="tutor-letter" id="tutor-letter" hidden></span>
+                <p id="tutor-text"><?= e($tutor['announce']) ?></p>
+                <div class="tutor-buttons" id="tutor-buttons"></div>
+                <button type="button" class="button" id="tutor-my-side"><?= e($t->text('tutor.my_side_button')) ?></button>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <p class="game-links muted centred">
         <?= e($t->text($game->isRated ? 'play.rated' : 'game.unrated')) ?>
         <?php if ($game->daysPerMove !== null) : ?>
@@ -295,6 +315,10 @@ $partVariables = [
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
 <script type="module" src="<?= e($basePath) ?>/assets/js/board/game-page.js"></script>
-<?php if ($computerOpponent) : ?>
+<?php if ($tutor !== null) : ?>
+    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
+    <script src="<?= e($basePath) ?>/assets/js/engine/tutor-chooser.js"></script>
+    <script type="module" src="<?= e($basePath) ?>/assets/js/engine/tutor-opponent.js"></script>
+<?php elseif ($computerOpponent) : ?>
     <script type="module" src="<?= e($basePath) ?>/assets/js/engine/computer-opponent.js"></script>
 <?php endif; ?>

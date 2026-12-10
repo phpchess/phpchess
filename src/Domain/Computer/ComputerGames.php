@@ -244,8 +244,10 @@ final class ComputerGames
      * Plays the move the member's browser decided for the computer. Refused
      * unless the sender plays this game against a computer and it is the
      * computer's turn; the move itself is checked by Games::move().
+     * $answerAtOnce: a ladder tutor game has no clock but is answered at
+     * once, never held (A197).
      */
-    public function playComputerMove(int $gameId, int $senderId, int $expectedPly, string $moveText, int $now, ?int $nowMs = null): Game
+    public function playComputerMove(int $gameId, int $senderId, int $expectedPly, string $moveText, int $now, ?int $nowMs = null, bool $answerAtOnce = false): Game
     {
         $game = $this->gameRepository->find($gameId);
         if ($game === null || !$game->isPlayer($senderId)) {
@@ -258,7 +260,7 @@ final class ComputerGames
         $computerId = $computer['colour'] === Position::WHITE ? $game->whiteId : $game->blackId;
 
         // A correspondence game: keep the reply for later, to the pace (A86).
-        if (!$game->isTimed()) {
+        if (!$game->isTimed() && !$answerAtOnce) {
             if ($game->ply !== $expectedPly) {
                 throw new PlayRefused('play.board_out_of_date');
             }

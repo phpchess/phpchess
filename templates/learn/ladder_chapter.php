@@ -5,7 +5,7 @@
  * Four tiles, each with what is done so far and a "next" button:
  *   1. lessons (the list below: done ones ticked, empty slots "coming soon");
  *   2. puzzles (the next one not solved);
- *   3. tutor games (Tutor-10: "coming soon" until then);
+ *   3. tutor games (Tutor-10, A197-A204): the next one not done, started by a form;
  *   4. the final game: what it needs, the opponent, and the start button.
  *
  * The numbers are the player's own, never compared with others (A128).
@@ -46,11 +46,23 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
     <?php endif; ?>
 
     <?php // ===== 3. Tutor games (Tutor-10) ===== ?>
-    <section class="ladder-tile">
+    <section class="ladder-tile" id="tutor">
         <h2><?= e($t->text('ladder.kind.tutor')) ?></h2>
         <p class="ladder-count"><?= e((string) count($progress->tutorGames)) ?> / <?= e((string) Ladder::TUTOR_GAMES_PER_CHAPTER) ?></p>
         <?php if (!Ladder::tutorGamesAreBuilt()) : ?>
             <p class="muted"><?= e($t->text('ladder.coming_soon')) ?></p>
+        <?php else : ?>
+            <p class="muted"><?= e($t->text('ladder.tutor_intro')) ?></p>
+            <?php // The first tutor game not yet done; all done: the first again (A204). ?>
+            <?php $nextTutorGame = 1; ?>
+            <?php while ($nextTutorGame < Ladder::TUTOR_GAMES_PER_CHAPTER && in_array($nextTutorGame, $progress->tutorGames, true)) : ?>
+                <?php $nextTutorGame++; ?>
+            <?php endwhile; ?>
+            <form method="post" action="<?= e($chapterPath) ?>/tutor/<?= e((string) $nextTutorGame) ?>">
+                <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                <button type="submit" class="button"><?= e($t->text('ladder.tutor_play', ['number' => $nextTutorGame])) ?></button>
+            </form>
+            <p class="muted"><?= e($t->text('ladder.tutor_counts')) ?></p>
         <?php endif; ?>
     </section>
 

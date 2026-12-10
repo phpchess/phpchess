@@ -48,6 +48,9 @@ $linkOf = static function (array $dot) use ($chapterPath, $solved): string {
 
         return $chapterPath . '/puzzles/' . $first;
     }
+    if ($dot['kind'] === LadderMap::TUTOR_GAME) {
+        return $chapterPath . '#tutor';
+    }
 
     return $chapterPath;
 };

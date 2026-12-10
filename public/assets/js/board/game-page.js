@@ -43,6 +43,7 @@
 import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
 import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
 import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
+import {Arrows, ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {startTransport} from './transport.js';
 import {planNews, boardShows} from './news-plan.js';
@@ -114,7 +115,8 @@ function setUpBoard() {
         orientation: viewerColour === 'b' ? COLOR.black : COLOR.white,
         assetsUrl: basePath + '/assets/vendor/cm-chessboard/assets/',
         style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 200},
-        extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}],
+        // Arrows: the tutor's panel shows its ideas on the board (Tutor-10, A201).
+        extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}, {class: Arrows}],
     });
 
     keepDraggingWithinTheSecurityPolicy(board);
@@ -823,4 +825,16 @@ sendQueuedMove();
 // The computer opponent (Engine-1) sends its move itself and hands the server's
 // answer here, so the board shows it like any other news.
 page.addEventListener('game-news', (event) => applyServerState(event.detail));
+
+// The tutor's panel (tutor-opponent.js, Tutor-10, A201) draws arrows and turns
+// the board round to show what the tutor sees. An empty list clears them.
+// Arrow kinds: "idea" (blue), "good" (green), "threat" (red).
+const TUTOR_ARROWS = {idea: ARROW_TYPE.info, good: ARROW_TYPE.success, threat: ARROW_TYPE.danger};
+page.addEventListener('tutor-arrows', (event) => {
+    board.removeArrows();
+    for (const arrow of event.detail) {
+        board.addArrow(TUTOR_ARROWS[arrow.kind] || ARROW_TYPE.info, arrow.from, arrow.to);
+    }
+});
+page.addEventListener('tutor-flip', () => handleToolButton('flip'));
 announceState();

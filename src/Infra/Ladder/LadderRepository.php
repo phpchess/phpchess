@@ -199,6 +199,61 @@ final class LadderRepository extends Repository
         );
     }
 
+    // ===== Tutor games (Tutor-10, A197) =====
+
+    /** Marks a new game as tutor game $slot of a chapter. */
+    public function addTutorGame(int $gameId, int $userId, int $chapter, int $slot): void
+    {
+        $this->database->run(
+            'INSERT INTO ' . $this->table('ladder_tutor_games') . ' (game_id, user_id, chapter, slot, created_at) VALUES (?, ?, ?, ?, ?)',
+            [$gameId, $userId, $chapter, $slot, $this->now()],
+        );
+    }
+
+    /**
+     * The tutor-game row of a game, or null when it is not a tutor game.
+     *
+     * @return array{game_id: int, user_id: int, chapter: int, slot: int}|null
+     */
+    public function tutorGame(int $gameId): ?array
+    {
+        $row = $this->database->fetchRow(
+            'SELECT game_id, user_id, chapter, slot FROM ' . $this->table('ladder_tutor_games') . ' WHERE game_id = ?',
+            [$gameId],
+        );
+
+        return $row === null ? null : self::tutorGameOf($row);
+    }
+
+    /**
+     * A player's tutor games in one chapter, newest first.
+     *
+     * @return list<array{game_id: int, user_id: int, chapter: int, slot: int}>
+     */
+    public function tutorGamesOf(int $userId, int $chapter): array
+    {
+        $rows = $this->database->fetchAll(
+            'SELECT game_id, user_id, chapter, slot FROM ' . $this->table('ladder_tutor_games') . ' WHERE user_id = ? AND chapter = ? ORDER BY game_id DESC',
+            [$userId, $chapter],
+        );
+
+        return array_map(self::tutorGameOf(...), $rows);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array{game_id: int, user_id: int, chapter: int, slot: int}
+     */
+    private static function tutorGameOf(array $row): array
+    {
+        return [
+            'game_id' => self::intOf($row['game_id']),
+            'user_id' => self::intOf($row['user_id']),
+            'chapter' => self::intOf($row['chapter']),
+            'slot' => self::intOf($row['slot']),
+        ];
+    }
+
     // ===== Helpers =====
 
     /** @param array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} $puzzle */

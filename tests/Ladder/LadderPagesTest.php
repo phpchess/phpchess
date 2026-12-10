@@ -111,6 +111,9 @@ final class LadderPagesTest extends TestCase
         for ($position = 1; $position <= Ladder::PUZZLES_FOR_FINAL; $position++) {
             $progress = $progress->withPuzzle($position);
         }
+        for ($slot = 1; $slot <= Ladder::TUTOR_GAMES_FOR_FINAL; $slot++) {
+            $progress = $progress->withTutorGame($slot);
+        }
         $this->ladder->saveProgress($annaId, $progress);
 
         $anna->get('/learn/ladder/1');
