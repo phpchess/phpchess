@@ -233,7 +233,7 @@ final class GameController
      * tutor's panel needs, else null. The page then runs tutor-opponent.js
      * instead of computer-opponent.js.
      *
-     * @return array{json: string, announce: string, faceUrl: string}|null
+     * @return array{json: string, announce: string, faceUrl: string, chapter: int}|null
      */
     private function tutorFor(Game $game, int $viewerId, string $basePath): ?array
     {
@@ -271,6 +271,7 @@ final class GameController
             // The tutor names the theme at the start (A188).
             'announce' => $this->pages->text('tutor.announce', ['chapter' => $chapter, 'themes' => implode(', ', $themeNames)]),
             'faceUrl' => $faces['neutral'],
+            'chapter' => $chapter,
         ];
     }
 

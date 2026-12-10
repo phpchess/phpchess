@@ -79,6 +79,41 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
     }
 }
 
+/*
+ * A tutor game (Tutor-10): the same page, with the tutor's panel as a column
+ * on one side of the board and the moves on the other, as in replay mode.
+ * On a phone (narrower than 60rem) the panel stays under the board.
+ */
+.game-page { --tutor-column: 16rem; }
+@media (min-width: 60rem) {
+    .game-page.has-tutor {
+        --board-size: calc(var(--board-scale) * min(calc(100vw - 6rem - var(--tutor-column) - var(--move-column)), calc(100vh - 14rem)));
+        display: grid;
+        grid-template-columns: var(--tutor-column) var(--board-size) var(--move-column);
+        column-gap: 1.5rem;
+        justify-content: center;
+        align-items: start;
+    }
+    @supports (height: 100dvh) {
+        .game-page.has-tutor { --board-size: calc(var(--board-scale) * min(calc(100vw - 6rem - var(--tutor-column) - var(--move-column)), calc(100dvh - 14rem))); }
+    }
+    .game-page.has-tutor > * { grid-column: 2; margin-left: 0; margin-right: 0; }
+    .game-page.has-tutor > .tutor-panel {
+        grid-column: 1;
+        grid-row: 1 / span 20;
+        width: auto;
+        flex-direction: column;
+        align-items: center;
+        margin-block: 0;
+    }
+    .game-page.has-tutor > .move-panel {
+        grid-column: 3;
+        grid-row: 1 / span 20;
+        width: auto;
+        max-height: calc(100vh - 6rem);
+    }
+}
+
 .board-frame {
     touch-action: none;   /* dragging a piece must not scroll the page */
     transition: opacity 0.15s;

@@ -2063,6 +2063,7 @@ return [
     'tutor.try_again' => 'Try that move again',
     'tutor.play_on' => 'Play on',
     'tutor.my_side_button' => 'See it from my side',
+    'tutor.back_to_chapter' => 'Back to chapter {chapter}',
     'tutor.my_side' => 'From my side: the blue arrow is the move I would like to play next.',
     'tutor.resigns' => 'You are clearly winning: I give up. Well played.',
     'tutor.draw_offer' => 'The position is even and little is left. I offer a draw; you may accept it or play on.',

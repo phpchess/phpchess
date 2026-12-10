@@ -70,6 +70,7 @@ let missedOffer = false;         // the student missed the last deliberate move:
 let giftOwed = false;            // the student leads by a deliberate move they took: the tutor plays back to level (A209)
 let drawOffered = false;         // the tutor offers a draw once per visit (A204)
 let showingMySide = false;       // the board is turned to the tutor's side
+let gameOver = false;            // once over, only the end text shows: late answers are ignored
 
 // ===== Texts and the panel =====
 
@@ -231,6 +232,9 @@ function takeTurnIfNeeded(state) {
     }
     decidingPly = state.ply;
     onTaught = (answer) => {
+        if (gameOver) {
+            return;
+        }
         if (answer.isLevel) {
             giftOwed = false;
         }
@@ -266,7 +270,7 @@ function studyIfNeeded(state) {
     studiedPly = state.ply;
     showingMySide = false;
     onStudied = (answer) => {
-        if (answer.fen !== state.fen) {
+        if (gameOver || answer.fen !== state.fen) {
             return;   // an older position's study: the game has moved on
         }
         studied = {ply: state.ply, fen: answer.fen, scores: answer.scores, idea: answer.idea, looseSquares: answer.looseSquares};
@@ -303,6 +307,9 @@ const pickTutorPrompt = window.pickPrompt;
 // ===== "See it from my side" (A201) =====
 
 sideButton.addEventListener('click', () => {
+    if (gameOver) {
+        return;
+    }
     page.dispatchEvent(new CustomEvent('tutor-flip'));
     showingMySide = !showingMySide;
     if (showingMySide && studied && studied.idea) {
@@ -316,6 +323,9 @@ sideButton.addEventListener('click', () => {
 // ===== The end: on to the review (A188) =====
 
 function showEnd(state) {
+    gameOver = true;
+    onTaught = null;
+    onStudied = null;
     sideButton.hidden = true;
     drawArrows([]);
     const studentWon = (state.result === 'white_won' && tutorColour === 'b') || (state.result === 'black_won' && tutorColour === 'w');
