@@ -18,12 +18,12 @@ const MAX_PLIES = 300;
 // --- Small helpers about positions ---
 
 /** The position part of a FEN that matters for repetition (board, side, castling, en passant). */
-function repetitionKey(fen) {
+export function repetitionKey(fen) {
     return fen.split(" ").slice(0, 4).join(" ");
 }
 
 /** True when neither side can ever mate: bare kings, or king and one minor piece against a king. */
-function tooLittleMaterial(fen) {
+export function tooLittleMaterial(fen) {
     const pieces = fen.split(" ")[0].replace(/[^a-zA-Z]/g, "").replace(/[kK]/g, "");
     return pieces === "" || /^[nNbB]$/.test(pieces);
 }
@@ -32,7 +32,7 @@ function tooLittleMaterial(fen) {
  * Plays the move (text like "e2e4" or "e7e8q") in the engine and returns
  * { fen, resetsFiftyMoveCount }, or throws if the move is not legal.
  */
-function applyMove(engine, fen, moveText) {
+export function applyMove(engine, fen, moveText) {
     engine.loadPosition(fen);
     const move = engine.GenerateValidMoves().find((candidate) => engine.FormatMove(candidate) === moveText);
     if (move === undefined) {
@@ -46,7 +46,7 @@ function applyMove(engine, fen, moveText) {
 }
 
 /** Whether the side to move has no legal move, and whether it is in check. */
-function sideToMoveState(engine, fen) {
+export function sideToMoveState(engine, fen) {
     engine.loadPosition(fen);
     return { noMoves: engine.GenerateValidMoves().length === 0, inCheck: engine.g_inCheck };
 }
