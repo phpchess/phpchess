@@ -19,7 +19,8 @@
  *
  * Page data used: data-state, data-base-path, data-csrf-token,
  * data-computer-colour, data-computer-depth-cap, data-tutor (JSON:
- * chapter, slot, themes, gentle, explainAtOnce, faces {mood: address},
+ * chapter, slot, themes, gentle, explainAtOnce, chapterEngine (the engine block
+ * of the computer player of the chapter's strength, A206), faces {mood: address},
  * texts {key: text}).
  */
 
@@ -247,6 +248,7 @@ function takeTurnIfNeeded(state) {
     worker.postMessage({
         type: 'teach', fen: state.fen, gameId: String(state.id), ply: state.ply,
         tutorMoveNumber: tutorMoveNumber(state), themes: tutor.themes, gentle: tutor.gentle, depthCap: depthCap,
+        chapterEngine: tutor.chapterEngine,
     });
 }
 

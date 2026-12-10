@@ -205,6 +205,25 @@ final class LadderBook
     }
 
     /**
+     * The computer player of a chapter's strength (A206): the one nearest
+     * the chapter's middle rating. The tutor plays like it when behind.
+     *
+     * @param list<ComputerPlayer> $players
+     */
+    public static function chapterPlayer(int $chapter, array $players): ?ComputerPlayer
+    {
+        $middle = Ladder::topOf($chapter) - intdiv(Ladder::POINTS_PER_CHAPTER, 2);
+        $best = null;
+        foreach ($players as $player) {
+            if ($best === null || abs($player->elo - $middle) < abs($best->elo - $middle)) {
+                $best = $player;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
      * The computer account the tutor plays from (A197, A198): the strongest
      * computer player. Its engine settings are not used: the tutor chooses
      * its own moves (public/assets/js/engine/tutor-chooser.js).

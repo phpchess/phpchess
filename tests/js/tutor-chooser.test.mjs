@@ -22,7 +22,7 @@ const FILES = [
 ];
 const code = FILES.map((file) => readFileSync(join(projectFolder, file), "utf8")).join("\n;\n");
 const tutor = new Function("self", "postMessage", "importScripts", code
-    + "\nreturn { chooseTutorMove, tutorEnding, isDeliberateTurn, isBlunder, pickPrompt, findTeachingOffers, scoreAllMoves, tutorIdea };")({}, () => {}, () => {});
+    + "\nreturn { chooseTutorMove, tutorEnding, isDeliberateTurn, isBlunder, pickPrompt, findTeachingOffers, findBlatantMove, isEnding, scoreAllMoves, tutorIdea };")({}, () => {}, () => {});
 
 /** A made-up scored move. */
 function scored(move, centipawns, isCapture = false, mateIn = null) {
@@ -36,9 +36,21 @@ test("the tutor keeps the game level when it is ahead", () => {
     assert.equal(choice.deliberate, false);
 });
 
-test("the tutor plays its best move when behind", () => {
+test("when behind the tutor plays at the chapter's strength, never stronger (A206)", () => {
     const scores = [scored("a", -50), scored("b", -200)];
-    assert.equal(tutor.chooseTutorMove(scores, [], { deliberateTurn: false, gentle: false, ply: 10 }).move, "a");
+    assert.equal(tutor.chooseTutorMove(scores, [], { deliberateTurn: false, gentle: false, ply: 10, chapterMove: "b" }).move, "b");
+    assert.equal(tutor.chooseTutorMove(scores, [], { deliberateTurn: false, gentle: false, ply: 10 }).move, "a", "no chapter player: the best move");
+});
+
+test("a blatant mistake is taken, unless the tutor is far ahead already (A207)", () => {
+    const context = { deliberateTurn: false, gentle: false, ply: 30, blatant: "d4e5", chapterMove: "h2h3" };
+    assert.equal(tutor.chooseTutorMove([scored("d4e5", 250, true), scored("h2h3", 0)], [], context).move, "d4e5");
+    assert.notEqual(tutor.chooseTutorMove([scored("d4e5", 900, true), scored("x", 50)], [], context).move, "d4e5");
+});
+
+test("after move 25 the tutor prefers a trade among equal moves (A205)", () => {
+    const scores = [scored("q", 10), scored("x", 5, true)];
+    assert.equal(tutor.chooseTutorMove(scores, [], { deliberateTurn: false, gentle: false, ply: 60 }).move, "x");
 });
 
 test("in a gentle game the tutor does not win back the student's lead", () => {
@@ -60,7 +72,7 @@ test("in the opening a quiet move beats an equal trade", () => {
 test("a deliberate move is played when due and found", () => {
     const offers = [{ move: "h", theme: "fork", reply: "c3d5", loss: 250 }];
     const choice = tutor.chooseTutorMove([scored("a", 0)], offers, { deliberateTurn: true, gentle: false, ply: 20 });
-    assert.deepEqual(choice, { move: "h", deliberate: true, theme: "fork", reply: "c3d5" });
+    assert.deepEqual(choice, { move: "h", deliberate: true, theme: "fork", reply: "c3d5", reason: "deliberate" });
 });
 
 test("a deliberate move comes every 4 to 6 tutor moves", () => {
@@ -74,14 +86,31 @@ test("a deliberate move comes every 4 to 6 tutor moves", () => {
         const rhythm = turns[0];
         assert.ok(rhythm >= 4 && rhythm <= 6, "rhythm " + rhythm);
         assert.ok(turns.every((turn) => turn % rhythm === 0));
+        const late = tutor.isDeliberateTurn(gameId, 6, 90) || tutor.isDeliberateTurn(gameId, 7, 90);
+        assert.ok(late, "from move 40 every 2 or 3 (A205)");
     }
 });
 
-test("the tutor resigns when lost and offers a draw late in a level ending", () => {
-    assert.equal(tutor.tutorEnding([scored("a", -600)], 30), "resign");
-    assert.equal(tutor.tutorEnding([scored("a", 0, false, -3)], 30), "resign");
-    assert.equal(tutor.tutorEnding([scored("a", 10)], 130), "draw");
-    assert.equal(tutor.tutorEnding([scored("a", 10)], 60), "");
+test("a hanging piece is a blatant mistake (engine, A207)", () => {
+    // Black's knight on e4 hangs to the white queen; with nothing to take, nothing is blatant.
+    assert.equal(tutor.findBlatantMove("r3k3/8/8/8/4n3/8/4Q3/4K3 w - - 0 1"), "e2e4");
+    assert.equal(tutor.findBlatantMove("r3k3/8/8/8/8/8/3Q4/4K3 w - - 0 1"), "");
+});
+
+test("resigning and draws: the student may win an ending (A208)", () => {
+    const middlegame = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1";
+    const ending = "4k3/8/8/8/8/8/4PPP1/R3K3 w - - 0 1";
+    assert.equal(tutor.isEnding(ending), true);
+    assert.equal(tutor.isEnding(middlegame), false);
+    assert.equal(tutor.tutorEnding([scored("a", -600)], 30, middlegame), "resign");
+    assert.equal(tutor.tutorEnding([scored("a", -600)], 30, ending), "", "the student learns to win the ending");
+    assert.equal(tutor.tutorEnding([scored("a", -600)], 150, ending), "", "past move 70 too");
+    assert.equal(tutor.tutorEnding([scored("a", 0, false, -3)], 30, middlegame), "resign");
+    assert.equal(tutor.tutorEnding([scored("a", 100)], 130, middlegame), "draw");
+    assert.equal(tutor.tutorEnding([scored("a", 400)], 130, middlegame), "");
+    assert.equal(tutor.tutorEnding([scored("a", 400)], 150, middlegame), "draw", "from move 70");
+    assert.equal(tutor.tutorEnding([scored("a", -600)], 200, ending), "draw", "move 100");
+    assert.equal(tutor.tutorEnding([scored("a", 10)], 60, middlegame), "");
 });
 
 test("a student move losing two pawns is a blunder", () => {

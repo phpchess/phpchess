@@ -8,6 +8,7 @@ use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Chess\Pgn;
 use PhpChess\Domain\Community\GameChat;
 use PhpChess\Domain\Ladder\Ladder;
+use PhpChess\Domain\Ladder\LadderBook;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\Games;
@@ -256,6 +257,8 @@ final class GameController
             'slot' => $tutorGame['slot'],
             'themes' => $themes,
             'gentle' => Ladder::isSafeTutorGame($chapter, $tutorGame['slot']),
+            // Played when the tutor is behind, so a lead the student earns is kept (A206).
+            'chapterEngine' => LadderBook::chapterPlayer($chapter, $this->services->play()->computerGames()->allPlayers())?->engine,
             // Early chapters nudge first and explain after a miss (A203).
             'explainAtOnce' => $chapter > Ladder::GENTLE_CHAPTERS,
             'faces' => $faces,
