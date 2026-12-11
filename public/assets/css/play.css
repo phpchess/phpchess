@@ -80,44 +80,19 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 }
 
 /*
- * A tutor game (Tutor-10): the same page, with the tutor's panel as a column
- * on one side of the board and the moves on the other, as in replay mode.
- * On a phone (narrower than 60rem) the panel stays under the board.
+ * A tutor game (Tutor-10, A210): one column at every width. The tutor's panel
+ * above the board, the balance bar left of the board, no move list. The
+ * board gives up the panel's height and the bar's width.
  */
-.game-page { --tutor-column: 16rem; }
-@media (min-width: 60rem) {
-    .game-page.has-tutor {
-        --board-size: calc(var(--board-scale) * min(calc(100vw - 6rem - var(--tutor-column) - var(--move-column)), calc(100vh - 14rem)));
-        display: grid;
-        grid-template-columns: var(--tutor-column) var(--board-size) var(--move-column);
-        column-gap: 1.5rem;
-        justify-content: center;
-        align-items: start;
-    }
-    @supports (height: 100dvh) {
-        .game-page.has-tutor { --board-size: calc(var(--board-scale) * min(calc(100vw - 6rem - var(--tutor-column) - var(--move-column)), calc(100dvh - 14rem))); }
-    }
-    .game-page.has-tutor > * { grid-column: 2; margin-left: 0; margin-right: 0; }
-    .game-page.has-tutor > .tutor-panel {
-        grid-column: 1;
-        grid-row: 1 / span 20;
-        width: auto;
-        flex-direction: column;
-        align-items: center;
-        margin-block: 0;
-    }
-    .game-page.has-tutor > .move-panel {
-        grid-column: 3;
-        grid-row: 1 / span 20;
-        width: auto;
-        max-height: calc(100vh - 6rem);
-    }
+.game-page.has-tutor { --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem), calc(100vh - 22rem))); }
+@supports (height: 100dvh) {
+    .game-page.has-tutor { --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem), calc(100dvh - 22rem))); }
 }
+.game-page.has-tutor > .move-panel { display: none; }
+.game-page.has-tutor > .tutor-board-row { width: calc(var(--board-size) + 1.75rem); display: flex; gap: 0.25rem; align-items: stretch; }
+.tutor-board-row > .board-frame { width: var(--board-size); flex: none; }
+.game-page.has-tutor > .tutor-panel { margin-block: 0 var(--space-2); width: calc(var(--board-size) + 1.75rem); }
 
-.board-frame {
-    touch-action: none;   /* dragging a piece must not scroll the page */
-    transition: opacity 0.15s;
-}
 .board-frame.is-busy { opacity: 0.6; cursor: progress; }
 
 /* Above the board: White left, the clock in the middle, Black right. */
@@ -705,7 +680,9 @@ details.confirm summary { cursor: pointer; }
 .tutor-option img { border-radius: 50%; }
 /* The tutor game's STOP panel (Tutor-10, A201): the letter, the words, the buttons. */
 .tutor-words { flex: 1 1 auto; min-width: 0; }
-.tutor-letter { display: inline-block; min-width: var(--control-normal); padding-inline: var(--space-1); border-radius: 0.25rem; background: var(--colour-accent); color: var(--colour-accent-text); font-weight: bold; text-align: center; }
+.stop-strip { display: flex; gap: var(--space-1); margin: 0 0 var(--space-1); }
+.stop-letter { min-width: 1.75rem; padding: 0.1rem 0.4rem; border: 1px solid var(--colour-border); border-radius: 0.25rem; text-align: center; font-weight: bold; color: var(--colour-muted, #666); }
+.stop-letter.is-lit { background: var(--colour-accent); color: var(--colour-accent-text); border-color: var(--colour-accent); }
 .tutor-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
 /* The review screen's evaluation bar (Tutor-7): a narrow thermometer just outside
    the board's left edge. The board keeps its usual size, and the controls
@@ -746,3 +723,9 @@ details.confirm summary { cursor: pointer; }
 .ladder-tile { border: 1px solid var(--colour-border); border-radius: 12px; padding: var(--space-3); background: var(--colour-surface); }
 .ladder-tile h2 { margin-top: 0; font-size: var(--text-large); }
 .ladder-count { font-size: var(--heading-page); font-weight: 700; }
+
+/* A finished tutor game stays one column: replay mode does not move it into a grid (A210). */
+@media (min-width: 40rem) {
+    .game-page.has-tutor.mode-replay { display: block; }
+    .game-page.has-tutor.mode-replay > * { margin-left: auto; margin-right: auto; }
+}

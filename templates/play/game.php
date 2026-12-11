@@ -166,9 +166,34 @@ $partVariables = [
         </p>
     <?php endif; ?>
 
+    <?php // ===== The tutor's STOP panel above the board (Tutor-10, A201, A210): filled by tutor-opponent.js ===== ?>
+    <?php if ($tutor !== null) : ?>
+        <section class="tutor-panel" id="tutor-panel" aria-live="polite">
+            <img class="tutor-face" id="tutor-face" src="<?= e($tutor['faceUrl']) ?>" alt="<?= e($t->text('review.tutor')) ?>" width="64" height="64">
+            <div class="tutor-words">
+                <?php // STOP always in sight (A212): the letter the tutor's words are about lights up. ?>
+                <p class="stop-strip" aria-hidden="true">
+                    <?php foreach (['S', 'T', 'O', 'P'] as $stopLetter) : ?>
+                        <span class="stop-letter" data-stop-letter="<?= e($stopLetter) ?>"><?= e($stopLetter) ?></span>
+                    <?php endforeach; ?>
+                </p>
+                <p id="tutor-text"><?= e($tutor['announce']) ?></p>
+                <div class="tutor-buttons" id="tutor-buttons"></div>
+                <button type="button" class="button" id="tutor-my-side"><?= e($t->text('tutor.my_side_button')) ?></button>
+                <?php // The way back to the ladder, to go on with the chapter (lessons, the next tutor game). ?>
+                <p><a href="<?= e($basePath) ?>/learn/ladder/<?= e((string) $tutor['chapter']) ?>"><?= e($t->text('tutor.back_to_chapter', ['chapter' => $tutor['chapter']])) ?></a></p>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <!-- ===== The board ===== -->
     <h2 class="planning-title" id="planning-title" hidden></h2>
 
+    <?php // A tutor game: the balance bar left of the board, as tall as it (A210, Tutor-7). ?>
+    <?php if ($tutor !== null) : ?>
+        <div class="tutor-board-row">
+            <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
+    <?php endif; ?>
     <div class="board-frame board-theme-<?= e($boardTheme) ?>" id="board">
         <table class="text-board" aria-label="<?= e($t->text('game.board')) ?>">
             <?php for ($rowIndex = 0; $rowIndex < 8; $rowIndex++) : ?>
@@ -186,6 +211,9 @@ $partVariables = [
             <?php endfor; ?>
         </table>
     </div>
+    <?php if ($tutor !== null) : ?>
+        </div>
+    <?php endif; ?>
 
     <noscript><p class="notice-error"><?= e($t->text('game.needs_javascript')) ?></p></noscript>
 
@@ -287,20 +315,6 @@ $partVariables = [
         </table>
     </div>
 
-    <?php // ===== The tutor's STOP panel (Tutor-10, A201): filled by tutor-opponent.js ===== ?>
-    <?php if ($tutor !== null) : ?>
-        <section class="tutor-panel" id="tutor-panel" aria-live="polite">
-            <img class="tutor-face" id="tutor-face" src="<?= e($tutor['faceUrl']) ?>" alt="<?= e($t->text('review.tutor')) ?>" width="64" height="64">
-            <div class="tutor-words">
-                <span class="tutor-letter" id="tutor-letter" hidden></span>
-                <p id="tutor-text"><?= e($tutor['announce']) ?></p>
-                <div class="tutor-buttons" id="tutor-buttons"></div>
-                <button type="button" class="button" id="tutor-my-side"><?= e($t->text('tutor.my_side_button')) ?></button>
-                <?php // The way back to the ladder, to go on with the chapter (lessons, the next tutor game). ?>
-                <p><a href="<?= e($basePath) ?>/learn/ladder/<?= e((string) $tutor['chapter']) ?>"><?= e($t->text('tutor.back_to_chapter', ['chapter' => $tutor['chapter']])) ?></a></p>
-            </div>
-        </section>
-    <?php endif; ?>
 
     <p class="game-links muted centred">
         <?= e($t->text($game->isRated ? 'play.rated' : 'game.unrated')) ?>
@@ -319,7 +333,10 @@ $partVariables = [
 <script type="module" src="<?= e($basePath) ?>/assets/js/board/game-page.js"></script>
 <?php if ($tutor !== null) : ?>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
+    <?php // Plain scripts, in this order: the board detectors, the tutor's rules, its principles (found on window). ?>
+    <script src="<?= e($basePath) ?>/assets/js/review/detectors.js"></script>
     <script src="<?= e($basePath) ?>/assets/js/engine/tutor-chooser.js"></script>
+    <script src="<?= e($basePath) ?>/assets/js/engine/principles.js"></script>
     <script type="module" src="<?= e($basePath) ?>/assets/js/engine/tutor-opponent.js"></script>
 <?php elseif ($computerOpponent) : ?>
     <script type="module" src="<?= e($basePath) ?>/assets/js/engine/computer-opponent.js"></script>

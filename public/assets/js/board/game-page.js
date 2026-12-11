@@ -829,11 +829,28 @@ page.addEventListener('game-news', (event) => applyServerState(event.detail));
 // The tutor's panel (tutor-opponent.js, Tutor-10, A201) draws arrows and turns
 // the board round to show what the tutor sees. An empty list clears them.
 // Arrow kinds: "idea" (blue), "good" (green), "threat" (red).
-const TUTOR_ARROWS = {idea: ARROW_TYPE.info, good: ARROW_TYPE.success, threat: ARROW_TYPE.danger};
+// The tutor's drawings (Tutor-10, A213), in the colours of A129: green good,
+// red threat, yellow alternative, blue note or idea. An item without a type
+// is an arrow; a "ring" circles a square; an "area" shades squares (the pawn's square).
+const TUTOR_ARROWS = {idea: ARROW_TYPE.info, good: ARROW_TYPE.success, threat: ARROW_TYPE.danger, alternative: ARROW_TYPE.warning};
+const TUTOR_RINGS = {good: MARKER_TYPE.circle, threat: MARKER_TYPE.circleDanger, note: MARKER_TYPE.circlePrimary};
+const TUTOR_AREA = MARKER_TYPE.dot;
 page.addEventListener('tutor-arrows', (event) => {
     board.removeArrows();
-    for (const arrow of event.detail) {
-        board.addArrow(TUTOR_ARROWS[arrow.kind] || ARROW_TYPE.info, arrow.from, arrow.to);
+    for (const ring of Object.values(TUTOR_RINGS)) {
+        board.removeMarkers(ring);
+    }
+    board.removeMarkers(TUTOR_AREA);
+    for (const drawing of event.detail) {
+        if (drawing.type === 'ring') {
+            board.addMarker(TUTOR_RINGS[drawing.kind] || TUTOR_RINGS.note, drawing.square);
+        } else if (drawing.type === 'area') {
+            for (const square of drawing.squares) {
+                board.addMarker(TUTOR_AREA, square);
+            }
+        } else {
+            board.addArrow(TUTOR_ARROWS[drawing.kind] || ARROW_TYPE.info, drawing.from, drawing.to);
+        }
     }
 });
 page.addEventListener('tutor-flip', () => handleToolButton('flip'));

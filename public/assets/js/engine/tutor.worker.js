@@ -7,20 +7,24 @@
  * is never more than 5 (A198), nor more than the admin's cap (A49).
  *
  * Files loaded, in order: GarboChess (vendor, BSD-3-Clause, unchanged), our
- * GarboChess helpers, the review's pattern detectors, the tutor's choices.
+ * GarboChess helpers, the review's pattern detectors, the tutor's choices,
+ * the principles it asks about (A214).
  *
  * Messages in:
  *   { type: "teach", fen, gameId, ply, tutorMoveNumber, themes, gentle, depthCap, chapterEngine, giftOwed }
  *       giftOwed: the student took a deliberate move and leads by it (A209)
  *       chapterEngine: the engine block of the computer player of the chapter's
  *       strength (computer-players.json), played when the tutor is behind (A206)
- *   { type: "study", fen, depthCap }     the student's turn: their moves scored, the tutor's idea
+ *   { type: "study", fen, depthCap, chapter, ply }     the student's turn: their moves scored, the tutor's idea
  * Messages out:
- *   { type: "taught", move, deliberate, theme, reply, ending, tutorKinds, isLevel }
+ *   { type: "taught", move, deliberate, theme, reply, ending, tutorKinds, isLevel, score }
+ *       score: the tutor's best score {centipawns, mateIn}, for the balance bar (A210)
  *       isLevel: the tutor is level or ahead again (a gift is paid back, A209)
  *       ending: "resign", "draw" or "" (A204), decided before the move;
  *       tutorKinds: the patterns the tutor's move shows (for the T prompt)
- *   { type: "studied", fen, scores, idea, looseSquares }
+ *   { type: "studied", fen, scores, idea, looseSquares, line, hint }
+ *       line: the best line, up to 3 moves ("Show me", A213);
+ *       hint: the principle that makes the best move clearly best ({id, drawings, values}) or null (A214)
  *   { type: "error", message }
  */
 
@@ -32,7 +36,8 @@ importScripts(
     "opening-book.js",
     "garbochess-engine.js",
     "../review/detectors.js",
-    "tutor-chooser.js"
+    "tutor-chooser.js",
+    "principles.js"
 );
 
 // ===== The device's depth (A198) =====
@@ -85,6 +90,7 @@ function teach(request) {
         ending: ending,
         tutorKinds: choice.deliberate ? [] : patternKindsOf(request.fen, choice.move),
         isLevel: tutorValue(scores[0]) >= 0,
+        score: { centipawns: scores[0].centipawns, mateIn: scores[0].mateIn },
     };
 }
 
@@ -118,7 +124,34 @@ function study(request) {
         scores: scoreAllMoves(request.fen, depth),
         idea: tutorIdea(request.fen, depth),
         looseSquares: loose,
+        line: bestLine(request.fen, scores, Math.min(depth, 3)),
+        hint: planHint(request, scores),
     };
+}
+
+/** The best line from the position: the best move, the best answer, the best move again. */
+function bestLine(fen, scores, depth) {
+    const line = [];
+    let position = fen;
+    let best = scores.length > 0 ? scores[0].move : "";
+    while (best !== "" && line.length < 3) {
+        line.push(best);
+        position = fenAfterMove(position, best);
+        const next = position === "" ? [] : scoreAllMoves(position, depth);
+        best = next.length > 0 ? next[0].move : "";
+    }
+    return line;
+}
+
+/**
+ * The principle behind the best move, when the best move is clearly the
+ * only good one (A215): proven by comparing it with the next best move.
+ */
+function planHint(request, scores) {
+    if (!request.chapter || scores.length < 2 || tutorValue(scores[0]) - tutorValue(scores[1]) < QUESTION_ONLY_GOOD_GAP) {
+        return null;
+    }
+    return findPrinciple(request.fen, scores[0].move, scores[1].move, request.chapter, request.ply || 0);
 }
 
 // ===== Talking to the page =====
