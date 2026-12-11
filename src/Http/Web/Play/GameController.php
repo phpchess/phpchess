@@ -226,6 +226,14 @@ final class GameController
         'tutor.found', 'tutor.blunder', 'tutor.try_again', 'tutor.play_on', 'tutor.my_side',
         'tutor.resigns', 'tutor.draw_offer', 'tutor.game_over', 'tutor.connection', 'tutor.engine_failed',
         'tutor.theme.fork', 'tutor.theme.pin', 'tutor.theme.skewer', 'tutor.theme.wins_hanging', 'tutor.theme.mate',
+        'tutor.prompt.principle', 'tutor.to_review', 'tutor.show_me', 'tutor.show_line',
+        'tutor.question', 'tutor.question_skip', 'tutor.question_right', 'tutor.question_again',
+    ];
+
+    /** The principles the tutor asks about (A214, principles.js): each has a name, a hint and a why. */
+    private const array TUTOR_PRINCIPLES = [
+        'protect', 'threat', 'tactic', 'king_centre', 'king_supports', 'square_rule', 'race', 'make_passer',
+        'opposition', 'activate', 'develop', 'castle', 'queen_early', 'trade_ahead', 'open_file', 'rook_behind',
     ];
 
     /**
@@ -250,6 +258,11 @@ final class GameController
         $texts = [];
         foreach (self::TUTOR_TEXT_KEYS as $key) {
             $texts[$key] = $this->pages->text($key);
+        }
+        foreach (self::TUTOR_PRINCIPLES as $principle) {
+            foreach (['', '.hint', '.why'] as $part) {
+                $texts['principle.' . $principle . $part] = $this->pages->text('principle.' . $principle . $part);
+            }
         }
         $themes = Ladder::tutorThemes($chapter);
         $data = [

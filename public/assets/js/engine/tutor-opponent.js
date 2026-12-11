@@ -10,9 +10,14 @@
  *   2. The STOP panel (A201): before each student move a short prompt with
  *      the tutor's face, picked by pickPrompt (tutor-chooser.js). "See it
  *      from my side" turns the board round and shows the tutor's idea.
- *   3. The student's move: a deliberate move found is named first (A128);
- *      a blunder is shown with "Try that move again" (a take-back) or
+ *   3. The student's move: a deliberate move found is named first (A128).
+ *      After a clear swing the tutor asks which principle the student should
+ *      have followed (A214, A215, principles.js); otherwise a blunder is
+ *      shown. Both offer "Try that move again" (a take-back), "Show me" and
  *      "Play on" (A202). The tutor waits for the choice.
+ *   4. The board shows every lesson (A213), the balance bar its score
+ *      (A210), the STOP strip the letter the tutor speaks about (A212); at
+ *      the end a button opens the tutor's review (A211).
  *
  * game-page.js tells this script every new state ("game-state") and draws
  * what this script asks ("tutor-arrows", "tutor-flip").
@@ -23,6 +28,8 @@
  * of the computer player of the chapter's strength, A206), faces {mood: address},
  * texts {key: text}).
  */
+
+import {showEvaluation} from '../board/evaluation.js';
 
 // ===== Reading what the server put on the page =====
 
@@ -35,7 +42,8 @@ const tutor = JSON.parse(page.dataset.tutor);
 
 const panel = document.getElementById('tutor-panel');
 const panelFace = document.getElementById('tutor-face');
-const panelLetter = document.getElementById('tutor-letter');
+const stopLetters = panel.querySelectorAll('[data-stop-letter]');
+const balanceBar = page.querySelector('[data-eval-bar]');
 const panelText = document.getElementById('tutor-text');
 const panelButtons = document.getElementById('tutor-buttons');
 const sideButton = document.getElementById('tutor-my-side');
@@ -63,7 +71,7 @@ worker.onmessage = (event) => {
 
 let decidingPly = null;          // the ply the tutor is deciding, so no turn is played twice
 let studiedPly = null;           // the ply whose student position was studied
-let studied = null;              // {ply, fen, scores, idea, looseSquares} of the student's last turn
+let studied = null;              // {ply, fen, scores, idea, looseSquares, line, hint} of the student's last turn
 let lastTutorMove = null;        // {ply, move, deliberate, theme, reply, tutorKinds} of the tutor's last move
 let waitingForChoice = false;    // a blunder is shown: the tutor waits for "try again" or "play on"
 let missedOffer = false;         // the student missed the last deliberate move: explain next time (A203)
@@ -87,8 +95,9 @@ function text(key, values = {}) {
 /** Shows the panel: a mood (face), a STOP letter ('' for none), a text and buttons. */
 function showPanel(mood, letter, message, buttons = []) {
     panelFace.src = tutor.faces[mood] || tutor.faces.neutral;
-    panelLetter.textContent = letter;
-    panelLetter.hidden = letter === '';
+    for (const stopLetter of stopLetters) {
+        stopLetter.classList.toggle('is-lit', stopLetter.dataset.stopLetter === letter);
+    }
     panelText.textContent = message;
     panelButtons.innerHTML = '';
     for (const button of buttons) {
@@ -102,6 +111,17 @@ function showPanel(mood, letter, message, buttons = []) {
     panel.hidden = false;
 }
 
+/**
+ * The balance bar (A210): a score {centipawns, mateIn} from the side to
+ * move's view, turned into White's view as evaluation.js wants it.
+ */
+function showBalance(score, sideToMove) {
+    const sign = sideToMove === 'w' ? 1 : -1;
+    const mate = score.mateIn === null || score.mateIn === undefined ? null : sign * score.mateIn;
+    showEvaluation(balanceBar, {cp: sign * score.centipawns, mate: mate}, tutorColour === 'w');
+}
+
+/** The tutor's drawings on the board (A213): arrows, rings, the pawn's square. */
 function drawArrows(arrows) {
     page.dispatchEvent(new CustomEvent('tutor-arrows', {detail: arrows}));
 }
@@ -195,7 +215,12 @@ function judgeStudentMove(state) {
         missedOffer = true;
     }
 
-    // A blunder: show it, offer the take-back, wait (A202).
+    // A clear swing: which principle should the student have followed (A215)?
+    if (window.isQuestionMoment(studied.scores, last.uci) && askPrinciple(state, last)) {
+        return true;
+    }
+
+    // A blunder no principle explains: show it, offer the take-back, wait (A202).
     if (window.isBlunder(studied.scores, last.uci)) {
         const best = studied.scores[0];
         waitingForChoice = true;
@@ -211,6 +236,67 @@ function judgeStudentMove(state) {
         return true;
     }
     return false;
+}
+
+// ===== The question: which principle? (A214, A215) =====
+
+/** The buttons that always follow an answer: try again, show me, play on. */
+function afterAnswerButtons(state) {
+    return [
+        {label: text('tutor.try_again'), onClick: () => takeBack(state)},
+        {label: text('tutor.show_me'), onClick: () => showLine(state)},
+        {label: text('tutor.play_on'), onClick: () => playOn(state)},
+    ];
+}
+
+function playOn(state) {
+    waitingForChoice = false;
+    drawArrows([]);
+    takeTurnIfNeeded(state);
+}
+
+/** Asks the question; false when no principle of the chapter explains the better move. */
+function askPrinciple(state, last) {
+    const found = window.findPrinciple(studied.fen, studied.scores[0].move, last.uci, tutor.chapter, studied.ply);
+    if (found === null) {
+        return false;
+    }
+    waitingForChoice = true;
+    const choices = window.principleChoices(found.id, tutor.chapter, state.ply);
+    showQuestion(state, found, choices);
+    return true;
+}
+
+function showQuestion(state, found, choices) {
+    const buttons = choices.map((id) => ({
+        label: text('principle.' + id),
+        onClick: () => (id === found.id ? explainPrinciple(state, found, true) : lookAgain(state, found, choices.filter((other) => other !== id))),
+    }));
+    buttons.push({label: text('tutor.question_skip'), onClick: () => explainPrinciple(state, found, false)});
+    showPanel('missed', window.principleLetter(found.id), text('tutor.question'), buttons);
+}
+
+/** A wrong answer: a hint, drawn without the answer's arrow, and the other answers (A128: no grade). */
+function lookAgain(state, found, choices) {
+    drawArrows(found.drawings.filter((drawing) => drawing.kind !== 'good'));
+    showQuestion(state, found, choices);
+    panelText.textContent = text('tutor.question_again', {hint: text('principle.' + found.id + '.hint', found.values)});
+}
+
+/** The answer: the principle, why, and the board showing it. */
+function explainPrinciple(state, found, answeredRight) {
+    drawArrows(found.drawings);
+    const why = text('principle.' + found.id + '.why', found.values);
+    const opening = answeredRight ? text('tutor.question_right', {principle: text('principle.' + found.id)}) + ' ' : '';
+    showPanel(answeredRight ? 'found' : 'neutral', window.principleLetter(found.id), opening + why, afterAnswerButtons(state));
+}
+
+/** "Show me" (A213): the best line from before the student's move, as arrows: own moves green, answers red. */
+function showLine(state) {
+    const line = studied.line || [];
+    drawArrows(line.map((uci, index) => ({from: uci.slice(0, 2), to: uci.slice(2, 4), kind: index % 2 === 0 ? 'good' : 'threat'})));
+    const steps = line.map((uci, index) => (index + 1) + '. ' + uci.slice(0, 2) + '–' + uci.slice(2, 4)).join('   ');
+    showPanel('neutral', 'P', text('tutor.show_line', {line: steps}), afterAnswerButtons(state));
 }
 
 // ===== The tutor's turn =====
@@ -238,6 +324,7 @@ function takeTurnIfNeeded(state) {
         if (answer.isLevel) {
             giftOwed = false;
         }
+        showBalance(answer.score, tutorColour);
         if (answer.ending === 'resign') {
             showPanel('win', '', text('tutor.resigns'));
             endGame(state, 'resign');
@@ -273,10 +360,13 @@ function studyIfNeeded(state) {
         if (gameOver || answer.fen !== state.fen) {
             return;   // an older position's study: the game has moved on
         }
-        studied = {ply: state.ply, fen: answer.fen, scores: answer.scores, idea: answer.idea, looseSquares: answer.looseSquares};
+        studied = {ply: state.ply, fen: answer.fen, scores: answer.scores, idea: answer.idea, looseSquares: answer.looseSquares, line: answer.line, hint: answer.hint};
+        if (answer.scores.length > 0) {
+            showBalance(answer.scores[0], state.side_to_move);
+        }
         showPrompt(state);
     };
-    worker.postMessage({type: 'study', fen: state.fen, depthCap: depthCap});
+    worker.postMessage({type: 'study', fen: state.fen, depthCap: depthCap, chapter: tutor.chapter, ply: state.ply});
 }
 
 /** The STOP prompt before the student's move (A201). */
@@ -292,8 +382,20 @@ function showPrompt(state) {
     };
     const prompt = pickTutorPrompt(facts);
     const mood = prompt.letter === 'T' ? 'threat' : 'neutral';
-    showPanel(mood, prompt.letter, text(prompt.key, prompt.values));
-    drawArrows(prompt.arrows);
+    let message = text(prompt.key, prompt.values);
+    const drawings = prompt.arrows.slice();
+    // Every prompt is drawn on the board (A213), without giving the answer away.
+    if (prompt.letter === 'S') {
+        drawings.push({type: 'ring', square: facts.looseSquares[0], kind: 'threat'});
+    } else if (prompt.letter === 'T' && drawings.length === 0) {
+        drawings.push({type: 'ring', square: facts.tutorMove.slice(2, 4), kind: 'note'});
+    } else if (prompt.letter === 'P' && studied.hint) {
+        // A principle makes one move clearly best: name it, show its signs, not the move.
+        message = text('tutor.prompt.principle', {principle: text('principle.' + studied.hint.id)});
+        drawings.push(...studied.hint.drawings.filter((drawing) => drawing.kind !== 'good'));
+    }
+    showPanel(mood, prompt.letter, message);
+    drawArrows(drawings);
     if (facts.offer) {
         missedOffer = false;
     }
@@ -330,7 +432,23 @@ function showEnd(state) {
     drawArrows([]);
     const studentWon = (state.result === 'white_won' && tutorColour === 'b') || (state.result === 'black_won' && tutorColour === 'w');
     const mood = state.result === 'draw' ? 'neutral' : (studentWon ? 'win' : 'loss');
-    showPanel(mood, '', text('tutor.game_over'));
+    showPanel(mood, '', text('tutor.game_over'), [{label: text('tutor.to_review'), onClick: () => openReview(state)}]);
+}
+
+/** "Look at it with me" (A211): starts the review and opens the tutor's review screen. */
+function openReview(state) {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = basePath + '/games/' + state.id + '/review/start';
+    for (const [name, value] of Object.entries({_csrf: csrfToken, mode: 'review'})) {
+        const field = document.createElement('input');
+        field.type = 'hidden';
+        field.name = name;
+        field.value = value;
+        form.appendChild(field);
+    }
+    document.body.appendChild(form);
+    form.submit();
 }
 
 // ===== Start =====
