@@ -455,3 +455,28 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
     .box-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .login-other-ways:empty { display: none; }
+
+/* --- The end card (A217): every activity ends on a positive note ---
+ * Laid over the middle of the board (the anchor gets .has-end-card);
+ * end-card.js writes it. Never wider than the board. */
+.has-end-card { position: relative; }
+.end-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    width: min(22rem, 90%);
+    max-height: 95%;
+    overflow-y: auto;
+    padding: var(--space-3);
+    border: 1px solid var(--colour-border);
+    border-radius: 0.75rem;
+    background: var(--colour-surface);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.3);
+    text-align: center;
+}
+.end-card-face { border-radius: 50%; }
+.end-card-headline { margin: var(--space-1) 0; font-size: var(--heading-section); }
+.end-card-line { margin: 0 0 var(--space-2); }
+.end-card-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }

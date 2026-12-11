@@ -24,6 +24,7 @@ import {Replay} from '../learn/replay.js';
 import {ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
 import {COLOR} from '../../vendor/cm-chessboard/src/Chessboard.js';
 import {showEvaluation} from '../board/evaluation.js';
+import {showEndCard, endText} from '../end-card.js';
 
 /** Arrow colours of the review's drawings (Commentary::momentDrawings). */
 const ARROWS = {G: ARROW_TYPE.success, R: ARROW_TYPE.danger, Y: ARROW_TYPE.warning, B: ARROW_TYPE.info};
@@ -84,7 +85,20 @@ function showReviewOf(shownReplay) {
 root.querySelector('[data-moment="next"]').addEventListener('click', () => {
     const next = momentIndexes.find((index) => index > replay.current);
     replay.show(next === undefined ? positions.length - 1 : next);
+    if (next === undefined) {
+        showReviewEnd();
+    }
 });
+
+/** After the last moment: a positive end, and on to the next game (A217). */
+function showReviewEnd() {
+    showEndCard(root.querySelector('[data-replay-board]'), {
+        mood: 'found',
+        headline: endText('end.review_done'),
+        line: endText('end.review_done_line', {moments: momentIndexes.length}),
+        buttons: [{label: endText('end.again'), href: document.body.dataset.basePath + '/play'}],
+    });
+}
 root.querySelector('[data-moment="previous"]').addEventListener('click', () => {
     const before = momentIndexes.filter((index) => index < replay.current);
     replay.show(before.length === 0 ? 0 : before[before.length - 1]);

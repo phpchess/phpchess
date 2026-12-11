@@ -48,6 +48,7 @@ import {Chess} from '../../vendor/chess.js/chess.js';
 import {startTransport} from './transport.js';
 import {planNews, boardShows} from './news-plan.js';
 import {showPositionFacts} from './position-facts.js';
+import {showEndCard, gameEndCard, endText, postForm} from '../end-card.js';
 
 // --- Reading what the server put on the page ---
 
@@ -449,6 +450,9 @@ function applyServerState(newState) {
     if ((plan.gameEnded || plan.reloadPage) && transport) {
         transport.stop();
     }
+    if (plan.gameEnded && !plan.reloadPage) {
+        showGameEnd();
+    }
     if (plan.reloadPage) {
         window.location.reload();
         return;
@@ -501,6 +505,25 @@ async function swapGameParts() {
     } catch (error) {
         // No connection: the parts stay as they are until the next news.
     }
+}
+
+/**
+ * The end card of a game the viewer played, shown when it ends while the
+ * page is open (A217): a win, a draw or a good effort, then the review.
+ */
+function showGameEnd() {
+    const outcomes = {white_won: viewerColour === 'w' ? 'win' : 'loss', black_won: viewerColour === 'b' ? 'win' : 'loss', draw: 'draw'};
+    const outcome = outcomes[serverState.result];
+    if (viewerColour === '' || outcome === undefined) {
+        return;   // a watcher, or an aborted game: nothing to sum up
+    }
+    const ownMoves = Math.round(serverState.ply / 2);
+    const card = gameEndCard(outcome, ownMoves, page.dataset.ratedPerson === 'yes');
+    card.buttons = [{
+        label: endText('end.to_review'),
+        onClick: () => postForm(basePath + '/games/' + serverState.id + '/review/start', {_csrf: page.dataset.csrfToken, mode: 'review'}),
+    }];
+    showEndCard(document.getElementById('board'), card);
 }
 
 function announceState() {

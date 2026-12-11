@@ -8,6 +8,7 @@ use PhpChess\Domain\Identity\Preferences;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Look\Skin;
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Kernel\Csrf;
 use PhpChess\Kernel\Session;
 
@@ -51,6 +52,7 @@ final class PageRenderer
         private readonly int $unreadMessageCount = 0,
         private readonly ?array $serverMessage = null,
         private readonly array $menuSwitches = [],
+        private readonly int $tutorNumber = Tutor::DEFAULT_TUTOR,
     ) {
     }
 
@@ -87,9 +89,37 @@ final class PageRenderer
             'serverMessage' => $this->serverMessage,
             'isWide' => ($variables['isWide'] ?? false) === true,
             'showStrengthTestPopUp' => $this->takeStrengthTestPopUp(),
+            'endCardJson' => $this->endCardJson($request->basePath),
         ]);
 
         return Response::html($layoutHtml, $status);
+    }
+
+    /** The texts that end every activity on a positive note (A217). */
+    private const array END_TEXT_KEYS = [
+        'end.win', 'end.win_line', 'end.draw', 'end.draw_line', 'end.loss', 'end.loss_line',
+        'end.rated_win', 'end.rated_draw', 'end.rated_loss', 'end.rated_line',
+        'end.puzzle_solved', 'end.puzzle_solved_line', 'end.puzzle_shown', 'end.puzzle_shown_line',
+        'end.trainer_done', 'end.trainer_done_line', 'end.review_done', 'end.review_done_line',
+        'end.close', 'end.to_review', 'end.next_puzzle', 'end.again', 'end.play_more',
+    ];
+
+    /**
+     * What the end card (end-card.js, A217) needs on every page: the tutor's
+     * faces and the texts, as JSON for the body's data-end-card.
+     */
+    private function endCardJson(string $basePath): string
+    {
+        $faces = [];
+        foreach (array_keys(Tutor::FACES) as $mood) {
+            $faces[$mood] = $basePath . Tutor::facePath($this->tutorNumber, $mood);
+        }
+        $texts = [];
+        foreach (self::END_TEXT_KEYS as $key) {
+            $texts[$key] = $this->translator->text($key);
+        }
+
+        return json_encode(['faces' => $faces, 'texts' => $texts], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /**
