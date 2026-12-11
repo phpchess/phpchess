@@ -21,6 +21,7 @@
 
 import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
 import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
+import {showEndCard, endText} from '../end-card.js';
 
 // --- Reading what the server put on the page ---
 
@@ -105,6 +106,16 @@ function pieceMoved(target) {
         taskLine.textContent = page.dataset.textDone;
         nextButton.hidden = false;
         nextButton.focus();
+        // The last task: the whole trainer is done, a positive end (A217).
+        if (taskIndex === tasks.length - 1) {
+            nextButton.hidden = true;
+            showEndCard(document.getElementById('trainer-board'), {
+                mood: 'win',
+                headline: endText('end.trainer_done'),
+                line: endText('end.trainer_done_line', {tasks: tasks.length}),
+                buttons: [{label: endText('end.play_more'), href: page.dataset.mapPath}],
+            });
+        }
         return;
     }
     showBoard(true);

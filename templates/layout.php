@@ -18,6 +18,7 @@
  *   $serverMessage (array{id, title, body}|null) the admin's server message (C-07)
  *   $isWide (bool)           a wider page (the dashboard, A44)
  *   $showStrengthTestPopUp (bool) the strength test pop-up after the first login (Tutor-1)
+ *   $endCardJson (string)    faces and texts of the end card, end-card.js (A217)
  *   $t (Translator)
  *
  * The page links the app manifest and registers the service worker
@@ -56,7 +57,8 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <link rel="stylesheet" href="<?= e($basePath) ?>/skin/theme.css">
 </head>
 <body class="<?= e($bodyClasses) ?>"
-      data-base-path="<?= e($basePath) ?>" data-member="<?= $user === null ? 'no' : 'yes' ?>" data-my-move-count="<?= e($user === null ? 0 : $myMoveCount) ?>">
+      data-base-path="<?= e($basePath) ?>" data-member="<?= $user === null ? 'no' : 'yes' ?>" data-my-move-count="<?= e($user === null ? 0 : $myMoveCount) ?>"
+      data-end-card="<?= e($endCardJson) ?>"><?php // the end card's faces and texts (A217) ?>
 <a class="skip-link" href="#main"><?= e($t->text('layout.skip_to_content')) ?></a>
 
 <header class="site-header">

@@ -29,6 +29,7 @@ $mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
      data-piece="<?= e(PieceTrainer::PIECES[$piece] ?? 'P') ?>"
      data-tasks="<?= e((string) json_encode($tasks)) ?>"
      data-task-texts="<?= e((string) json_encode($taskTexts)) ?>"
+     data-map-path="<?= e($mapPath) ?>"
      data-text-done="<?= e($t->text('ladder.trainer.task_done')) ?>"
      data-text-again="<?= e($t->text('ladder.trainer.try_again')) ?>"
      data-text-moves-left="<?= e($t->text('ladder.trainer.moves_left')) ?>"

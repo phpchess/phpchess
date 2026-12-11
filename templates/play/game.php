@@ -94,6 +94,7 @@ $partVariables = [
      data-base-path="<?= e($basePath) ?>"
      data-csrf-token="<?= e($csrfToken) ?>"
      data-viewer-colour="<?= e($viewerColour ?? '') ?>"
+     data-rated-person="<?= $game->isRated && !$computerOpponent && $tutor === null ? 'yes' : 'no' ?>"
      data-board-theme="<?= e($boardTheme) ?>"
      data-planning-board-theme="<?= e($planningBoardTheme) ?>"
      data-text-your-move="<?= e($t->text('game.your_move')) ?>"

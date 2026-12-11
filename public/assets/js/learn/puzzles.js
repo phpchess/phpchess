@@ -31,6 +31,7 @@ import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/sr
 import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
 import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
+import {showEndCard, closeEndCard, endText} from '../end-card.js';
 
 // --- Reading what the server put on the page ---
 
@@ -60,7 +61,10 @@ let isFinished = false;
 let usedShowMe = false;  // "Show me" was pressed: the ladder doesn't count it
 
 startButton.addEventListener('click', askForPuzzle);
-nextButton.addEventListener('click', askForPuzzle);
+nextButton.addEventListener('click', () => {
+    closeEndCard(boardFrame);
+    askForPuzzle();
+});
 hintButton.addEventListener('click', showSolution);
 
 // --- Talking to the server ---
@@ -241,6 +245,14 @@ function finish(message) {
     if (page.dataset.solvedUrl && message !== '' && !usedShowMe) {
         reportSolved();
     }
+    // A positive end either way (A217): solved, or the idea now known.
+    const solved = message !== '' && !usedShowMe;
+    showEndCard(boardFrame, {
+        mood: solved ? 'win' : 'found',
+        headline: endText(solved ? 'end.puzzle_solved' : 'end.puzzle_shown'),
+        line: endText(solved ? 'end.puzzle_solved_line' : 'end.puzzle_shown_line'),
+        buttons: [{label: endText('end.next_puzzle'), onClick: () => nextButton.click()}],
+    });
 }
 
 /** The ladder: tells the server this puzzle was solved and shows the new count. */

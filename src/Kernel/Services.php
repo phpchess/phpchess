@@ -36,6 +36,7 @@ use PhpChess\Infra\Lichess\LichessClient;
 use PhpChess\Infra\Lichess\ProxySettings;
 use PhpChess\Infra\System\SecretBox;
 use PhpChess\Infra\Lichess\StudyRepository;
+use PhpChess\Domain\Review\Tutor;
 use PhpChess\Infra\Review\GameAnalysisRepository;
 use PhpChess\Infra\Study\StudyBoardRepository;
 use PhpChess\Infra\Community\BuddyRepository;
@@ -655,7 +656,17 @@ final class Services
                 'players' => $this->switches()->isOn(FeatureSwitches::PLAYER_LIST_VISIBILITY),
                 'push' => $this->switches()->isOn(FeatureSwitches::PUSH_NOTIFICATIONS),
             ],
+            $this->endCardTutor(),
         );
+    }
+
+    /** The tutor whose face ends every activity (A217): the player's own pick, else the site's. */
+    private function endCardTutor(): int
+    {
+        $tutor = new Tutor($this->settings());
+        $user = $this->authentication()->currentUser();
+
+        return $user === null ? $tutor->siteTutor() : $tutor->tutorFor($user->id);
     }
 
     /**
