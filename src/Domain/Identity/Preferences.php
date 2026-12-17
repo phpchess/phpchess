@@ -23,6 +23,9 @@ final class Preferences
     /** How long computer players wait before moving (B30, A65); the times are in computer-opponent.js. */
     public const array COMPUTER_DELAYS = ['none', 'short', 'normal', 'long'];
 
+    /** The move list beside replay boards (A219): auto shows it on wide screens only. */
+    public const array MOVE_LISTS = ['auto', 'show', 'hide'];
+
     public function __construct(
         public readonly string $language = 'en',
         public readonly string $colourScheme = 'auto',

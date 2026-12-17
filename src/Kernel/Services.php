@@ -657,7 +657,16 @@ final class Services
                 'push' => $this->switches()->isOn(FeatureSwitches::PUSH_NOTIFICATIONS),
             ],
             $this->endCardTutor(),
+            $this->currentMoveList(),
         );
+    }
+
+    /** The viewer's move list preference (A219); "auto" for guests. */
+    private function currentMoveList(): string
+    {
+        $user = $this->authentication()->currentUser();
+
+        return $user === null ? 'auto' : $this->preferenceRepository()->moveList($user->id);
     }
 
     /** The tutor whose face ends every activity (A217): the player's own pick, else the site's. */

@@ -1969,7 +1969,11 @@ return [
     // --- The review screen and the tutor (C6-2c, A179-A183) ---
     'review.screen_title' => 'Game review',
     'review.tutor' => 'Your tutor',
+    'review.moment_first' => 'First moment',
     'review.moment_previous' => 'Previous moment',
+    'review.moment_last' => 'End of the game',
+    'review.line_play' => 'Play the line on the board',
+    'review.tutor_buttons' => 'Moments and lines',
     'review.moment_next' => 'Next moment',
     'review.line_played' => 'Play the line after your move',
     'review.line_best' => 'Play the other line',
@@ -2076,6 +2080,12 @@ return [
     'tutor.question_skip' => 'Just tell me',
     'tutor.question_right' => 'Yes: {principle}.',
     'tutor.question_again' => 'Look again: {hint}',
+
+    // --- The move list preference (A219) ---
+    'preferences.move_list' => 'Move list beside the board',
+    'move_list.auto' => 'On wide screens, not on a phone',
+    'move_list.show' => 'Always',
+    'move_list.hide' => 'Never',
 
     // --- The end card (A217): every activity ends on a positive note, facts never grades (A128) ---
     'end.win' => 'You won!',

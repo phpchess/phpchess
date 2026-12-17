@@ -5,6 +5,7 @@
  * Variables: $preferences (Preferences), $languages (list of string),
  * $moveEmailModes (list of string, the admin's choices), $moveEmail (string),
  * $computerDelay (string, one of Preferences::COMPUTER_DELAYS, B30),
+ * $moveList (string, one of Preferences::MOVE_LISTS, A219),
  * $tutorChoice (int|null: the own tutor, 0 = the site's; null when players may not choose, A182),
  * $basePath, $csrfToken, $t.
  */
@@ -62,6 +63,14 @@ use PhpChess\Domain\Identity\Preferences;
         <select name="computer_delay">
             <?php foreach (Preferences::COMPUTER_DELAYS as $delay) : ?>
                 <option value="<?= e($delay) ?>"<?= $delay === $computerDelay ? ' selected' : '' ?>><?= e($t->text('computer_delay.' . $delay)) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+
+    <label><?= e($t->text('preferences.move_list')) ?>
+        <select name="move_list">
+            <?php foreach (Preferences::MOVE_LISTS as $choice) : ?>
+                <option value="<?= e($choice) ?>"<?= $choice === $moveList ? ' selected' : '' ?>><?= e($t->text('move_list.' . $choice)) ?></option>
             <?php endforeach; ?>
         </select>
     </label>

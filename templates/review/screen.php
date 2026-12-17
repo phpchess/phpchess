@@ -8,9 +8,8 @@
  * 1. back to the game, title;
  * 2. the replay: names, the board with the evaluation bar (B72), the seven
  *    controls (start, back, play backwards, stop, play forward, forward, end);
- * 3. the tutor panel: the tutor's face (it matches the moment, A182), the
- *    comment, "previous moment" and "next moment", a play button for each
- *    line the comment talks about (A181), and "Look deeper" (A148).
+ * 3. the tutor in three boxes, under the move list (A218, review/tutor_box.php):
+ *    the face, six icon buttons, the comment.
  *
  * review-screen.js runs it. Without JavaScript the comments are listed.
  *
@@ -36,7 +35,7 @@ foreach (array_keys(Tutor::FACES) as $mood) {
      data-positions="<?= e((string) json_encode($positions)) ?>"
      data-faces="<?= e((string) json_encode($faces)) ?>"
      data-depth="<?= e($depth) ?>"
-     data-worker-url="<?= e($basePath) ?>/assets/js/review/analysis.worker.js?v=3"
+     data-worker-url="<?= e($basePath) ?>/assets/js/review/analysis.worker.js?v=4"
      data-text-line-played="<?= e($t->text('review.line_played')) ?>"
      data-text-line-best="<?= e($t->text('review.line_best')) ?>"
      data-text-line-deeper="<?= e($t->text('review.line_deeper')) ?>"
@@ -48,24 +47,10 @@ foreach (array_keys(Tutor::FACES) as $mood) {
         'replayId' => 'review-replay', 'white' => $white, 'black' => $black, 'orientation' => $orientation,
         'boardTheme' => $boardTheme, 'isLive' => false, 'showComments' => false, 'withEvalBar' => true,
         'basePath' => $basePath, 't' => $t, 'template' => $template,
+        // The tutor sits in the side column, under the move list (A218).
+        'sideTemplate' => 'review/tutor_box', 'sideVariables' => ['faces' => $faces, 't' => $t, 'template' => $template],
     ]) ?>
 
-    <?php // ===== The tutor ===== ?>
-    <section class="tutor-panel" aria-label="<?= e($t->text('review.tutor')) ?>">
-        <img class="tutor-face" data-tutor-face src="<?= e($faces['neutral']) ?>" alt="" width="96" height="96">
-        <div class="tutor-talk">
-            <p class="tutor-comment" data-tutor-comment aria-live="polite"></p>
-            <div class="button-row needs-script">
-                <button type="button" class="button button-secondary" data-moment="previous"><?= e($t->text('review.moment_previous')) ?></button>
-                <button type="button" class="button" data-moment="next"><?= e($t->text('review.moment_next')) ?></button>
-            </div>
-            <div class="button-row needs-script" data-lines></div>
-            <div class="button-row needs-script">
-                <button type="button" class="button button-secondary" data-look-deeper><?= $template->render('partials/icon', ['icon' => 'analysis']) ?> <?= e($t->text('review.look_deeper')) ?></button>
-                <span class="muted" data-deeper-status role="status"></span>
-            </div>
-        </div>
-    </section>
 
     <?php // Without JavaScript: the comments as a list. ?>
     <noscript>
@@ -83,4 +68,4 @@ foreach (array_keys(Tutor::FACES) as $mood) {
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/chessboard.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
-<script type="module" src="<?= e($basePath) ?>/assets/js/review/review-screen.js?v=1"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/review/review-screen.js?v=2"></script>
