@@ -290,7 +290,8 @@ class StudyBoard {
                 this.save();
                 break;
             case 'delete':
-                if (this.current !== 0 && window.confirm(button.dataset.confirm)) {
+                // The button has data-confirm: confirm.js has already asked (A233).
+                if (this.current !== 0) {
                     const parent = this.nodes.get(this.current).p;
                     this.deleteNode(this.current);
                     this.current = parent;
@@ -496,11 +497,5 @@ if (root) {
     new StudyBoard(root);
 }
 
-// A form that asks before it is sent (removing a board).
-document.querySelectorAll('form[data-confirm]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-        if (!window.confirm(form.dataset.confirm)) {
-            event.preventDefault();
-        }
-    });
-});
+// A form that asks before it is sent (removing a board) has data-confirm:
+// confirm.js asks for it, like everywhere else (A233).
