@@ -93,7 +93,7 @@ use PhpChess\Domain\Identity\Preferences;
     </label>
     <p class="muted"><?= e($t->text('preferences.move_speed_hint')) ?></p>
 
-    <button type="submit"><?= e($t->text('preferences.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>
 
 <?php if ($tutorChoice !== null) : ?>
@@ -110,18 +110,18 @@ use PhpChess\Domain\Identity\Preferences;
                 </label>
             <?php endforeach; ?>
         </fieldset>
-        <button type="submit" class="button-secondary"><?= e($t->text('tutor.save')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('tutor.save')) ?>" aria-label="<?= e($t->text('tutor.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
     </form>
 <?php endif; ?>
 
 <div class="button-row account-pages">
-    <a class="button button-secondary" href="<?= e($basePath) ?>/account/password"><?= e($t->text('password.title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/account/vacation"><?= e($t->text('vacation.title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= e($t->text('profile.edit_title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/account/notifications"><?= e($t->text('notifications.title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/account/devices"><?= e($t->text('devices.title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/account/data"><?= e($t->text('own_data.title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/archived-games"><?= e($t->text('archived_games.title')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/contact-admin"><?= e($t->text('contact_admin.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/account/password"><?= $template->render('partials/icon', ['icon' => 'key']) ?> <?= e($t->text('password.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/account/vacation"><?= $template->render('partials/icon', ['icon' => 'away']) ?> <?= e($t->text('vacation.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= $template->render('partials/icon', ['icon' => 'edit']) ?> <?= e($t->text('profile.edit_title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/account/notifications"><?= $template->render('partials/icon', ['icon' => 'bell']) ?> <?= e($t->text('notifications.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/account/devices"><?= $template->render('partials/icon', ['icon' => 'device']) ?> <?= e($t->text('devices.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/account/data"><?= $template->render('partials/icon', ['icon' => 'me']) ?> <?= e($t->text('own_data.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/archived-games"><?= $template->render('partials/icon', ['icon' => 'archive']) ?> <?= e($t->text('archived_games.title')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/contact-admin"><?= $template->render('partials/icon', ['icon' => 'mail']) ?> <?= e($t->text('contact_admin.title')) ?></a>
 </div>
 <script type="module" src="<?= e($basePath) ?>/assets/js/account/speed-slider.js"></script>

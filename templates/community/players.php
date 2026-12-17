@@ -7,7 +7,7 @@
  * $basePath, $csrfToken, $t.
  */
 ?>
-<p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= e($t->text('profile.edit_title')) ?></a></p>
+<p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= $template->render('partials/icon', ['icon' => 'edit']) ?> <?= e($t->text('profile.edit_title')) ?></a></p>
 
 <section aria-labelledby="buddies-title">
     <h2 id="buddies-title"><?= e($t->text('players.buddies')) ?></h2>
@@ -23,7 +23,7 @@
                     <?php endif; ?>
                     <form method="post" action="<?= e($basePath) ?>/players/<?= e(rawurlencode($buddy['username'])) ?>/unbuddy" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit" class="link-button"><?= e($t->text('players.remove_buddy')) ?></button>
+                        <button type="submit" class="link-button icon-button" title="<?= e($t->text('players.remove_buddy')) ?>" aria-label="<?= e($t->text('players.remove_buddy')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'user-remove']) ?></button>
                     </form>
                 </li>
             <?php endforeach; ?>

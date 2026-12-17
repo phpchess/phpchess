@@ -10,7 +10,7 @@
 <form method="get" action="<?= e($basePath) ?>/messages" class="form form-inline">
     <label for="to"><?= e($t->text('messages.write_to')) ?></label>
     <input type="text" id="to" name="to" required maxlength="40" autocomplete="off">
-    <button type="submit" class="button"><?= e($t->text('messages.open')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('messages.open')) ?>" aria-label="<?= e($t->text('messages.open')) ?>"><?= $template->render('partials/icon', ['icon' => 'messages']) ?></button>
 </form>
 
 <?php if ($conversations === []) : ?>

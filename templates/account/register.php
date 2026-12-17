@@ -36,7 +36,7 @@
     </label>
     <p class="hint"><?= e($t->text('register.strength_hint')) ?></p>
 
-    <button type="submit"><?= e($t->text('register.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('register.button')) ?>" aria-label="<?= e($t->text('register.button')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
 </form>
 
-<p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/login"><?= e($t->text('register.have_account')) ?></a></p>
+<p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/login"><?= $template->render('partials/icon', ['icon' => 'login']) ?> <?= e($t->text('register.have_account')) ?></a></p>

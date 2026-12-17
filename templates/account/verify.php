@@ -10,5 +10,5 @@
 <form method="post" action="<?= e($basePath) ?>/verify-email">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <input type="hidden" name="token" value="<?= e($token) ?>">
-    <button type="submit"><?= e($t->text('verify.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('verify.button')) ?>" aria-label="<?= e($t->text('verify.button')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
 </form>
