@@ -140,6 +140,9 @@
 
 .site-nav a[aria-current="page"] { color: var(--colour-accent); }
 
+/* The fold button of the side menu (A234): only on wide screens. */
+.menu-fold { display: none; }
+
 /* The number of games waiting or messages unread, on the icon. */
 .nav-badge {
     position: absolute;
@@ -472,6 +475,46 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
     .page-admin > * { grid-column: 2; }
     .page-admin > .admin-menu { grid-column: 1; grid-row: 1 / span 200; align-self: start; position: sticky; top: calc(var(--header-height) + var(--space-4)); }
     .admin-menu ul { display: grid; }
+
+    /*
+     * The fold button (A234): a small round "<" at the top of the menu, sitting
+     * on its divider line; folded, the menu shows only its icons (the names
+     * become hover texts) and the button turns to ">".
+     */
+    .menu-fold {
+        --menu-width: 12rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        z-index: 16;
+        top: calc(var(--header-height) + var(--space-2));
+        left: calc(var(--menu-width) - 1rem);
+        width: 2rem;
+        height: 2rem;
+        min-height: 0;
+        padding: 0;
+        border: 1px solid var(--colour-border);
+        border-radius: 50%;
+        background: var(--colour-surface);
+        color: var(--colour-accent);
+    }
+    .is-admin-page .menu-fold { --menu-width: 10rem; }
+    html[data-menu-folded] .menu-fold { --menu-width: 4.5rem; }
+    html[data-menu-folded] .menu-fold svg { transform: rotate(180deg); }
+
+    html[data-menu-folded] .site-frame { grid-template-columns: 4.5rem minmax(0, 1fr); }
+    html[data-menu-folded] .site-nav { width: 4.5rem; padding-inline: var(--space-1); }
+    html[data-menu-folded] .site-nav a { justify-content: center; padding-inline: 0; }
+    html[data-menu-folded] .nav-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    html[data-menu-folded] .nav-badge { position: absolute; top: 0; right: var(--space-1); margin: 0; }
 
     .box-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
