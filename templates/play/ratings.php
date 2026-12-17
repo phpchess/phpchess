@@ -29,7 +29,7 @@ use PhpChess\Domain\Rating\EloCalculator;
             <?php foreach ($players as $place => $player) : ?>
                 <tr>
                     <td><?= e($place + 1) ?></td>
-                    <td><a href="<?= e($basePath) ?>/players/<?= e($player['user_id']) ?>/ratings"><?= e($player['username']) ?></a></td>
+                    <td><a href="<?= e($basePath) ?>/players/<?= e($player['user_id']) ?>/ratings"><?= $template->render('partials/player_name', ['name' => $player['username'], 't' => $t]) ?></a></td>
                     <td><?= e($player['rating']) ?><?= $player['games_played'] < EloCalculator::PROVISIONAL_GAMES ? '?' : '' ?></td>
                     <td><?= e($player['games_played']) ?></td>
                     <td><?= e($player['wins']) ?> / <?= e($player['draws']) ?> / <?= e($player['losses']) ?></td>

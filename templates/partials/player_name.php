@@ -1,8 +1,13 @@
 <?php
 /**
- * A player's name as shown above a board (A227): a computer player's name
- * ends in " (computer)" (A8, A53); that ending is shown as the computer
- * icon instead, with the word kept for screen readers.
+ * A player's name, wherever it is shown (A227, A238): above a board, in game
+ * lists, ratings and profiles. A computer player shows as "name" plus the
+ * computer icon, with the word kept for screen readers.
+ *
+ * A computer player's account is marked by its state (User::STATE_COMPUTER);
+ * its username keeps the ending " (computer)" only so it can never clash with
+ * a member's name (members may not use brackets). That ending is never shown.
+ * The icon is "computer" in partials/icon.php: one line to change.
  *
  * Variables: $name (string), $t, $template.
  */

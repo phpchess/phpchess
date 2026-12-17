@@ -28,7 +28,7 @@ $miniBoardHtml = MiniBoard::svg(
     <a class="game-card-link" href="<?= e($basePath) ?>/games/<?= e($game->id) ?>">
         <?= $miniBoardHtml ?>
         <span class="game-card-text">
-            <span class="card-title"><?= e($whiteName) ?> – <?= e($blackName) ?></span>
+            <span class="card-title"><?= $template->render('partials/player_name', ['name' => $whiteName, 't' => $t]) ?> – <?= $template->render('partials/player_name', ['name' => $blackName, 't' => $t]) ?></span>
             <span class="muted">
                 <?php if ($isViewersMove) : ?>
                     <strong><?= e($t->text('game.your_move')) ?></strong>

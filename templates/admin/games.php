@@ -22,7 +22,7 @@ use PhpChess\Domain\Play\Game;
 <ul class="card-list">
     <?php foreach ($runningGames as $game) : ?>
         <li class="card">
-            <a class="card-title" href="<?= e($basePath) ?>/games/<?= e($game->id) ?>">#<?= e($game->id) ?> <?= e($usernames[$game->whiteId] ?? '?') ?> – <?= e($usernames[$game->blackId] ?? '?') ?></a>
+            <a class="card-title" href="<?= e($basePath) ?>/games/<?= e($game->id) ?>">#<?= e($game->id) ?> <?= $template->render('partials/player_name', ['name' => $usernames[$game->whiteId] ?? '?', 't' => $t]) ?> – <?= $template->render('partials/player_name', ['name' => $usernames[$game->blackId] ?? '?', 't' => $t]) ?></a>
             <p class="muted"><?= e($t->text('game.move_count', ['count' => intdiv($game->ply + 1, 2)])) ?></p>
             <form method="post" action="<?= e($basePath) ?>/admin/games/<?= e($game->id) ?>/adjudicate" class="form form-row">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
