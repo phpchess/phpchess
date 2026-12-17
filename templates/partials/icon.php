@@ -13,7 +13,7 @@
  * SVG shapes. An unknown name draws an empty circle, so a typo is visible
  * but never breaks the page.
  *
- * Variables: $icon (string, the icon's name; not "$name", which Template::render() uses itself), $size (int, optional: width and height in pixels, default 24).
+ * Variables: $icon (string, the icon's name), $size (int, optional: width and height in pixels, default 24).
  */
 
 // ===== The drawings: name => SVG shapes (fixed text, never from the user) =====
