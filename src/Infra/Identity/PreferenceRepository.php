@@ -236,6 +236,27 @@ final class PreferenceRepository extends Repository
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET review_tutor = ? WHERE user_id = ?', [$place, $userId]);
     }
 
+    /**
+     * The move speed (A229) in tenths of a second, 0 to 30.
+     * The default too while migration 23 has not run yet (A54).
+     */
+    public function moveSpeed(int $userId): int
+    {
+        try {
+            $value = $this->database->fetchValue('SELECT move_speed FROM ' . $this->table('user_preferences') . ' WHERE user_id = ?', [$userId]);
+        } catch (\PDOException) {
+            return Preferences::MOVE_SPEED_DEFAULT;
+        }
+
+        return is_numeric($value) ? (int) $value : Preferences::MOVE_SPEED_DEFAULT;
+    }
+
+    public function saveMoveSpeed(int $userId, int $tenths): void
+    {
+        $this->ensureRow($userId);
+        $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET move_speed = ? WHERE user_id = ?', [$tenths, $userId]);
+    }
+
     /** Makes the user's row with the defaults, if there is none yet. */
     private function ensureRow(int $userId): void
     {

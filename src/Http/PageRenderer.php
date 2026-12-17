@@ -55,6 +55,7 @@ final class PageRenderer
         private readonly int $tutorNumber = Tutor::DEFAULT_TUTOR,
         private readonly string $moveList = 'auto',
         private readonly string $reviewTutorPlace = 'above',
+        private readonly int $moveSpeedTenths = 10,
     ) {
     }
 
@@ -97,6 +98,7 @@ final class PageRenderer
             'endCardJson' => $this->endCardJson($request->basePath),
             'moveList' => $this->moveList,
             'reviewTutorPlace' => $this->reviewTutorPlace,
+            'moveSpeedMilliseconds' => $this->moveSpeedTenths * 100,
         ]);
 
         return Response::html($layoutHtml, $status);

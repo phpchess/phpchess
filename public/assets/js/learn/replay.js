@@ -32,7 +32,7 @@ import {Arrows} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js
 import {showPositionFacts} from '../board/position-facts.js';
 
 /** How long one move stays on the board while playing forward or backwards. */
-const AUTO_PLAY_MILLISECONDS = 1000;
+const AUTO_PLAY_MILLISECONDS = Number(document.body.dataset.moveSpeed || 1000);   // the move speed under Me (A229)
 
 export class Replay {
 

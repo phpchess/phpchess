@@ -40,7 +40,7 @@ const resultLine = document.getElementById('strength-test-result');
 const boardFrame = document.getElementById('strength-test-board');
 
 /** Pauses, in milliseconds, so the player can follow the moves. */
-const PAUSE_BEFORE_OPPONENT_MOVE = 700;
+const PAUSE_BEFORE_OPPONENT_MOVE = Number(document.body.dataset.moveSpeed || 700);   // the move speed under Me (A229)
 const PAUSE_AFTER_ANSWER = 1500;
 
 // --- The state of the current puzzle ---

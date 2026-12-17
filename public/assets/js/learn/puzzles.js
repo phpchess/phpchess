@@ -48,7 +48,7 @@ const statusLine = document.getElementById('puzzle-status');
 const boardFrame = document.getElementById('puzzle-board');
 
 /** Pause before the opponent moves, in milliseconds, so the player can follow. */
-const PAUSE_BEFORE_OPPONENT_MOVE = 700;
+const PAUSE_BEFORE_OPPONENT_MOVE = Number(document.body.dataset.moveSpeed || 700);   // the move speed under Me (A229)
 
 // --- The state of the current puzzle ---
 

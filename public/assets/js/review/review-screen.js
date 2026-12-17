@@ -35,7 +35,10 @@ const ARROWS = {G: ARROW_TYPE.success, R: ARROW_TYPE.danger, Y: ARROW_TYPE.warni
 
 /** How long Look deeper may think, and one line move's time on the board. */
 const DEEPER_MILLISECONDS = 10000;
-const LINE_STEP_MILLISECONDS = 900;
+/** One move of a line every this many milliseconds: the player's move speed under Me (A229). */
+const LINE_STEP_MILLISECONDS = Number(document.body.dataset.moveSpeed || 1000);
+/** The pause after the board is set back, before the line starts (A228): at least a second. */
+const LINE_START_PAUSE = Math.max(1000, LINE_STEP_MILLISECONDS);
 
 const root = document.getElementById('review-screen');
 const positions = JSON.parse(root.dataset.positions);
@@ -140,19 +143,28 @@ lineButton.addEventListener('click', () => {
     if (lineToPlay === null) {
         return;
     }
+    const startFen = positions[lineToPlay.fromIndex].fen;
     if (lineToPlay.positions) {
-        playLine(lineToPlay.positions);
+        playLine(startFen, lineToPlay.positions);
         return;
     }
-    linePositions(positions[lineToPlay.fromIndex].fen, lineToPlay.moves, (linePositionsFound) => playLine(linePositionsFound));
+    linePositions(startFen, lineToPlay.moves, (linePositionsFound) => playLine(startFen, linePositionsFound));
 });
 
-/** Plays a line's positions on the board, one by one, and offers the way back. */
-function playLine(linePositionsFound) {
+/**
+ * Plays a line on the board (A228): first the board goes back to where the
+ * line starts (the move played is taken back), a pause, then the line's
+ * moves one by one at the player's move speed.
+ */
+function playLine(startFen, linePositionsFound) {
     stopLine();
     if (linePositionsFound.length === 0) {
         return;
     }
+    replay.board.setPosition(startFen.split(' ')[0], true);
+    replay.board.removeMarkers();
+    replay.board.removeArrows();
+    commentBox.textContent = '';
     let step = 0;
     const showStep = () => {
         const shown = linePositionsFound[step];
@@ -164,7 +176,7 @@ function playLine(linePositionsFound) {
         step++;
         lineTimer = step < linePositionsFound.length ? setTimeout(showStep, LINE_STEP_MILLISECONDS) : null;
     };
-    showStep();
+    lineTimer = setTimeout(showStep, LINE_START_PAUSE);
 }
 
 function stopLine() {
@@ -223,7 +235,7 @@ function showDeeper(result) {
     });
     deeperStatus.textContent = texts.textDeeperDone.replace('{depth}', String(result.depth));
     if (result.line.length > 0) {
-        lineToPlay = {positions: result.line};
+        lineToPlay = {fromIndex: Math.max(0, deeperFor - 1), positions: result.line};
         lineButton.disabled = false;
     }
 }

@@ -2092,6 +2092,11 @@ return [
     'review_tutor.above' => 'Above the board',
     'review_tutor.below' => 'Below the board',
 
+    // --- The move speed (A229) and the computer mark (A227) ---
+    'preferences.move_speed' => 'Move speed',
+    'preferences.move_speed_hint' => 'Time between moves that play by themselves: replays, lines in a review, the reply in puzzles.',
+    'game.computer_player' => 'computer',
+
     // --- The end card (A217): every activity ends on a positive note, facts never grades (A128) ---
     'end.win' => 'You won!',
     'end.win_line' => 'You played {moves} moves and made them count. Let\'s see what decided it.',

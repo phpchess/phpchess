@@ -659,7 +659,16 @@ final class Services
             $this->endCardTutor(),
             $this->currentMoveList(),
             $this->currentReviewTutorPlace(),
+            $this->currentMoveSpeed(),
         );
+    }
+
+    /** The viewer's move speed in tenths of a second (A229); one second for guests. */
+    private function currentMoveSpeed(): int
+    {
+        $user = $this->authentication()->currentUser();
+
+        return $user === null ? 10 : $this->preferenceRepository()->moveSpeed($user->id);
     }
 
     /** Where the viewer wants the review's tutor (A223); "above" for guests. */

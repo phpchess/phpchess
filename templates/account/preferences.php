@@ -7,6 +7,7 @@
  * $computerDelay (string, one of Preferences::COMPUTER_DELAYS, Engine-2),
  * $moveList (string, one of Preferences::MOVE_LISTS, A219),
  * $reviewTutorPlace (string, one of Preferences::REVIEW_TUTOR_PLACES, A223),
+ * $moveSpeed (int, tenths of a second, 0 to 30, A229),
  * $tutorChoice (int|null: the own tutor, 0 = the site's; null when players may not choose, A182),
  * $basePath, $csrfToken, $t.
  */
@@ -84,6 +85,15 @@ use PhpChess\Domain\Identity\Preferences;
         </select>
     </label>
 
+    <?php // One slider for every move that plays by itself (A229); the number beside it follows the slider. ?>
+    <label><?= e($t->text('preferences.move_speed')) ?>
+        <span class="speed-slider">
+            <input type="range" name="move_speed" min="0" max="3" step="0.1" value="<?= e(number_format($moveSpeed / 10, 1, '.', '')) ?>">
+            <output><?= e(number_format($moveSpeed / 10, 1, '.', '')) ?> s</output>
+        </span>
+    </label>
+    <p class="muted"><?= e($t->text('preferences.move_speed_hint')) ?></p>
+
     <button type="submit"><?= e($t->text('preferences.button')) ?></button>
 </form>
 
@@ -115,3 +125,4 @@ use PhpChess\Domain\Identity\Preferences;
     <a class="button button-secondary" href="<?= e($basePath) ?>/archived-games"><?= e($t->text('archived_games.title')) ?></a>
     <a class="button button-secondary" href="<?= e($basePath) ?>/contact-admin"><?= e($t->text('contact_admin.title')) ?></a>
 </div>
+<script type="module" src="<?= e($basePath) ?>/assets/js/account/speed-slider.js"></script>
