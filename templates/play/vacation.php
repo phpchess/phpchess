@@ -15,7 +15,7 @@
     <p><?= e(implode(', ', $upcomingDays)) ?></p>
     <form method="post" action="<?= e($basePath) ?>/account/vacation/cancel" class="inline-form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button-secondary"><?= e($t->text('vacation.cancel')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('vacation.cancel')) ?>" aria-label="<?= e($t->text('vacation.cancel')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
     </form>
 <?php endif; ?>
 
@@ -28,5 +28,5 @@
     <label><?= e($t->text('vacation.number_of_days')) ?>
         <input type="number" name="days" min="1" max="<?= e(max(1, $daysLeft)) ?>" value="1" required>
     </label>
-    <button type="submit"><?= e($t->text('vacation.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>

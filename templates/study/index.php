@@ -20,7 +20,7 @@
     <div class="button-row">
         <form method="post" action="<?= e($basePath) ?>/learn/boards/new" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'add']) ?> <?= e($t->text('study_board.new')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text('study_board.new')) ?>" aria-label="<?= e($t->text('study_board.new')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
         </form>
     </div>
     <details>
@@ -32,7 +32,7 @@
             </label>
             <label><?= e($t->text('study_board.pgn_file')) ?> <input type="file" name="pgn_file" accept=".pgn,text/plain"></label>
             <p class="muted"><?= e($t->text('study_board.import_note')) ?></p>
-            <p class="button-row"><button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'upload']) ?> <?= e($t->text('study_board.import_button')) ?></button></p>
+            <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study_board.import_button')) ?>" aria-label="<?= e($t->text('study_board.import_button')) ?>"><?= $template->render('partials/icon', ['icon' => 'import']) ?></button></p>
         </form>
     </details>
 <?php else : ?>

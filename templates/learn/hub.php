@@ -85,7 +85,7 @@
                 <span class="hint"><?= e($t->text('study.import_hint', ['max' => $maxOwnGames])) ?></span>
             </label>
             <p class="button-row">
-                <button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'upload', 'size' => 20]) ?> <?= e($t->text('study.import')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('study.import')) ?>" aria-label="<?= e($t->text('study.import')) ?>"><?= $template->render('partials/icon', ['icon' => 'import']) ?></button>
             </p>
         </form>
     <?php endif; ?>
@@ -99,7 +99,7 @@
                     <textarea name="pgn" rows="8" required maxlength="<?= e($maxBytes) ?>" spellcheck="false" autocapitalize="off"></textarea>
                     <span class="hint"><?= e($t->text('study.paste_hint', ['max' => $maxOwnGames])) ?></span>
                 </label>
-                <p class="button-row"><button type="submit" class="button"><?= e($t->text('study.paste')) ?></button></p>
+                <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study.paste')) ?>" aria-label="<?= e($t->text('study.paste')) ?>"><?= $template->render('partials/icon', ['icon' => 'paste']) ?></button></p>
             </form>
         </details>
     <?php endif; ?>

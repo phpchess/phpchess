@@ -48,7 +48,7 @@ $dailyPuzzle ??= null;
     </fieldset>
 
     <p class="button-row">
-        <button type="button" class="button-large" id="puzzle-start"><?= $template->render('partials/icon', ['icon' => 'play', 'size' => 20]) ?> <?= e($t->text('puzzles.start')) ?></button>
+        <button type="button" class="icon-button" id="puzzle-start" title="<?= e($t->text('puzzles.start')) ?>" aria-label="<?= e($t->text('puzzles.start')) ?>"><?= $template->render('partials/icon', ['icon' => 'start']) ?></button>
     </p>
 
     <?php // --- The puzzle (shown by the script) --- ?>
@@ -59,7 +59,7 @@ $dailyPuzzle ??= null;
             <button type="button" class="icon-button" id="puzzle-hint" aria-label="<?= e($t->text('puzzles.show_me')) ?>" title="<?= e($t->text('puzzles.show_me')) ?>">
                 <?= $template->render('partials/icon', ['icon' => 'hint']) ?>
             </button>
-            <button type="button" class="button" id="puzzle-next"><?= $template->render('partials/icon', ['icon' => 'next', 'size' => 20]) ?> <?= e($t->text('puzzles.next')) ?></button>
+            <button type="button" class="icon-button" id="puzzle-next" title="<?= e($t->text('puzzles.next')) ?>" aria-label="<?= e($t->text('puzzles.next')) ?>"><?= $template->render('partials/icon', ['icon' => 'next']) ?></button>
             <a class="button button-secondary" id="puzzle-on-lichess" href="#" target="_blank" rel="noopener noreferrer" hidden><?= $template->render('partials/icon', ['icon' => 'link', 'size' => 20]) ?> lichess.org</a>
         </p>
     </section>

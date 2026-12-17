@@ -35,7 +35,7 @@ $tileVariables = fn (Challenge $challenge): array => [
             </ul>
         <?php endif; ?>
         <div class="button-row">
-            <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= e($t->text('games.archive_link')) ?></a>
+            <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= $template->render('partials/icon', ['icon' => 'games']) ?> <?= e($t->text('games.archive_link')) ?></a>
         </div>
     </section>
 

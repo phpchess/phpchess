@@ -34,15 +34,15 @@
     <?= $template->render('partials/replay', ['replayId' => 'lichess-tv-replay', 'boardTheme' => $boardTheme, 'isLive' => true, 'showComments' => false, 'basePath' => $basePath, 't' => $t]) ?>
 
     <?php // After "No" in the box: the next game is one button away. ?>
-    <p class="button-row centred"><button type="button" class="button" id="lichess-tv-next" hidden><?= e($t->text('tv.next_game')) ?></button></p>
+    <p class="button-row centred"><button type="button" class="icon-button" id="lichess-tv-next" hidden title="<?= e($t->text('tv.next_game')) ?>" aria-label="<?= e($t->text('tv.next_game')) ?>"><?= $template->render('partials/icon', ['icon' => 'next']) ?></button></p>
 
     <?php // The box over the board when a game ends (tv.js fills in the result). ?>
     <div class="tv-ended" id="lichess-tv-ended" role="dialog" aria-modal="false" aria-labelledby="lichess-tv-ended-text" hidden>
         <p id="lichess-tv-ended-text"></p>
         <p><?= e($t->text('tv.next_question')) ?></p>
         <p class="button-row centred">
-            <button type="button" class="button" data-answer="yes"><?= e($t->text('tv.yes')) ?></button>
-            <button type="button" class="button button-secondary" data-answer="no"><?= e($t->text('tv.no')) ?></button>
+            <button type="button" class="icon-button button-yes" data-answer="yes" title="<?= e($t->text('common.yes')) ?>" aria-label="<?= e($t->text('common.yes')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
+            <button type="button" class="icon-button button-no" data-answer="no" title="<?= e($t->text('common.no')) ?>" aria-label="<?= e($t->text('common.no')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
         </p>
     </div>
 </div>

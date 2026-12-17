@@ -62,7 +62,7 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <?php $abortText = $t->text($abortRule === Games::ABORT_COUNTS_AS_LOSS ? 'game.abort_as_loss' : 'game.abort'); ?>
                 <button type="submit" class="icon-button" title="<?= e($abortText) ?>" aria-label="<?= e($abortText) ?>">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-abort"/></svg>
+                    <?= $template->render('partials/icon', ['icon' => 'abort']) ?>
                 </button>
             </form>
         <?php endif; ?>
@@ -70,11 +70,11 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
         <!-- Resign asks once more: the flag opens the "Yes, I resign" button. -->
         <details class="confirm">
             <summary class="icon-button" title="<?= e($t->text('game.resign')) ?>" aria-label="<?= e($t->text('game.resign')) ?>">
-                <svg class="icon" aria-hidden="true"><use href="#icon-flag"/></svg>
+                <?= $template->render('partials/icon', ['icon' => 'flag']) ?>
             </summary>
             <form method="post" action="<?= e($gamePath) ?>/resign" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button-danger"><?= e($t->text('game.resign_confirm')) ?></button>
+                <button type="submit" class="icon-button button-yes" title="<?= e($t->text('game.resign_confirm')) ?>" aria-label="<?= e($t->text('game.resign_confirm')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
             </form>
         </details>
     <?php endif; ?>
@@ -105,11 +105,11 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
                 <div class="button-row">
                     <form method="post" action="<?= e($gamePath) ?>/draw/accept" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit"><?= e($t->text('game.accept_draw')) ?></button>
+                        <button class="icon-button button-yes" type="submit" title="<?= e($t->text('game.accept_draw')) ?>" aria-label="<?= e($t->text('game.accept_draw')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                     </form>
                     <form method="post" action="<?= e($gamePath) ?>/draw/decline" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit" class="button-secondary"><?= e($t->text('game.decline_draw')) ?></button>
+                        <button type="submit" class="icon-button button-no" title="<?= e($t->text('game.decline_draw')) ?>" aria-label="<?= e($t->text('game.decline_draw')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
                     </form>
                 </div>
             </div>
@@ -124,11 +124,11 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
                 <div class="button-row">
                     <form method="post" action="<?= e($gamePath) ?>/pace/accept" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit"><?= e($t->text('game.accept_pace')) ?></button>
+                        <button class="icon-button button-yes" type="submit" title="<?= e($t->text('game.accept_pace')) ?>" aria-label="<?= e($t->text('game.accept_pace')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                     </form>
                     <form method="post" action="<?= e($gamePath) ?>/pace/decline" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit" class="button-secondary"><?= e($t->text('game.decline_pace')) ?></button>
+                        <button type="submit" class="icon-button button-no" title="<?= e($t->text('game.decline_pace')) ?>" aria-label="<?= e($t->text('game.decline_pace')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
                     </form>
                 </div>
             </div>
@@ -136,7 +136,7 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
             <form method="post" action="<?= e($gamePath) ?>/pace/decline" class="inline-form centred">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <span class="muted"><?= e($t->text('game.pace_offered_by_you', ['pace' => $paceText($game->paceOffer)])) ?></span>
-                <button type="submit" class="button-secondary"><?= e($t->text('game.withdraw_pace')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('game.withdraw_pace')) ?>" aria-label="<?= e($t->text('game.withdraw_pace')) ?>"><?= $template->render('partials/icon', ['icon' => 'undo']) ?></button>
             </form>
         <?php elseif ($computer !== null) : ?>
             <p class="muted centred"><?= e($t->text('computer.no_draws')) ?></p>
@@ -155,7 +155,7 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
                         </select>
                     </label>
                     <p class="hint"><?= e($t->text('game.change_pace_hint')) ?></p>
-                    <button type="submit"><?= e($t->text('game.propose_pace')) ?></button>
+                    <button class="icon-button" type="submit" title="<?= e($t->text('game.propose_pace')) ?>" aria-label="<?= e($t->text('game.propose_pace')) ?>"><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
                 </form>
             </details>
         <?php endif; ?>
@@ -166,7 +166,7 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
                 <form method="post" action="<?= e($gamePath) ?>/abort/request" class="form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                     <label><?= e($t->text('game.abort_reason')) ?> <input type="text" name="reason" maxlength="300" required></label>
-                    <button type="submit"><?= e($t->text('game.send_abort_request')) ?></button>
+                    <button class="icon-button" type="submit" title="<?= e($t->text('game.send_abort_request')) ?>" aria-label="<?= e($t->text('game.send_abort_request')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
                 </form>
             </details>
         <?php endif; ?>
@@ -175,15 +175,15 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
     <?php if ($isPlayer && !$game->isRunning()) : ?>
         <div class="button-row centred">
             <?php if ($game->rematchGameId === null && $computerOpponent) : ?>
-                <a class="button" href="<?= e($basePath) ?>/play/computer"><?= e($t->text('computer.link')) ?></a>
+                <a class="button" href="<?= e($basePath) ?>/play/computer"><?= $template->render('partials/icon', ['icon' => 'computer']) ?> <?= e($t->text('computer.link')) ?></a>
             <?php elseif ($game->rematchGameId !== null) : ?>
-                <a class="button" href="<?= e($basePath) ?>/games/<?= e($game->rematchGameId) ?>"><?= e($t->text('game.go_to_rematch')) ?></a>
+                <a class="button" href="<?= e($basePath) ?>/games/<?= e($game->rematchGameId) ?>"><?= $template->render('partials/icon', ['icon' => 'games']) ?> <?= e($t->text('game.go_to_rematch')) ?></a>
             <?php elseif ($game->rematchOfferedBy === $viewerId) : ?>
                 <p class="muted"><?= e($t->text('game.rematch_offered_by_you')) ?></p>
             <?php else : ?>
                 <form method="post" action="<?= e($gamePath) ?>/rematch" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit"><?= e($t->text($game->rematchOfferedBy === $opponentId ? 'game.accept_rematch' : 'game.rematch')) ?></button>
+                    <button type="submit" class="icon-button<?= $game->rematchOfferedBy === $opponentId ? ' button-yes' : '' ?>" title="<?= e($t->text($game->rematchOfferedBy === $opponentId ? 'game.accept_rematch' : 'game.rematch')) ?>" aria-label="<?= e($t->text($game->rematchOfferedBy === $opponentId ? 'game.accept_rematch' : 'game.rematch')) ?>"<?= $game->rematchOfferedBy === $opponentId ? '' : ' data-confirm' ?>><?= $template->render('partials/icon', ['icon' => $game->rematchOfferedBy === $opponentId ? 'check' : 'refresh']) ?></button>
                 </form>
             <?php endif; ?>
         </div>

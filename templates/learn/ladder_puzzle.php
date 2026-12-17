@@ -52,7 +52,7 @@ $nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $map
             <a class="button" id="ladder-next" href="<?= e($nextUrl) ?>">
                 <?= $template->render('partials/icon', ['icon' => 'next', 'size' => 20]) ?> <?= e($t->text($nextPosition > 0 ? 'puzzles.next' : 'ladder.back_to_map')) ?>
             </a>
-            <a class="button button-secondary" href="<?= e($mapPath) ?>"><?= e($t->text('ladder.finished')) ?></a>
+            <a class="button button-secondary" href="<?= e($mapPath) ?>"><?= $template->render('partials/icon', ['icon' => 'ladder']) ?> <?= e($t->text('ladder.finished')) ?></a>
         </p>
     </section>
     <?php // The trainer's own buttons, kept hidden: puzzles.js expects them on the page. ?>

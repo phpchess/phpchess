@@ -18,15 +18,15 @@
     </p>
     <?php if ($user === null) : ?>
         <p class="button-row">
-            <a class="button" href="<?= e($basePath) ?>/login?next=<?= e(rawurlencode('/invite/' . $token)) ?>"><?= e($t->text('layout.login')) ?></a>
-            <a class="button button-secondary" href="<?= e($basePath) ?>/register"><?= e($t->text('register.title')) ?></a>
+            <a class="button" href="<?= e($basePath) ?>/login?next=<?= e(rawurlencode('/invite/' . $token)) ?>"><?= $template->render('partials/icon', ['icon' => 'login']) ?> <?= e($t->text('layout.login')) ?></a>
+            <a class="button button-secondary" href="<?= e($basePath) ?>/register"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?> <?= e($t->text('register.title')) ?></a>
         </p>
     <?php elseif ($isOwnInvite) : ?>
         <p class="muted"><?= e($t->text('invite.own')) ?></p>
     <?php else : ?>
         <form method="post" action="<?= e($basePath) ?>/invite/<?= e($token) ?>" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="button-large"><?= e($t->text('invite.accept')) ?></button>
+            <button type="submit" class="icon-button button-yes" title="<?= e($t->text('invite.accept')) ?>" aria-label="<?= e($t->text('invite.accept')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
         </form>
     <?php endif; ?>
 <?php endif; ?>

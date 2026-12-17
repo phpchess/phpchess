@@ -26,16 +26,16 @@ $resultText = function ($game) use ($t): string {
     <h2><?= e($t->text('home.heading')) ?></h2>
     <p><?= e($t->text('home.welcome_visitor')) ?></p>
     <p class="button-row">
-        <a class="button" href="<?= e($basePath) ?>/login"><?= e($t->text('layout.login')) ?></a>
+        <a class="button" href="<?= e($basePath) ?>/login"><?= $template->render('partials/icon', ['icon' => 'login']) ?> <?= e($t->text('layout.login')) ?></a>
         <?php if ($registrationIsOpen) : ?>
-            <a class="button button-secondary" href="<?= e($basePath) ?>/register"><?= e($t->text('register.title')) ?></a>
+            <a class="button button-secondary" href="<?= e($basePath) ?>/register"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?> <?= e($t->text('register.title')) ?></a>
         <?php endif; ?>
     </p>
 <?php else : ?>
     <div class="dashboard-top">
         <p class="button-row">
-            <a class="button button-large" href="<?= e($basePath) ?>/play"><?= e($t->text('play.button')) ?></a>
-            <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= e($t->text('games.title')) ?></a>
+            <a class="button button-large" href="<?= e($basePath) ?>/play"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('play.button')) ?></a>
+            <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= $template->render('partials/icon', ['icon' => 'games']) ?> <?= e($t->text('games.title')) ?></a>
         </p>
     </div>
 
@@ -54,11 +54,11 @@ $resultText = function ($game) use ($t): string {
                     <?php if ($pageCount > 1) : ?>
                         <nav class="pager" aria-label="<?= e($t->text('home.pages')) ?>">
                             <?php if ($page > 1) : ?>
-                                <a class="button button-secondary" href="<?= e($basePath) ?>/?page=<?= e($page - 1) ?>" aria-label="<?= e($t->text('home.previous_page')) ?>">‹</a>
+                                <a class="icon-button" href="<?= e($basePath) ?>/?page=<?= e($page - 1) ?>" title="<?= e($t->text('home.previous_page')) ?>" aria-label="<?= e($t->text('home.previous_page')) ?>"><?= $template->render('partials/icon', ['icon' => 'previous']) ?></a>
                             <?php endif; ?>
                             <span><?= e($t->text('home.page_of', ['page' => $page, 'count' => $pageCount])) ?></span>
                             <?php if ($page < $pageCount) : ?>
-                                <a class="button button-secondary" href="<?= e($basePath) ?>/?page=<?= e($page + 1) ?>" aria-label="<?= e($t->text('home.next_page')) ?>">›</a>
+                                <a class="icon-button" href="<?= e($basePath) ?>/?page=<?= e($page + 1) ?>" title="<?= e($t->text('home.next_page')) ?>" aria-label="<?= e($t->text('home.next_page')) ?>"><?= $template->render('partials/icon', ['icon' => 'next']) ?></a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>
@@ -129,7 +129,7 @@ $resultText = function ($game) use ($t): string {
                                 <span class="muted"><?= e($resultText($game)) ?></span></li>
                         <?php endforeach; ?>
                     </ul>
-                    <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= e($t->text('home.all_games')) ?></a></p>
+                    <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= $template->render('partials/icon', ['icon' => 'games']) ?> <?= e($t->text('home.all_games')) ?></a></p>
                 <?php endif; ?>
             </section>
         </div>
@@ -152,7 +152,7 @@ $resultText = function ($game) use ($t): string {
                 <?= $template->render('content/text', ['text' => $item['body']]) ?>
             </article>
         <?php endforeach; ?>
-        <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/news"><?= e($t->text('content.all_news')) ?></a></p>
+        <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/news"><?= $template->render('partials/icon', ['icon' => 'news']) ?> <?= e($t->text('content.all_news')) ?></a></p>
     </section>
 <?php endif; ?>
 

@@ -34,7 +34,7 @@ if ($history !== []) {
         <strong><?= e($shown['rating']) ?><?= $shown['is_provisional'] ? '?' : '' ?></strong>
     <?php endif; ?>
     <?php if ($offerStrengthTest) : ?>
-        <a class="button button-secondary" href="<?= e($basePath) ?>/strength-test"><?= e($t->text('strength_test.find_strength')) ?></a>
+        <a class="button button-secondary" href="<?= e($basePath) ?>/strength-test"><?= $template->render('partials/icon', ['icon' => 'strength']) ?> <?= e($t->text('strength_test.find_strength')) ?></a>
     <?php endif; ?>
 </p>
 <?php if ($statistics !== null) : ?>

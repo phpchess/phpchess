@@ -104,6 +104,21 @@
     margin: 0;
 }
 
+/*
+ * Yes, no and close (A233): yes is a green tick, no a red X, close an X in
+ * the skin's main colour. A button that only asks for a choice keeps words.
+ */
+.icon-button.button-yes { color: var(--colour-success); }
+.icon-button.button-no { color: var(--colour-error); }
+.icon-button .icon-close { color: var(--colour-accent); }
+.icon-button.button-no .icon-close { color: inherit; }
+
+/* The question before a button with bigger consequences (confirm.js). */
+.confirm-question { display: flex; align-items: center; gap: var(--space-2); margin-top: 0; font-size: var(--text-large); }
+.confirm-answers { justify-content: center; gap: var(--space-4); }
+dialog.confirm-pop-up { inset: 0; margin: auto; height: fit-content; }
+dialog.confirm-pop-up::backdrop { background: rgba(0, 0, 0, 0.4); }
+
 /* ===== The menu: bottom tab bar on a phone (A68) ===== */
 .site-nav {
     position: fixed;
