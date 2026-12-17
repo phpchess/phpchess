@@ -49,7 +49,7 @@
             <input type="text" id="time_zone" name="time_zone" value="<?= e($choices['time_zone']) ?>" maxlength="60" data-fill-time-zone>
         </fieldset>
     <?php endif; ?>
-    <button type="submit" class="button"><?= e($t->text('notifications.save')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>
 
 <?php if ($pushIsOn) : ?>
@@ -63,7 +63,7 @@
              data-text-failed="<?= e($t->text('notifications.push_failed')) ?>">
         <h2 id="push-title"><?= e($t->text('notifications.push_title')) ?></h2>
         <p class="muted"><?= e($t->text('notifications.iphone_hint')) ?></p>
-        <p><button type="button" class="button" id="push-button"><?= e($t->text('notifications.turn_on_push')) ?></button></p>
+        <p><button type="button" class="icon-button" id="push-button" title="<?= e($t->text('notifications.turn_on_push')) ?>" aria-label="<?= e($t->text('notifications.turn_on_push')) ?>"><?= $template->render('partials/icon', ['icon' => 'bell']) ?></button></p>
         <p id="push-status" role="status"></p>
 
         <?php if ($devices !== []) : ?>
@@ -75,7 +75,7 @@
                         <span class="muted"><?= e(substr($device['created_at'], 0, 10)) ?></span>
                         <form method="post" action="<?= e($basePath) ?>/account/push/<?= e($device['id']) ?>/remove" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="link-button"><?= e($t->text('notifications.remove_device')) ?></button>
+                            <button type="submit" class="link-button icon-button" title="<?= e($t->text('notifications.remove_device')) ?>" aria-label="<?= e($t->text('notifications.remove_device')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                         </form>
                     </li>
                 <?php endforeach; ?>

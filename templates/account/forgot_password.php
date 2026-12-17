@@ -16,5 +16,5 @@
     <label><?= e($t->text('account.email')) ?>
         <input type="email" name="email" autocomplete="email" required>
     </label>
-    <button type="submit"><?= e($t->text('forgot.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('forgot.button')) ?>" aria-label="<?= e($t->text('forgot.button')) ?>"><?= $template->render('partials/icon', ['icon' => 'mail']) ?></button>
 </form>

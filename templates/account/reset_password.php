@@ -19,5 +19,5 @@
     <label><?= e($t->text('account.password_again')) ?>
         <input type="password" name="password_again" autocomplete="new-password" required minlength="10">
     </label>
-    <button type="submit"><?= e($t->text('reset.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('reset.button')) ?>" aria-label="<?= e($t->text('reset.button')) ?>"><?= $template->render('partials/icon', ['icon' => 'key']) ?></button>
 </form>

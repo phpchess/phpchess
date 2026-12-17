@@ -16,7 +16,7 @@
             <p><?= e($t->text('profile.rating', ['rating' => $rating['rating'], 'games' => $rating['games_played']])) ?></p>
         <?php endif; ?>
         <?php if ($offerStrengthTest) : ?>
-            <a class="button button-secondary" href="<?= e($basePath) ?>/strength-test"><?= e($t->text('strength_test.find_strength')) ?></a>
+            <a class="button button-secondary" href="<?= e($basePath) ?>/strength-test"><?= $template->render('partials/icon', ['icon' => 'strength']) ?> <?= e($t->text('strength_test.find_strength')) ?></a>
         <?php endif; ?>
         <?php if ($lastSeenAt !== null) : ?>
             <p class="muted"><?= e($t->text('profile.last_seen', ['date' => gmdate('Y-m-d', $lastSeenAt)])) ?></p>
@@ -31,15 +31,15 @@
 <?php if ($user !== null && !$isSelf) : ?>
     <p class="button-row">
         <?php if ($messagesAreOn) : ?>
-            <a class="button" href="<?= e($basePath) ?>/messages/<?= e(rawurlencode($player->username)) ?>"><?= e($t->text('profile.write_message')) ?></a>
+            <a class="button" href="<?= e($basePath) ?>/messages/<?= e(rawurlencode($player->username)) ?>"><?= $template->render('partials/icon', ['icon' => 'messages']) ?> <?= e($t->text('profile.write_message')) ?></a>
         <?php endif; ?>
         <form method="post" action="<?= e($basePath) ?>/players/<?= e(rawurlencode($player->username)) ?>/<?= $isBuddy ? 'unbuddy' : 'buddy' ?>" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="button button-secondary"><?= e($t->text($isBuddy ? 'players.remove_buddy' : 'players.add_buddy')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text($isBuddy ? 'players.remove_buddy' : 'players.add_buddy')) ?>" aria-label="<?= e($t->text($isBuddy ? 'players.remove_buddy' : 'players.add_buddy')) ?>"<?= $isBuddy ? ' data-confirm' : '' ?>><?= $template->render('partials/icon', ['icon' => $isBuddy ? 'user-remove' : 'user-add']) ?></button>
         </form>
     </p>
 <?php elseif ($isSelf) : ?>
-    <p><a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= e($t->text('profile.edit_title')) ?></a></p>
+    <p><a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= $template->render('partials/icon', ['icon' => 'edit']) ?> <?= e($t->text('profile.edit_title')) ?></a></p>
 <?php endif; ?>
 
 <?php if ($finishedGames !== []) : ?>

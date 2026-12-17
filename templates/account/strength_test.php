@@ -34,7 +34,7 @@
         <?php else : ?>
             <p><?= e($t->text('strength_test.intro')) ?></p>
             <p class="button-row">
-                <button type="button" class="button-large" id="strength-test-start"><?= e($t->text('strength_test.start')) ?></button>
+                <button type="button" class="icon-button" id="strength-test-start" title="<?= e($t->text('strength_test.start')) ?>" aria-label="<?= e($t->text('strength_test.start')) ?>"><?= $template->render('partials/icon', ['icon' => 'start']) ?></button>
             </p>
         <?php endif; ?>
     </section>
@@ -49,7 +49,7 @@
     <section id="strength-test-done" hidden>
         <p id="strength-test-result" role="status"></p>
         <p class="button-row">
-            <a class="button" href="<?= e($basePath) ?>/play"><?= e($t->text('play.button')) ?></a>
+            <a class="button" href="<?= e($basePath) ?>/play"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('play.button')) ?></a>
         </p>
     </section>
 </div>

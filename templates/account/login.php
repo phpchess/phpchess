@@ -17,7 +17,7 @@
     <form method="post" action="<?= e($basePath) ?>/verify-email/send" class="inline-form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <input type="hidden" name="name_or_email" value="<?= e($nameOrEmail) ?>">
-        <button type="submit" class="button-secondary"><?= e($t->text('verify.send_again')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('verify.send_again')) ?>" aria-label="<?= e($t->text('verify.send_again')) ?>"><?= $template->render('partials/icon', ['icon' => 'mail']) ?></button>
     </form>
 <?php endif; ?>
 
@@ -31,7 +31,7 @@
         <input type="password" name="password" autocomplete="current-password" required>
     </label>
     <label class="checkbox"><input type="checkbox" name="remember_me" value="yes"> <?= e($t->text('login.remember_me')) ?></label>
-    <button type="submit"><?= e($t->text('login.button')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('login.button')) ?>" aria-label="<?= e($t->text('login.button')) ?>"><?= $template->render('partials/icon', ['icon' => 'login']) ?></button>
 </form>
 
 <?php
@@ -45,8 +45,8 @@
 <div class="login-other-ways" id="login-other-ways"></div>
 
 <div class="button-row">
-    <a class="button button-secondary" href="<?= e($basePath) ?>/forgot-password"><?= e($t->text('login.forgot_password')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/forgot-password"><?= $template->render('partials/icon', ['icon' => 'key']) ?> <?= e($t->text('login.forgot_password')) ?></a>
     <?php if ($registrationIsOpen) : ?>
-        <a class="button button-secondary" href="<?= e($basePath) ?>/register"><?= e($t->text('login.no_account')) ?></a>
+        <a class="button button-secondary" href="<?= e($basePath) ?>/register"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?> <?= e($t->text('login.no_account')) ?></a>
     <?php endif; ?>
 </div>

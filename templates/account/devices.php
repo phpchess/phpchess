@@ -26,7 +26,7 @@
                     · <?= e($token['last_used_at'] === '' ? $t->text('devices.never_used') : $t->text('devices.last_used', ['date' => substr($token['last_used_at'], 0, 16)])) ?></p>
                 <form method="post" action="<?= e($basePath) ?>/account/devices/<?= e($token['id']) ?>/revoke" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" class="button button-secondary button-small"><?= e($t->text('devices.revoke')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('devices.revoke')) ?>" aria-label="<?= e($t->text('devices.revoke')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                 </form>
             </li>
         <?php endforeach; ?>
@@ -38,5 +38,5 @@
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <label for="device_name"><?= e($t->text('devices.name')) ?></label>
     <input type="text" id="device_name" name="device_name" required maxlength="80">
-    <button type="submit" class="button"><?= e($t->text('devices.create')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('devices.create')) ?>" aria-label="<?= e($t->text('devices.create')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
 </form>

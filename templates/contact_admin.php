@@ -20,5 +20,5 @@
     <label><?= e($t->text('contact_admin.body')) ?>
         <textarea name="body" rows="8" maxlength="5000" required><?= e($body) ?></textarea>
     </label>
-    <button type="submit"><?= e($t->text('contact_admin.send')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('common.send')) ?>" aria-label="<?= e($t->text('common.send')) ?>"><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
 </form>
