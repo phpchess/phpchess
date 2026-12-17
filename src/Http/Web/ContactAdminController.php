@@ -160,9 +160,11 @@ final class ContactAdminController
             return $this->services->pages()->redirectWithMessage($request, '/archived-games', 'error', $this->text('archived_games.not_found'));
         }
 
-        return $this->services->pages()->render($request, 'archived_game', $this->text('archived_games.title'), [
+        $names = $this->services->users()->usernamesOf([$game['white_id'], $game['black_id']]);
+
+        return $this->services->pages()->render($request, 'archived_game', ($names[$game['white_id']] ?? '?') . ' – ' . ($names[$game['black_id']] ?? '?'), [
             'game' => $game,
-            'names' => $this->services->users()->usernamesOf([$game['white_id'], $game['black_id']]),
+            'names' => $names,
         ]);
     }
 

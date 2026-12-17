@@ -6,7 +6,6 @@
  * Variables: $subject, $body, $error (string), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('contact_admin.title')) ?></h1>
 <p><?= e($t->text('contact_admin.explain')) ?></p>
 
 <?php if ($error !== '') : ?>

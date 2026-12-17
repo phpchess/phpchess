@@ -24,7 +24,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.lichess.title')) ?></h1>
 <p><?= e($t->text('admin.lichess.explain')) ?></p>
 
 <?php // ===== 0. The Internet connection (A94) ===== ?>

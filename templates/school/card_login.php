@@ -8,7 +8,6 @@
  * Variables: $token (string, '' when the link is broken), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('school.card_login_title')) ?></h1>
 <?php if ($token === '') : ?>
     <p><?= e($t->text('school.card_not_valid')) ?></p>
 <?php else : ?>

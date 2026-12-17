@@ -11,7 +11,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.switches.title')) ?></h1>
 <p><?= e($t->text('admin.switches.explain')) ?></p>
 
 <form method="post" action="<?= e($basePath) ?>/admin/switches" class="form">

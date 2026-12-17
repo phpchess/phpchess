@@ -7,7 +7,6 @@
  * result: string, event: string}), $basePath, $t, $template.
  */
 ?>
-<h1><?= e($games !== [] && $games[0]['event'] !== '' ? $games[0]['event'] : $t->text('lichess.broadcast')) ?></h1>
 
 <?php if ($games === []) : ?>
     <p class="muted"><?= e($t->text('lichess.no_games')) ?></p>

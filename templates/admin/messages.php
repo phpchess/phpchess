@@ -10,7 +10,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.messages.title')) ?></h1>
 <p><?= e($t->text('admin_messages.explain')) ?></p>
 
 <?php if ($messages === []) : ?>

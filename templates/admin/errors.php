@@ -14,7 +14,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.errors.title')) ?></h1>
 <p><?= e($t->text('errors.explain')) ?></p>
 
 <?php if ($groups === []) : ?>

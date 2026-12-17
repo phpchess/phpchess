@@ -16,7 +16,6 @@
  * $lichessIsOn (bool), $ladderIsOn (bool, C6-3), $importsAreOn (bool: Lichess imports on, A96), $pasteIsOpen (bool), $maxOwnGames (int), $maxBytes (int), $ownGameDays (int), $basePath, $csrfToken, $t, $template.
  */
 ?>
-<h1><?= e($t->text('learn.title')) ?></h1>
 
 <?php // ===== 1. The tiles (A84: icons over text; the name is read out and shown on pointing) ===== ?>
 <div class="play-tiles">

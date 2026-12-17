@@ -8,7 +8,6 @@
  * $names (array of user id => name), $basePath, $t.
  */
 ?>
-<h1><?= e($t->text('archived_games.title')) ?></h1>
 <p><?= e($t->text('archived_games.explain')) ?></p>
 
 <?php if ($games === []) : ?>

@@ -6,7 +6,6 @@
  * $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('devices.title')) ?></h1>
 <p><?= e($t->text('devices.explain')) ?></p>
 
 <?php if ($newToken !== '') : ?>

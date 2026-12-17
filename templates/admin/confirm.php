@@ -5,7 +5,6 @@
  * Variables: $error (string), $next (string, the admin page to go to), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('admin.confirm.title')) ?></h1>
 <p><?= e($t->text('admin.confirm.explain')) ?></p>
 
 <?php if ($error !== '') : ?>

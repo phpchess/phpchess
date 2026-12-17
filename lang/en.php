@@ -1518,6 +1518,7 @@ return [
 
     // The League (A103)
     'league.editor_title' => 'Divisions',
+    'league.editor_title_of' => 'Divisions: {name}',
     'league.division_number' => 'Division {division}',
     'league.unplaced' => 'Not placed yet',
     'league.season_number' => 'Season {season}',

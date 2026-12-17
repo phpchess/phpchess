@@ -20,7 +20,6 @@
  */
 $gamePath = $basePath . '/games/' . $game->id;
 ?>
-<h1><?= $template->render('partials/icon', ['icon' => $mode]) ?> <?= e($t->text($mode === 'review' ? 'review.title' : 'review.analysis_heading')) ?></h1>
 <p class="muted"><?= e($t->text($mode === 'review' ? 'review.intro_page' : 'review.analysis_intro_page')) ?></p>
 
 <div id="review-page"

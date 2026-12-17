@@ -22,7 +22,6 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
     $nextPuzzle++;
 }
 ?>
-<h1><?= e($t->text('ladder.chapter_name', ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)])) ?></h1>
 <p><a href="<?= e($basePath) ?>/learn/ladder?chapter=<?= e((string) $chapter) ?>"><?= e($t->text('ladder.back_to_map')) ?></a></p>
 
 <?php if ($progress->isPassed()) : ?>

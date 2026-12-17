@@ -7,7 +7,6 @@
  * $user (User|null), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('invite.title')) ?></h1>
 
 <?php if ($challenge === null) : ?>
     <p><?= e($t->text('invite.not_valid')) ?></p>

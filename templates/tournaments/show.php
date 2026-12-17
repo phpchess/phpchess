@@ -29,7 +29,6 @@ $tabs = ['overview' => 'trophy', 'standings' => 'stats', 'rounds' => 'games', 't
 $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => $viewerId, 'basePath' => $basePath, 'csrfToken' => $csrfToken, 't' => $t];
 ?>
 <?php // ===== 1. Name and facts ===== ?>
-<h1><?= e($tournament->name) ?></h1>
 <p class="muted">
     <?= e($t->text('tournament.format.' . $tournament->format)) ?>
     · <?= e($tournament->isTimed() ? $tournament->timeControl : $t->text('new_game.days', ['days' => $tournament->daysPerMove])) ?>

@@ -21,7 +21,6 @@ foreach ($tasks as $index => $task) {
 }
 $mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
 ?>
-<h1><?= e($t->text('ladder.trainer.title', ['piece' => $pieceName])) ?></h1>
 <p><a href="<?= e($mapPath) ?>"><?= e($t->text('ladder.back_to_map')) ?></a></p>
 <p><?= e($t->text('ladder.trainer.' . $piece . '.intro')) ?></p>
 

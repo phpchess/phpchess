@@ -22,7 +22,6 @@ $chapterPath = $basePath . '/learn/ladder/' . $chapter;
 $mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
 $nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $mapPath;
 ?>
-<h1><?= e($t->text('ladder.puzzle_title', ['chapter' => $chapter, 'number' => $position])) ?></h1>
 <p>
     <a href="<?= e($mapPath) ?>"><?= e($t->text('ladder.back_to_map')) ?></a>
     · <span id="ladder-solved-count"><?= e($t->text('ladder.solved_so_far', ['count' => $solvedCount, 'of' => Ladder::PUZZLES_PER_CHAPTER])) ?></span>

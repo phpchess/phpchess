@@ -64,13 +64,13 @@ final class LadderController
         $chapterProgress = $this->withTutorGamesDone($user, $progress[$chapter] ?? new ChapterProgress($chapter));
         $lessons = $this->services->ladder()->lessons($chapter);
 
-        return $this->pages->render($request, 'learn/ladder', 'ladder.title', [
+        return $this->pages->render($request, 'learn/ladder', 'ladder.chapter_name', [
             'chapter' => $chapter,
             'highestOpen' => $highestOpen,
             'progress' => $progress,
             'map' => LadderMap::build($chapter <= $highestOpen, $chapterProgress, array_keys($lessons), count($this->services->ladder()->puzzles($chapter))),
             'tutorFace' => $request->basePath . Tutor::facePath((new Tutor($this->services->settings()))->tutorFor($user->id), 'neutral'),
-        ]);
+        ], titleValues: ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)]);
     }
 
     // ===== One chapter =====
@@ -86,14 +86,14 @@ final class LadderController
         $progress = $this->withTutorGamesDone($user, $this->progressWithFinalResults($user)[$chapter] ?? new ChapterProgress($chapter));
         $opponent = LadderBook::finalOpponent($chapter, $this->services->play()->computerGames()->allPlayers());
 
-        return $this->pages->render($request, 'learn/ladder_chapter', 'ladder.title', [
+        return $this->pages->render($request, 'learn/ladder_chapter', 'ladder.chapter_name', [
             'chapter' => $chapter,
             'progress' => $progress,
             'lessons' => $this->services->ladder()->lessons($chapter),
             'puzzleCount' => count($this->services->ladder()->puzzles($chapter)),
             'opponentName' => $opponent === null ? '' : $opponent->name,
             'opponentRating' => $opponent === null ? 0 : $opponent->elo,
-        ]);
+        ], titleValues: ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)]);
     }
 
     // ===== Lessons =====
@@ -118,13 +118,13 @@ final class LadderController
         $this->services->ladder()->saveProgress($user->id, $progress->withLesson($slot));
 
         if ($lesson['trainer'] !== '') {
-            return $this->pages->render($request, 'learn/ladder_trainer', 'ladder.title', [
+            return $this->pages->render($request, 'learn/ladder_trainer', 'ladder.trainer.title', [
                 'chapter' => $chapter,
                 'slot' => $slot,
                 'piece' => $lesson['trainer'],
                 'tasks' => PieceTrainer::tasksFor($lesson['trainer']),
                 'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
-            ]);
+            ], titleValues: ['piece' => $this->pages->text('ladder.piece.' . $lesson['trainer'])]);
         }
 
         return Response::redirect($request->basePath . '/learn/boards/' . $lesson['board_id']);
@@ -161,7 +161,7 @@ final class LadderController
             }
         }
 
-        return $this->pages->render($request, 'learn/ladder_puzzle', 'ladder.title', [
+        return $this->pages->render($request, 'learn/ladder_puzzle', 'ladder.puzzle_title', [
             'chapter' => $chapter,
             'position' => $position,
             'puzzle' => ['id' => (string) $puzzle['position'], 'fen' => $puzzle['fen'], 'moves' => $puzzle['moves'], 'rating' => $puzzle['rating']],
@@ -169,7 +169,7 @@ final class LadderController
             'solvedCount' => count($progress->puzzles),
             'nextPosition' => $nextPosition,
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
-        ]);
+        ], titleValues: ['chapter' => $chapter, 'number' => $position]);
     }
 
     /**

@@ -10,7 +10,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.users.title')) ?></h1>
 
 <form method="get" action="<?= e($basePath) ?>/admin/users" class="form form-row">
     <label><?= e($t->text('admin.users.search')) ?>

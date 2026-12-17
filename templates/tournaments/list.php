@@ -17,7 +17,6 @@ $formatIcon = [
     Tournament::FORMAT_LEAGUE => 'league',
 ];
 ?>
-<h1><?= e($t->text('tournament.list_title')) ?></h1>
 
 <?php if ($mayCreate) : ?>
     <div class="play-tiles">

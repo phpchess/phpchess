@@ -23,7 +23,7 @@ $resultText = function ($game) use ($t): string {
 };
 ?>
 <?php if ($user === null) : ?>
-    <h1><?= e($t->text('home.heading')) ?></h1>
+    <h2><?= e($t->text('home.heading')) ?></h2>
     <p><?= e($t->text('home.welcome_visitor')) ?></p>
     <p class="button-row">
         <a class="button" href="<?= e($basePath) ?>/login"><?= e($t->text('layout.login')) ?></a>
@@ -33,7 +33,6 @@ $resultText = function ($game) use ($t): string {
     </p>
 <?php else : ?>
     <div class="dashboard-top">
-        <h1 class="visually-hidden"><?= e($t->text('home.heading')) ?></h1>
         <p class="button-row">
             <a class="button button-large" href="<?= e($basePath) ?>/play"><?= e($t->text('play.button')) ?></a>
             <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= e($t->text('games.title')) ?></a>

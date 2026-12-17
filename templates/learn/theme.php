@@ -6,7 +6,6 @@
  * learn/game_list), $basePath, $t, $template.
  */
 ?>
-<h1><?= e($theme['title']) ?></h1>
 
 <?php if ($games === []) : ?>
     <p class="muted"><?= e($t->text('study.empty_theme')) ?></p>

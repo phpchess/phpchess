@@ -12,7 +12,6 @@
  * $proposalMessage (string), $basePath, $csrfToken, $t, $template.
  */
 ?>
-<h1><?= e($t->text('tournament.create_title')) ?></h1>
 <?php if ($proposalMessage !== '') : ?>
     <p class="notice-success" role="status"><?= e($proposalMessage) ?></p>
 <?php endif; ?>

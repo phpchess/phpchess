@@ -5,7 +5,6 @@
  * Variables: $classes (list of array{id, name, limit_to_class, member_count}), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('school.title')) ?></h1>
 <p><a class="button button-secondary" href="<?= e($basePath) ?>/tasks"><?= e($t->text('tasks.teacher_title')) ?></a></p>
 
 <?php if ($classes === []) : ?>

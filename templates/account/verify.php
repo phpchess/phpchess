@@ -6,7 +6,6 @@
  * Variables: $token (string, from the link), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('verify.title')) ?></h1>
 <p><?= e($t->text('verify.explain')) ?></p>
 <form method="post" action="<?= e($basePath) ?>/verify-email">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

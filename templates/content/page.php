@@ -5,5 +5,4 @@
  * Variables: $page (content item: title, body), $template.
  */
 ?>
-<h1><?= e($page['title']) ?></h1>
 <?= $template->render('content/text', ['text' => $page['body']]) ?>

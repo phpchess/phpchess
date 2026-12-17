@@ -8,7 +8,6 @@
  * $mayWrite (bool), $lastId (int), $user (User), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('messages.with', ['name' => $other->username])) ?></h1>
 <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/messages"><?= e($t->text('messages.title')) ?></a></p>
 
 <ol class="message-list" id="message-list"

@@ -5,7 +5,6 @@
  * Variables: $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('own_data.title')) ?></h1>
 
 <section aria-labelledby="export-title">
     <h2 id="export-title"><?= e($t->text('own_data.export_title')) ?></h2>

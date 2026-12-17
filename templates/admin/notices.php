@@ -9,7 +9,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.notices.title')) ?></h1>
 
 <form method="get" action="<?= e($basePath) ?>/admin/notices" class="form form-inline">
     <label for="user"><?= e($t->text('admin.notices.user')) ?></label>

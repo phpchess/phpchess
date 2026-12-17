@@ -5,7 +5,6 @@
  * Variables: $token (string), $error (string), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('reset.title')) ?></h1>
 
 <?php if ($error !== '') : ?>
     <p class="notice-error" role="alert"><?= e($error) ?></p>

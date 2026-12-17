@@ -8,7 +8,6 @@
  * $summaryOff (bool), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('tasks.teacher_title')) ?></h1>
 
 <?php if ($reminders !== []) : ?>
     <section aria-labelledby="teacher-reminders">

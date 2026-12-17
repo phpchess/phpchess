@@ -6,7 +6,6 @@
  * $basePath, $t, $template.
  */
 ?>
-<h1><?= e($t->text('school.games_of', ['name' => $student->username])) ?></h1>
 
 <h2><?= e($t->text('games.running')) ?></h2>
 <?php if ($running === []) : ?>

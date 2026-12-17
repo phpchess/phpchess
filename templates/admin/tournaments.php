@@ -12,7 +12,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.tournaments.title')) ?></h1>
 
 <h2><?= e($t->text('admin.tournaments.disputes')) ?></h2>
 <?php if ($disputes === []) : ?>

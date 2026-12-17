@@ -6,7 +6,6 @@
  * $usernames (array of id => name), $viewerId (int), $basePath, $t, $template.
  */
 ?>
-<h1><?= e($t->text('games.title')) ?></h1>
 
 <h2><?= e($t->text('games.running')) ?></h2>
 <?php if ($runningGames === []) : ?>

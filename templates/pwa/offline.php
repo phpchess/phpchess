@@ -6,7 +6,6 @@
  * Variables: $basePath, $t.
  */
 ?>
-<h1><?= e($t->text('offline.title')) ?></h1>
 <p><?= e($t->text('offline.explain')) ?></p>
 <p class="button-row">
     <a class="button" href="<?= e($basePath) ?>/"><?= e($t->text('offline.start_page')) ?></a>

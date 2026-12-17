@@ -5,7 +5,6 @@
  * Variables: $news (list of content items: title, body, created_at), $t, $template.
  */
 ?>
-<h1><?= e($t->text('content.news')) ?></h1>
 <?php if ($news === []) : ?>
     <p class="muted"><?= e($t->text('content.news_empty')) ?></p>
 <?php endif; ?>

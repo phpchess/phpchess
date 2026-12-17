@@ -13,7 +13,6 @@
  */
 
 ?>
-<h1><?= e($t->text('study_board.title')) ?></h1>
 <p class="muted"><?= e($t->text('study_board.intro')) ?></p>
 
 <?php // ===== 1. New board, import ===== ?>

@@ -7,7 +7,6 @@
  * $daysPerYear (int), $today (string), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('vacation.title')) ?></h1>
 <p><?= e($t->text('vacation.explain', ['days' => $daysPerYear])) ?></p>
 <p><strong><?= e($t->text('vacation.days_left', ['days' => $daysLeft])) ?></strong></p>
 

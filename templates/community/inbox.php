@@ -6,7 +6,6 @@
  * $basePath, $t.
  */
 ?>
-<h1><?= e($t->text('messages.title')) ?></h1>
 
 <form method="get" action="<?= e($basePath) ?>/messages" class="form form-inline">
     <label for="to"><?= e($t->text('messages.write_to')) ?></label>

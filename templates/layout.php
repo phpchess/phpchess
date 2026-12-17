@@ -3,7 +3,8 @@
  * The frame of every page of the site (UI-03 mobile first, UI-04 accessibility, UI-01 skins).
  *
  * Variables:
- *   $title (string)          the page title, already translated
+ *   $title (string)          the page's name, already translated: the browser tab and the top bar (A236)
+ *   $pageIcon (string)       the page's own icon, or '' for its menu section's icon (A236)
  *   $contentHtml (string)    the page itself, already rendered and escaped
  *   $siteName (string), $basePath (string), $csrfToken (string), $language (string)
  *   $user (User|null)        the logged-in account
@@ -18,7 +19,6 @@
  *   $serverMessage (array{id, title, body}|null) the admin's server message (C-07)
  *   $isWide (bool)           a wider page (the dashboard, A44)
  *   $showStrengthTestPopUp (bool) the strength test pop-up after the first login (B15)
- *   $pageTitleHtml (string)  the page's heading, already escaped HTML, shown in the top bar (A222)
  *   $reviewTutorPlace (string) above or below: the review's tutor row (A223)
  *   $moveSpeedMilliseconds (int) between moves that play by themselves (A229)
  *   $moveList (string)       auto, show or hide: the move list beside replay boards (A219)
@@ -30,12 +30,35 @@
  * Raw HTML is only printed from variables whose names end in "Html" (K6).
  */
 
-// ===== Menu helpers =====
+// ===== The main menu: path, text key, icon, badge (shown only when switched on) =====
 $isOn = fn (string $name): bool => ($menuSwitches[$name] ?? false) === true;
-$link = fn (string $path, string $label, string $icon, bool $isCurrent, int $badge = 0): array => [
-    'href' => $basePath . $path, 'label' => $label, 'icon' => $icon, 'isCurrent' => $isCurrent, 'badge' => $badge, 't' => $t,
+$menuItems = [
+    ['path' => '/play', 'key' => 'layout.play', 'icon' => 'play', 'badge' => $myMoveCount, 'shown' => true],
+    ['path' => '/games', 'key' => 'layout.my_games', 'icon' => 'games', 'badge' => 0, 'shown' => true],
+    ['path' => '/messages', 'key' => 'layout.messages', 'icon' => 'messages', 'badge' => $unreadMessageCount, 'shown' => $isOn('messages')],
+    ['path' => '/players', 'key' => 'layout.players', 'icon' => 'players', 'badge' => 0, 'shown' => true],
+    ['path' => '/tournaments', 'key' => 'layout.tournaments', 'icon' => 'trophy', 'badge' => 0, 'shown' => true],
+    ['path' => '/learn', 'key' => 'layout.learn', 'icon' => 'learn', 'badge' => 0, 'shown' => true],
+    ['path' => '/rules', 'key' => 'layout.rules', 'icon' => 'rules', 'badge' => 0, 'shown' => true],
+    ['path' => '/account', 'key' => 'layout.me', 'icon' => 'me', 'badge' => 0, 'shown' => true, 'href' => '/account/preferences'],
 ];
-$isAdminPage = str_starts_with($currentPath, '/admin');
+$isInSection = fn (string $sectionPath): bool => $currentPath === $sectionPath || str_starts_with($currentPath, $sectionPath . '/');
+$isAdminPage = $isInSection('/admin');
+
+// ===== The page's icon in the top bar (A236): its own, else its section's =====
+$titleIcon = $pageIcon;
+if ($titleIcon === '') {
+    foreach ($menuItems as $item) {
+        if ($isInSection($item['path'])) {
+            $titleIcon = $item['icon'];
+        }
+    }
+    if ($isAdminPage) {
+        $titleIcon = 'admin';
+    } elseif ($isInSection('/school')) {
+        $titleIcon = 'school';
+    }
+}
 $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     . ($user !== null ? ' has-nav' : '') . ($isAdminPage ? ' is-admin-page' : '');
 ?>
@@ -76,10 +99,8 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
         <span><?= e($siteName) ?></span>
     </a>
 
-    <?php /* ===== The page's icon and name (A222), taken from the page by PageRenderer ===== */ ?>
-    <?php if ($pageTitleHtml !== '') : ?>
-        <h1 class="header-title"><?= $pageTitleHtml /* already escaped: it is the page's own heading */ ?></h1>
-    <?php endif; ?>
+    <?php /* ===== The page's icon and name, in the middle (A226, A236) ===== */ ?>
+    <h1 class="header-title"><?php if ($titleIcon !== '') : ?><?= $template->render('partials/icon', ['icon' => $titleIcon]) ?> <?php endif; ?><?= e($title) ?></h1>
 
     <?php /* ===== A few icon buttons on the right: school, admin, log out (or log in) ===== */ ?>
     <div class="header-actions">
@@ -105,16 +126,14 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <?php /* ===== The main menu: a tab bar at the bottom of a phone, a side bar on wider screens (A68) ===== */ ?>
     <nav class="site-nav" aria-label="<?= e($t->text('layout.menu')) ?>">
         <ul>
-            <?= $template->render('partials/menu_link', $link('/play', $t->text('layout.play'), 'play', str_starts_with($currentPath, '/play'), $myMoveCount)) ?>
-            <?= $template->render('partials/menu_link', $link('/games', $t->text('layout.my_games'), 'games', str_starts_with($currentPath, '/games'))) ?>
-            <?php if ($isOn('messages')) : ?>
-                <?= $template->render('partials/menu_link', $link('/messages', $t->text('layout.messages'), 'messages', str_starts_with($currentPath, '/messages'), $unreadMessageCount)) ?>
-            <?php endif; ?>
-            <?= $template->render('partials/menu_link', $link('/players', $t->text('layout.players'), 'players', str_starts_with($currentPath, '/players'))) ?>
-            <?= $template->render('partials/menu_link', $link('/tournaments', $t->text('layout.tournaments'), 'trophy', str_starts_with($currentPath, '/tournaments'))) ?>
-            <?= $template->render('partials/menu_link', $link('/learn', $t->text('layout.learn'), 'learn', str_starts_with($currentPath, '/learn'))) ?>
-            <?= $template->render('partials/menu_link', $link('/rules', $t->text('layout.rules'), 'rules', $currentPath === '/rules')) ?>
-            <?= $template->render('partials/menu_link', $link('/account/preferences', $t->text('layout.me'), 'me', str_starts_with($currentPath, '/account'))) ?>
+            <?php foreach ($menuItems as $item) : ?>
+                <?php if ($item['shown']) : ?>
+                    <?= $template->render('partials/menu_link', [
+                        'href' => $basePath . ($item['href'] ?? $item['path']), 'label' => $t->text($item['key']), 'icon' => $item['icon'],
+                        'isCurrent' => $isInSection($item['path']), 'badge' => $item['badge'], 't' => $t,
+                    ]) ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
         </ul>
     </nav>
 <?php endif; ?>

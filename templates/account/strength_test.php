@@ -13,7 +13,6 @@
  * $boardTheme (string), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('strength_test.title')) ?></h1>
 
 <div class="strength-test" id="strength-test"
      data-base-path="<?= e($basePath) ?>"

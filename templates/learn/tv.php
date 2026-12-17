@@ -15,7 +15,6 @@
  * Variables: $channels (list of string: Lichess's channel keys), $chosenChannel (string), $boardTheme (string), $basePath, $t, $template.
  */
 ?>
-<h1><?= e($t->text('tv.title')) ?></h1>
 
 <div class="lichess-tv" id="lichess-tv" data-base-path="<?= e($basePath) ?>" data-text-error="<?= e($t->text('lichess.unavailable')) ?>"
      data-text-white-won="<?= e($t->text('tv.ended_white')) ?>" data-text-black-won="<?= e($t->text('tv.ended_black')) ?>"

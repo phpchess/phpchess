@@ -26,7 +26,6 @@ if ($history !== []) {
     }
 }
 ?>
-<h1><?= e($t->text('ratings.history_title', ['name' => $player->username])) ?></h1>
 <p>
     <?= e($t->text('ratings.speed.' . $speed)) ?>:
     <?php if ($shown['is_newbie']) : ?>

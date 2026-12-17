@@ -9,7 +9,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.guide.faq')) ?></h1>
 
 <h2>The work list says a backup is due. What do I do?</h2>
 <p>Open <a href="<?= e($basePath) ?>/admin/backup">Backups</a>, type your password and press "Download a backup". Keep the file on your own computer, not on the server. Once a week is a good habit.</p>

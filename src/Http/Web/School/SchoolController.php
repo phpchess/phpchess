@@ -183,7 +183,7 @@ final class SchoolController
             }
         }
 
-        return $this->services->pages()->render($request, 'school/cards', $class['name'], [
+        return $this->services->pages()->render($request, 'school/cards', $this->pages->text('school.cards_title', ['class' => $class['name']]), [
             'class' => $class,
             'cards' => $cards,
         ]);
@@ -240,7 +240,7 @@ final class SchoolController
             $ids[] = $game->blackId;
         }
 
-        return $this->services->pages()->render($request, 'school/student_games', $student->username, [
+        return $this->services->pages()->render($request, 'school/student_games', $this->pages->text('school.games_of', ['name' => $student->username]), [
             'student' => $student,
             'running' => $running,
             'finished' => $finished,

@@ -12,7 +12,6 @@ use PhpChess\Version;
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.guide.manual')) ?></h1>
 
 <nav aria-label="<?= e($t->text('admin.guide.manual')) ?>">
     <ul class="text-list">

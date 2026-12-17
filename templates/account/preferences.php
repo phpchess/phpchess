@@ -15,7 +15,6 @@
 use PhpChess\Domain\Identity\Preferences;
 
 ?>
-<h1><?= e($t->text('preferences.title')) ?></h1>
 
 <form method="post" action="<?= e($basePath) ?>/account/preferences" class="form">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

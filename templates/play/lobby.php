@@ -41,7 +41,6 @@ if ($timeControls === []) {
     unset($tiles['live']);
 }
 ?>
-<h1><?= e($t->text('play.title')) ?></h1>
 
 <!--
     ===== 1. The tiles: big icon buttons, each opens the new game pop-up =====

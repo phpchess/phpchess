@@ -14,7 +14,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.engine.title')) ?></h1>
 
 <!-- ===== The active engine (A47) ===== -->
 <h2><?= e($t->text('admin.engine.active')) ?></h2>
