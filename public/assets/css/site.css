@@ -519,8 +519,13 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
         cursor: pointer;
     }
     .menu-fold:hover { background: var(--colour-surface); color: var(--colour-text); }
-    /* The triangle's drawing leaves a third of the 8px icon empty on its right; this pulls its tip onto the line. */
-    .menu-fold svg { margin-right: calc(-8px / 3); }
+    /*
+     * The triangle is drawn 24px wide, but its drawing leaves 7px empty on the
+     * right (6px once turned round, folded); the negative margin puts its tip
+     * on the menu's line.
+     */
+    .menu-fold svg { width: 24px; height: 24px; margin-right: -7px; }
+    html[data-menu-folded] .menu-fold svg { margin-right: -6px; }
     .is-admin-page .menu-fold { --menu-width: 10rem; }
     html[data-menu-folded] .menu-fold { --menu-width: 4.5rem; }
     html[data-menu-folded] .menu-fold svg { transform: rotate(180deg); }
