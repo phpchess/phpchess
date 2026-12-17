@@ -54,6 +54,7 @@ final class PageRenderer
         private readonly array $menuSwitches = [],
         private readonly int $tutorNumber = Tutor::DEFAULT_TUTOR,
         private readonly string $moveList = 'auto',
+        private readonly string $reviewTutorPlace = 'above',
     ) {
     }
 
@@ -74,9 +75,12 @@ final class PageRenderer
             'title' => $title,
         ];
         $contentHtml = $this->template->render($templateName, $variables + $common);
+        // The page's name goes into the top bar (A222).
+        [$pageTitleHtml, $contentHtml] = self::takePageTitle($contentHtml);
 
         $layoutHtml = $this->template->render('layout', $common + [
             'contentHtml' => $contentHtml,
+            'pageTitleHtml' => $pageTitleHtml,
             'siteName' => $this->siteName,
             'skin' => $this->skin,
             'colourScheme' => $this->preferences->colourScheme,
@@ -92,9 +96,29 @@ final class PageRenderer
             'showStrengthTestPopUp' => $this->takeStrengthTestPopUp(),
             'endCardJson' => $this->endCardJson($request->basePath),
             'moveList' => $this->moveList,
+            'reviewTutorPlace' => $this->reviewTutorPlace,
         ]);
 
         return Response::html($layoutHtml, $status);
+    }
+
+    /**
+     * Takes the page's first heading out of the page, so the layout can show
+     * it in the top bar (A222): one line for icon and name, none on the page.
+     * Only a heading at the start of a line counts (the page's own title);
+     * a hidden heading stays where it is.
+     *
+     * @return array{0: string, 1: string} the heading's inside (already escaped HTML) and the page without it
+     */
+    private static function takePageTitle(string $contentHtml): array
+    {
+        if (preg_match('~^<h1>(.*?)</h1>\R?~ms', $contentHtml, $found, PREG_OFFSET_CAPTURE) !== 1) {
+            return ['', $contentHtml];
+        }
+        $start = $found[0][1];
+        $withoutTitle = substr($contentHtml, 0, $start) . substr($contentHtml, $start + strlen($found[0][0]));
+
+        return [trim($found[1][0]), $withoutTitle];
     }
 
     /** The texts that end every activity on a positive note (A217). */

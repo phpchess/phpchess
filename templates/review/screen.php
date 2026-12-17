@@ -5,11 +5,13 @@
  *
  * From top to bottom (on a phone; on a wide screen the replay's table and
  * the tutor sit beside the board):
- * 1. back to the game, title;
+ * 1. the title, shown in the top bar (A222);
  * 2. the replay: names, the board with the evaluation bar (Tutor-7), the seven
  *    controls (start, back, play backwards, stop, play forward, forward, end);
- * 3. the tutor in three boxes, under the move list (A218, review/tutor_box.php):
- *    the face, six icon buttons, the comment.
+ * 3. the tutor in three boxes in a row above the board (or below it, a
+ *    preference under Me, A223; review/tutor_box.php): the face left of the
+ *    board, the comment as wide as the board, the six icon buttons as wide
+ *    as the move list.
  *
  * review-screen.js runs it. Without JavaScript the comments are listed.
  *
@@ -27,8 +29,6 @@ foreach (array_keys(Tutor::FACES) as $mood) {
     $faces[$mood] = $basePath . Tutor::facePath($tutor, $mood);
 }
 ?>
-<p><a class="icon-button" href="<?= e($gamePath) ?>" aria-label="<?= e($t->text('review.back_to_game')) ?>" title="<?= e($t->text('review.back_to_game')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
-
 <h1><?= $template->render('partials/icon', ['icon' => 'review']) ?> <?= e($t->text('review.title')) ?></h1>
 
 <div class="review-screen" id="review-screen"
@@ -47,8 +47,8 @@ foreach (array_keys(Tutor::FACES) as $mood) {
         'replayId' => 'review-replay', 'white' => $white, 'black' => $black, 'orientation' => $orientation,
         'boardTheme' => $boardTheme, 'isLive' => false, 'showComments' => false, 'withEvalBar' => true,
         'basePath' => $basePath, 't' => $t, 'template' => $template,
-        // The tutor sits in the side column, under the move list (A218).
-        'sideTemplate' => 'review/tutor_box', 'sideVariables' => ['faces' => $faces, 't' => $t, 'template' => $template],
+        // The tutor's three boxes around the board (A223).
+        'tutorTemplate' => 'review/tutor_box', 'tutorVariables' => ['faces' => $faces, 't' => $t, 'template' => $template],
     ]) ?>
 
 
@@ -68,4 +68,4 @@ foreach (array_keys(Tutor::FACES) as $mood) {
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/chessboard.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
-<script type="module" src="<?= e($basePath) ?>/assets/js/review/review-screen.js?v=2"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/review/review-screen.js?v=3"></script>

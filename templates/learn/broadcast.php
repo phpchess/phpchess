@@ -7,7 +7,6 @@
  * result: string, event: string}), $basePath, $t, $template.
  */
 ?>
-<p><a class="icon-button" href="<?= e($basePath) ?>/learn/lichess" aria-label="<?= e($t->text('lichess.page_title')) ?>" title="<?= e($t->text('lichess.page_title')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
 <h1><?= e($games !== [] && $games[0]['event'] !== '' ? $games[0]['event'] : $t->text('lichess.broadcast')) ?></h1>
 
 <?php if ($games === []) : ?>

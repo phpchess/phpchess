@@ -215,6 +215,27 @@ final class PreferenceRepository extends Repository
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET move_list = ? WHERE user_id = ?', [$moveList, $userId]);
     }
 
+    /**
+     * Where the review's tutor sits (A223): above or below the board.
+     * "above" too while migration 22 has not run yet (A54).
+     */
+    public function reviewTutorPlace(int $userId): string
+    {
+        try {
+            $value = self::text($this->database->fetchValue('SELECT review_tutor FROM ' . $this->table('user_preferences') . ' WHERE user_id = ?', [$userId]));
+        } catch (\PDOException) {
+            return 'above';
+        }
+
+        return $value === '' ? 'above' : $value;
+    }
+
+    public function saveReviewTutorPlace(int $userId, string $place): void
+    {
+        $this->ensureRow($userId);
+        $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET review_tutor = ? WHERE user_id = ?', [$place, $userId]);
+    }
+
     /** Makes the user's row with the defaults, if there is none yet. */
     private function ensureRow(int $userId): void
     {

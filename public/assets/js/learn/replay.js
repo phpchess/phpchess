@@ -77,8 +77,10 @@ export class Replay {
     keepTableLevelWithBoard() {
         const boardElement = this.root.querySelector('[data-replay-board]');
         const layout = this.root.querySelector('.replay-layout');
+        const boardColumn = this.root.querySelector('.replay-board');
         const measure = () => {
-            const offset = boardElement.getBoundingClientRect().top - layout.getBoundingClientRect().top;
+            // From the top of the board's column: a tutor row above the board does not count (A223).
+            const offset = boardElement.getBoundingClientRect().top - boardColumn.getBoundingClientRect().top;
             layout.style.setProperty('--replay-board-offset', Math.max(0, offset) + 'px');
             layout.style.setProperty('--replay-board-height', boardElement.getBoundingClientRect().height + 'px');
         };

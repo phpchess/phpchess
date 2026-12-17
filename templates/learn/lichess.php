@@ -15,7 +15,6 @@
  * $problems (list of string: what could not be loaded), $basePath, $t, $template.
  */
 ?>
-<p><a class="icon-button" href="<?= e($basePath) ?>/learn" aria-label="<?= e($t->text('learn.title')) ?>" title="<?= e($t->text('learn.title')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
 <h1><?= e($t->text('lichess.page_title')) ?></h1>
 
 <?php foreach ($problems as $problem) : ?>
