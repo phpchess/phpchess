@@ -25,7 +25,7 @@
                 <?= $template->render('admin/content_form', ['item' => $item, 'kind' => $kind, 'action' => $basePath . '/admin/content/' . $item['id'], 'basePath' => $basePath, 'csrfToken' => $csrfToken, 't' => $t]) ?>
                 <form method="post" action="<?= e($basePath) ?>/admin/content/<?= e($item['id']) ?>/delete" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" class="button button-secondary button-small"><?= e($t->text('admin.content.delete')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('common.delete')) ?>" aria-label="<?= e($t->text('common.delete')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'trash']) ?></button>
                 </form>
             </details>
         <?php endforeach; ?>

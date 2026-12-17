@@ -17,7 +17,7 @@
     <input type="text" id="subject" name="subject" required maxlength="200">
     <label for="body"><?= e($t->text('admin.newsletter.body')) ?></label>
     <textarea id="body" name="body" rows="10" required></textarea>
-    <button type="submit" class="button"><?= e($t->text('admin.newsletter.send')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('admin.newsletter.send')) ?>" aria-label="<?= e($t->text('admin.newsletter.send')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
 </form>
 
 <?php if ($newsletters !== []) : ?>

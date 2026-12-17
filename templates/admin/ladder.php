@@ -33,7 +33,7 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
             </option>
         <?php endfor; ?>
     </select>
-    <button type="submit" class="button"><?= e($t->text('admin.ladder.show')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('admin.ladder.show')) ?>" aria-label="<?= e($t->text('admin.ladder.show')) ?>"><?= $template->render('partials/icon', ['icon' => 'eye']) ?></button>
 </form>
 
 <?php // ===== 2. Lessons ===== ?>
@@ -49,13 +49,13 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
                         <?= e($t->text('ladder.trainer.title', ['piece' => $t->text('ladder.piece.' . $trainers[$slot])])) ?>
                         <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>/remove" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.remove')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('common.remove')) ?>" aria-label="<?= e($t->text('common.remove')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                         </form>
                     <?php elseif ($board !== null) : ?>
                         <a href="<?= e($basePath) ?>/learn/boards/<?= e((string) $board['id']) ?>"><?= e($board['title']) ?></a>
                         <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>/remove" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.remove')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('common.remove')) ?>" aria-label="<?= e($t->text('common.remove')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                         </form>
                     <?php else : ?>
                         <span class="muted"><?= e($t->text('ladder.coming_soon')) ?></span>
@@ -65,7 +65,7 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
                         <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <textarea name="pgn" rows="6" required></textarea>
-                            <button type="submit" class="button"><?= e($t->text('admin.ladder.save_lesson')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('admin.ladder.save_lesson')) ?>" aria-label="<?= e($t->text('admin.ladder.save_lesson')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
                         </form>
                         <form method="post" action="<?= e($chapterPath) ?>/lessons/<?= e((string) $slot) ?>/trainer" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -74,7 +74,7 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
                                     <option value="<?= e($piece) ?>"><?= e($t->text('ladder.piece.' . $piece)) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.trainer')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('admin.ladder.trainer')) ?>" aria-label="<?= e($t->text('admin.ladder.trainer')) ?>"><?= $template->render('partials/icon', ['icon' => 'learn']) ?></button>
                         </form>
                     </details>
                 </td>
@@ -92,7 +92,7 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
     ])) ?></p>
     <form method="post" action="<?= e($chapterPath) ?>/repick">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.repick')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('admin.ladder.repick')) ?>" aria-label="<?= e($t->text('admin.ladder.repick')) ?>"><?= $template->render('partials/icon', ['icon' => 'refresh']) ?></button>
     </form>
 
     <details>
@@ -102,7 +102,7 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
             <p><label>FEN <input type="text" name="fen" required maxlength="100"></label></p>
             <p><label><?= e($t->text('admin.ladder.moves')) ?> <input type="text" name="moves" required maxlength="200" placeholder="e2e4 e7e5 g1f3"></label></p>
             <p><label><?= e($t->text('admin.ladder.rating')) ?> <input type="number" name="rating" min="0" max="3000" value="<?= e((string) $puzzleBand[0]) ?>"></label></p>
-            <button type="submit" class="button"><?= e($t->text('admin.ladder.add')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text('admin.ladder.add')) ?>" aria-label="<?= e($t->text('admin.ladder.add')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
         </form>
     </details>
 
@@ -118,7 +118,7 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
                 <td>
                     <form method="post" action="<?= e($chapterPath) ?>/puzzles/<?= e((string) $puzzle['position']) ?>/remove" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit" class="button button-secondary"><?= e($t->text('admin.ladder.remove')) ?></button>
+                        <button type="submit" class="icon-button" title="<?= e($t->text('common.remove')) ?>" aria-label="<?= e($t->text('common.remove')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                     </form>
                 </td>
             </tr>

@@ -30,7 +30,7 @@
                 <?php if ($board !== null && $board->gameId !== null) : ?>
                     <a class="button button-secondary" href="<?= e($basePath) ?>/games/<?= e($board->gameId) ?>"><?= $template->render('partials/icon', ['icon' => 'tv']) ?> <?= e($t->text('tournament.open_game')) ?></a>
                 <?php endif; ?>
-                <a class="button" href="<?= e($basePath) ?>/tournaments/<?= e($dispute['tournamentId']) ?>/manage?view=disputes"><?= e($t->text('tournament.dispute_answer')) ?></a>
+                <a class="button" href="<?= e($basePath) ?>/tournaments/<?= e($dispute['tournamentId']) ?>/manage?view=disputes"><?= $template->render('partials/icon', ['icon' => 'trophy']) ?> <?= e($t->text('tournament.dispute_answer')) ?></a>
             </div>
         </li>
     <?php endforeach; ?>
@@ -55,7 +55,7 @@
                     <td><a href="<?= e($basePath) ?>/tournaments/<?= e($tournament->id) ?>"><?= e($tournament->name) ?></a></td>
                     <td><?= e($t->text('tournament.format.' . $tournament->format)) ?></td>
                     <td><?= e($t->text('tournament.status.' . $tournament->status)) ?><?= $tournament->isPaused ? ' ⏸' : '' ?></td>
-                    <td><a class="button button-secondary" href="<?= e($basePath) ?>/tournaments/<?= e($tournament->id) ?>/manage"><?= e($t->text('tournament.manage')) ?></a></td>
+                    <td><a class="button button-secondary" href="<?= e($basePath) ?>/tournaments/<?= e($tournament->id) ?>/manage"><?= $template->render('partials/icon', ['icon' => 'trophy']) ?> <?= e($t->text('tournament.manage')) ?></a></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
@@ -70,7 +70,7 @@
             <?= e($username) ?>
             <form method="post" action="<?= e($basePath) ?>/admin/tournaments/organisers/<?= e($userId) ?>/remove" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button button-secondary icon-button" aria-label="<?= e($t->text('tournament.remove')) ?>" title="<?= e($t->text('tournament.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
+                <button type="submit" class="icon-button" aria-label="<?= e($t->text('tournament.remove')) ?>" title="<?= e($t->text('tournament.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
             </form>
         </li>
     <?php endforeach; ?>
@@ -78,5 +78,5 @@
 <form method="post" action="<?= e($basePath) ?>/admin/tournaments/organisers" class="form form-row">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <label><?= e($t->text('tournament.username')) ?><input type="text" name="username" required autocomplete="off"></label>
-    <button type="submit" class="button"><?= e($t->text('admin.tournaments.organiser_add')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('admin.tournaments.organiser_add')) ?>" aria-label="<?= e($t->text('admin.tournaments.organiser_add')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
 </form>

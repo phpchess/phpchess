@@ -40,7 +40,7 @@ use PhpChess\Domain\Play\Game;
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <button type="submit"><?= e($t->text('admin.games.adjudicate')) ?></button>
+                <button class="icon-button" type="submit" title="<?= e($t->text('admin.games.adjudicate')) ?>" aria-label="<?= e($t->text('admin.games.adjudicate')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'decide']) ?></button>
             </form>
         </li>
     <?php endforeach; ?>
@@ -66,7 +66,7 @@ use PhpChess\Domain\Play\Game;
         <input type="text" name="start_fen" autocomplete="off" spellcheck="false">
     </label>
     <p class="hint"><?= e($t->text('challenge.start_fen_hint')) ?></p>
-    <button type="submit"><?= e($t->text('admin.games.create')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('admin.games.create')) ?>" aria-label="<?= e($t->text('admin.games.create')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
 </form>
 
 <h2><?= e($t->text('games.archive')) ?></h2>

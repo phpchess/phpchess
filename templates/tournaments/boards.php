@@ -61,26 +61,26 @@ $stateKey = fn (Pairing $board): string => match (true) {
                         <td><?= e($board->blackId === null ? '' : ($names[$board->blackId] ?? '?')) ?></td>
                         <td class="card-actions">
                             <?php if ($board->gameId !== null) : ?>
-                                <a class="button button-secondary icon-button" href="<?= e($basePath) ?>/games/<?= e($board->gameId) ?>"
+                                <a class="icon-button" href="<?= e($basePath) ?>/games/<?= e($board->gameId) ?>"
                                    aria-label="<?= e($t->text('tournament.open_game')) ?>" title="<?= e($t->text('tournament.open_game')) ?>"><?= $template->render('partials/icon', ['icon' => 'tv']) ?></a>
                             <?php endif; ?>
 
                             <?php if (!$board->isBye() && $board->involves($viewerId) && !$isManager) : ?>
                                 <details class="inline-details">
-                                    <summary class="button button-secondary icon-button" aria-label="<?= e($t->text('tournament.dispute')) ?>" title="<?= e($t->text('tournament.dispute')) ?>"><?= $template->render('partials/icon', ['icon' => 'flag']) ?></summary>
+                                    <summary class="icon-button" aria-label="<?= e($t->text('tournament.dispute')) ?>" title="<?= e($t->text('tournament.dispute')) ?>"><?= $template->render('partials/icon', ['icon' => 'flag']) ?></summary>
                                     <form method="post" action="<?= e($tournamentPath) ?>/boards/<?= e($board->id) ?>/dispute" class="form">
                                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                                         <label><?= e($t->text('tournament.dispute_reason')) ?>
                                             <textarea name="reason" rows="3" maxlength="2000" required></textarea>
                                         </label>
-                                        <button type="submit" class="button"><?= e($t->text('tournament.dispute_send')) ?></button>
+                                        <button type="submit" class="icon-button" title="<?= e($t->text('tournament.dispute_send')) ?>" aria-label="<?= e($t->text('tournament.dispute_send')) ?>"><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
                                     </form>
                                 </details>
                             <?php endif; ?>
 
                             <?php if ($isManager && !$board->isBye() && $board->state !== Pairing::STATE_VOID) : ?>
                                 <details class="inline-details">
-                                    <summary class="button button-secondary icon-button" aria-label="<?= e($t->text('tournament.board_tools')) ?>" title="<?= e($t->text('tournament.board_tools')) ?>"><?= $template->render('partials/icon', ['icon' => 'more']) ?></summary>
+                                    <summary class="icon-button" aria-label="<?= e($t->text('tournament.board_tools')) ?>" title="<?= e($t->text('tournament.board_tools')) ?>"><?= $template->render('partials/icon', ['icon' => 'more']) ?></summary>
                                     <div class="board-tools">
                                         <form method="post" action="<?= e($tournamentPath) ?>/boards/<?= e($board->id) ?>/decide" class="form form-row">
                                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -91,7 +91,7 @@ $stateKey = fn (Pairing $board): string => match (true) {
                                                     <?php endforeach; ?>
                                                 </select>
                                             </label>
-                                            <button type="submit" class="button"><?= e($t->text('tournament.decide')) ?></button>
+                                            <button type="submit" class="icon-button" title="<?= e($t->text('tournament.decide')) ?>" aria-label="<?= e($t->text('tournament.decide')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'decide']) ?></button>
                                         </form>
                                         <?php if ($board->state === Pairing::STATE_PLAYING && !$tournament->isTimed()) : ?>
                                             <form method="post" action="<?= e($tournamentPath) ?>/boards/<?= e($board->id) ?>/postpone" class="form form-row">
@@ -99,19 +99,19 @@ $stateKey = fn (Pairing $board): string => match (true) {
                                                 <label><?= e($t->text('tournament.more_days')) ?>
                                                     <input type="number" name="days" min="1" max="60" value="3">
                                                 </label>
-                                                <button type="submit" class="button button-secondary"><?= e($t->text('tournament.postpone')) ?></button>
+                                                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.postpone')) ?>" aria-label="<?= e($t->text('tournament.postpone')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'later']) ?></button>
                                             </form>
                                         <?php endif; ?>
                                         <?php if ($board->state === Pairing::STATE_POSTPONED || $board->state === Pairing::STATE_WAITING) : ?>
                                             <form method="post" action="<?= e($tournamentPath) ?>/boards/<?= e($board->id) ?>/start" class="inline-form">
                                                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                                                <button type="submit" class="button button-secondary"><?= e($t->text('tournament.start_board')) ?></button>
+                                                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.start_board')) ?>" aria-label="<?= e($t->text('tournament.start_board')) ?>"><?= $template->render('partials/icon', ['icon' => 'play']) ?></button>
                                             </form>
                                         <?php endif; ?>
                                         <?php if ($board->gameId !== null) : ?>
                                             <form method="post" action="<?= e($tournamentPath) ?>/boards/<?= e($board->id) ?>/replay" class="inline-form">
                                                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                                                <button type="submit" class="button button-secondary"><?= e($t->text('tournament.replay')) ?></button>
+                                                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.replay')) ?>" aria-label="<?= e($t->text('tournament.replay')) ?>"><?= $template->render('partials/icon', ['icon' => 'replay']) ?></button>
                                             </form>
                                         <?php endif; ?>
                                     </div>

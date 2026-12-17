@@ -30,5 +30,5 @@
         </select>
     </label>
     <label class="checkbox"><input type="checkbox" name="approval_required" value="yes"<?= $approvalRequired ? ' checked' : '' ?>> <?= e($t->text('admin.settings.approval_required')) ?></label>
-    <button type="submit"><?= e($t->text('admin.save')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>

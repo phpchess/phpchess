@@ -39,5 +39,5 @@
     <label for="archive_cutoff_ms"><?= e($t->text('admin.community.archive_cutoff')) ?></label>
     <input type="number" id="archive_cutoff_ms" name="archive_cutoff_ms" min="50" max="60000" value="<?= e($archiveCutoffMs) ?>">
 
-    <button type="submit" class="button"><?= e($t->text('admin.community.save')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>

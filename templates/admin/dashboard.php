@@ -20,7 +20,7 @@ use PhpChess\Domain\Admin\WorkItem;
 <?php if ($workList === null) : ?>
     <?php // Before the database updates have run, only the old short page shows (A54). ?>
     <?php if ($pendingCount > 0) : ?>
-        <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/admin/users?state=pending"><?= e($t->text('admin.dashboard.pending', ['count' => $pendingCount])) ?></a></p>
+        <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/admin/users?state=pending"><?= $template->render('partials/icon', ['icon' => 'players']) ?> <?= e($t->text('admin.dashboard.pending', ['count' => $pendingCount])) ?></a></p>
     <?php else : ?>
         <p><?= e($t->text('admin.dashboard.nothing_waiting')) ?></p>
     <?php endif; ?>
@@ -66,7 +66,7 @@ use PhpChess\Domain\Admin\WorkItem;
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                     <label class="checkbox"><input type="checkbox" name="may_play" value="1"<?= $mayPlay ? ' checked' : '' ?>> <?= e($t->text('worklist.playing.switch')) ?></label>
                     <p class="hint"><?= e($t->text('worklist.playing.explain')) ?></p>
-                    <button type="submit" class="button button-secondary"><?= e($t->text('worklist.save')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
                 </form>
             <?php endif; ?>
         </section>

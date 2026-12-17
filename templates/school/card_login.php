@@ -13,6 +13,6 @@
 <?php else : ?>
     <form method="post" action="<?= e($basePath) ?>/c/<?= e($token) ?>" class="form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button button-large"><?= e($t->text('school.card_login_button')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('school.card_login_button')) ?>" aria-label="<?= e($t->text('school.card_login_button')) ?>"><?= $template->render('partials/icon', ['icon' => 'login']) ?></button>
     </form>
 <?php endif; ?>

@@ -46,10 +46,10 @@
         </div>
     </fieldset>
 
-    <button type="submit"><?= e($t->text('admin.save')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>
 
 <form method="post" action="<?= e($basePath) ?>/admin/mail/test">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-    <button type="submit" class="button-secondary"><?= e($t->text('admin.mail.test_button')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('admin.mail.test_button')) ?>" aria-label="<?= e($t->text('admin.mail.test_button')) ?>"><?= $template->render('partials/icon', ['icon' => 'test']) ?></button>
 </form>

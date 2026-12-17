@@ -74,7 +74,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => $v
             <form method="post" action="<?= e($tournamentPath) ?>/join" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="token" value="<?= e($inviteToken) ?>">
-                <button type="submit" class="button button-large"><?= $template->render('partials/icon', ['icon' => 'add']) ?> <?= e($t->text('tournament.join')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.join')) ?>" aria-label="<?= e($t->text('tournament.join')) ?>"><?= $template->render('partials/icon', ['icon' => 'join']) ?></button>
             </form>
         <?php endif; ?>
     <?php endif; ?>
@@ -82,7 +82,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => $v
     <?php if ($isPlayer && $tournament->isOpenForRegistration()) : ?>
         <form method="post" action="<?= e($tournamentPath) ?>/leave" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="button button-secondary"><?= e($t->text('tournament.leave')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text('tournament.leave')) ?>" aria-label="<?= e($t->text('tournament.leave')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'leave']) ?></button>
         </form>
     <?php endif; ?>
 
@@ -98,11 +98,11 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => $v
         </form>
         <?php if ($tournament->isRunning()) : ?>
             <details class="inline-details">
-                <summary class="button button-secondary"><?= e($t->text('tournament.withdraw')) ?></summary>
+                <summary class="icon-button" title="<?= e($t->text('tournament.withdraw')) ?>" aria-label="<?= e($t->text('tournament.withdraw')) ?>"><?= $template->render('partials/icon', ['icon' => 'leave']) ?></summary>
                 <form method="post" action="<?= e($tournamentPath) ?>/withdraw" class="form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                     <p><?= e($t->text('tournament.withdraw_warning')) ?></p>
-                    <button type="submit" class="button button-danger"><?= e($t->text('tournament.withdraw_confirm')) ?></button>
+                    <button type="submit" class="icon-button button-yes" title="<?= e($t->text('tournament.withdraw_confirm')) ?>" aria-label="<?= e($t->text('tournament.withdraw_confirm')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                 </form>
             </details>
         <?php endif; ?>
@@ -111,7 +111,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => $v
     <?php if ($isManager) : ?>
         <a class="button button-secondary" href="<?= e($tournamentPath) ?>/manage"><?= $template->render('partials/icon', ['icon' => 'admin']) ?> <?= e($t->text('tournament.manage')) ?></a>
     <?php endif; ?>
-    <a class="button button-secondary icon-button" href="<?= e($tournamentPath) ?>/pgn" aria-label="<?= e($t->text('tournament.pgn')) ?>" title="<?= e($t->text('tournament.pgn')) ?>">
+    <a class="icon-button" href="<?= e($tournamentPath) ?>/pgn" aria-label="<?= e($t->text('tournament.pgn')) ?>" title="<?= e($t->text('tournament.pgn')) ?>">
         <?= $template->render('partials/icon', ['icon' => 'download']) ?></a>
 </div>
 

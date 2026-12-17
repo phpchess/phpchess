@@ -39,6 +39,6 @@ $last = $rounds === [] ? null : $rounds[count($rounds) - 1];
         <p><strong><?= e($t->text('tournament.calendar_finish')) ?></strong> <?= e(date($dayFormat, $last['deadline'])) ?></p>
     <?php endif; ?>
     <?php if (($icsUrl ?? '') !== '') : ?>
-        <p><a class="button" href="<?= e($icsUrl) ?>" download><?= e($t->text('tournament.calendar_download')) ?></a></p>
+        <p><a class="icon-button" href="<?= e($icsUrl) ?>" download title="<?= e($t->text('tournament.calendar_download')) ?>" aria-label="<?= e($t->text('tournament.calendar_download')) ?>"><?= $template->render('partials/icon', ['icon' => 'calendar']) ?></a></p>
     <?php endif; ?>
 </div>

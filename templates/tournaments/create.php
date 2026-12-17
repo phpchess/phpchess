@@ -27,5 +27,5 @@
         't' => $t,
         'template' => $template,
     ]) ?>
-    <button type="submit" class="button button-large"><?= $template->render('partials/icon', ['icon' => 'check']) ?> <?= e($t->text('tournament.create_button')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('tournament.create_button')) ?>" aria-label="<?= e($t->text('tournament.create_button')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
 </form>

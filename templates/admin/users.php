@@ -23,7 +23,7 @@
             <?php endforeach; ?>
         </select>
     </label>
-    <button type="submit"><?= e($t->text('admin.users.filter')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('admin.users.filter')) ?>" aria-label="<?= e($t->text('admin.users.filter')) ?>"><?= $template->render('partials/icon', ['icon' => 'filter']) ?></button>
 </form>
 
 <?php if ($users === []) : ?>
@@ -40,7 +40,7 @@
                 <?php if ($listedUser->state === 'pending' && !$listedUser->isApproved) : ?>
                     <form method="post" action="<?= e($basePath) ?>/admin/users/<?= e($listedUser->id) ?>/approve" class="inline-form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit"><?= e($t->text('admin.users.approve')) ?></button>
+                        <button class="icon-button" type="submit" title="<?= e($t->text('admin.users.approve')) ?>" aria-label="<?= e($t->text('admin.users.approve')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                     </form>
                 <?php endif; ?>
 
@@ -52,7 +52,7 @@
                             <option value="<?= e($state) ?>"<?= $state === $listedUser->state ? ' selected' : '' ?>><?= e($t->text('state.' . $state)) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit" class="button-secondary"><?= e($t->text('admin.users.set_state')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('admin.users.set_state')) ?>" aria-label="<?= e($t->text('admin.users.set_state')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
                 </form>
 
                 <form method="post" action="<?= e($basePath) ?>/admin/users/<?= e($listedUser->id) ?>/role" class="inline-form">
@@ -63,14 +63,14 @@
                             <option value="<?= e($role) ?>"<?= $role === $listedUser->role ? ' selected' : '' ?>><?= e($t->text('role.' . $role)) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit" class="button-secondary"><?= e($t->text('admin.users.set_role')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('admin.users.set_role')) ?>" aria-label="<?= e($t->text('admin.users.set_role')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
                 </form>
 
                 <form method="post" action="<?= e($basePath) ?>/admin/users/<?= e($listedUser->id) ?>/rename" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                     <label class="visually-hidden" for="rename-<?= e($listedUser->id) ?>"><?= e($t->text('admin.users.new_name')) ?></label>
                     <input id="rename-<?= e($listedUser->id) ?>" name="username" value="<?= e($listedUser->username) ?>" maxlength="40">
-                    <button type="submit" class="button-secondary"><?= e($t->text('admin.users.rename')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('admin.users.rename')) ?>" aria-label="<?= e($t->text('admin.users.rename')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'edit']) ?></button>
                 </form>
             </div>
         </li>

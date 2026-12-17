@@ -126,7 +126,7 @@ $formatIcons = [
                 <input type="number" name="expected_players" min="2" max="200" value="<?= e((string) $value('expected_players', 8)) ?>">
             </label>
         </div>
-        <button type="submit" name="action" value="propose" class="button" formnovalidate><?= e($t->text('tournament.propose_button')) ?></button>
+        <button type="submit" name="action" value="propose" class="icon-button" formnovalidate title="<?= e($t->text('tournament.propose_button')) ?>" aria-label="<?= e($t->text('tournament.propose_button')) ?>"><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
     </details>
 
     <?php if (($calendarRounds ?? []) !== []) : ?>
