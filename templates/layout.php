@@ -75,7 +75,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/base.css?v=2">
-    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=8">
+    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=9">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/play.css?v=20"><?php // ?v=: a new address after a change, so browsers drop the old copy ?>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/community.css?v=2">
     <?php /* A plain script, not deferred: a folded menu is folded before the page is drawn (A234). */ ?>
@@ -138,11 +138,11 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
             <?php endforeach; ?>
         </ul>
     </nav>
-    <?php /* ===== The fold button on the menu's divider line, wide screens only (A234); menu-fold.js runs it ===== */ ?>
-    <button type="button" class="menu-fold icon-button" id="menu-fold" aria-expanded="true"
+    <?php /* ===== The fold triangle against the menu's divider line, wide screens only (A234); menu-fold.js runs it ===== */ ?>
+    <button type="button" class="menu-fold" id="menu-fold" aria-expanded="true"
             title="<?= e($t->text('layout.menu_fold')) ?>" aria-label="<?= e($t->text('layout.menu_fold')) ?>"
             data-text-fold="<?= e($t->text('layout.menu_fold')) ?>" data-text-unfold="<?= e($t->text('layout.menu_unfold')) ?>">
-        <?= $template->render('partials/icon', ['icon' => 'previous', 'size' => 16]) ?>
+        <?= $template->render('partials/icon', ['icon' => 'turn-left', 'size' => 8]) ?>
     </button>
 <?php endif; ?>
 
