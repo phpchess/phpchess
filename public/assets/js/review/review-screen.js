@@ -15,8 +15,9 @@
  *   4. play the line (A181): the best line the comment talks about (or the
  *      one Look deeper found) is played on the board move by move; any
  *      other button returns to the game;
- *   5. "Look deeper" (A148): the engine worker searches the position on the
- *      board for about 10 seconds; the best moves show as arrows, a mate
+ *   5. "Look deeper" (A148, A224): the engine worker searches the position
+ *      before the move on the board (what could have been played instead)
+ *      for about 10 seconds; the board steps back half a move to show it; the best moves show as arrows, a mate
  *      always green (A220), and its line can be played out.
  *   6. moves with a comment are coloured in the move list by the moment's mood (A218).
  *
@@ -182,8 +183,9 @@ deeperButton.addEventListener('click', () => {
     deeperFor = replay.current;
     deeperButton.disabled = true;
     deeperStatus.textContent = texts.textThinking;
+    // The position before the move on the board: what else could have been played (A224).
     // Two plies deeper than this device's analysis (A181).
-    worker.postMessage({type: 'deeper', fen: positions[deeperFor].fen, depth: Number(root.dataset.depth) + 2, milliseconds: DEEPER_MILLISECONDS});
+    worker.postMessage({type: 'deeper', fen: positions[Math.max(0, deeperFor - 1)].fen, depth: Number(root.dataset.depth) + 2, milliseconds: DEEPER_MILLISECONDS});
 });
 
 worker.onmessage = (event) => {
@@ -212,6 +214,9 @@ worker.onmessage = (event) => {
 
 /** The three best moves as arrows, the best one green; its line can be played out. */
 function showDeeper(result) {
+    // Half a move back: the arrows start from the position before the move (A224).
+    replay.board.setPosition(positions[Math.max(0, deeperFor - 1)].fen.split(' ')[0], true);
+    replay.board.removeMarkers();
     replay.board.removeArrows();
     result.top.forEach((found, place) => {
         replay.board.addArrow(place === 0 ? ARROW_TYPE.success : ARROW_TYPE.info, found.move.slice(0, 2), found.move.slice(2, 4));

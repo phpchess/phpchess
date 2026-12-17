@@ -18,8 +18,8 @@ $blackName = $black !== '' ? $black : $t->text('game.black');
         <span class="material-count" data-material="w"></span>
     </span>
     <span class="header-middle">
-        <span class="turn-arrow" data-turn="w" hidden title="<?= e($t->text('game.white_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'previous']) ?></span>
-        <span class="turn-arrow" data-turn="b" hidden title="<?= e($t->text('game.black_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'next']) ?></span>
+        <span class="turn-arrow" data-turn="w" hidden title="<?= e($t->text('game.white_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'turn-left']) ?></span>
+        <span class="turn-arrow" data-turn="b" hidden title="<?= e($t->text('game.black_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'turn-right']) ?></span>
     </span>
     <span class="header-player header-player-black">
         <span class="material-count" data-material="b"></span>

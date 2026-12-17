@@ -20,8 +20,6 @@
  */
 $gamePath = $basePath . '/games/' . $game->id;
 ?>
-<p><a class="icon-button" href="<?= e($gamePath) ?>" aria-label="<?= e($t->text('review.back_to_game')) ?>" title="<?= e($t->text('review.back_to_game')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
-
 <h1><?= $template->render('partials/icon', ['icon' => $mode]) ?> <?= e($t->text($mode === 'review' ? 'review.title' : 'review.analysis_heading')) ?></h1>
 <p class="muted"><?= e($t->text($mode === 'review' ? 'review.intro_page' : 'review.analysis_intro_page')) ?></p>
 

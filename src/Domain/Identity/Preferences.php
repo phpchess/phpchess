@@ -26,6 +26,9 @@ final class Preferences
     /** The move list beside replay boards (A219): auto shows it on wide screens only. */
     public const array MOVE_LISTS = ['auto', 'show', 'hide'];
 
+    /** Where the review's tutor sits (A223): in a row above or below the board. */
+    public const array REVIEW_TUTOR_PLACES = ['above', 'below'];
+
     public function __construct(
         public readonly string $language = 'en',
         public readonly string $colourScheme = 'auto',

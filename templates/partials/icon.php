@@ -71,6 +71,9 @@ $drawings = [
     'upload' => '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
     'next' => '<path d="M9 5l7 7-7 7"/>',
     'previous' => '<path d="M15 5l-7 7 7 7"/>',
+    // Whose turn (A225): a filled triangle pointing at the player to move.
+    'turn-left' => '<path d="M16 5L7 12l9 7z" fill="currentColor"/>',
+    'turn-right' => '<path d="M8 5l9 7-9 7z" fill="currentColor"/>',
     'first' => '<path d="M17 5l-7 7 7 7M7 5v14"/>',
     'last' => '<path d="M7 5l7 7-7 7M17 5v14"/>',
     'remove' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',

@@ -658,7 +658,16 @@ final class Services
             ],
             $this->endCardTutor(),
             $this->currentMoveList(),
+            $this->currentReviewTutorPlace(),
         );
+    }
+
+    /** Where the viewer wants the review's tutor (A223); "above" for guests. */
+    private function currentReviewTutorPlace(): string
+    {
+        $user = $this->authentication()->currentUser();
+
+        return $user === null ? 'above' : $this->preferenceRepository()->reviewTutorPlace($user->id);
     }
 
     /** The viewer's move list preference (A219); "auto" for guests. */

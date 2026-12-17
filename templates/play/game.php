@@ -135,7 +135,7 @@ $partVariables = [
         </span>
         <?php // Whose turn: an arrow left of the clock for White, right of it for Black (F3, A144). ?>
         <span class="header-middle">
-        <span class="turn-arrow" data-turn="w" hidden title="<?= e($t->text('game.white_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'previous']) ?></span>
+        <span class="turn-arrow" data-turn="w" hidden title="<?= e($t->text('game.white_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'turn-left']) ?></span>
         <span class="header-clock" id="game-clock"
               data-deadline="<?= e($game->isRunning() && $game->moveDeadlineAt !== null ? gmdate('Y-m-d\TH:i:s\Z', $game->moveDeadlineAt) : '') ?>"
               title="<?= e($game->moveDeadlineAt !== null ? $t->text('game.deadline', ['time' => gmdate('Y-m-d H:i', $game->moveDeadlineAt) . ' UTC']) : '') ?>">
@@ -145,7 +145,7 @@ $partVariables = [
                 <?= e(gmdate('Y-m-d H:i', $game->moveDeadlineAt)) ?>
             <?php endif; ?>
         </span>
-        <span class="turn-arrow" data-turn="b" hidden title="<?= e($t->text('game.black_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'next']) ?></span>
+        <span class="turn-arrow" data-turn="b" hidden title="<?= e($t->text('game.black_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'turn-right']) ?></span>
         </span>
         <span class="header-player header-player-black">
             <?php if ($game->isTimed()) : ?>

@@ -18,8 +18,6 @@
 // Back to the theme, to Learn, or where the page was opened from ($backPath, broadcasts).
 $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
 ?>
-<p><a class="icon-button" href="<?= e($basePath . $backPath) ?>" aria-label="<?= e($theme['title'] ?? $t->text('learn.title')) ?>" title="<?= e($theme['title'] ?? $t->text('learn.title')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
-
 <h1><?= e(($game['white'] !== '' ? $game['white'] : '?') . ' – ' . ($game['black'] !== '' ? $game['black'] : '?')) ?> <span class="muted"><?= e($game['result']) ?></span></h1>
 <p class="muted"><?= e(implode(' · ', array_filter([$game['opening'], $game['event'], $game['played_on']], static fn (string $part): bool => $part !== '' && !str_contains($part, '?')))) ?></p>
 

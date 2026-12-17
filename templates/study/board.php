@@ -22,8 +22,6 @@
 $boardPath = $basePath . '/learn/boards/' . $board['id'];
 $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => 'note'];
 ?>
-<p><a class="icon-button" href="<?= e($basePath) ?>/learn/boards" aria-label="<?= e($t->text('study_board.title')) ?>" title="<?= e($t->text('study_board.title')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
-
 <h1><?= e($board['title']) ?> <span class="muted"><?= e($board['result']) ?></span></h1>
 <?php if (!$isOwner) : ?>
     <p class="muted"><?= e($t->text('study_board.by', ['name' => $board['owner']])) ?></p>

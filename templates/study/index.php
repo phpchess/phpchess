@@ -13,8 +13,6 @@
  */
 
 ?>
-<p><a class="icon-button" href="<?= e($basePath) ?>/learn" aria-label="<?= e($t->text('learn.title')) ?>" title="<?= e($t->text('learn.title')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
-
 <h1><?= e($t->text('study_board.title')) ?></h1>
 <p class="muted"><?= e($t->text('study_board.intro')) ?></p>
 

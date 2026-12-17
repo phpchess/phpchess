@@ -40,6 +40,7 @@ final class PreferencesController
             'moveEmail' => $this->services->moveEmails()->modeFor($user->id),
             'computerDelay' => $this->services->preferenceRepository()->computerDelay($user->id),
             'moveList' => $this->services->preferenceRepository()->moveList($user->id),
+            'reviewTutorPlace' => $this->services->preferenceRepository()->reviewTutorPlace($user->id),
             // The review's tutor (A149, A182): shown only when players may choose.
             'tutorChoice' => (new Tutor($this->services->settings()))->playersMayChoose() ? (new Tutor($this->services->settings()))->ownPickOf($user->id) : null,
         ]);
@@ -72,6 +73,10 @@ final class PreferencesController
         $this->services->preferenceRepository()->saveMoveList(
             $user->id,
             self::oneOf($request->formValue('move_list'), Preferences::MOVE_LISTS, 'auto'),
+        );
+        $this->services->preferenceRepository()->saveReviewTutorPlace(
+            $user->id,
+            self::oneOf($request->formValue('review_tutor'), Preferences::REVIEW_TUTOR_PLACES, 'above'),
         );
 
         return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->text('preferences.saved'));

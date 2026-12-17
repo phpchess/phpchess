@@ -1,12 +1,13 @@
 <?php
 /**
- * The review's tutor (A218), in three boxes, shown in the replay's side
- * column under the move list (under the board on a phone):
- * 1. the tutor's face (it matches the moment, A182);
+ * The review's tutor (A218, A223), in three boxes that are cells of the
+ * replay's grid (play.css), in a row above the board (or below it):
+ * 1. the tutor's face, left of the board (it matches the moment, A182);
  * 2. six icon buttons in 3 columns and 2 rows: first moment, previous
  *    moment, next moment, last moment, Look deeper (A148) and play the
  *    line the comment talks about (A181);
- * 3. the comment, at normal text size.
+ * 3. the comment, as wide as the board, at normal text size.
+ * The buttons sit over the move list, as wide as it.
  *
  * review-screen.js runs it.
  *
@@ -29,16 +30,16 @@ $buttons = [
         <img class="tutor-face" data-tutor-face src="<?= e($faces['neutral']) ?>" alt="" width="96" height="96">
     </div>
 
+    <?php // ===== 3. The comment (before the buttons, so it is read first) ===== ?>
+    <div class="review-tutor-text">
+        <p class="tutor-comment" data-tutor-comment aria-live="polite"></p>
+        <p class="muted" data-deeper-status role="status"></p>
+    </div>
+
     <?php // ===== 2. The buttons: 3 columns, 2 rows ===== ?>
     <div class="review-tutor-buttons needs-script" role="group" aria-label="<?= e($t->text('review.tutor_buttons')) ?>">
         <?php foreach ($buttons as $name => [$icon, $labelKey]) : ?>
             <button type="button" class="icon-button" data-tutor-button="<?= e($name) ?>" aria-label="<?= e($t->text($labelKey)) ?>" title="<?= e($t->text($labelKey)) ?>"><?= $template->render('partials/icon', ['icon' => $icon]) ?></button>
         <?php endforeach; ?>
-    </div>
-
-    <?php // ===== 3. The comment ===== ?>
-    <div class="review-tutor-text">
-        <p class="tutor-comment" data-tutor-comment aria-live="polite"></p>
-        <p class="muted" data-deeper-status role="status"></p>
     </div>
 </section>

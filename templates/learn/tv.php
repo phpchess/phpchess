@@ -15,7 +15,6 @@
  * Variables: $channels (list of string: Lichess's channel keys), $chosenChannel (string), $boardTheme (string), $basePath, $t, $template.
  */
 ?>
-<p><a class="icon-button" href="<?= e($basePath) ?>/learn" aria-label="<?= e($t->text('learn.title')) ?>" title="<?= e($t->text('learn.title')) ?>"><?= $template->render('partials/icon', ['icon' => 'back']) ?></a></p>
 <h1><?= e($t->text('tv.title')) ?></h1>
 
 <div class="lichess-tv" id="lichess-tv" data-base-path="<?= e($basePath) ?>" data-text-error="<?= e($t->text('lichess.unavailable')) ?>"

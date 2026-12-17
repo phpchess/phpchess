@@ -6,6 +6,7 @@
  * $moveEmailModes (list of string, the admin's choices), $moveEmail (string),
  * $computerDelay (string, one of Preferences::COMPUTER_DELAYS, B30),
  * $moveList (string, one of Preferences::MOVE_LISTS, A219),
+ * $reviewTutorPlace (string, one of Preferences::REVIEW_TUTOR_PLACES, A223),
  * $tutorChoice (int|null: the own tutor, 0 = the site's; null when players may not choose, A182),
  * $basePath, $csrfToken, $t.
  */
@@ -71,6 +72,14 @@ use PhpChess\Domain\Identity\Preferences;
         <select name="move_list">
             <?php foreach (Preferences::MOVE_LISTS as $choice) : ?>
                 <option value="<?= e($choice) ?>"<?= $choice === $moveList ? ' selected' : '' ?>><?= e($t->text('move_list.' . $choice)) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+
+    <label><?= e($t->text('preferences.review_tutor')) ?>
+        <select name="review_tutor">
+            <?php foreach (Preferences::REVIEW_TUTOR_PLACES as $place) : ?>
+                <option value="<?= e($place) ?>"<?= $place === $reviewTutorPlace ? ' selected' : '' ?>><?= e($t->text('review_tutor.' . $place)) ?></option>
             <?php endforeach; ?>
         </select>
     </label>

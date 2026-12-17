@@ -102,6 +102,8 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.2rem;
+    /* One look above every board (A225): names, material and turn at normal reading size. */
+    font-size: var(--text-large);
 }
 .header-player { display: flex; align-items: center; gap: 0.3rem; min-width: 0; overflow-wrap: anywhere; }
 .header-player-black { justify-content: flex-end; text-align: right; }
@@ -110,7 +112,7 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 .header-middle { display: flex; align-items: center; justify-content: center; gap: 0.2rem; }
 .turn-arrow { display: inline-flex; color: var(--colour-accent); }
 .turn-arrow[hidden] { display: inline-flex; visibility: hidden; }
-.material-count { flex: none; font-variant-numeric: tabular-nums; font-size: var(--text-small); color: var(--colour-muted-text); }
+.material-count { flex: none; font-variant-numeric: tabular-nums; font-size: var(--text-large); color: var(--colour-muted-text); }
 .header-clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--heading-box); text-align: center; }
 .header-clock.is-short { color: var(--colour-error); }
 
@@ -436,8 +438,6 @@ details.confirm summary { cursor: pointer; }
        measured by replay.js); comments and the review's tutor follow under it. */
     .replay-side { margin-top: var(--replay-board-offset, 0px); }
     .replay-table-box { max-height: none; height: var(--replay-board-height, var(--replay-board-size)); flex: none; }
-    /* The review's side column is wider: the tutor's three boxes live there (A218). */
-    .replay:has(.review-tutor) .replay-layout { --replay-table-width: 17rem; }
 }
 
 /* The move list preference (A219): hidden always, or on a phone when "auto". */
@@ -446,13 +446,56 @@ body[data-move-list="hide"] .replay-table-box { display: none; }
     body[data-move-list="auto"] .replay-table-box { display: none; }
 }
 
-/* --- The review's tutor in three boxes (A218) --- */
-.review-tutor { display: flex; flex-direction: column; gap: var(--space-2); }
+/* --- The review's tutor in three boxes around the board (A218, A223) ---
+ * The three boxes are cells of the replay's grid (the section itself is
+ * "display: contents"):
+ *   wide screen:  face   | comment | buttons      (a fixed-height row)
+ *                 (bar)  | board   | move list
+ *   phone:        face   | comment
+ *                 buttons  buttons
+ *                 board    board
+ *                 move list
+ * "Below" (a preference under Me) puts the row under the board instead.
+ */
+.review-tutor { display: contents; }
 .review-tutor > div { padding: var(--space-2); border: 1px solid var(--colour-border); border-radius: 0.5rem; background: var(--colour-surface); }
-.review-tutor-face { text-align: center; }
-.review-tutor-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); justify-items: center; }
-.review-tutor-text .tutor-comment { margin: 0; font-size: var(--text-large); line-height: 1.5;   /* 16 px (A218) */ }
+.review-tutor-face { grid-area: face; display: flex; align-items: center; justify-content: center; }
+.review-tutor-face img { width: 100%; max-width: 6rem; height: auto; }
+.review-tutor-text { grid-area: comment; overflow-y: auto; }
+.review-tutor-buttons { grid-area: buttons; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); justify-items: center; align-content: center; }
+.review-tutor-text .tutor-comment { margin: 0; font-size: var(--text-large); line-height: 1.5; }   /* 16 px (A218) */
 .review-tutor-text [data-deeper-status]:empty { display: none; }
+
+.replay:has(.review-tutor) .replay-layout {
+    --tutor-row-height: 7.5rem;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-rows: var(--tutor-row-height) auto auto auto;
+    grid-template-areas: "face comment" "buttons buttons" "board board" "side side";
+}
+.replay:has(.review-tutor) .replay-board { grid-area: board; justify-self: center; }
+.replay:has(.review-tutor) .replay-side { grid-area: side; }
+body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
+    grid-template-rows: auto auto var(--tutor-row-height) auto;
+    grid-template-areas: "board board" "side side" "face comment" "buttons buttons";
+}
+
+/* Wide enough for face, board and move list side by side. */
+@container (min-width: 48rem) {
+    .replay:has(.review-tutor) .replay-layout {
+        --tutor-face-width: 7.5rem;
+        --replay-table-width: 12rem;
+        --replay-board-size: calc(var(--board-scale) * min(
+            calc(100cqw - var(--tutor-face-width) - var(--replay-table-width) - 2 * var(--space-3)),
+            calc(100dvh - 13rem - var(--tutor-row-height))));
+        grid-template-columns: var(--tutor-face-width) var(--replay-board-size) var(--replay-table-width);
+        grid-template-rows: var(--tutor-row-height) auto;
+        grid-template-areas: "face comment buttons" ". board side";
+    }
+    body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
+        grid-template-rows: auto var(--tutor-row-height);
+        grid-template-areas: ". board side" "face comment buttons";
+    }
+}
 
 /* Moments in the move list, in the moment's colour (A218, A129). */
 .replay-move.moment-found, .replay-move.moment-win { background: rgba(21, 120, 27, 0.18); }

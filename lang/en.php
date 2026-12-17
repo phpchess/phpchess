@@ -2087,6 +2087,11 @@ return [
     'move_list.show' => 'Always',
     'move_list.hide' => 'Never',
 
+    // --- Where the review's tutor sits (A223) ---
+    'preferences.review_tutor' => 'The tutor in a game review',
+    'review_tutor.above' => 'Above the board',
+    'review_tutor.below' => 'Below the board',
+
     // --- The end card (A217): every activity ends on a positive note, facts never grades (A128) ---
     'end.win' => 'You won!',
     'end.win_line' => 'You played {moves} moves and made them count. Let\'s see what decided it.',

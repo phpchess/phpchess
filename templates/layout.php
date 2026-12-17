@@ -18,6 +18,8 @@
  *   $serverMessage (array{id, title, body}|null) the admin's server message (C-07)
  *   $isWide (bool)           a wider page (the dashboard, A44)
  *   $showStrengthTestPopUp (bool) the strength test pop-up after the first login (B15)
+ *   $pageTitleHtml (string)  the page's heading, already escaped HTML, shown in the top bar (A222)
+ *   $reviewTutorPlace (string) above or below: the review's tutor row (A223)
  *   $moveList (string)       auto, show or hide: the move list beside replay boards (A219)
  *   $endCardJson (string)    faces and texts of the end card, end-card.js (A217)
  *   $t (Translator)
@@ -49,8 +51,8 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/base.css?v=2">
-    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=4">
-    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/play.css?v=17"><?php // ?v=: a new address after a change, so browsers drop the old copy ?>
+    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=5">
+    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/play.css?v=18"><?php // ?v=: a new address after a change, so browsers drop the old copy ?>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/community.css?v=2">
     <script type="module" src="<?= e($basePath) ?>/assets/js/busy-buttons.js"></script>
     <script type="module" src="<?= e($basePath) ?>/assets/js/app/install.js"></script>
@@ -60,7 +62,8 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
 <body class="<?= e($bodyClasses) ?>"
       data-base-path="<?= e($basePath) ?>" data-member="<?= $user === null ? 'no' : 'yes' ?>" data-my-move-count="<?= e($user === null ? 0 : $myMoveCount) ?>"
       data-end-card="<?= e($endCardJson) ?>"
-      data-move-list="<?= e($moveList) ?>"><?php // the end card's faces and texts (A217) ?>
+      data-move-list="<?= e($moveList) ?>"
+      data-review-tutor="<?= e($reviewTutorPlace) ?>"><?php // the end card's faces and texts (A217) ?>
 <a class="skip-link" href="#main"><?= e($t->text('layout.skip_to_content')) ?></a>
 
 <header class="site-header">
@@ -70,6 +73,11 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
         <?php endif; ?>
         <span><?= e($siteName) ?></span>
     </a>
+
+    <?php /* ===== The page's icon and name (A222), taken from the page by PageRenderer ===== */ ?>
+    <?php if ($pageTitleHtml !== '') : ?>
+        <h1 class="header-title"><?= $pageTitleHtml /* already escaped: it is the page's own heading */ ?></h1>
+    <?php endif; ?>
 
     <?php /* ===== A few icon buttons on the right: school, admin, log out (or log in) ===== */ ?>
     <div class="header-actions">
