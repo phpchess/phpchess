@@ -11,4 +11,3 @@ parameters:
         - tools/build-release.php
         - tools/install-test.php
         - tools/check-escaping.php
-        - tools/import-44-strings.php
