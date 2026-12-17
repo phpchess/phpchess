@@ -69,8 +69,9 @@ $pieceSymbols = [
 $clockText = fn (?int $milliseconds): string => $milliseconds === null ? '' : intdiv(max(0, $milliseconds), 60000) . ':' . str_pad((string) intdiv(max(0, $milliseconds) % 60000, 1000), 2, '0', STR_PAD_LEFT);
 
 /** A player's name with the rating as A30 says: nothing for a newbie, "?" while provisional. */
-$playerName = function (int $playerId, array $rating) use ($usernames, $t): string {
-    $name = '<strong>' . e($usernames[$playerId] ?? '?') . '</strong>';
+$playerName = function (int $playerId, array $rating) use ($usernames, $t, $template): string {
+    // A computer's " (computer)" shows as the computer icon (A227).
+    $name = '<strong>' . $template->render('partials/player_name', ['name' => $usernames[$playerId] ?? '?', 't' => $t, 'template' => $template]) . '</strong>';
     if ($rating['is_newbie']) {
         return $name . ' <span class="muted">(' . e($t->text('rating.newbie')) . ')</span>';
     }

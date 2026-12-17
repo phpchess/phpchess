@@ -68,4 +68,4 @@ foreach (array_keys(Tutor::FACES) as $mood) {
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/chessboard.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
-<script type="module" src="<?= e($basePath) ?>/assets/js/review/review-screen.js?v=3"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/review/review-screen.js?v=4"></script>

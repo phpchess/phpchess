@@ -14,7 +14,7 @@ $blackName = $black !== '' ? $black : $t->text('game.black');
 ?>
 <div class="game-header board-names">
     <span class="header-player">
-        <span><?= e($whiteName) ?></span>
+        <strong><?= $template->render('partials/player_name', ['name' => $whiteName, 't' => $t, 'template' => $template]) ?></strong>
         <span class="material-count" data-material="w"></span>
     </span>
     <span class="header-middle">
@@ -23,6 +23,6 @@ $blackName = $black !== '' ? $black : $t->text('game.black');
     </span>
     <span class="header-player header-player-black">
         <span class="material-count" data-material="b"></span>
-        <span><?= e($blackName) ?></span>
+        <strong><?= $template->render('partials/player_name', ['name' => $blackName, 't' => $t, 'template' => $template]) ?></strong>
     </span>
 </div>

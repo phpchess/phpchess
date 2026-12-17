@@ -41,6 +41,7 @@ final class PreferencesController
             'computerDelay' => $this->services->preferenceRepository()->computerDelay($user->id),
             'moveList' => $this->services->preferenceRepository()->moveList($user->id),
             'reviewTutorPlace' => $this->services->preferenceRepository()->reviewTutorPlace($user->id),
+            'moveSpeed' => $this->services->preferenceRepository()->moveSpeed($user->id),
             // The review's tutor (A149, A182): shown only when players may choose.
             'tutorChoice' => (new Tutor($this->services->settings()))->playersMayChoose() ? (new Tutor($this->services->settings()))->ownPickOf($user->id) : null,
         ]);
@@ -78,6 +79,10 @@ final class PreferencesController
             $user->id,
             self::oneOf($request->formValue('review_tutor'), Preferences::REVIEW_TUTOR_PLACES, 'above'),
         );
+        // The slider sends seconds with one decimal ("1.5"); kept as tenths, 0 to 30 (A229).
+        $seconds = $request->formValue('move_speed');
+        $tenths = is_numeric($seconds) ? (int) round((float) $seconds * 10) : Preferences::MOVE_SPEED_DEFAULT;
+        $this->services->preferenceRepository()->saveMoveSpeed($user->id, max(0, min(Preferences::MOVE_SPEED_MOST, $tenths)));
 
         return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->text('preferences.saved'));
     }

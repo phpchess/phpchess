@@ -29,6 +29,10 @@ final class Preferences
     /** Where the review's tutor sits (A223): in a row above or below the board. */
     public const array REVIEW_TUTOR_PLACES = ['above', 'below'];
 
+    /** The move speed (A229), in tenths of a second: 0 to 3 seconds, default 1 second. */
+    public const int MOVE_SPEED_MOST = 30;
+    public const int MOVE_SPEED_DEFAULT = 10;
+
     public function __construct(
         public readonly string $language = 'en',
         public readonly string $colourScheme = 'auto',

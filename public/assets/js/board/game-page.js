@@ -75,7 +75,7 @@ const MODE_REPLAY = 'replay';
 const MODE_PLANNING = 'planning';
 
 /** How long one step of replay's "play" takes, normal and fast (milliseconds). */
-const REPLAY_STEP_TIME = 1000;
+const REPLAY_STEP_TIME = Number(document.body.dataset.moveSpeed || 1000);   // the move speed under Me (A229)
 const REPLAY_FAST_STEP_TIME = 300;
 
 // Every position of the game as FEN, index = ply (0 = the start).
