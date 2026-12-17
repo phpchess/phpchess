@@ -27,9 +27,10 @@
  * Libraries (local, A16): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
  */
 
-import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
-import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
-import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
+import {createBoard} from '../board/board-setup.js';
+import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
+import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
+import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {showEndCard, closeEndCard, endText} from '../end-card.js';
 
@@ -115,13 +116,7 @@ function showPuzzle(newPuzzle) {
     lichessLink.hidden = true;
 
     if (board === null) {
-        board = new Chessboard(boardFrame, {
-            position: puzzle.fen,
-            assetsUrl: basePath + '/assets/vendor/cm-chessboard/assets/',
-            style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 300},
-            extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}],
-        });
-        keepDraggingWithinTheSecurityPolicy(board);
+        board = createBoard(boardFrame, {position: puzzle.fen, basePath: basePath});
     }
     board.disableMoveInput();
     board.removeMarkers();
@@ -285,19 +280,6 @@ function uciToMove(uci) {
     return move;
 }
 
-/**
- * cm-chessboard moves the dragged piece by writing a "style" attribute,
- * which the site's Content-Security-Policy blocks; element.style is allowed
- * (the same fix as in board/game-page.js).
- */
-function keepDraggingWithinTheSecurityPolicy(chessboard) {
-    const moveInput = chessboard.view.visualMoveInput;
-    moveInput.moveDraggablePiece = function (x, y) {
-        const halfSquare = this.view.squareHeight / 2;
-        this.draggablePiece.style.left = (x - halfSquare) + 'px';
-        this.draggablePiece.style.top = (y - halfSquare) + 'px';
-    };
-}
 
 // --- The daily puzzle: one puzzle given by the page, started at once (A96) ---
 

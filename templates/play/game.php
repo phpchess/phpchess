@@ -58,7 +58,6 @@ $computerOpponent = $computer !== null;
 $position = $game->position();
 $showBlackAtBottom = $viewerColour === Position::BLACK;
 $gamePath = $basePath . '/games/' . $game->id;
-$spriteUrl = $basePath . '/assets/vendor/cm-chessboard/assets/pieces/standard.svg';
 
 $pieceSymbols = [
     'K' => '♔', 'Q' => '♕', 'R' => '♖', 'B' => '♗', 'N' => '♘', 'P' => '♙',
@@ -68,18 +67,14 @@ $pieceSymbols = [
 /** A clock for the page before the script runs: "4:58". */
 $clockText = fn (?int $milliseconds): string => $milliseconds === null ? '' : intdiv(max(0, $milliseconds), 60000) . ':' . str_pad((string) intdiv(max(0, $milliseconds) % 60000, 1000), 2, '0', STR_PAD_LEFT);
 
-/** A player's name with the rating as A30 says: nothing for a newbie, "?" while provisional. */
-$playerName = function (int $playerId, array $rating) use ($usernames, $t, $template): string {
-    // A computer's " (computer)" shows as the computer icon (A227).
-    $name = '<strong>' . $template->render('partials/player_name', ['name' => $usernames[$playerId] ?? '?', 't' => $t, 'template' => $template]) . '</strong>';
+/** The note after a player's name, as A30 says: "(new)" for a newbie, "(1520?)" while provisional. */
+$ratingNote = function (array $rating) use ($t): string {
     if ($rating['is_newbie']) {
-        return $name . ' <span class="muted">(' . e($t->text('rating.newbie')) . ')</span>';
+        return '(' . $t->text('rating.newbie') . ')';
     }
 
-    return $name . ' <span class="muted">(' . e($rating['rating']) . ($rating['is_provisional'] ? '?' : '') . ')</span>';
+    return '(' . $rating['rating'] . ($rating['is_provisional'] ? '?' : '') . ')';
 };
-$whitePlayerHtml = $playerName($game->whiteId, $whiteRating);
-$blackPlayerHtml = $playerName($game->blackId, $blackRating);
 
 // The parts that change with offers and the game's end (templates/play/game_parts.php, B23).
 $partVariables = [
@@ -124,39 +119,14 @@ $partVariables = [
      data-tutor="<?= e($tutor['json']) ?>"
      <?php endif; ?>>
 
-    <!-- ===== Above the board: White | clock | Black ===== -->
-    <div class="game-header">
-        <span class="header-player">
-            <svg class="header-queen" viewBox="0 0 40 40" aria-label="<?= e($t->text('game.white')) ?>"><use href="<?= e($spriteUrl) ?>#wq"/></svg>
-            <span><?= $whitePlayerHtml ?></span>
-            <span class="material-count" data-material="w"></span>
-            <?php if ($game->isTimed()) : ?>
-                <span class="player-clock" id="clock-w"><?= e($clockText($game->whiteMsLeft)) ?></span>
-            <?php endif; ?>
-        </span>
-        <?php // Whose turn: an arrow left of the clock for White, right of it for Black (F3, A144). ?>
-        <span class="header-middle">
-        <span class="turn-arrow" data-turn="w" hidden title="<?= e($t->text('game.white_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'turn-left']) ?></span>
-        <span class="header-clock" id="game-clock"
-              data-deadline="<?= e($game->isRunning() && $game->moveDeadlineAt !== null ? gmdate('Y-m-d\TH:i:s\Z', $game->moveDeadlineAt) : '') ?>"
-              title="<?= e($game->moveDeadlineAt !== null ? $t->text('game.deadline', ['time' => gmdate('Y-m-d H:i', $game->moveDeadlineAt) . ' UTC']) : '') ?>">
-            <?php if ($game->isTimed()) : ?>
-                <?= e($game->timeControl) ?>
-            <?php elseif ($game->isRunning() && $game->moveDeadlineAt !== null) : ?>
-                <?= e(gmdate('Y-m-d H:i', $game->moveDeadlineAt)) ?>
-            <?php endif; ?>
-        </span>
-        <span class="turn-arrow" data-turn="b" hidden title="<?= e($t->text('game.black_to_move')) ?>"><?= $template->render('partials/icon', ['icon' => 'turn-right']) ?></span>
-        </span>
-        <span class="header-player header-player-black">
-            <?php if ($game->isTimed()) : ?>
-                <span class="player-clock" id="clock-b"><?= e($clockText($game->blackMsLeft)) ?></span>
-            <?php endif; ?>
-            <span class="material-count" data-material="b"></span>
-            <span><?= $blackPlayerHtml ?></span>
-            <svg class="header-queen" viewBox="0 0 40 40" aria-label="<?= e($t->text('game.black')) ?>"><use href="<?= e($spriteUrl) ?>#bq"/></svg>
-        </span>
-    </div>
+    <!-- ===== Above the board: White | clock | Black, the same line as on every board (A235) ===== -->
+    <?= $template->render('partials/board_names', [
+        'white' => $usernames[$game->whiteId] ?? '?', 'black' => $usernames[$game->blackId] ?? '?',
+        'whiteNote' => $ratingNote($whiteRating), 'blackNote' => $ratingNote($blackRating),
+        'clocks' => $game->isTimed() ? ['w' => $clockText($game->whiteMsLeft), 'b' => $clockText($game->blackMsLeft)] : null,
+        'middleHtml' => $template->render('play/game_clock', ['game' => $game, 't' => $t]),
+        'basePath' => $basePath, 't' => $t,
+    ]) ?>
 
     <p class="game-status" id="game-status" role="status" aria-live="polite">
         <?= $template->render('play/game_parts', ['part' => 'status'] + $partVariables) ?>

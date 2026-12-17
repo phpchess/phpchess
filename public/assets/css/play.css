@@ -54,12 +54,13 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 .game-page > * { width: var(--board-size); min-width: 16rem; margin-left: auto; margin-right: auto; }
 
 /*
- * Replay mode (class mode-replay, set by game-page.js): the move table goes
- * to the right of the board, so the board gives up the table's width.
- * On a narrow phone the table stays below the board.
+ * From about 640 px wide the moves sit to the right of the board in every
+ * mode (play, replay, planning; A235), so the board gives up the list's
+ * width. On a narrow phone the list stays below the board. A tutor game
+ * keeps one column (A210, below).
  */
 @media (min-width: 40rem) {
-    .game-page.mode-replay {
+    .game-page:not(.has-tutor) {
         --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem - var(--move-column)), calc(100vh - 14rem)));
         display: grid;
         grid-template-columns: var(--board-size) var(--move-column);
@@ -68,14 +69,15 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
         align-items: start;
     }
     @supports (height: 100dvh) {
-        .game-page.mode-replay { --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem - var(--move-column)), calc(100dvh - 14rem))); }
+        .game-page:not(.has-tutor) { --board-size: calc(var(--board-scale) * min(calc(100vw - 4.5rem - var(--move-column)), calc(100dvh - 14rem))); }
     }
-    .game-page.mode-replay > * { grid-column: 1; margin-left: 0; margin-right: 0; }
-    .game-page.mode-replay > .move-panel {
+    .game-page:not(.has-tutor) > * { grid-column: 1; margin-left: 0; margin-right: 0; }
+    .game-page:not(.has-tutor) > .move-panel {
         grid-column: 2;
-        grid-row: 4 / span 20;   /* level with the board: under the players, status and "Replay" lines */
+        grid-row: 2 / span 30;   /* from under the names line down: level with the status line and the board */
         width: auto;
         max-height: calc(100vh - 6rem);
+        overflow-y: auto;
     }
 }
 
@@ -791,9 +793,3 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .ladder-tile { border: 1px solid var(--colour-border); border-radius: 12px; padding: var(--space-3); background: var(--colour-surface); }
 .ladder-tile h2 { margin-top: 0; font-size: var(--text-large); }
 .ladder-count { font-size: var(--heading-page); font-weight: 700; }
-
-/* A finished tutor game stays one column: replay mode does not move it into a grid (A210). */
-@media (min-width: 40rem) {
-    .game-page.has-tutor.mode-replay { display: block; }
-    .game-page.has-tutor.mode-replay > * { margin-left: auto; margin-right: auto; }
-}

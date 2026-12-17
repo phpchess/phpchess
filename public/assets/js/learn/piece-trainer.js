@@ -19,8 +19,9 @@
  * Library (local, A16): cm-chessboard 8.15.8 in /assets/vendor/.
  */
 
-import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
-import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
+import {createBoard} from '../board/board-setup.js';
+import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
+import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
 import {showEndCard, endText} from '../end-card.js';
 
 // --- Reading what the server put on the page ---
@@ -45,13 +46,7 @@ let square = '';      // where the piece stands, "e2"
 let movesUsed = 0;
 let isTaskDone = false;
 
-const board = new Chessboard(document.getElementById('trainer-board'), {
-    position: '8/8/8/8/8/8/8/8 w - - 0 1',
-    assetsUrl: basePath + '/assets/vendor/cm-chessboard/assets/',
-    style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 250},
-    extensions: [{class: Markers, props: {autoMarkers: null}}],
-});
-keepDraggingWithinTheSecurityPolicy(board);
+const board = createBoard(document.getElementById('trainer-board'), {position: '8/8/8/8/8/8/8/8 w - - 0 1', basePath: basePath});
 board.enableMoveInput(handleInput, COLOR.white);
 
 nextButton.addEventListener('click', () => {
@@ -214,16 +209,3 @@ function positionWithPieceOn(target) {
     return rows.join('/') + ' w - - 0 1';
 }
 
-/**
- * cm-chessboard moves the dragged piece by writing a "style" attribute,
- * which the site's Content-Security-Policy blocks; element.style is allowed
- * (the same fix as in learn/puzzles.js).
- */
-function keepDraggingWithinTheSecurityPolicy(chessboard) {
-    const moveInput = chessboard.view.visualMoveInput;
-    moveInput.moveDraggablePiece = function (x, y) {
-        const halfSquare = this.view.squareHeight / 2;
-        this.draggablePiece.style.left = (x - halfSquare) + 'px';
-        this.draggablePiece.style.top = (y - halfSquare) + 'px';
-    };
-}

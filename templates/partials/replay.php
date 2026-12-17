@@ -32,7 +32,7 @@ $controls = [
 <div class="replay" id="<?= e($replayId) ?>" data-base-path="<?= e($basePath) ?>" data-orientation="<?= e(($orientation ?? 'w') === 'b' ? 'b' : 'w') ?>">
 <div class="replay-layout">
     <div class="replay-board">
-        <?= $template->render('partials/board_names', ['white' => $white ?? '', 'black' => $black ?? '', 't' => $t]) ?>
+        <?= $template->render('partials/board_names', ['white' => $white ?? '', 'black' => $black ?? '', 'basePath' => $basePath, 't' => $t]) ?>
         <?php if ($withEvalBar ?? false) : ?>
             <?php // The evaluation bar beside the board, like a thermometer, with the move's swing (B72). ?>
             <?php // The bar hangs just outside the board's left edge, so the board keeps the size it has on every replay page. ?>
