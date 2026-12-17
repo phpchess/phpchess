@@ -90,7 +90,7 @@ final class ArchiveController
         }
         $bytes = $path === '' ? false : file_get_contents($path);
         if ($bytes === false) {
-            return Response::text('There is no archive file for this date.', 404);
+            return Response::text($this->services->translator()->text('admin.archive.no_file'), 404);
         }
 
         return new Response(200, $bytes, [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
 
+use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\System\Archive;
 use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Mail\Email;
@@ -17,6 +18,7 @@ use PhpChess\Infra\System\SettingsRepository;
  * Times the typical reads (Archive::check). When they are slower than the
  * admin's cut-off, the admin dashboard shows the suggestion, and the active
  * admins get an email about it, at most once a week, so nobody is flooded.
+ * The email's words are in lang/en.php (email.slow.*, A231).
  */
 final class PerformanceCheckJob implements Job
 {
@@ -27,6 +29,7 @@ final class PerformanceCheckJob implements Job
         private readonly UserRepository $users,
         private readonly Mailer $mailer,
         private readonly SettingsRepository $settings,
+        private readonly Translator $texts,
         private readonly ?int $fixedNow = null,
     ) {
     }
@@ -69,10 +72,10 @@ final class PerformanceCheckJob implements Job
                 $this->mailer->send(new Email(
                     $admin->email,
                     $admin->username,
-                    "{$siteName}: the database is getting slow",
-                    "Hello {$admin->username},\n\nThe daily check found a typical read taking {$slowestMs} ms; the limit is {$cutoffMs} ms.\n"
-                    . "Writing an archive of old games and messages to a file, and keeping it on your computer, will make the site fast again. Nothing is lost: the file can be read back in.\n\n"
-                    . "Open the archive page: {$link}\n",
+                    $this->texts->text('email.slow.subject', ['site' => $siteName]),
+                    $this->texts->text('email.slow.text', [
+                        'name' => $admin->username, 'slowest' => $slowestMs, 'cutoff' => $cutoffMs, 'link' => $link,
+                    ]),
                 ));
             } catch (MailFailed) {
                 continue;

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PhpChess\Tests\Identity;
 
 use PhpChess\Domain\Identity\User;
-use PhpChess\Domain\System\UnsafeStateCheck;
 use PhpChess\Infra\System\AuditLogRepository;
 use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
@@ -140,12 +139,12 @@ final class AdminActionsTest extends TestCase
         $admin = $this->site->loggedInBrowser(InstalledSite::ADMIN_NAME, true);
 
         $page = $admin->get('/admin')->body;
-        self::assertStringContainsString(UnsafeStateCheck::UPDATES_WAITING, $page);
+        self::assertStringContainsString('its database updates are waiting', $page);
         self::assertStringContainsString('/chess/admin/updates', $page);
 
         $answer = $admin->post('/admin/updates');
         self::assertSame('/chess/admin', $answer->header('Location'));
-        self::assertStringNotContainsString(UnsafeStateCheck::UPDATES_WAITING, $admin->get('/admin')->body);
+        self::assertStringNotContainsString('its database updates are waiting', $admin->get('/admin')->body);
     }
 
     public function testTheInstallerStaysClosedAfterTheInstall(): void

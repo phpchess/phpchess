@@ -58,7 +58,7 @@ final class WorkList
     /**
      * The whole list for one admin, by area.
      *
-     * @param list<string> $warnings  the unsafe-state warnings (UnsafeStateCheck)
+     * @param list<string> $warnings  the unsafe-state warnings, as language keys (UnsafeStateCheck)
      * @return array<string, list<WorkItem>>
      */
     public function build(User $admin, int $now, array $warnings): array
@@ -118,7 +118,8 @@ final class WorkList
     {
         $items = [];
         foreach ($warnings as $warning) {
-            $items[] = new WorkItem('worklist.safety.warning', ['warning' => $warning], '/admin', 1, true);
+            // A warning is a language key itself (admin.warning.*).
+            $items[] = new WorkItem($warning, [], '/admin', 1, true);
         }
         $selfTest = $this->backup->selfTestResult();
         if (str_starts_with($selfTest, 'failed')) {

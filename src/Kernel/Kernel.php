@@ -80,6 +80,8 @@ final class Kernel
     private readonly ErrorHandler $errorHandler;
     private ?Config $config = null;
     private ?Database $database = null;
+    /** Made on first use by errorTexts(). */
+    private ?Translator $errorTexts = null;
 
     /**
      * @param string                           $appRoot          the install folder (above public/)
@@ -116,7 +118,7 @@ final class Kernel
             $response = $this->route($request, $session);
         } catch (Throwable $error) {
             $this->errorHandler->log($error);
-            $response = $this->errorResponse($request, 500, 'server_error', 'Something went wrong. The error has been logged.');
+            $response = $this->errorResponse($request, 500, 'server_error', 'error.server_error');
         }
 
         $response = SecurityHeaders::addTo($response, $request->isHttps);
@@ -169,23 +171,23 @@ final class Kernel
         if ($match->result === RouteMatch::NOT_FOUND) {
             if (!$isInstalled && !$request->isApi()) {
                 if (!$this->installerIsPresent()) {
-                    return $this->errorResponse($request, 503, 'not_installed', 'phpChess is not installed, and the installer files are missing. Upload the release files again.');
+                    return $this->errorResponse($request, 503, 'not_installed', 'error.not_installed');
                 }
 
                 return Response::redirect($request->basePath . '/install');
             }
 
-            return $this->errorResponse($request, 404, 'not_found', 'There is no page at this address.');
+            return $this->errorResponse($request, 404, 'not_found', 'error.not_found');
         }
         if ($match->result === RouteMatch::METHOD_NOT_ALLOWED || $match->route === null) {
-            return $this->errorResponse($request, 405, 'method_not_allowed', 'This address does not accept this kind of request.')
+            return $this->errorResponse($request, 405, 'method_not_allowed', 'error.method_not_allowed')
                 ->withHeader('Allow', implode(', ', $match->allowedMethods));
         }
         $route = $match->route;
 
         // 3. A switched-off feature does not exist (K8).
         if ($route->featureSwitch !== null && $services !== null && !$services->switches()->isOn($route->featureSwitch)) {
-            return $this->errorResponse($request, 404, 'not_found', 'There is no page at this address.');
+            return $this->errorResponse($request, 404, 'not_found', 'error.not_found');
         }
 
         // 4. Who may open it (K14, ID-08).
@@ -200,14 +202,14 @@ final class Kernel
         //    An app with an API token (ID-10) sends no cookies, so it needs none.
         $usesApiToken = $services !== null && $request->isApi() && $services->authentication()->usedApiToken();
         if ($route->method === 'POST' && !$usesApiToken && !$csrf->isValidRequest($request)) {
-            return $this->errorResponse($request, 419, 'csrf_failed', 'This form has expired. Please go back, reload the page and try again.');
+            return $this->errorResponse($request, 419, 'csrf_failed', 'error.csrf_failed');
         }
 
         // 6. API rate limit (API-04).
         if ($services !== null && $request->isApi()) {
             $now = $this->currentTime();
             if (!$services->rateLimiter()->hit('api:ip:' . $request->clientIp, self::API_REQUESTS_PER_MINUTE, 60, $now)) {
-                return ApiError::response(429, 'rate_limited', 'Too many requests. Please wait a moment.')
+                return ApiError::response(429, 'rate_limited', $this->errorTexts()->text('error.rate_limited'))
                     ->withHeader('Retry-After', (string) RateLimiter::secondsUntilNextWindow(60, $now));
             }
         }
@@ -240,7 +242,7 @@ final class Kernel
         $user = $services->authentication()->currentUser();
         if ($user === null) {
             if ($request->isApi()) {
-                return ApiError::response(401, 'login_required', 'Please log in first.');
+                return ApiError::response(401, 'login_required', $this->errorTexts()->text('error.login_required'));
             }
 
             return Response::redirect($request->basePath . '/login?next=' . rawurlencode($request->path));
@@ -256,7 +258,7 @@ final class Kernel
                 return null;
             }
 
-            return $this->errorResponse($request, 403, 'admin_does_not_play', 'The technical admin does not play on this site. An admin can switch this on in the admin work list, under "Playing".');
+            return $this->errorResponse($request, 403, 'admin_does_not_play', 'error.admin_does_not_play');
         }
 
         if ($route->access === Access::TEACHERS) {
@@ -264,11 +266,11 @@ final class Kernel
                 return null;
             }
 
-            return $this->errorResponse($request, 403, 'forbidden', 'This page is for teachers only.');
+            return $this->errorResponse($request, 403, 'forbidden', 'error.teachers_only');
         }
 
         if ($user->role !== User::ROLE_ADMIN) {
-            return $this->errorResponse($request, 403, 'forbidden', 'This page is for admins only.');
+            return $this->errorResponse($request, 403, 'forbidden', 'error.admins_only');
         }
 
         if ($route->access === Access::ADMINS && !$services->authentication()->isAdminConfirmed($this->currentTime())) {
@@ -370,7 +372,7 @@ final class Kernel
                 new MoveEmailJob($moveEmails, new FeatureSwitches($settings), $settings, $this->now),
                 new PushJob($buildPushNotifications, new FeatureSwitches($settings), $settings, $this->now),
                 new NewsletterJob(new NewsletterRepository($database), $mailer, new FeatureSwitches($settings), $settings, $this->now),
-                new PerformanceCheckJob($archive, $users, $mailer, $settings, $this->now),
+                new PerformanceCheckJob($archive, $users, $mailer, $settings, $translator, $this->now),
                 new StudyGamesCleanupJob(new StudyRepository($database), $settings, $this->now),
                 new AdminSummaryJob(
                     Services::reminderSourcesFor(new ReminderRepository($database)),
@@ -437,9 +439,14 @@ final class Kernel
         return $this->now ?? time();
     }
 
-    /** An error answer: the API error format for the API (API-04), a plain page otherwise. */
-    private function errorResponse(Request $request, int $status, string $code, string $message): Response
+    /**
+     * An error answer: the API error format for the API (API-04), a plain page otherwise.
+     *
+     * $messageKey names the message in lang/en.php (error.*, A231).
+     */
+    private function errorResponse(Request $request, int $status, string $code, string $messageKey): Response
     {
+        $message = $this->errorTexts()->text($messageKey);
         if ($request->isApi()) {
             return ApiError::response($status, $code, $message);
         }
@@ -448,9 +455,19 @@ final class Kernel
             'status' => $status,
             'message' => $message,
             'basePath' => $request->basePath,
+            't' => $this->errorTexts(),
         ]);
 
         return Response::html($html, $status);
+    }
+
+    /**
+     * The texts of error answers: English, straight from lang/en.php. An error
+     * may come from a broken database, so the site's language setting is not read.
+     */
+    private function errorTexts(): Translator
+    {
+        return $this->errorTexts ??= new Translator($this->appRoot . '/lang', Translator::FALLBACK_LANGUAGE);
     }
 
     /** One line per request: time, method, path, status, milliseconds (§5). */
