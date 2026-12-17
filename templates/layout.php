@@ -218,6 +218,7 @@ $hasOwnPoll = str_starts_with($currentPath, '/play') || str_starts_with($current
 <footer class="site-footer">
     <p>
         <a href="<?= e($basePath) ?>/faq"><?= e($t->text('content.faq')) ?></a>
+        · <a href="<?= e($basePath) ?>/about"><?= e($t->text('about.title')) ?></a>
         · <?= e($t->text('layout.footer')) ?>
     </p>
 </footer>

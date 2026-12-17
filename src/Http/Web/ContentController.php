@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
 
+use PhpChess\Domain\Language\Translator;
+use PhpChess\Version;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Infra\Content\ContentRepository;
@@ -29,6 +31,22 @@ final class ContentController
     {
         return $this->services->pages()->render($request, 'content/faq', $this->services->translator()->text('content.faq'), [
             'entries' => $this->services->content()->listKind(ContentRepository::FAQ, true),
+        ]);
+    }
+
+    /** GET /about: the version, the licence and who wrote each language (A239). */
+    public function about(Request $request): Response
+    {
+        // Each language file names its own translators under "language.credits".
+        $languages = [];
+        foreach ($this->services->translator()->availableLanguages() as $code) {
+            $texts = new Translator($this->services->appRoot . '/lang', $code);
+            $languages[] = ['name' => $texts->text('language.' . $code), 'credits' => $texts->text('language.credits')];
+        }
+
+        return $this->services->pages()->render($request, 'content/about', $this->services->translator()->text('about.title'), [
+            'languages' => $languages,
+            'version' => Version::CURRENT,
         ]);
     }
 

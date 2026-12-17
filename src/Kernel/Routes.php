@@ -458,6 +458,7 @@ final class Routes
 
         // --- Content for everyone (C-06, C-09) and the installable app (UI-05, UI-08) ---
         $router->get('/faq', fn (Request $request): Response => $content->faq($request));
+        $router->get('/about', fn (Request $request): Response => $content->about($request));
         $router->get('/news', fn (Request $request): Response => $content->news($request));
         $router->get('/pages/{slug}', fn (Request $request, array $parts): Response => $content->page($request, $parts));
         $router->get('/manifest.webmanifest', fn (Request $request): Response => $app->manifest($request));

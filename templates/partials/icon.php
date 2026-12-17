@@ -32,7 +32,7 @@ $drawings = [
     'close' => '<path d="M6 6l12 12M18 6L6 18"/>',
     'check' => '<path d="M4 12.5l5 5L20 6.5"/>',
     // Kinds of game
-    'computer' => '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/><path d="M9 9h.01M15 9h.01M9 12.5c1.8 1 4.2 1 6 0"/>',
+    'computer' => '<rect x="5" y="7" width="14" height="12" rx="3"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1"/><circle cx="9.5" cy="12.5" r="1.2"/><circle cx="14.5" cy="12.5" r="1.2"/><path d="M10 16h4M2.5 10.5v5M21.5 10.5v5"/>', // a robot's head: a computer player (A238)
     'human' => '<circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 14.2c.6-.1 1.3-.2 2-.2 3.3 0 6 2.7 6 6"/>',
     'live' => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
     'correspondence' => '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 6l9 7 9-7"/>',

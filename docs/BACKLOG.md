@@ -90,6 +90,8 @@ feature ids in [FEATURES.md](FEATURES.md)) when it is planned in
 | B82 | **Split the longest files** (user, 2026-12-17, A237): TournamentRounds (1140 lines), Games (950), game-page.js (880), TournamentRepository (812), play.css (799) into smaller files with one job each. | 2026-12-17 | T1 Q9. |
 | B83 | **Clear unused language keys** (user, 2026-12-17, A237): about 570 of 2056 keys are not found as written; many are built from parts, so each is checked before it goes. | 2026-12-17 | T1 Q9. |
 | B84 | **One replay engine** (A235): the game page still steps through its moves with its own code (game-page.js: replay bar, move table); move that onto the shared replay (replay.js, partials/replay) so every board also replays the same way. The board, its header and the layout are already shared (T1). | 2026-12-17 | T1, d. |
+| B85 | **Skins may replace icons** (A238): a skin names its own image for an icon (first the computer player's mark), as it does for its logo; today an icon is one line in `templates/partials/icon.php`. | 2026-12-17 | T1, Q3. |
+| B86 | **Bring over the French translation** (A239): the 4.x French file made by a volunteer on GitHub (maybe pull request 2 or 9, not fetched yet) is matched to the new keys as `lang/fr.php`, with its translator under `language.credits`. | 2026-12-17 | T1, Q10. |
 
 ## Grouped: game replay overhaul (user, 2026-11-26)
 - One piece of work: B44 move table, B45 replay controls, B47 last move highlight and B48 live games like replays, for every board that replays a game (study games, own games, broadcasts, Lichess TV). Built in C5-1 (user, 2026-11-26).

@@ -4,10 +4,10 @@
  * English texts (UI-06, A26). The complete language and the fallback for every other one.
  *
  * Keys name where a text is used: "page.part". Parts in braces, such as
- * {name}, are filled in by the code. Wording from phpChess 4.4
- * (lang/reference/en-4.4.php) is reused where it fits.
+ * {name}, are filled in by the code. Written fresh for phpChess 6 (A239).
  * A new language is a copy of this file with the texts translated, saved as
- * lang/<code>.php (for example lang/de.php), plus its name under "language.".
+ * lang/<code>.php (for example lang/fr.php), plus its name under "language."
+ * and its translators under "language.credits": the About page lists them.
  */
 
 declare(strict_types=1);
@@ -15,6 +15,7 @@ declare(strict_types=1);
 return [
     // --- Languages ---
     'language.en' => 'English',
+    'language.credits' => 'Written by the phpChess team.',
 
     // --- Error answers (Kernel, templates/error.php, A231) ---
     'error.title' => 'Error {status}',
@@ -693,6 +694,9 @@ return [
     'content.all_news' => 'All news',
     'content.news_empty' => 'No news yet.',
     'content.faq' => 'FAQ',
+    'about.title' => 'About',
+    'about.intro' => 'This site runs phpChess {version}, a free chess server. Its code is free software under the GNU Affero General Public License, version 3.',
+    'about.languages' => 'Languages and their translators',
     'content.faq_empty' => 'No questions yet.',
     'content.tip_of_the_day' => 'Tip of the day',
     'content.server_message' => 'Message from the site',
