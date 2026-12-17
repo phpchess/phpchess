@@ -9,7 +9,8 @@
  */
 ?>
 <li>
-    <a href="<?= e($href) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+    <?php // The title is the hover text when the menu is folded to icons (A234). ?>
+    <a href="<?= e($href) ?>" title="<?= e($label) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
         <?= $template->render('partials/icon', ['icon' => $icon]) ?>
         <span class="nav-label"><?= e($label) ?></span>
         <?php if ($badge > 0) : ?>

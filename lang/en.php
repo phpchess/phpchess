@@ -19,6 +19,8 @@ return [
     // --- Layout ---
     'layout.skip_to_content' => 'Skip to the content',
     'layout.menu' => 'Main menu',
+    'layout.menu_fold' => 'Fold the menu to icons',
+    'layout.menu_unfold' => 'Show the menu with names',
     'layout.login' => 'Log in',
     'layout.logout' => 'Log out',
     'layout.admin' => 'Admin',
