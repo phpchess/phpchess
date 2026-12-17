@@ -3,7 +3,7 @@
  * The top of every admin page: the warning banner (INS-07) and the admin
  * menu, in groups (Look-1, A71; site.css puts it beside the page on wide screens).
  *
- * Variables: $warnings (list of string, from UnsafeStateCheck),
+ * Variables: $warnings (list of language keys, from UnsafeStateCheck),
  * $currentAdminPath (string), $basePath, $csrfToken, $t.
  * The "updates waiting" warning gets the "Run updates now" button (A54).
  */
@@ -51,7 +51,7 @@ $adminMenu = [
         <ul>
             <?php foreach ($warnings as $warning) : ?>
                 <li>
-                    <?= e($warning) ?>
+                    <?= e($t->text($warning)) ?>
                     <?php if ($warning === UnsafeStateCheck::UPDATES_WAITING) : ?>
                         <form method="post" action="<?= e($basePath) ?>/admin/updates" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

@@ -2,7 +2,8 @@
 /**
  * A plain error page for refusals and failures (404, 405, 419, 500).
  *
- * Variables: $status (int), $message (string), $basePath (string).
+ * Variables: $status (int), $message (string, already in words), $basePath (string),
+ * $t (the Translator: English, lang/en.php error.*, A231).
  */
 ?>
 <!doctype html>
@@ -10,14 +11,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Error <?= e($status) ?> - phpChess</title>
+    <title><?= e($t->text('error.page_title', ['status' => $status])) ?></title>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/base.css">
 </head>
 <body>
 <main class="page">
-    <h1>Error <?= e($status) ?></h1>
+    <h1><?= e($t->text('error.title', ['status' => $status])) ?></h1>
     <p><?= e($message) ?></p>
-    <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/">Back to the start page</a></p>
+    <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/"><?= e($t->text('error.back')) ?></a></p>
 </main>
 </body>
 </html>
