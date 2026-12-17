@@ -66,4 +66,4 @@ $nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $map
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/chessboard.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
-<script type="module" src="<?= e($basePath) ?>/assets/js/learn/puzzles.js?v=2"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/learn/puzzles.js?v=3"></script>

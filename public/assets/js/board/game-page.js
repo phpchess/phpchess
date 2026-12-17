@@ -40,10 +40,11 @@
  * Libraries (local, A16): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
  */
 
-import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
-import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
-import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
-import {Arrows, ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
+import {createBoard} from './board-setup.js';
+import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
+import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
+import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
+import {ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {startTransport} from './transport.js';
 import {planNews, boardShows} from './news-plan.js';
@@ -111,36 +112,12 @@ function setUpBoard() {
     viewedPly = serverState.ply;
 
     boardFrame.innerHTML = '';
-    board = new Chessboard(boardFrame, {
-        position: positions[viewedPly],
-        orientation: viewerColour === 'b' ? COLOR.black : COLOR.white,
-        assetsUrl: basePath + '/assets/vendor/cm-chessboard/assets/',
-        style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 200},
-        // Arrows: the tutor's panel shows its ideas on the board (Tutor-10, A201).
-        extensions: [{class: Markers, props: {autoMarkers: null}}, {class: PromotionDialog}, {class: Arrows}],
-    });
+    board = createBoard(boardFrame, {position: positions[viewedPly], orientation: viewerColour, basePath: basePath});
 
-    keepDraggingWithinTheSecurityPolicy(board);
     showPositionFacts(page, positions[viewedPly]);
     showMode(MODE_PLAY);
 }
 
-/**
- * cm-chessboard moves the dragged piece by writing a "style" attribute,
- * which the site's Content-Security-Policy (style-src 'self') blocks.
- * Setting the same values through element.style is allowed, so this
- * replaces that one method of the board's move input; the rest of the
- * vendored library stays unchanged. The fixed parts (pointer-events,
- * position) are in play.css under .cm-chessboard-draggable-piece.
- */
-function keepDraggingWithinTheSecurityPolicy(chessboard) {
-    const moveInput = chessboard.view.visualMoveInput;
-    moveInput.moveDraggablePiece = function (x, y) {
-        const halfSquare = this.view.squareHeight / 2;
-        this.draggablePiece.style.left = (x - halfSquare) + 'px';
-        this.draggablePiece.style.top = (y - halfSquare) + 'px';
-    };
-}
 
 /** Works out every position from the start and the moves (UCI). */
 function rebuildPositions(moves) {
@@ -162,7 +139,7 @@ function showMode(newMode) {
     stopReplayTimer();
     mode = newMode;
 
-    page.classList.toggle('mode-replay', mode === MODE_REPLAY);   // moves beside the board (play.css)
+    page.classList.toggle('mode-replay', mode === MODE_REPLAY);   // the move table's spacing (play.css)
     playTools.hidden = mode !== MODE_PLAY;
     replayTools.hidden = mode !== MODE_REPLAY;
     planningTools.hidden = mode !== MODE_PLANNING;

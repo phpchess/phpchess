@@ -26,9 +26,8 @@
  * Library (local, A16): cm-chessboard 8.15.8 in /assets/vendor/.
  */
 
-import {Chessboard, COLOR} from '../../vendor/cm-chessboard/src/Chessboard.js';
-import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
-import {Arrows} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
+import {createBoard} from '../board/board-setup.js';
+import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
 import {showPositionFacts} from '../board/position-facts.js';
 
 /** How long one move stays on the board while playing forward or backwards. */
@@ -52,14 +51,7 @@ export class Replay {
         this.tableBody = root.querySelector('[data-replay-moves]');
         this.tableBox = root.querySelector('.replay-table-box');
         this.commentBox = root.querySelector('[data-replay-comment]');
-        this.board = new Chessboard(root.querySelector('[data-replay-board]'), {
-            position: positions[0].fen,
-            orientation: root.dataset.orientation === 'b' ? COLOR.black : COLOR.white,
-            assetsUrl: root.dataset.basePath + '/assets/vendor/cm-chessboard/assets/',
-            style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 200},
-            // Arrows: the review screen draws its moments and Look deeper's moves (A179, A181).
-            extensions: [{class: Markers, props: {autoMarkers: null}}, {class: Arrows}],
-        });
+        this.board = createBoard(root.querySelector('[data-replay-board]'), {position: positions[0].fen, orientation: root.dataset.orientation, basePath: root.dataset.basePath});
 
         this.drawTable();
         this.connectControls();

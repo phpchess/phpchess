@@ -44,7 +44,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
     <?php // ===== 2. The board ===== ?>
     <?php // The names line and the board stay together in the board's column (Play-10). ?>
     <div class="study-board-main">
-        <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 't' => $t]) ?>
+        <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 'basePath' => $basePath, 't' => $t]) ?>
         <?php // An analysed game: the evaluation bar beside the board, as tall as it (Tutor-4, A154). ?>
         <div class="study-board-row board-theme-<?= e($boardTheme) ?>">
             <?php if ($evals !== null) : ?>

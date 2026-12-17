@@ -28,10 +28,11 @@
  * and promotion dialog extensions) and chess.js 1.4.0, in /assets/vendor/.
  */
 
-import {Chessboard, COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
-import {Markers, MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
-import {Arrows, ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
-import {PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
+import {createBoard} from '../board/board-setup.js';
+import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
+import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
+import {ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
+import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {showPositionFacts} from '../board/position-facts.js';
 import {showEvaluation, drawEvaluationGraph} from '../board/evaluation.js';
@@ -68,17 +69,7 @@ class StudyBoard {
         this.status = root.querySelector('[data-study-status]');
         this.boardElement = root.querySelector('[data-study-board]');
 
-        this.board = new Chessboard(this.boardElement, {
-            position: this.nodes.get(0).f,
-            orientation: root.dataset.orientation === 'b' ? COLOR.black : COLOR.white,
-            assetsUrl: root.dataset.basePath + '/assets/vendor/cm-chessboard/assets/',
-            style: {cssClass: 'phpchess', showCoordinates: true, animationDuration: 200},
-            extensions: [
-                {class: Markers, props: {autoMarkers: null}},
-                {class: Arrows},
-                {class: PromotionDialog},
-            ],
-        });
+        this.board = createBoard(this.boardElement, {position: this.nodes.get(0).f, orientation: root.dataset.orientation, basePath: root.dataset.basePath});
 
         // An analysed game: the scores per move, for the bar and the graph (Tutor-4, A154).
         this.evals = root.dataset.evals ? JSON.parse(root.dataset.evals) : null;
