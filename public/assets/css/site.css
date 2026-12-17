@@ -492,9 +492,10 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
     .admin-menu ul { display: grid; }
 
     /*
-     * The fold button (A234): a small round "<" at the top of the menu, sitting
-     * on its divider line; folded, the menu shows only its icons (the names
-     * become hover texts) and the button turns to ">".
+     * The fold button (A234): a small triangle tucked inside the menu, against
+     * its divider line and right under the top bar. It has the menu's own
+     * background and no border; folded, the menu shows only its icons (the
+     * names become hover texts) and the triangle points the other way.
      */
     .menu-fold {
         --menu-width: 12rem;
@@ -503,17 +504,21 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
         justify-content: center;
         position: fixed;
         z-index: 16;
-        top: calc(var(--header-height) + var(--space-2));
-        left: calc(var(--menu-width) - 1rem);
-        width: 2rem;
-        height: 2rem;
+        top: var(--header-height);
+        left: calc(var(--menu-width) - 1rem - 1px);
+        width: 1rem;
+        height: 1rem;
+        min-width: 0;
         min-height: 0;
+        margin: 0;
         padding: 0;
-        border: 1px solid var(--colour-border);
-        border-radius: 50%;
+        border: 0;
+        border-radius: 0;
         background: var(--colour-surface);
         color: var(--colour-accent);
+        cursor: pointer;
     }
+    .menu-fold:hover { background: var(--colour-surface); color: var(--colour-text); }
     .is-admin-page .menu-fold { --menu-width: 10rem; }
     html[data-menu-folded] .menu-fold { --menu-width: 4.5rem; }
     html[data-menu-folded] .menu-fold svg { transform: rotate(180deg); }
