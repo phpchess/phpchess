@@ -10,7 +10,7 @@
 <div class="no-print">
     <p><?= e($t->text('school.cards_explain')) ?></p>
     <p class="button-row">
-        <a class="button button-secondary" href="<?= e($basePath) ?>/school/classes/<?= e($class['id']) ?>">‹ <?= e($class['name']) ?></a>
+        <a class="button button-secondary" href="<?= e($basePath) ?>/school/classes/<?= e($class['id']) ?>><?= $template->render('partials/icon', ['icon' => 'school']) ?> <?= e($class['name']) ?></a>
     </p>
 </div>
 

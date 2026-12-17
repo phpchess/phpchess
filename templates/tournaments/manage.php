@@ -58,7 +58,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
         <?php if ($tournament->isOpenForRegistration()) : ?>
             <form method="post" action="<?= e($tournamentPath) ?>/start" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button button-large"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('tournament.start')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.start')) ?>" aria-label="<?= e($t->text('tournament.start')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'start']) ?></button>
             </form>
         <?php endif; ?>
         <?php if ($tournament->format === Tournament::FORMAT_LEAGUE) : ?>
@@ -110,8 +110,8 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                 </div>
                 <label><?= e($t->text('query.name_contains')) ?><input type="text" name="name_contains" maxlength="40" value="<?= e($query['name_contains']) ?>" autocomplete="off"></label>
                 <div class="button-row">
-                    <button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'search']) ?> <?= e($t->text('query.find')) ?></button>
-                    <a class="button button-quiet" href="<?= e($tournamentPath) ?>/manage?view=players" data-closes-dialog="player-query"><?= e($t->text('query.close')) ?></a>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('query.find')) ?>" aria-label="<?= e($t->text('query.find')) ?>"><?= $template->render('partials/icon', ['icon' => 'search']) ?></button>
+                    <a class="icon-button" href="<?= e($tournamentPath) ?>/manage?view=players" data-closes-dialog="player-query" title="<?= e($t->text('common.close')) ?>" aria-label="<?= e($t->text('common.close')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></a>
                 </div>
             </form>
 
@@ -132,8 +132,8 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                             <?php endforeach; ?>
                         </ul>
                         <div class="button-row">
-                            <button type="submit" name="which" value="all" class="button button-large"><?= e($t->text('query.add_all', ['count' => count($queryFound)])) ?></button>
-                            <button type="submit" name="which" value="ticked" class="button"><?= e($t->text('query.add_ticked')) ?></button>
+                            <button type="submit" name="which" value="all" class="icon-button" title="<?= e($t->text('query.add_all', ['count' => count($queryFound)])) ?>" aria-label="<?= e($t->text('query.add_all', ['count' => count($queryFound)])) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
+                            <button type="submit" name="which" value="ticked" class="icon-button" title="<?= e($t->text('query.add_ticked')) ?>" aria-label="<?= e($t->text('query.add_ticked')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
                         </div>
                     </form>
                 <?php endif; ?>
@@ -143,7 +143,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
         <form method="post" action="<?= e($tournamentPath) ?>/players/add" class="form form-row">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
             <label><?= e($t->text('tournament.username')) ?><input type="text" name="username" required autocomplete="off"></label>
-            <button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'add']) ?> <?= e($t->text('tournament.add')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text('tournament.add')) ?>" aria-label="<?= e($t->text('tournament.add')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
         </form>
         <?php if ($computerPlayers !== [] && $tournament->format !== Tournament::FORMAT_LEAGUE) : ?>
             <form method="post" action="<?= e($tournamentPath) ?>/players/computer" class="form form-row">
@@ -155,7 +155,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <button type="submit" class="button button-secondary"><?= $template->render('partials/icon', ['icon' => 'computer']) ?> <?= e($t->text('tournament.add')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.add')) ?>" aria-label="<?= e($t->text('tournament.add')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
             </form>
         <?php endif; ?>
         <?php if ($inviteUrl !== '') : ?>
@@ -163,7 +163,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
             <p class="copyable"><?= e($inviteUrl) ?></p>
             <form method="post" action="<?= e($tournamentPath) ?>/invitation" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button button-secondary"><?= e($t->text('tournament.invitation_renew')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.invitation_renew')) ?>" aria-label="<?= e($t->text('tournament.invitation_renew')) ?>"><?= $template->render('partials/icon', ['icon' => 'refresh']) ?></button>
             </form>
         <?php endif; ?>
         <details class="more-settings">
@@ -173,7 +173,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <label><?= e($t->text('tournament.guest_prefix')) ?><input type="text" name="prefix" maxlength="12" pattern="[A-Za-z0-9]+" required></label>
                 <label><?= e($t->text('tournament.guest_count')) ?><input type="number" name="count" min="1" max="40" value="10"></label>
-                <button type="submit" class="button button-secondary"><?= e($t->text('tournament.guests_create')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.guests_create')) ?>" aria-label="<?= e($t->text('tournament.guests_create')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
             </form>
         </details>
     <?php endif; ?>
@@ -198,7 +198,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                     <?php if ($tournament->isOpenForRegistration()) : ?>
                         <form method="post" action="<?= e($tournamentPath) ?>/players/<?= e($player->userId) ?>/remove" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary icon-button" aria-label="<?= e($t->text('tournament.remove')) ?>" title="<?= e($t->text('tournament.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
+                            <button type="submit" class="icon-button" aria-label="<?= e($t->text('tournament.remove')) ?>" title="<?= e($t->text('tournament.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                         </form>
                     <?php endif; ?>
                     <?php if ($player->isActive() && !$tournament->isOver()) : ?>
@@ -215,21 +215,21 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                     <?php endif; ?>
                     <?php if ($player->isActive() && $tournament->isRunning()) : ?>
                         <details class="inline-details">
-                            <summary class="button button-secondary"><?= e($t->text('tournament.withdraw')) ?></summary>
+                            <summary class="icon-button" title="<?= e($t->text('tournament.withdraw')) ?>" aria-label="<?= e($t->text('tournament.withdraw')) ?>"><?= $template->render('partials/icon', ['icon' => 'leave']) ?></summary>
                             <form method="post" action="<?= e($tournamentPath) ?>/players/<?= e($player->userId) ?>/withdraw" class="form">
                                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                                 <p><?= e($t->text('tournament.withdraw_warning')) ?></p>
-                                <button type="submit" class="button button-danger"><?= e($t->text('tournament.withdraw_confirm')) ?></button>
+                                <button type="submit" class="icon-button button-yes" title="<?= e($t->text('tournament.withdraw_confirm')) ?>" aria-label="<?= e($t->text('tournament.withdraw_confirm')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                             </form>
                         </details>
                     <?php endif; ?>
                     <?php if ($tournament->hasFixedTables() && !$tournament->isOver()) : ?>
                         <details class="inline-details">
-                            <summary class="button button-secondary"><?= e($t->text('tournament.replace')) ?></summary>
+                            <summary class="icon-button" title="<?= e($t->text('tournament.replace')) ?>" aria-label="<?= e($t->text('tournament.replace')) ?>"><?= $template->render('partials/icon', ['icon' => 'refresh']) ?></summary>
                             <form method="post" action="<?= e($tournamentPath) ?>/players/<?= e($player->userId) ?>/replace" class="form form-row">
                                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                                 <label><?= e($t->text('tournament.replace_with')) ?><input type="text" name="username" required autocomplete="off"></label>
-                                <button type="submit" class="button"><?= e($t->text('tournament.replace')) ?></button>
+                                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.replace')) ?>" aria-label="<?= e($t->text('tournament.replace')) ?>"><?= $template->render('partials/icon', ['icon' => 'refresh']) ?></button>
                             </form>
                         </details>
                     <?php endif; ?>
@@ -244,11 +244,11 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
         <?php if ($currentRound !== null && $currentRound['state'] === 'paired') : ?>
             <form method="post" action="<?= e($tournamentPath) ?>/round/start" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button button-large"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('tournament.round_start', ['round' => $tournament->currentRound])) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.round_start', ['round' => $tournament->currentRound])) ?>" aria-label="<?= e($t->text('tournament.round_start', ['round' => $tournament->currentRound])) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'start']) ?></button>
             </form>
             <form method="post" action="<?= e($tournamentPath) ?>/round/repair" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button button-secondary"><?= $template->render('partials/icon', ['icon' => 'random']) ?> <?= e($t->text('tournament.round_repair')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.round_repair')) ?>" aria-label="<?= e($t->text('tournament.round_repair')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'refresh']) ?></button>
             </form>
         <?php endif; ?>
         <?php if ($currentRound !== null && $currentRound['state'] === 'running') : ?>
@@ -260,11 +260,11 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
             </p>
             <?php if ($tournament->forfeitRule !== 'organiser') : ?>
                 <details class="inline-details">
-                    <summary class="button button-secondary"><?= e($t->text('tournament.round_close')) ?></summary>
+                    <summary class="icon-button" title="<?= e($t->text('tournament.round_close')) ?>" aria-label="<?= e($t->text('tournament.round_close')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></summary>
                     <form method="post" action="<?= e($tournamentPath) ?>/round/close" class="form">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                         <p><?= e($t->text('tournament.round_close_warning')) ?></p>
-                        <button type="submit" class="button button-danger"><?= e($t->text('tournament.round_close')) ?></button>
+                        <button type="submit" class="button-danger icon-button" title="<?= e($t->text('tournament.round_close')) ?>" aria-label="<?= e($t->text('tournament.round_close')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                     </form>
                 </details>
             <?php endif; ?>
@@ -335,7 +335,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                             </select>
                         </label>
                         <label><?= e($t->text('tournament.dispute_note')) ?><textarea name="note" rows="2" maxlength="2000"></textarea></label>
-                        <button type="submit" class="button"><?= e($t->text('tournament.dispute_answer_send')) ?></button>
+                        <button type="submit" class="icon-button" title="<?= e($t->text('tournament.dispute_answer_send')) ?>" aria-label="<?= e($t->text('tournament.dispute_answer_send')) ?>"><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
                     </form>
                 <?php else : ?>
                     <p class="muted"><?= e($t->text('tournament.dispute_answer.' . $dispute['decision'])) ?> <?= e($dispute['decisionNote']) ?></p>
@@ -359,7 +359,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
             'lockFormat' => !$tournament->isOpenForRegistration(),
             't' => $t,
         ]) ?>
-        <button type="submit" class="button"><?= e($t->text('tournament.save')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
     </form>
 
     <h2><?= e($t->text('tournament.organisers')) ?></h2>
@@ -370,7 +370,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
                 <?= e($organiserNames[$organiserId] ?? '?') ?>
                 <form method="post" action="<?= e($tournamentPath) ?>/organisers/<?= e($organiserId) ?>/remove" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" class="button button-secondary icon-button" aria-label="<?= e($t->text('tournament.remove')) ?>" title="<?= e($t->text('tournament.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
+                    <button type="submit" class="icon-button" aria-label="<?= e($t->text('tournament.remove')) ?>" title="<?= e($t->text('tournament.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                 </form>
             </li>
         <?php endforeach; ?>
@@ -378,25 +378,25 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
     <form method="post" action="<?= e($tournamentPath) ?>/organisers/add" class="form form-row">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <label><?= e($t->text('tournament.username')) ?><input type="text" name="username" required autocomplete="off"></label>
-        <button type="submit" class="button button-secondary"><?= e($t->text('tournament.organiser_add')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('tournament.organiser_add')) ?>" aria-label="<?= e($t->text('tournament.organiser_add')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
     </form>
 
     <?php if ($tournament->format === Tournament::FORMAT_LEAGUE && $tournament->status === Tournament::STATUS_FINISHED) : ?>
         <h2><?= e($t->text('league.next_season')) ?></h2>
         <form method="post" action="<?= e($tournamentPath) ?>/next-season" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="button button-large"><?= $template->render('partials/icon', ['icon' => 'league']) ?> <?= e($t->text('league.next_season_create')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text('league.next_season_create')) ?>" aria-label="<?= e($t->text('league.next_season_create')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
         </form>
     <?php endif; ?>
 
     <?php if (!$tournament->isOver()) : ?>
         <h2><?= e($t->text('tournament.cancel')) ?></h2>
         <details class="inline-details">
-            <summary class="button button-danger"><?= e($t->text('tournament.cancel')) ?></summary>
+            <summary class="button-danger icon-button" title="<?= e($t->text('tournament.cancel')) ?>" aria-label="<?= e($t->text('tournament.cancel')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></summary>
             <form method="post" action="<?= e($tournamentPath) ?>/cancel" class="form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <p><?= e($t->text('tournament.cancel_warning')) ?></p>
-                <button type="submit" class="button button-danger"><?= e($t->text('tournament.cancel_confirm')) ?></button>
+                <button type="submit" class="icon-button button-yes" title="<?= e($t->text('tournament.cancel_confirm')) ?>" aria-label="<?= e($t->text('tournament.cancel_confirm')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
             </form>
         </details>
     <?php endif; ?>

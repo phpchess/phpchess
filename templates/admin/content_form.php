@@ -22,5 +22,5 @@ $prefix = 'content-' . ($item === null ? 'new-' . $kind : $item['id']);
         <input type="number" id="<?= e($prefix) ?>-order" name="sort_order" value="<?= e($item['sort_order'] ?? 0) ?>">
     <?php endif; ?>
     <label class="checkbox"><input type="checkbox" name="published" value="yes"<?= ($item['is_published'] ?? true) ? ' checked' : '' ?>> <?= e($t->text('admin.content.published')) ?></label>
-    <button type="submit" class="button"><?= e($t->text('admin.content.save')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>

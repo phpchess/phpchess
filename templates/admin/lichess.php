@@ -44,7 +44,7 @@
             <p class="hint"><?= e($t->text('admin.lichess.proxy_login_saved')) ?></p>
             <label class="checkbox"><input type="checkbox" name="proxy_clear_login" value="on"> <?= e($t->text('admin.lichess.proxy_clear_login')) ?></label>
         <?php endif; ?>
-        <p class="button-row"><button type="submit" class="button"><?= e($t->text('admin.lichess.save')) ?></button></p>
+        <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button></p>
     </form>
 </section>
 
@@ -65,7 +65,7 @@
     <?php endif; ?>
     <form method="post" action="<?= e($basePath) ?>/admin/lichess/test" class="inline-form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button button-secondary"><?= e($t->text('admin.lichess.test_now')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('admin.lichess.test_now')) ?>" aria-label="<?= e($t->text('admin.lichess.test_now')) ?>"><?= $template->render('partials/icon', ['icon' => 'test']) ?></button>
     </form>
 
     <?php // The switch and what it brings, in one place (A96); the switches page shows the same switch. ?>
@@ -79,7 +79,7 @@
         <?php foreach ($contentKinds as $kind) : ?>
             <label class="checkbox"><input type="checkbox" name="show_<?= e($kind) ?>" value="on"<?= $content->isChosen($kind) ? ' checked' : '' ?>> <?= e($t->text('admin.lichess.kind.' . $kind)) ?></label>
         <?php endforeach; ?>
-        <p class="button-row"><button type="submit" class="button"><?= e($t->text('admin.lichess.save')) ?></button></p>
+        <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button></p>
     </form>
 </section>
 
@@ -125,7 +125,7 @@
             <input type="text" name="title" maxlength="100">
             <span class="hint"><?= e($t->text('admin.lichess.theme_hint')) ?></span>
         </label>
-        <p class="button-row"><button type="submit" class="button"><?= e($t->text('admin.lichess.add_theme')) ?></button></p>
+        <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('admin.lichess.add_theme')) ?>" aria-label="<?= e($t->text('admin.lichess.add_theme')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button></p>
     </form>
 </section>
 
@@ -148,7 +148,7 @@
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
             <?= $themeChoiceHtml ?>
             <label><?= e($t->text('admin.lichess.pgn_file')) ?> <input type="file" name="pgn_file" accept=".pgn,text/plain" required></label>
-            <p class="button-row"><button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'upload', 'size' => 20]) ?> <?= e($t->text('admin.lichess.upload')) ?></button></p>
+            <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('admin.lichess.upload')) ?>" aria-label="<?= e($t->text('admin.lichess.upload')) ?>"><?= $template->render('partials/icon', ['icon' => 'upload']) ?></button></p>
         </form>
 
         <h3><?= e($t->text('admin.lichess.paste_title')) ?></h3>
@@ -156,7 +156,7 @@
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
             <?= $themeChoiceHtml ?>
             <label><?= e($t->text('study.paste_label')) ?> <textarea name="pgn" rows="8" required maxlength="<?= e($maxBytes) ?>" spellcheck="false" autocapitalize="off"></textarea></label>
-            <p class="button-row"><button type="submit" class="button"><?= e($t->text('study.paste')) ?></button></p>
+            <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study.paste')) ?>" aria-label="<?= e($t->text('study.paste')) ?>"><?= $template->render('partials/icon', ['icon' => 'paste']) ?></button></p>
         </form>
 
         <?php if ($lichessIsOn) : ?>
@@ -169,7 +169,7 @@
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <?= $themeChoiceHtml ?>
                 <label><?= e($t->text('study.import_link')) ?> <input type="url" name="link" required maxlength="80" inputmode="url"></label>
-                <p class="button-row"><button type="submit" class="button"><?= e($t->text('study.import')) ?></button></p>
+                <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study.import')) ?>" aria-label="<?= e($t->text('study.import')) ?>"><?= $template->render('partials/icon', ['icon' => 'import']) ?></button></p>
             </form>
 
             <h3><?= e($t->text('admin.lichess.study_title')) ?></h3>
@@ -177,7 +177,7 @@
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <?= $themeChoiceHtml ?>
                 <label><?= e($t->text('admin.lichess.study_link')) ?> <input type="url" name="link" required maxlength="80" inputmode="url" placeholder="https://lichess.org/study/abcdEFGH"></label>
-                <p class="button-row"><button type="submit" class="button"><?= e($t->text('study.import')) ?></button></p>
+                <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study.import')) ?>" aria-label="<?= e($t->text('study.import')) ?>"><?= $template->render('partials/icon', ['icon' => 'import']) ?></button></p>
             </form>
 
             <h3><?= e($t->text('admin.lichess.player_title')) ?></h3>
@@ -186,7 +186,7 @@
                 <?= $themeChoiceHtml ?>
                 <label><?= e($t->text('admin.lichess.username')) ?> <input type="text" name="username" required maxlength="30" pattern="[A-Za-z0-9_\-]{2,30}"></label>
                 <label><?= e($t->text('admin.lichess.count')) ?> <input type="number" name="count" min="1" max="<?= e($maxGames) ?>" value="10" required></label>
-                <p class="button-row"><button type="submit" class="button"><?= e($t->text('study.import')) ?></button></p>
+                <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study.import')) ?>" aria-label="<?= e($t->text('study.import')) ?>"><?= $template->render('partials/icon', ['icon' => 'import']) ?></button></p>
             </form>
         <?php endif; ?>
     </section>
@@ -222,6 +222,6 @@
             <?php endforeach; ?>
         </fieldset>
         <label class="checkbox"><input type="checkbox" name="players_choose_tutor" value="on"<?= $playersChooseTutor ? ' checked' : '' ?>> <?= e($t->text('tutor.players_choose')) ?></label>
-        <p class="button-row"><button type="submit" class="button"><?= e($t->text('admin.lichess.save')) ?></button></p>
+        <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button></p>
     </form>
 </section>

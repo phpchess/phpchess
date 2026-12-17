@@ -27,7 +27,7 @@
         <label><?= e($t->text('backup.password')) ?>
             <input type="password" name="password" autocomplete="current-password" required>
         </label>
-        <button type="submit" class="button"><?= e($t->text('backup.download')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('backup.download')) ?>" aria-label="<?= e($t->text('backup.download')) ?>"><?= $template->render('partials/icon', ['icon' => 'download']) ?></button>
     </form>
     <p class="hint"><?= e($t->text('backup.keep_it_safe')) ?></p>
 </section>
@@ -45,7 +45,7 @@
     <?php endif; ?>
     <form method="post" action="<?= e($basePath) ?>/admin/backup/selftest" class="inline-form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button button-secondary"><?= e($t->text('backup.selftest_run')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('backup.selftest_run')) ?>" aria-label="<?= e($t->text('backup.selftest_run')) ?>"><?= $template->render('partials/icon', ['icon' => 'test']) ?></button>
     </form>
 </section>
 
@@ -60,6 +60,6 @@
             <input type="password" name="password" autocomplete="current-password" required>
         </label>
         <label class="checkbox"><input type="checkbox" name="replace_everything" value="yes" required> <?= e($t->text('backup.replace_everything')) ?></label>
-        <button type="submit" class="button button-danger"><?= e($t->text('backup.restore')) ?></button>
+        <button type="submit" class="button-danger icon-button" title="<?= e($t->text('backup.restore')) ?>" aria-label="<?= e($t->text('backup.restore')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'upload']) ?></button>
     </form>
 </section>

@@ -9,12 +9,12 @@
  */
 $classPath = $basePath . '/school/classes/' . $class['id'];
 ?>
-<p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/school"><?= e($t->text('school.title')) ?></a></p>
+<p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/school"><?= $template->render('partials/icon', ['icon' => 'school']) ?> <?= e($t->text('school.title')) ?></a></p>
 
 <form method="post" action="<?= e($classPath) ?>/limit" class="form form-inline">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <label class="checkbox"><input type="checkbox" name="limit" value="yes"<?= $class['limit_to_class'] ? ' checked' : '' ?>> <?= e($t->text('school.limit_to_class')) ?></label>
-    <button type="submit" class="button button-secondary button-small"><?= e($t->text('school.save')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>
 
 <h2><?= e($t->text('school.members')) ?></h2>
@@ -23,7 +23,7 @@ $classPath = $basePath . '/school/classes/' . $class['id'];
 <?php else : ?>
     <form method="post" action="<?= e($classPath) ?>/cards" class="form-inline">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button"><?= e($t->text('school.print_all_cards')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('school.print_all_cards')) ?>" aria-label="<?= e($t->text('school.print_all_cards')) ?>"><?= $template->render('partials/icon', ['icon' => 'print']) ?></button>
         <span class="muted"><?= e($t->text('school.cards_replace')) ?></span>
     </form>
     <ul class="card-list">
@@ -42,22 +42,22 @@ $classPath = $basePath . '/school/classes/' . $class['id'];
                         <form method="post" action="<?= e($classPath) ?>/cards" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <input type="hidden" name="user" value="<?= e($member['id']) ?>">
-                            <button type="submit" class="button button-secondary button-small"><?= e($t->text('school.new_card')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('school.new_card')) ?>" aria-label="<?= e($t->text('school.new_card')) ?>"><?= $template->render('partials/icon', ['icon' => 'card']) ?></button>
                         </form>
                         <form method="post" action="<?= e($classPath) ?>/members/<?= e($member['id']) ?>/revoke-card" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary button-small"><?= e($t->text('school.revoke_card')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('school.revoke_card')) ?>" aria-label="<?= e($t->text('school.revoke_card')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                         </form>
                         <form method="post" action="<?= e($classPath) ?>/members/<?= e($member['id']) ?>/remove" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary button-small"><?= e($t->text('school.remove_member')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('school.remove_member')) ?>" aria-label="<?= e($t->text('school.remove_member')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'user-remove']) ?></button>
                         </form>
                     </div>
                     <form method="post" action="<?= e($classPath) ?>/members/<?= e($member['id']) ?>/password" class="form form-inline">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                         <label for="password-<?= e($member['id']) ?>"><?= e($t->text('school.new_password')) ?></label>
                         <input type="text" id="password-<?= e($member['id']) ?>" name="password" minlength="10" autocomplete="off" required>
-                        <button type="submit" class="button button-secondary button-small"><?= e($t->text('school.set_password')) ?></button>
+                        <button type="submit" class="icon-button" title="<?= e($t->text('school.set_password')) ?>" aria-label="<?= e($t->text('school.set_password')) ?>"><?= $template->render('partials/icon', ['icon' => 'key']) ?></button>
                     </form>
                 </details>
             </li>
@@ -70,7 +70,7 @@ $classPath = $basePath . '/school/classes/' . $class['id'];
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <label for="names"><?= e($t->text('school.names_one_per_line')) ?></label>
     <textarea id="names" name="names" rows="8" required></textarea>
-    <button type="submit" class="button"><?= e($t->text('school.create_students')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('school.create_students')) ?>" aria-label="<?= e($t->text('school.create_students')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
 </form>
 
 <h2><?= e($t->text('school.add_existing')) ?></h2>
@@ -78,5 +78,5 @@ $classPath = $basePath . '/school/classes/' . $class['id'];
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <label for="username"><?= e($t->text('school.username')) ?></label>
     <input type="text" id="username" name="username" required maxlength="40">
-    <button type="submit" class="button button-secondary"><?= e($t->text('school.add')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('school.add')) ?>" aria-label="<?= e($t->text('school.add')) ?>"><?= $template->render('partials/icon', ['icon' => 'user-add']) ?></button>
 </form>

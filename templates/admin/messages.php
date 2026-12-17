@@ -23,12 +23,12 @@
         <p class="preserve-lines"><?= e($message['body']) ?></p>
         <div class="button-row">
             <?php if ($message['sender'] !== '') : ?>
-                <a class="button button-secondary" href="<?= e($basePath) ?>/messages/<?= e(rawurlencode($message['sender'])) ?>"><?= e($t->text('admin_messages.answer')) ?></a>
+                <a class="button button-secondary" href="<?= e($basePath) ?>/messages/<?= e(rawurlencode($message['sender'])) ?>"><?= $template->render('partials/icon', ['icon' => 'messages']) ?> <?= e($t->text('admin_messages.answer')) ?></a>
             <?php endif; ?>
             <?php if ($message['read_at'] === null) : ?>
                 <form method="post" action="<?= e($basePath) ?>/admin/messages/<?= e($message['id']) ?>/read" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" class="button button-secondary"><?= e($t->text('admin_messages.mark_read')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('admin_messages.mark_read')) ?>" aria-label="<?= e($t->text('admin_messages.mark_read')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                 </form>
             <?php endif; ?>
         </div>

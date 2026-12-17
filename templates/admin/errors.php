@@ -42,13 +42,13 @@
             <?php if ($group['is_waiting']) : ?>
                 <form method="post" action="<?= e($basePath) ?>/admin/errors/<?= e($group['id']) ?>/handled" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" class="button button-secondary"><?= e($t->text('errors.mark_handled')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('errors.mark_handled')) ?>" aria-label="<?= e($t->text('errors.mark_handled')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                 </form>
             <?php endif; ?>
             <form method="post" action="<?= e($basePath) ?>/admin/errors/<?= e($group['id']) ?>/ignore" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="ignore" value="<?= $group['is_ignored'] ? '0' : '1' ?>">
-                <button type="submit" class="button button-secondary"><?= e($t->text($group['is_ignored'] ? 'errors.show_again' : 'errors.ignore')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text($group['is_ignored'] ? 'errors.show_again' : 'errors.ignore')) ?>" aria-label="<?= e($t->text($group['is_ignored'] ? 'errors.show_again' : 'errors.ignore')) ?>"><?= $template->render('partials/icon', ['icon' => $group['is_ignored'] ? 'eye' : 'remove']) ?></button>
             </form>
         </div>
     </article>

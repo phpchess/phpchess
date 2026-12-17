@@ -31,21 +31,20 @@ $columns = $placement['divisions'];
     <?php // ===== The buttons ===== ?>
     <div class="button-row league-toolbar">
         <?php if ($isEditable) : ?>
-            <button type="button" class="button button-secondary" data-league-undo disabled>
-                <?= $template->render('partials/icon', ['icon' => 'undo']) ?> <?= e($t->text('league.undo')) ?></button>
+            <button type="button" class="icon-button" data-league-undo disabled title="<?= e($t->text('league.undo')) ?>" aria-label="<?= e($t->text('league.undo')) ?>"><?= $template->render('partials/icon', ['icon' => 'undo']) ?></button>
             <form method="post" action="<?= e($tournamentPath) ?>/league/divisions/add" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button button-secondary"><?= $template->render('partials/icon', ['icon' => 'add']) ?> <?= e($t->text('league.division_add')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('league.division_add')) ?>" aria-label="<?= e($t->text('league.division_add')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
             </form>
             <?php if ($tournament->divisions > 1) : ?>
                 <form method="post" action="<?= e($tournamentPath) ?>/league/divisions/remove" class="inline-form">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" class="button button-secondary"><?= $template->render('partials/icon', ['icon' => 'remove']) ?> <?= e($t->text('league.division_remove')) ?></button>
+                    <button type="submit" class="icon-button" title="<?= e($t->text('league.division_remove')) ?>" aria-label="<?= e($t->text('league.division_remove')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
                 </form>
             <?php endif; ?>
             <form method="post" action="<?= e($tournamentPath) ?>/start" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('tournament.start')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('tournament.start')) ?>" aria-label="<?= e($t->text('tournament.start')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'start']) ?></button>
             </form>
         <?php endif; ?>
         <span class="league-status muted" role="status" aria-live="polite" data-league-status></span>

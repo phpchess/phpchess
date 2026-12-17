@@ -17,5 +17,5 @@
     <label><?= e($t->text('account.password')) ?>
         <input type="password" name="password" autocomplete="current-password" required>
     </label>
-    <button type="submit"><?= e($t->text('admin.confirm.button')) ?></button>
+    <button class="icon-button button-yes" type="submit" title="<?= e($t->text('admin.confirm.button')) ?>" aria-label="<?= e($t->text('admin.confirm.button')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
 </form>

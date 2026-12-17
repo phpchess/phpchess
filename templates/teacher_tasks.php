@@ -34,11 +34,11 @@
                     <span class="button-row">
                         <form method="post" action="<?= e($basePath) ?>/tasks/<?= e($task['id']) ?>/done" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary"><?= e($t->text('tasks.done')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('tasks.done')) ?>" aria-label="<?= e($t->text('tasks.done')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
                         </form>
                         <form method="post" action="<?= e($basePath) ?>/tasks/<?= e($task['id']) ?>/delete" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button button-secondary"><?= e($t->text('tasks.delete')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('common.remove')) ?>" aria-label="<?= e($t->text('common.remove')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'trash']) ?></button>
                         </form>
                     </span>
                 </li>
@@ -57,7 +57,7 @@
         <label><?= e($t->text('tasks.interval_days')) ?>
             <input type="number" name="interval_days" min="1" max="365" value="7" required>
         </label>
-        <button type="submit"><?= e($t->text('tasks.add')) ?></button>
+        <button class="icon-button" type="submit" title="<?= e($t->text('tasks.add')) ?>" aria-label="<?= e($t->text('tasks.add')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
     </form>
 </section>
 
@@ -66,6 +66,6 @@
     <form method="post" action="<?= e($basePath) ?>/tasks/summary" class="form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <label class="checkbox"><input type="checkbox" name="summary_off" value="1"<?= $summaryOff ? ' checked' : '' ?>> <?= e($t->text('reminders.summary_off_me')) ?></label>
-        <button type="submit" class="button-secondary"><?= e($t->text('worklist.save')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
     </form>
 </section>

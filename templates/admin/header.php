@@ -55,7 +55,7 @@ $adminMenu = [
                     <?php if ($warning === UnsafeStateCheck::UPDATES_WAITING) : ?>
                         <form method="post" action="<?= e($basePath) ?>/admin/updates" class="inline-form">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                            <button type="submit" class="button"><?= e($t->text('admin.updates.run')) ?></button>
+                            <button type="submit" class="icon-button" title="<?= e($t->text('admin.updates.run')) ?>" aria-label="<?= e($t->text('admin.updates.run')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'refresh']) ?></button>
                         </form>
                     <?php endif; ?>
                 </li>

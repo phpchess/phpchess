@@ -33,7 +33,7 @@
         <input type="number" name="depth_cap" min="1" max="10" value="<?= e($depthCap) ?>">
     </label>
     <p class="hint"><?= e($t->text('admin.engine.depth_cap_hint')) ?></p>
-    <button type="submit"><?= e($t->text('admin.save')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
 </form>
 
 <!-- ===== The computer players and their calibration (A51, A53) ===== -->

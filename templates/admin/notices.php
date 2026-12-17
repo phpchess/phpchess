@@ -13,7 +13,7 @@
 <form method="get" action="<?= e($basePath) ?>/admin/notices" class="form form-inline">
     <label for="user"><?= e($t->text('admin.notices.user')) ?></label>
     <input type="text" id="user" name="user" value="<?= e($username) ?>" maxlength="40">
-    <button type="submit" class="button button-secondary"><?= e($t->text('admin.notices.search')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('admin.notices.search')) ?>" aria-label="<?= e($t->text('admin.notices.search')) ?>"><?= $template->render('partials/icon', ['icon' => 'search']) ?></button>
 </form>
 
 <?php if ($notices === []) : ?>

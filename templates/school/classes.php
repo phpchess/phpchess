@@ -5,7 +5,7 @@
  * Variables: $classes (list of array{id, name, limit_to_class, member_count}), $basePath, $csrfToken, $t.
  */
 ?>
-<p><a class="button button-secondary" href="<?= e($basePath) ?>/tasks"><?= e($t->text('tasks.teacher_title')) ?></a></p>
+<p><a class="button button-secondary" href="<?= e($basePath) ?>/tasks"><?= $template->render('partials/icon', ['icon' => 'calendar']) ?> <?= e($t->text('tasks.teacher_title')) ?></a></p>
 
 <?php if ($classes === []) : ?>
     <p class="muted"><?= e($t->text('school.no_classes')) ?></p>
@@ -30,5 +30,5 @@
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <label for="name"><?= e($t->text('school.class_name')) ?></label>
     <input type="text" id="name" name="name" required maxlength="80">
-    <button type="submit" class="button"><?= e($t->text('school.create_class')) ?></button>
+    <button type="submit" class="icon-button" title="<?= e($t->text('school.create_class')) ?>" aria-label="<?= e($t->text('school.create_class')) ?>"><?= $template->render('partials/icon', ['icon' => 'add']) ?></button>
 </form>
