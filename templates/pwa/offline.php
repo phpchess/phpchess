@@ -8,6 +8,6 @@
 ?>
 <p><?= e($t->text('offline.explain')) ?></p>
 <p class="button-row">
-    <a class="button" href="<?= e($basePath) ?>/"><?= e($t->text('offline.start_page')) ?></a>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= e($t->text('games.title')) ?></a>
+    <a class="button" href="<?= e($basePath) ?>/"><?= $template->render('partials/icon', ['icon' => 'back']) ?> <?= e($t->text('offline.start_page')) ?></a>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/games"><?= $template->render('partials/icon', ['icon' => 'games']) ?> <?= e($t->text('games.title')) ?></a>
 </p>

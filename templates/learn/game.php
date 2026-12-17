@@ -37,7 +37,7 @@ $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
     <div class="button-row">
         <form method="post" action="<?= e($basePath) ?>/learn/games/<?= e($game['id']) ?>/keep" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="button button-secondary"><?= e($t->text($game['is_kept'] ? 'study.stop_keeping' : 'study.keep')) ?></button>
+            <button type="submit" class="icon-button" title="<?= e($t->text($game['is_kept'] ? 'study.stop_keeping' : 'study.keep')) ?>" aria-label="<?= e($t->text($game['is_kept'] ? 'study.stop_keeping' : 'study.keep')) ?>"><?= $template->render('partials/icon', ['icon' => $game['is_kept'] ? 'remove' : 'save']) ?></button>
         </form>
         <form method="post" action="<?= e($basePath) ?>/learn/games/<?= e($game['id']) ?>/remove" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -62,7 +62,7 @@ $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
     <summary><?= e($t->text('study.pgn')) ?></summary>
     <pre class="study-game-pgn" id="study-game-pgn"><?= e($game['pgn']) ?></pre>
     <p class="button-row">
-        <button type="button" class="button button-secondary" id="study-game-copy" data-copied="<?= e($t->text('study.copied')) ?>"><?= e($t->text('study.copy_pgn')) ?></button>
+        <button type="button" class="icon-button" id="study-game-copy" data-copied="<?= e($t->text('study.copied')) ?>" title="<?= e($t->text('study.copy_pgn')) ?>" aria-label="<?= e($t->text('study.copy_pgn')) ?>"><?= $template->render('partials/icon', ['icon' => 'paste']) ?></button>
     </p>
 </details>
 
@@ -73,4 +73,4 @@ $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/chessboard.css">
 <link rel="stylesheet" href="<?= e($basePath) ?>/assets/vendor/cm-chessboard/assets/extensions/markers/markers.css">
 <?php // ?v=4: a new address, so browsers drop the old copy they kept. ?>
-<script type="module" src="<?= e($basePath) ?>/assets/js/learn/study-game.js?v=4"></script>
+<script type="module" src="<?= e($basePath) ?>/assets/js/learn/study-game.js?v=5"></script>

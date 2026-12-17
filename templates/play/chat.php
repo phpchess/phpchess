@@ -41,7 +41,7 @@
             <?php else : ?>
                 <label for="chat-text" class="visually-hidden"><?= e($t->text('chat.write')) ?></label>
                 <input type="text" id="chat-text" name="text" maxlength="<?= e($maxLength) ?>" required placeholder="<?= e($t->text('chat.write')) ?>">
-                <button type="submit" class="button"><?= e($t->text('chat.send')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('common.send')) ?>" aria-label="<?= e($t->text('common.send')) ?>"><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
             <?php endif; ?>
         </form>
     <?php endif; ?>

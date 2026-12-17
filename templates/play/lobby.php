@@ -80,7 +80,7 @@ if ($timeControls === []) {
             <?php endforeach; ?>
         </ul>
         <div class="button-row">
-            <a class="button button-secondary" href="<?= e($basePath) ?>/news"><?= e($t->text('play.all_news')) ?></a>
+            <a class="button button-secondary" href="<?= e($basePath) ?>/news"><?= $template->render('partials/icon', ['icon' => 'news']) ?> <?= e($t->text('play.all_news')) ?></a>
         </div>
     </section>
 <?php endif; ?>
@@ -93,7 +93,7 @@ if ($timeControls === []) {
 
         <div class="pop-up-head">
             <h2 id="new-game-title"><?= e($t->text('new_game.title')) ?></h2>
-            <a class="button button-secondary icon-button" href="<?= e($basePath) ?>/play" data-close-pop-up aria-label="<?= e($t->text('new_game.close')) ?>" title="<?= e($t->text('new_game.close')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></a>
+            <a class="icon-button" href="<?= e($basePath) ?>/play" data-close-pop-up aria-label="<?= e($t->text('new_game.close')) ?>" title="<?= e($t->text('new_game.close')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></a>
         </div>
 
         <div class="pop-up-body">
@@ -168,7 +168,7 @@ if ($timeControls === []) {
         </div>
 
         <div class="pop-up-foot">
-            <button type="submit"><?= $template->render('partials/icon', ['icon' => 'play']) ?><?= e($t->text('new_game.start')) ?></button>
+            <button class="icon-button" type="submit" title="<?= e($t->text('new_game.start')) ?>" aria-label="<?= e($t->text('new_game.start')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'play']) ?></button>
         </div>
     </form>
 </dialog>

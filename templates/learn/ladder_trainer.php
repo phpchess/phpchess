@@ -38,8 +38,8 @@ $mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
     <p class="muted" id="trainer-count"></p>
     <div class="board-frame board-standard board-theme-<?= e($boardTheme) ?>" id="trainer-board"></div>
     <p class="button-row">
-        <button type="button" class="button" id="trainer-next" hidden><?= $template->render('partials/icon', ['icon' => 'next', 'size' => 20]) ?> <?= e($t->text('ladder.trainer.next_task')) ?></button>
-        <a class="button button-secondary" href="<?= e($mapPath) ?>"><?= e($t->text('ladder.finished')) ?></a>
+        <button type="button" class="icon-button" id="trainer-next" hidden title="<?= e($t->text('ladder.trainer.next_task')) ?>" aria-label="<?= e($t->text('ladder.trainer.next_task')) ?>"><?= $template->render('partials/icon', ['icon' => 'next']) ?></button>
+        <a class="button button-secondary" href="<?= e($mapPath) ?>"><?= $template->render('partials/icon', ['icon' => 'ladder']) ?> <?= e($t->text('ladder.finished')) ?></a>
     </p>
 </div>
 

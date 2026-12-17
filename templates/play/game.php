@@ -25,7 +25,7 @@
  * need JavaScript. Without it the board is drawn as a table of pieces, and
  * the game buttons (draw, resign, ...) still work as plain forms.
  *
- * Icons are drawn once in templates/play/icons.php and used by id.
+ * Icons come from partials/icon (A233).
  *
  * Timed games (C3-1, A46): each player's clock stands next to their name
  * and the time control in the middle; the script counts the running clock
@@ -83,8 +83,6 @@ $partVariables = [
     'basePath' => $basePath, 'csrfToken' => $csrfToken, 't' => $t, 'template' => $template,
 ];
 ?>
-<?= $template->render('play/icons', []) ?>
-
 <div class="game-page<?= $tutor !== null ? ' has-tutor' : '' ?>" id="game-page"
      data-state="<?= e($stateJson) ?>"
      data-base-path="<?= e($basePath) ?>"
@@ -151,7 +149,7 @@ $partVariables = [
                 </p>
                 <p id="tutor-text"><?= e($tutor['announce']) ?></p>
                 <div class="tutor-buttons" id="tutor-buttons"></div>
-                <button type="button" class="button" id="tutor-my-side"><?= e($t->text('tutor.my_side_button')) ?></button>
+                <button type="button" class="icon-button" id="tutor-my-side" title="<?= e($t->text('tutor.my_side_button')) ?>" aria-label="<?= e($t->text('tutor.my_side_button')) ?>"><?= $template->render('partials/icon', ['icon' => 'flip']) ?></button>
                 <?php // The way back to the ladder, to go on with the chapter (lessons, the next tutor game). ?>
                 <p><a href="<?= e($basePath) ?>/learn/ladder/<?= e((string) $tutor['chapter']) ?>"><?= e($t->text('tutor.back_to_chapter', ['chapter' => $tutor['chapter']])) ?></a></p>
             </div>
@@ -192,16 +190,16 @@ $partVariables = [
     <!-- ===== Under the board: play mode's icon bar and game buttons ===== -->
     <div class="icon-bar" id="play-tools">
         <button type="button" class="icon-button needs-script" data-board-action="flip" title="<?= e($t->text('game.flip')) ?>" aria-label="<?= e($t->text('game.flip')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-flip"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'flip']) ?>
         </button>
         <button type="button" class="icon-button needs-script" data-board-action="plan" title="<?= e($t->text('game.planning_board')) ?>" aria-label="<?= e($t->text('game.planning_board')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-planning"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'planning']) ?>
         </button>
         <button type="button" class="icon-button needs-script" data-board-action="replay" title="<?= e($t->text('game.replay')) ?>" aria-label="<?= e($t->text('game.replay')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-replay"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay']) ?>
         </button>
         <a class="icon-button" href="<?= e($gamePath) ?>/pgn" download title="<?= e($t->text('game.download_pgn')) ?>" aria-label="<?= e($t->text('game.download_pgn')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'download']) ?>
         </a>
 
         <?php /* Swapped by game-page.js when offers change or the game ends (B23). */ ?>
@@ -213,40 +211,40 @@ $partVariables = [
     <!-- Replay mode: the replay bar -->
     <div class="icon-bar replay-bar" id="replay-tools" hidden>
         <button type="button" class="icon-button" data-board-action="first" title="<?= e($t->text('game.first_move')) ?>" aria-label="<?= e($t->text('game.first_move')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-first"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-first']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="play-backwards" title="<?= e($t->text('game.play_backwards')) ?>" aria-label="<?= e($t->text('game.play_backwards')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-rewind"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-play-back']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="back" title="<?= e($t->text('game.previous_move')) ?>" aria-label="<?= e($t->text('game.previous_move')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-step-back"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-back']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="pause" title="<?= e($t->text('game.pause')) ?>" aria-label="<?= e($t->text('game.pause')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-pause"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-stop']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="play" title="<?= e($t->text('game.play')) ?>" aria-label="<?= e($t->text('game.play')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-play']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="forward" title="<?= e($t->text('game.next_move')) ?>" aria-label="<?= e($t->text('game.next_move')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-step-forward"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-forward']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="fast-forward" title="<?= e($t->text('game.fast_forward')) ?>" aria-label="<?= e($t->text('game.fast_forward')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-fast-forward"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-fast']) ?>
         </button>
         <button type="button" class="icon-button" data-board-action="last" title="<?= e($t->text('game.last_move')) ?>" aria-label="<?= e($t->text('game.last_move')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-last"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'replay-last']) ?>
         </button>
         <a class="icon-button" href="<?= e($gamePath) ?>/pgn" download title="<?= e($t->text('game.download_pgn')) ?>" aria-label="<?= e($t->text('game.download_pgn')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'download']) ?>
         </a>
         <button type="button" class="icon-button" data-board-action="close-replay" title="<?= e($t->text('game.close_replay')) ?>" aria-label="<?= e($t->text('game.close_replay')) ?>">
-            <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+            <?= $template->render('partials/icon', ['icon' => 'close']) ?>
         </button>
     </div>
 
     <!-- Planning mode: one button under the board -->
     <p class="planning-tools" id="planning-tools" hidden>
-        <button type="button" class="button-secondary" data-board-action="close-planning"><?= e($t->text('game.close_planning')) ?></button>
+        <button type="button" class="icon-button" data-board-action="close-planning" title="<?= e($t->text('game.close_planning')) ?>" aria-label="<?= e($t->text('game.close_planning')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
     </p>
 
     <!-- ===== Offers and requests, and the rematch after the game ===== -->

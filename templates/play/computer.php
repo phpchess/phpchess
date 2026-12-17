@@ -38,7 +38,7 @@
 
             <!-- ===== Choosing: back to the new game pop-up, this player already chosen (A85) ===== -->
             <div class="card-actions">
-                <a class="button" href="<?= e($basePath) ?>/play?new=computer&amp;player=<?= e($player->id) ?>"><?= e($t->text('computer.choose', ['name' => $player->name])) ?></a>
+                <a class="button" href="<?= e($basePath) ?>/play?new=computer&amp;player=<?= e($player->id) ?>"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('computer.choose', ['name' => $player->name])) ?></a>
             </div>
         </li>
     <?php endforeach; ?>

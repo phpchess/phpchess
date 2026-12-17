@@ -66,6 +66,6 @@ $defaultDays = min($playDefaults['days_per_move'], $maximumDays);
         </label>
         <p class="hint"><?= e($t->text('challenge.start_fen_hint')) ?></p>
     <?php endif; ?>
-    <button type="submit"><?= e($t->text('challenge.create')) ?></button>
+    <button class="icon-button" type="submit" title="<?= e($t->text('challenge.create')) ?>" aria-label="<?= e($t->text('challenge.create')) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'send']) ?></button>
 </form>
 <script src="<?= e($basePath) ?>/assets/js/play/range-output.js" defer></script>

@@ -40,7 +40,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
         <section class="ladder-tile">
             <h2><?= e($t->text('ladder.kind.puzzles')) ?></h2>
             <p class="ladder-count"><?= e((string) count($progress->puzzles)) ?> / <?= e((string) $puzzleCount) ?></p>
-            <p><a class="button" href="<?= e($chapterPath) ?>/puzzles/<?= e((string) $nextPuzzle) ?>"><?= e($t->text('ladder.next_puzzle')) ?></a></p>
+            <p><a class="button" href="<?= e($chapterPath) ?>/puzzles/<?= e((string) $nextPuzzle) ?>"><?= $template->render('partials/icon', ['icon' => 'puzzle']) ?> <?= e($t->text('ladder.next_puzzle')) ?></a></p>
         </section>
     <?php endif; ?>
 
@@ -59,7 +59,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
             <?php endwhile; ?>
             <form method="post" action="<?= e($chapterPath) ?>/tutor/<?= e((string) $nextTutorGame) ?>">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button"><?= e($t->text('ladder.tutor_play', ['number' => $nextTutorGame])) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('ladder.tutor_play', ['number' => $nextTutorGame])) ?>" aria-label="<?= e($t->text('ladder.tutor_play', ['number' => $nextTutorGame])) ?>" data-confirm><?= $template->render('partials/icon', ['icon' => 'play']) ?></button>
             </form>
             <p class="muted"><?= e($t->text('ladder.tutor_counts')) ?></p>
         <?php endif; ?>
@@ -78,7 +78,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
             <p class="muted"><?= e($t->text('ladder.final_earnest')) ?></p>
             <form method="post" action="<?= e($chapterPath) ?>/final">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button"><?= e($t->text($progress->finalGameId > 0 && $progress->finalResult === '' ? 'ladder.final_continue' : 'ladder.final_start')) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text($progress->finalGameId > 0 && $progress->finalResult === '' ? 'ladder.final_continue' : 'ladder.final_start')) ?>" aria-label="<?= e($t->text($progress->finalGameId > 0 && $progress->finalResult === '' ? 'ladder.final_continue' : 'ladder.final_start')) ?>"<?= $progress->finalGameId > 0 && $progress->finalResult === '' ? '' : ' data-confirm' ?>><?= $template->render('partials/icon', ['icon' => 'play']) ?></button>
             </form>
         <?php else : ?>
             <p class="muted"><?= e($t->text(Ladder::tutorGamesAreBuilt() ? 'ladder.final_needs' : ($puzzleCount > 0 ? 'ladder.final_needs_no_tutor' : 'ladder.final_needs_lessons'), [

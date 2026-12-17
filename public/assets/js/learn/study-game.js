@@ -26,6 +26,8 @@ const copyButton = document.getElementById('study-game-copy');
 copyButton.addEventListener('click', () => {
     const pgnText = document.getElementById('study-game-pgn').textContent;
     navigator.clipboard.writeText(pgnText).then(() => {
-        copyButton.textContent = copyButton.dataset.copied;
+        // An icon button: the hover text says it worked.
+        copyButton.title = copyButton.dataset.copied;
+        copyButton.setAttribute('aria-label', copyButton.dataset.copied);
     });
 });

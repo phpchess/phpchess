@@ -75,7 +75,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/base.css?v=2">
-    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=7">
+    <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=8">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/play.css?v=20"><?php // ?v=: a new address after a change, so browsers drop the old copy ?>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/community.css?v=2">
     <?php /* A plain script, not deferred: a folded menu is folded before the page is drawn (A234). */ ?>
@@ -110,14 +110,14 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
             <a class="button" href="<?= e($basePath) ?>/login"><?= $template->render('partials/icon', ['icon' => 'login']) ?><?= e($t->text('layout.login')) ?></a>
         <?php else : ?>
             <?php if ($isOn('school') && in_array($user->role, ['teacher', 'admin'], true)) : ?>
-                <a class="button button-secondary icon-button" href="<?= e($basePath) ?>/school" title="<?= e($t->text('layout.school')) ?>" aria-label="<?= e($t->text('layout.school')) ?>"<?= str_starts_with($currentPath, '/school') ? ' aria-current="page"' : '' ?>><?= $template->render('partials/icon', ['icon' => 'school']) ?></a>
+                <a class="icon-button" href="<?= e($basePath) ?>/school" title="<?= e($t->text('layout.school')) ?>" aria-label="<?= e($t->text('layout.school')) ?>"<?= str_starts_with($currentPath, '/school') ? ' aria-current="page"' : '' ?>><?= $template->render('partials/icon', ['icon' => 'school']) ?></a>
             <?php endif; ?>
             <?php if ($user->isAdmin()) : ?>
-                <a class="button button-secondary icon-button" href="<?= e($basePath) ?>/admin" title="<?= e($t->text('layout.admin')) ?>" aria-label="<?= e($t->text('layout.admin')) ?>"<?= $isAdminPage ? ' aria-current="page"' : '' ?>><?= $template->render('partials/icon', ['icon' => 'admin']) ?></a>
+                <a class="icon-button" href="<?= e($basePath) ?>/admin" title="<?= e($t->text('layout.admin')) ?>" aria-label="<?= e($t->text('layout.admin')) ?>"<?= $isAdminPage ? ' aria-current="page"' : '' ?>><?= $template->render('partials/icon', ['icon' => 'admin']) ?></a>
             <?php endif; ?>
             <form method="post" action="<?= e($basePath) ?>/logout">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button-secondary icon-button" title="<?= e($t->text('layout.logout')) ?>" aria-label="<?= e($t->text('layout.logout')) ?>"><?= $template->render('partials/icon', ['icon' => 'logout']) ?></button>
+                <button type="submit" class="icon-button" title="<?= e($t->text('layout.logout')) ?>" aria-label="<?= e($t->text('layout.logout')) ?>"><?= $template->render('partials/icon', ['icon' => 'logout']) ?></button>
             </form>
         <?php endif; ?>
     </div>
@@ -181,11 +181,11 @@ $hasOwnPoll = str_starts_with($currentPath, '/play') || str_starts_with($current
         <div class="button-row">
             <form method="post" id="challenge-pop-up-accept">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit"><?= e($t->text('site_news.accept')) ?></button>
+                <button class="icon-button button-yes" type="submit" title="<?= e($t->text('site_news.accept')) ?>" aria-label="<?= e($t->text('site_news.accept')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
             </form>
             <form method="post" id="challenge-pop-up-decline">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" class="button-secondary"><?= e($t->text('site_news.decline')) ?></button>
+                <button type="submit" class="icon-button button-no" title="<?= e($t->text('site_news.decline')) ?>" aria-label="<?= e($t->text('site_news.decline')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
             </form>
         </div>
     </dialog>
@@ -199,11 +199,21 @@ $hasOwnPoll = str_starts_with($currentPath, '/play') || str_starts_with($current
         <p><?= e($t->text('strength_test.pop_up_text')) ?></p>
         <?php /* A form with method="dialog" closes the pop-up without any script. */ ?>
         <form method="dialog" class="button-row">
-            <a class="button" href="<?= e($basePath) ?>/strength-test"><?= e($t->text('strength_test.start')) ?></a>
-            <button type="submit" class="button-secondary"><?= e($t->text('strength_test.later')) ?></button>
+            <a class="button" href="<?= e($basePath) ?>/strength-test"><?= $template->render('partials/icon', ['icon' => 'strength']) ?> <?= e($t->text('strength_test.start')) ?></a>
+            <button type="submit" class="icon-button" title="<?= e($t->text('strength_test.later')) ?>" aria-label="<?= e($t->text('strength_test.later')) ?>"><?= $template->render('partials/icon', ['icon' => 'later']) ?></button>
         </form>
     </dialog>
 <?php endif; ?>
+
+<?php /* ===== Asking first (A233): confirm.js shows this for buttons and forms with data-confirm ===== */ ?>
+<dialog class="pop-up confirm-pop-up" id="confirm-pop-up" data-text-question="<?= e($t->text('layout.confirm_question')) ?>">
+    <p class="confirm-question"><span data-confirm-icon></span> <strong data-confirm-question></strong></p>
+    <form method="dialog" class="button-row confirm-answers">
+        <button type="submit" value="yes" class="icon-button button-yes" title="<?= e($t->text('common.yes')) ?>" aria-label="<?= e($t->text('common.yes')) ?>"><?= $template->render('partials/icon', ['icon' => 'check']) ?></button>
+        <button type="submit" value="no" class="icon-button button-no" title="<?= e($t->text('common.no')) ?>" aria-label="<?= e($t->text('common.no')) ?>"><?= $template->render('partials/icon', ['icon' => 'close']) ?></button>
+    </form>
+</dialog>
+<script type="module" src="<?= e($basePath) ?>/assets/js/confirm.js"></script>
 
 <footer class="site-footer">
     <p>

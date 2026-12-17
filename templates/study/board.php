@@ -100,7 +100,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
             </label>
 
             <div class="button-row">
-                <button type="button" class="button button-secondary" data-study-action="save-comment"><?= $template->render('partials/icon', ['icon' => 'comment']) ?> <?= e($t->text('study_board.save_comment')) ?></button>
+                <button type="button" class="icon-button" data-study-action="save-comment" title="<?= e($t->text('study_board.save_comment')) ?>" aria-label="<?= e($t->text('study_board.save_comment')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button>
                 <button type="button" class="icon-button" data-study-action="promote" title="<?= e($t->text('study_board.promote')) ?>" aria-label="<?= e($t->text('study_board.promote')) ?>"><?= $template->render('partials/icon', ['icon' => 'promote']) ?></button>
                 <button type="button" class="icon-button" data-study-action="delete" title="<?= e($t->text('study_board.delete')) ?>" aria-label="<?= e($t->text('study_board.delete')) ?>" data-confirm="<?= e($t->text('study_board.delete_confirm')) ?>"><?= $template->render('partials/icon', ['icon' => 'remove']) ?></button>
             </div>
@@ -120,7 +120,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
         <form method="post" action="<?= e($boardPath) ?>/rename" class="stack-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
             <label><?= e($t->text('study_board.name')) ?> <input type="text" name="title" maxlength="100" value="<?= e($board['title']) ?>" required></label>
-            <p class="button-row"><button type="submit" class="button button-secondary"><?= e($t->text('study_board.rename')) ?></button></p>
+            <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('study_board.rename')) ?>" aria-label="<?= e($t->text('study_board.rename')) ?>"><?= $template->render('partials/icon', ['icon' => 'edit']) ?></button></p>
         </form>
         <form method="post" action="<?= e($boardPath) ?>/visibility" class="stack-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -132,7 +132,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
             <?php if ($board['visibility'] === 'public' && !$board['is_approved']) : ?>
                 <p class="muted"><?= e($t->text('study_board.waits_for_admin')) ?></p>
             <?php endif; ?>
-            <p class="button-row"><button type="submit" class="button button-secondary"><?= e($t->text('study_board.save_settings')) ?></button></p>
+            <p class="button-row"><button type="submit" class="icon-button" title="<?= e($t->text('common.save')) ?>" aria-label="<?= e($t->text('common.save')) ?>"><?= $template->render('partials/icon', ['icon' => 'save']) ?></button></p>
         </form>
     </details>
 <?php endif; ?>
@@ -140,7 +140,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
 <?php if ($isOwner || $isAdmin) : ?>
     <form method="post" action="<?= e($boardPath) ?>/remove" class="inline-form" data-confirm="<?= e($t->text('study_board.remove_confirm')) ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit" class="button button-secondary"><?= $template->render('partials/icon', ['icon' => 'remove']) ?> <?= e($t->text('study_board.remove')) ?></button>
+        <button type="submit" class="icon-button" title="<?= e($t->text('study_board.remove')) ?>" aria-label="<?= e($t->text('study_board.remove')) ?>"><?= $template->render('partials/icon', ['icon' => 'trash']) ?></button>
     </form>
 <?php endif; ?>
 

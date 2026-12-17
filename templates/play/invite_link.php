@@ -15,7 +15,7 @@
     <input type="text" class="copyable" readonly value="<?= e($link) ?>" id="invite-link">
 </label>
 <p class="button-row">
-    <button type="button" id="share-invite" data-share-url="<?= e($link) ?>" data-share-title="<?= e($t->text('invite.share_title')) ?>" hidden><?= e($t->text('invite.share')) ?></button>
-    <a class="button button-secondary" href="<?= e($basePath) ?>/play"><?= e($t->text('play.back_to_games')) ?></a>
+    <button type="button" id="share-invite" data-share-url="<?= e($link) ?>" data-share-title="<?= e($t->text('invite.share_title')) ?>" class="icon-button" title="<?= e($t->text('invite.share')) ?>" aria-label="<?= e($t->text('invite.share')) ?>" hidden><?= $template->render('partials/icon', ['icon' => 'link']) ?></button>
+    <a class="button button-secondary" href="<?= e($basePath) ?>/play"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('play.back_to_games')) ?></a>
 </p>
 <script src="<?= e($basePath) ?>/assets/js/play/share-link.js" defer></script>

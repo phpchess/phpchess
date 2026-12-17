@@ -177,7 +177,6 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 .text-board .square-dark { background: var(--board-dark); }
 
 /* --- Icons and the icon bars --- */
-.icon-sprite { display: none; }
 .icon { width: 1.5rem; height: 1.5rem; display: block; }
 .icon-text { font-size: 1.4rem; line-height: 1.5rem; font-weight: 700; display: block; min-width: 1.5rem; text-align: center; }
 
