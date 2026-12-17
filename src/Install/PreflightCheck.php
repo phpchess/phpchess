@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Install;
 
+use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\System\ServerSupport;
 use PhpChess\Infra\Database;
 
@@ -14,6 +15,7 @@ use PhpChess\Infra\Database;
  * anything is written. The database version and sql_mode are checked once the
  * database details are known (checkDatabase, installer step 3). Whether the
  * private folders are protected is the job of ProtectionSelfTest (step 2).
+ * Every line's texts come from lang/en.php (install.check.*, A231).
  */
 final class PreflightCheck
 {
@@ -24,8 +26,11 @@ final class PreflightCheck
     /** PHP extensions phpChess cannot run without. */
     private const array REQUIRED_EXTENSIONS = ['pdo_mysql', 'mbstring', 'json', 'ctype'];
 
-    public function __construct(private readonly string $appRoot)
+    private readonly Translator $texts;
+
+    public function __construct(private readonly string $appRoot, ?Translator $texts = null)
     {
+        $this->texts = $texts ?? InstallerController::englishTexts();
     }
 
     // --- Server checks (step 1) ---
@@ -37,21 +42,22 @@ final class PreflightCheck
     {
         $results = [];
 
+        $t = $this->texts;
         $results[] = new CheckResult(
-            'PHP version',
+            $t->text('install.check.php_version'),
             version_compare(PHP_VERSION, self::MINIMUM_PHP, '>='),
             true,
-            'This server runs PHP ' . PHP_VERSION . '; phpChess needs ' . self::MINIMUM_PHP . ' or newer.',
-            'Choose PHP 8.3 or newer in your hosting control panel.',
+            $t->text('install.check.php_version_detail', ['version' => PHP_VERSION, 'minimum' => self::MINIMUM_PHP]),
+            $t->text('install.check.php_version_fix'),
         );
 
         foreach (self::REQUIRED_EXTENSIONS as $extension) {
             $results[] = new CheckResult(
-                "PHP extension {$extension}",
+                $t->text('install.check.extension', ['extension' => $extension]),
                 extension_loaded($extension),
                 true,
-                extension_loaded($extension) ? 'Available.' : 'Missing.',
-                "Switch on the \"{$extension}\" extension in your hosting control panel, or ask your host.",
+                $t->text(extension_loaded($extension) ? 'install.check.available' : 'install.check.missing'),
+                $t->text('install.check.extension_fix', ['extension' => $extension]),
             );
         }
 
@@ -59,40 +65,38 @@ final class PreflightCheck
             $path = $this->appRoot . '/' . $folder;
             $isWritable = is_dir($path) && is_writable($path);
             $results[] = new CheckResult(
-                "Folder {$folder}/ is writable",
+                $t->text('install.check.folder', ['folder' => $folder]),
                 $isWritable,
                 $folder === 'storage',
-                $isWritable ? 'Writable.' : 'phpChess cannot write to this folder.',
-                $folder === 'storage'
-                    ? 'Give the folder "storage" write permission (755 or 775) with your FTP program.'
-                    : 'Optional: give "config" write permission, or upload the config file yourself in step 3.',
+                $t->text($isWritable ? 'install.check.writable' : 'install.check.not_writable'),
+                $t->text($folder === 'storage' ? 'install.check.storage_fix' : 'install.check.config_fix'),
             );
         }
 
         // Optional extras (ServerSupport): without them the feature simply stays off.
         $hasImages = ServerSupport::has(ServerSupport::IMAGES);
         $results[] = new CheckResult(
-            'Picture uploads (PHP extension gd)',
+            $t->text('install.check.images'),
             $hasImages,
             false,
-            $hasImages ? 'Available.' : 'Missing: members can choose the bundled avatars, but not upload their own pictures.',
-            'Optional. Ask your host to switch on the "gd" extension; phpChess notices it by itself.',
+            $t->text($hasImages ? 'install.check.available' : 'install.check.images_missing'),
+            $t->text('install.check.images_fix'),
         );
         $hasPush = ServerSupport::has(ServerSupport::PUSH);
         $results[] = new CheckResult(
-            'Push notifications (openssl, curl, mbstring)',
+            $t->text('install.check.push'),
             $hasPush,
             false,
-            $hasPush ? 'Available.' : 'Missing: members get email instead of push notifications.',
-            'Optional. Ask your host for the openssl, curl and mbstring extensions; phpChess notices them by itself.',
+            $t->text($hasPush ? 'install.check.available' : 'install.check.push_missing'),
+            $t->text('install.check.push_fix'),
         );
 
         $results[] = new CheckResult(
-            'HTTPS',
+            $t->text('install.check.https'),
             $isHttps,
             false,
-            $isHttps ? 'The site is opened over HTTPS.' : 'The site is opened over plain HTTP.',
-            'Switch on HTTPS (a free certificate) in your hosting control panel; passwords are otherwise sent unprotected.',
+            $t->text($isHttps ? 'install.check.https_on' : 'install.check.https_off'),
+            $t->text('install.check.https_fix'),
         );
 
         return $results;
@@ -108,24 +112,25 @@ final class PreflightCheck
     public function checkDatabase(Database $database): array
     {
         $versionText = $database->serverVersion();
-        $results = [self::checkDatabaseVersion($versionText)];
+        $results = [self::checkDatabaseVersion($versionText, $this->texts)];
 
         $sqlMode = $database->sessionSqlMode();
         $isStrict = str_contains($sqlMode, 'STRICT_ALL_TABLES');
         $results[] = new CheckResult(
-            'Strict SQL mode',
+            $this->texts->text('install.check.strict'),
             $isStrict,
             true,
-            $isStrict ? 'phpChess can switch on strict mode for its connection.' : 'The server refused strict mode.',
-            'Ask your host to allow "SET SESSION sql_mode".',
+            $this->texts->text($isStrict ? 'install.check.strict_on' : 'install.check.strict_off'),
+            $this->texts->text('install.check.strict_fix'),
         );
 
         return $results;
     }
 
     /** Compares a server version text such as "10.11.8-MariaDB" with the minimum. */
-    public static function checkDatabaseVersion(string $versionText): CheckResult
+    public static function checkDatabaseVersion(string $versionText, ?Translator $texts = null): CheckResult
     {
+        $texts ??= InstallerController::englishTexts();
         // MariaDB sometimes reports "5.5.5-10.11.8-MariaDB" for old clients.
         $cleanVersion = (string) preg_replace('/^5\.5\.5-/', '', $versionText);
         $isMariaDb = stripos($cleanVersion, 'mariadb') !== false;
@@ -136,11 +141,11 @@ final class PreflightCheck
         $serverName = $isMariaDb ? 'MariaDB' : 'MySQL';
 
         return new CheckResult(
-            'Database version',
+            $texts->text('install.check.database_version'),
             version_compare($number, $minimum, '>='),
             true,
-            "{$serverName} {$number}; phpChess needs {$minimum} or newer.",
-            'Choose a newer database version in your hosting control panel, or ask your host.',
+            $texts->text('install.check.database_version_detail', ['server' => $serverName, 'version' => $number, 'minimum' => $minimum]),
+            $texts->text('install.check.database_version_fix'),
         );
     }
 }
