@@ -114,9 +114,12 @@ final class ReviewController
         }
         $line = $this->lineOf($game);
 
-        return $this->pages->render($request, 'review/progress', 'review.title', [
+        $mode = self::modeFrom($request->queryValue('mode'));
+
+        return $this->pages->render($request, 'review/progress', $mode === 'review' ? 'review.title' : 'review.analysis_heading', [
             'game' => $game,
-            'mode' => self::modeFrom($request->queryValue('mode')),
+            'mode' => $mode,
+            'pageIcon' => $mode,
             'startFen' => $line->startFen,
             'moves' => array_map(fn ($move): string => $move->toUci(), $line->moves),
             'sans' => $line->sans,
@@ -216,6 +219,7 @@ final class ReviewController
             'black' => $names[$game->blackId] ?? '?',
             'depth' => max(4, GameReviews::depthOf($facts)),
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
+            'pageIcon' => 'review',
         ]);
     }
 

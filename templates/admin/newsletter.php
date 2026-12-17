@@ -9,7 +9,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.newsletter.title')) ?></h1>
 <p><?= e($t->text('admin.newsletter.explain')) ?></p>
 
 <form method="post" action="<?= e($basePath) ?>/admin/newsletter" class="form">

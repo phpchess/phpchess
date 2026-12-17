@@ -7,7 +7,6 @@
  * $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('players.title')) ?></h1>
 <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= e($t->text('profile.edit_title')) ?></a></p>
 
 <section aria-labelledby="buddies-title">

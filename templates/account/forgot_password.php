@@ -5,7 +5,6 @@
  * Variables: $error (string), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('forgot.title')) ?></h1>
 <p><?= e($t->text('forgot.explain')) ?></p>
 
 <?php if ($error !== '') : ?>

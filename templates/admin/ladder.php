@@ -21,7 +21,6 @@ $chapterPath = $basePath . '/admin/ladder/' . $chapter;
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.ladder.title')) ?></h1>
 <p class="muted"><?= e($t->text('admin.ladder.intro')) ?></p>
 
 <?php // ===== 1. The chapter ===== ?>

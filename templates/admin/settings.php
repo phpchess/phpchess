@@ -9,7 +9,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.settings.title')) ?></h1>
 
 <form method="post" action="<?= e($basePath) ?>/admin/settings" class="form">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

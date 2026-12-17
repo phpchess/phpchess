@@ -8,7 +8,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.audit.title')) ?></h1>
 
 <?php if ($entries === []) : ?>
     <p><?= e($t->text('admin.audit.none')) ?></p>

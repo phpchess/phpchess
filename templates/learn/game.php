@@ -18,7 +18,7 @@
 // Back to the theme, to Learn, or where the page was opened from ($backPath, broadcasts).
 $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
 ?>
-<h1><?= e(($game['white'] !== '' ? $game['white'] : '?') . ' – ' . ($game['black'] !== '' ? $game['black'] : '?')) ?> <span class="muted"><?= e($game['result']) ?></span></h1>
+<p><strong><?= e($game['result']) ?></strong></p>
 <p class="muted"><?= e(implode(' · ', array_filter([$game['opening'], $game['event'], $game['played_on']], static fn (string $part): bool => $part !== '' && !str_contains($part, '?')))) ?></p>
 
 <div class="study-game" id="study-game" data-positions="<?= e((string) json_encode($positions)) ?>">

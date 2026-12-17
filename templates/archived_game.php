@@ -13,7 +13,6 @@ foreach ($game['moves'] as $index => $san) {
     $moveText .= ($index % 2 === 0 ? (intdiv($index, 2) + 1) . '. ' : '') . $san . ' ';
 }
 ?>
-<h1><?= e(($names[$game['white_id']] ?? '?') . ' – ' . ($names[$game['black_id']] ?? '?')) ?></h1>
 <p><?= e($t->text('archived_games.result', ['result' => $game['result'], 'date' => substr($game['ended_at'], 0, 10)])) ?></p>
 <p class="hint"><?= e($t->text('archived_games.view_only')) ?></p>
 <?php if ($game['start_fen'] !== '' && $game['start_fen'] !== 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') : ?>

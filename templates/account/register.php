@@ -6,7 +6,6 @@
  * $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('register.title')) ?></h1>
 
 <?php if ($error !== '') : ?>
     <p class="notice-error" role="alert"><?= e($error) ?></p>

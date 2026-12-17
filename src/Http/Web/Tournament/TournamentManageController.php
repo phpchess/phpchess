@@ -580,7 +580,7 @@ final class TournamentManageController
             return $this->pages->notFound($request);
         }
 
-        return $this->pages->render($request, 'tournaments/league', $this->pages->text('league.editor_title'), [
+        return $this->pages->render($request, 'tournaments/league', $this->pages->text('league.editor_title_of', ['name' => $tournament->name]), [
             'tournament' => $tournament,
             'placement' => $this->services->tournaments()->league()->placement($tournament),
             'isEditable' => $tournament->isOpenForRegistration(),

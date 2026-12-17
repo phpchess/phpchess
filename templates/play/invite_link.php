@@ -7,7 +7,6 @@
  * $expiresAt (int, Unix seconds), $basePath, $t.
  */
 ?>
-<h1><?= e($t->text('invite.title')) ?></h1>
 <p><?= e($t->text('invite.explain', ['time' => gmdate('Y-m-d H:i', $expiresAt) . ' UTC'])) ?></p>
 
 <div class="qr-frame"><?= $qrSvgHtml ?></div>

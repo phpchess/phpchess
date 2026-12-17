@@ -36,7 +36,6 @@ foreach ($data['rounds'] as $round) {
 }
 $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0, 'basePath' => $basePath, 'csrfToken' => $csrfToken, 't' => $t];
 ?>
-<h1><?= e($tournament->name) ?></h1>
 <p class="muted">
     <?= e($t->text('tournament.format.' . $tournament->format)) ?>
     · <?= e($t->text('tournament.status.' . $tournament->status)) ?>

@@ -8,7 +8,6 @@
  * Look-1: actions are buttons (A66); an empty slot waits for other ways to log in (A73).
  */
 ?>
-<h1><?= e($t->text('login.title')) ?></h1>
 
 <?php if ($error !== '') : ?>
     <p class="notice-error" role="alert"><?= e($error) ?></p>

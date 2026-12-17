@@ -8,7 +8,6 @@
  * $loginUrl (string), $basePath, $t, $template.
  */
 ?>
-<h1><?= e($t->text('tournament.guests_title')) ?></h1>
 <p><?= e($t->text('tournament.guests_once')) ?></p>
 <p><?= e($t->text('tournament.guests_login_at')) ?> <span class="copyable"><?= e($loginUrl) ?></span></p>
 

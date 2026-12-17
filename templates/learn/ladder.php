@@ -55,7 +55,6 @@ $linkOf = static function (array $dot) use ($chapterPath, $solved): string {
     return $chapterPath;
 };
 ?>
-<h1><?= e($t->text('ladder.chapter_name', ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)])) ?></h1>
 <?php if (isset(Ladder::FIRST_CHAPTER_TOPICS[$chapter])) : ?>
     <p class="muted"><?= e($t->text('ladder.topic.' . Ladder::FIRST_CHAPTER_TOPICS[$chapter])) ?></p>
 <?php endif; ?>

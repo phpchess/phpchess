@@ -8,7 +8,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.guide.good_practice')) ?></h1>
 
 <h2>Every week</h2>
 <ul class="text-list">

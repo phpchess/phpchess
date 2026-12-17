@@ -10,7 +10,6 @@
 use PhpChess\Domain\Rating\EloCalculator;
 
 ?>
-<h1><?= e($t->text('ratings.title')) ?></h1>
 <p class="muted"><?= e($t->text('ratings.speed.' . $speed)) ?> · <?= e($t->text('ratings.explain')) ?></p>
 
 <?php if ($players === []) : ?>

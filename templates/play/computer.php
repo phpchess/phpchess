@@ -12,7 +12,6 @@
  */
 
 ?>
-<h1><?= e($t->text('computer.title')) ?></h1>
 <p><?= e($t->text('computer.intro')) ?></p>
 
 <ul class="card-list computer-players">

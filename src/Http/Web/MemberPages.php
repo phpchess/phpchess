@@ -42,13 +42,15 @@ final class MemberPages
     }
 
     /**
-     * Shows a page.
+     * Shows a page. Its name (the browser tab and the top bar, A236) is the
+     * text of $titleKey, filled in with $titleValues.
      *
-     * @param array<string, mixed> $variables
+     * @param array<string, mixed>      $variables
+     * @param array<string, string|int> $titleValues
      */
-    public function render(Request $request, string $template, string $titleKey, array $variables = [], int $status = 200): Response
+    public function render(Request $request, string $template, string $titleKey, array $variables = [], int $status = 200, array $titleValues = []): Response
     {
-        return $this->services->pages()->render($request, $template, $this->text($titleKey), $variables, $status);
+        return $this->services->pages()->render($request, $template, $this->text($titleKey, $titleValues), $variables, $status);
     }
 
     /**

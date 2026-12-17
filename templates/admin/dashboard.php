@@ -16,7 +16,6 @@ use PhpChess\Domain\Admin\WorkItem;
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.dashboard.title')) ?></h1>
 
 <?php if ($workList === null) : ?>
     <?php // Before the database updates have run, only the old short page shows (A54). ?>

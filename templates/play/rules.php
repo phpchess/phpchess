@@ -11,7 +11,6 @@
  */
 
 ?>
-<h1><?= e($t->text('rules.title')) ?></h1>
 <p class="hint"><?= e($t->text('rules.intro')) ?></p>
 
 <!-- ===== One game, any pace ===== -->

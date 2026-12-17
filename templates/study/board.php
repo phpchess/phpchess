@@ -22,7 +22,7 @@
 $boardPath = $basePath . '/learn/boards/' . $board['id'];
 $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => 'note'];
 ?>
-<h1><?= e($board['title']) ?> <span class="muted"><?= e($board['result']) ?></span></h1>
+<p><strong><?= e($board['result']) ?></strong></p>
 <?php if (!$isOwner) : ?>
     <p class="muted"><?= e($t->text('study_board.by', ['name' => $board['owner']])) ?></p>
 <?php endif; ?>

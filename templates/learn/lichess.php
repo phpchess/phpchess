@@ -15,7 +15,6 @@
  * $problems (list of string: what could not be loaded), $basePath, $t, $template.
  */
 ?>
-<h1><?= e($t->text('lichess.page_title')) ?></h1>
 
 <?php foreach ($problems as $problem) : ?>
     <p class="notice notice-error"><?= e($problem) ?></p>

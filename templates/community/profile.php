@@ -11,7 +11,7 @@
 <div class="profile-head">
     <?= $template->render('community/avatar', ['userId' => $player->id, 'username' => $player->username, 'avatar' => $profile['avatar'], 'size' => 128, 'basePath' => $basePath]) ?>
     <div>
-        <h1><?= e($player->username) ?></h1>
+        <h2><?= e($player->username) ?></h2>
         <?php if ($rating !== null) : ?>
             <p><?= e($t->text('profile.rating', ['rating' => $rating['rating'], 'games' => $rating['games_played']])) ?></p>
         <?php endif; ?>

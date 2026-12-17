@@ -6,7 +6,6 @@
  * Variables: $entries (list of content items: title, body), $t, $template.
  */
 ?>
-<h1><?= e($t->text('content.faq')) ?></h1>
 <?php if ($entries === []) : ?>
     <p class="muted"><?= e($t->text('content.faq_empty')) ?></p>
 <?php endif; ?>

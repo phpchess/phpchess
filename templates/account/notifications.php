@@ -12,7 +12,6 @@
  * $vapidPublicKey (string), $basePath, $csrfToken, $t.
  */
 ?>
-<h1><?= e($t->text('notifications.title')) ?></h1>
 
 <form method="post" action="<?= e($basePath) ?>/account/notifications" class="form">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

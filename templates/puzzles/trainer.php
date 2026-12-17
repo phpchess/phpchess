@@ -15,7 +15,6 @@
  */
 $dailyPuzzle ??= null;
 ?>
-<h1><?= e($t->text('puzzles.title')) ?></h1>
 
 <div class="puzzle-trainer" id="puzzle-trainer"
      data-base-path="<?= e($basePath) ?>"

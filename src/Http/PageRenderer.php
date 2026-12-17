@@ -63,7 +63,11 @@ final class PageRenderer
      * Renders one page.
      *
      * @param string               $templateName  for example "account/login"
-     * @param string               $title         the page title, already translated
+     * The page's name is $title: the top bar shows it with an icon (A236), the
+     * icon of the menu section the page belongs to, or the page's own when it
+     * passes "pageIcon" among its variables.
+     *
+     * @param string               $title         the page's name, already translated
      * @param array<string, mixed> $variables     the template's own variables
      */
     public function render(Request $request, string $templateName, string $title, array $variables = [], int $status = 200): Response
@@ -76,12 +80,10 @@ final class PageRenderer
             'title' => $title,
         ];
         $contentHtml = $this->template->render($templateName, $variables + $common);
-        // The page's name goes into the top bar (A222).
-        [$pageTitleHtml, $contentHtml] = self::takePageTitle($contentHtml);
 
         $layoutHtml = $this->template->render('layout', $common + [
             'contentHtml' => $contentHtml,
-            'pageTitleHtml' => $pageTitleHtml,
+            'pageIcon' => is_string($variables['pageIcon'] ?? null) ? $variables['pageIcon'] : '',
             'siteName' => $this->siteName,
             'skin' => $this->skin,
             'colourScheme' => $this->preferences->colourScheme,
@@ -102,25 +104,6 @@ final class PageRenderer
         ]);
 
         return Response::html($layoutHtml, $status);
-    }
-
-    /**
-     * Takes the page's first heading out of the page, so the layout can show
-     * it in the top bar (A222): one line for icon and name, none on the page.
-     * Only a heading at the start of a line counts (the page's own title);
-     * a hidden heading stays where it is.
-     *
-     * @return array{0: string, 1: string} the heading's inside (already escaped HTML) and the page without it
-     */
-    private static function takePageTitle(string $contentHtml): array
-    {
-        if (preg_match('~^<h1>(.*?)</h1>\R?~ms', $contentHtml, $found, PREG_OFFSET_CAPTURE) !== 1) {
-            return ['', $contentHtml];
-        }
-        $start = $found[0][1];
-        $withoutTitle = substr($contentHtml, 0, $start) . substr($contentHtml, $start + strlen($found[0][0]));
-
-        return [trim($found[1][0]), $withoutTitle];
     }
 
     /** The texts that end every activity on a positive note (A217). */

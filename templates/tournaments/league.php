@@ -18,7 +18,6 @@ $tournamentPath = $basePath . '/tournaments/' . $tournament->id;
 $columns = $placement['divisions'];
 ?>
 <div class="league-editor-page">
-    <h1><?= e($t->text('league.editor_title')) ?>: <?= e($tournament->name) ?></h1>
     <p class="muted">
         <?= e($t->text('league.season_number', ['season' => $tournament->season])) ?>
         · <?= e($t->text('league.promotion_rule', ['up' => $tournament->promoteCount, 'down' => $tournament->relegateCount])) ?>

@@ -16,7 +16,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.tasks.title')) ?></h1>
 
 <section aria-labelledby="tasks-title">
     <h2 id="tasks-title">1. <?= e($t->text('tasks.list_title')) ?></h2>

@@ -10,7 +10,6 @@
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
-<h1><?= e($t->text('admin.community.title')) ?></h1>
 
 <form method="post" action="<?= e($basePath) ?>/admin/community" class="form">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

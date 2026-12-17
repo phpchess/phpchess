@@ -5,7 +5,7 @@
  *
  * From top to bottom (on a phone; on a wide screen the replay's table and
  * the tutor sit beside the board):
- * 1. the title, shown in the top bar (A222);
+ * 1. the name, shown in the top bar (ReviewController passes it, A236);
  * 2. the replay: names, the board with the evaluation bar (Tutor-7), the seven
  *    controls (start, back, play backwards, stop, play forward, forward, end);
  * 3. the tutor in three boxes in a row above the board (or below it, a
@@ -29,7 +29,6 @@ foreach (array_keys(Tutor::FACES) as $mood) {
     $faces[$mood] = $basePath . Tutor::facePath($tutor, $mood);
 }
 ?>
-<h1><?= $template->render('partials/icon', ['icon' => 'review']) ?> <?= e($t->text('review.title')) ?></h1>
 
 <div class="review-screen" id="review-screen"
      data-positions="<?= e((string) json_encode($positions)) ?>"

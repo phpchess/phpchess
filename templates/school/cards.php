@@ -8,7 +8,6 @@
  */
 ?>
 <div class="no-print">
-    <h1><?= e($t->text('school.cards_title', ['class' => $class['name']])) ?></h1>
     <p><?= e($t->text('school.cards_explain')) ?></p>
     <p class="button-row">
         <a class="button button-secondary" href="<?= e($basePath) ?>/school/classes/<?= e($class['id']) ?>">‹ <?= e($class['name']) ?></a>
