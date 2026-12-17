@@ -3,7 +3,8 @@
  * Shown when someone other than the person who started the install opens the installer.
  *
  * Variables: $basePath.
+ * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
  */
 ?>
-<p>The installation was started in another browser. Only that browser can finish it, so nobody else can take it over.</p>
-<p>If that was you and the browser was closed: delete the file <code>config/config.php</code> with your FTP program, then open this page again to start over. Tables already created are kept and reused.</p>
+<p><?= e($t->text('install.not_owner.text')) ?></p>
+<p><?= $template->render('partials/rich_text', ['text' => $t->text('install.not_owner.start_over')]) ?></p>

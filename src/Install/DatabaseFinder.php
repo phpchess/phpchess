@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Install;
 
+use PhpChess\Domain\Language\Translator;
 use PDOException;
 use PhpChess\Infra\DatabaseServer;
 
@@ -43,8 +44,11 @@ final class DatabaseFinder
      *
      * @return array{status: string, host: string, name: string, choices: list<string>, message: string}
      */
-    public static function find(string $host, int $port, string $user, string $password, string $wantedName): array
+    public static function find(string $host, int $port, string $user, string $password, string $wantedName, ?Translator $texts = null): array
     {
+        // The messages come from lang/en.php (install.finder.*, A231).
+        $texts ??= InstallerController::englishTexts();
+
         // --- 1. Connect, trying the other spelling of "this machine" too ---
         $server = null;
         $usedHost = $host;
@@ -59,7 +63,7 @@ final class DatabaseFinder
             }
         }
         if ($server === null) {
-            return self::result(self::CANNOT_CONNECT, $host, '', [], self::explainConnectionErrors($errors));
+            return self::result(self::CANNOT_CONNECT, $host, '', [], self::explainConnectionErrors($errors, $texts));
         }
 
         $visible = $server->visibleDatabases();
@@ -67,13 +71,13 @@ final class DatabaseFinder
         // --- 2. A name was given ---
         if ($wantedName !== '') {
             if (!DatabaseServer::isSafeDatabaseName($wantedName)) {
-                return self::result(self::NO_DATABASE, $usedHost, '', $visible, 'A database name may only hold letters, digits and "_".');
+                return self::result(self::NO_DATABASE, $usedHost, '', $visible, $texts->text('install.finder.bad_name'));
             }
             if (in_array($wantedName, $visible, true) || $server->tryCreateDatabase($wantedName)) {
                 return self::result(self::FOUND, $usedHost, $wantedName, [], '');
             }
 
-            return self::result(self::NO_DATABASE, $usedHost, '', $visible, "There is no database called \"{$wantedName}\", and this account may not create it.");
+            return self::result(self::NO_DATABASE, $usedHost, '', $visible, $texts->text('install.finder.cannot_create', ['name' => $wantedName]));
         }
 
         // --- 3a. An existing phpChess database ---
@@ -95,7 +99,7 @@ final class DatabaseFinder
             return self::result(self::FOUND, $usedHost, $visible[0], [], '');
         }
         if (count($visible) > 1) {
-            return self::result(self::CHOOSE, $usedHost, '', $visible, 'This account can use several databases. Please pick the one for phpChess.');
+            return self::result(self::CHOOSE, $usedHost, '', $visible, $texts->text('install.finder.choose'));
         }
 
         return self::result(
@@ -103,8 +107,7 @@ final class DatabaseFinder
             $usedHost,
             '',
             [],
-            'This account has no database yet and may not create one. In your hosting control panel, open "Databases" '
-            . '(or "MySQL Databases"), create a database, allow your database user to use it, then press the button again.',
+            $texts->text('install.finder.none'),
         );
     }
 
@@ -149,30 +152,29 @@ final class DatabaseFinder
      *
      * @param list<string> $errors one message per host tried
      */
-    private static function explainConnectionErrors(array $errors): string
+    private static function explainConnectionErrors(array $errors, Translator $texts): string
     {
         foreach ($errors as $error) {
             if (str_contains($error, 'Access denied')) {
-                return self::explainConnectionError($error);
+                return self::explainConnectionError($error, $texts);
             }
         }
 
-        return self::explainConnectionError($errors[0] ?? '');
+        return self::explainConnectionError($errors[0] ?? '', $texts);
     }
 
     /** Turns one server error into advice a non-expert can follow. */
-    private static function explainConnectionError(string $error): string
+    private static function explainConnectionError(string $error, Translator $texts): string
     {
         if (str_contains($error, 'Access denied')) {
-            return 'The database server refused the user name or password. Copy both again from your hosting control panel.';
+            return $texts->text('install.finder.access_denied');
         }
         if (str_contains($error, 'getaddrinfo') || str_contains($error, 'Unknown') || str_contains($error, 'refused')
             || str_contains($error, 'timed out') || str_contains($error, "Can't connect")) {
-            return 'The database server could not be reached. Check the "database server" name in your hosting control panel '
-                . '(often "localhost", sometimes a name like "mysql.example.com").';
+            return $texts->text('install.finder.unreachable');
         }
 
-        return 'Could not connect to the database server: ' . $error;
+        return $texts->text('install.finder.other_error', ['error' => $error]);
     }
 
     /**

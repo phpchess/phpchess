@@ -7,6 +7,7 @@ namespace PhpChess\Install;
 use PhpChess\Domain\System\Backup;
 use PhpChess\Infra\System\BackupRepository;
 use Closure;
+use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
@@ -54,6 +55,9 @@ final class InstallerController
     private const string ADMIN_DETAILS = 'install.admin';
     private const string DATABASE_DETAILS = 'install.database_details';
 
+    /** Made on first use by translator(). */
+    private ?Translator $translator = null;
+
     /**
      * @param Closure(Config): Database $connectDatabase  opens a connection (tests pass a test database)
      * @param (Closure(string): ?string)|null $fetchUrl   HTTP fetch for the self-test; tests fake it, null = real HTTP
@@ -81,20 +85,20 @@ final class InstallerController
         // After the install the installer stays closed for good; updates run
         // from the admin pages ("Run updates now", A54).
         if ($config !== null && $config->installed) {
-            return $this->page($request, 'install/locked', 'The installer is locked', 0, [], 403);
+            return $this->page($request, 'install/locked', 'install.title.locked', 0, [], 403);
         }
 
         if ($this->session->get(self::PREFLIGHT_PASSED) !== true) {
-            $checks = (new PreflightCheck($this->appRoot))->checkServer($request->isHttps);
+            $checks = (new PreflightCheck($this->appRoot, $this->translator()))->checkServer($request->isHttps);
 
-            return $this->page($request, 'install/preflight', 'Step 1: Can this server run phpChess?', 1, [
+            return $this->page($request, 'install/preflight', 'install.title.preflight', 1, [
                 'checks' => $checks,
                 'canContinue' => CheckResult::allRequiredPassed($checks),
             ]);
         }
 
         if ($this->session->get(self::PROTECTION_PASSED) !== true) {
-            return $this->page($request, 'install/protection', 'Step 2: Are the private folders protected?', 2, [
+            return $this->page($request, 'install/protection', 'install.title.protection', 2, [
                 'testResult' => null,
                 'nginxSnippet' => ProtectionSelfTest::nginxSnippet($this->appRoot),
             ]);
@@ -104,12 +108,12 @@ final class InstallerController
             return $this->databaseForm($request, [], '');
         }
         if (!$this->isOwner($config)) {
-            return $this->page($request, 'install/not_owner', 'The installation was started elsewhere', 0, [], 403);
+            return $this->page($request, 'install/not_owner', 'install.title.not_owner', 0, [], 403);
         }
 
         $database = $this->tryConnect($config);
         if ($database === null) {
-            return $this->databaseForm($request, [], 'The saved database details no longer work. Please enter them again.');
+            return $this->databaseForm($request, [], $this->translator()->text('install.database.saved_details_failed'));
         }
 
         $runner = new MigrationRunner($database, MigrationRunner::loadFolder($this->appRoot . '/migrations'));
@@ -117,14 +121,14 @@ final class InstallerController
         $adminExists = $this->adminExists($database);
 
         if (!$adminExists && !is_array($this->session->get(self::ADMIN_DETAILS))) {
-            return $this->page($request, 'install/admin', 'Step 4: Your admin account', 4, ['error' => '', 'username' => '', 'email' => '']);
+            return $this->page($request, 'install/admin', 'install.title.admin', 4, ['error' => '', 'username' => '', 'email' => '']);
         }
 
         if ($pendingSteps > 0 || !$adminExists) {
-            return $this->page($request, 'install/migrations', 'Step 5: Setting up the database', 5, ['pendingSteps' => $pendingSteps, 'stepsRun' => []]);
+            return $this->page($request, 'install/migrations', 'install.title.migrations', 5, ['pendingSteps' => $pendingSteps, 'stepsRun' => []]);
         }
 
-        return $this->page($request, 'install/finish', 'Step 6: Finish and lock the installer', 6, []);
+        return $this->page($request, 'install/finish', 'install.title.finish', 6, []);
     }
 
     // --- Step 1: pre-flight ---
@@ -132,7 +136,7 @@ final class InstallerController
     /** POST /install/preflight: runs the checks again and goes on when they pass. */
     public function confirmPreflight(Request $request): Response
     {
-        $checks = (new PreflightCheck($this->appRoot))->checkServer($request->isHttps);
+        $checks = (new PreflightCheck($this->appRoot, $this->translator()))->checkServer($request->isHttps);
         if (CheckResult::allRequiredPassed($checks)) {
             // A fresh session id at the start of the install, before anything
             // is written, so an id planted by someone else is worthless.
@@ -168,7 +172,7 @@ final class InstallerController
 
         $status = $testResult['result'] === ProtectionSelfTest::RESULT_EXPOSED ? 409 : 200;
 
-        return $this->page($request, 'install/protection', 'Step 2: Are the private folders protected?', 2, [
+        return $this->page($request, 'install/protection', 'install.title.protection', 2, [
             'testResult' => $testResult,
             'nginxSnippet' => ProtectionSelfTest::nginxSnippet($this->appRoot),
         ], $status);
@@ -181,7 +185,7 @@ final class InstallerController
     {
         $existingConfig = Config::load($this->appRoot);
         if ($existingConfig !== null && !$this->isOwner($existingConfig)) {
-            return $this->page($request, 'install/not_owner', 'The installation was started elsewhere', 0, [], 403);
+            return $this->page($request, 'install/not_owner', 'install.title.not_owner', 0, [], 403);
         }
 
         $fields = [
@@ -210,11 +214,12 @@ final class InstallerController
             $fields['database_user'],
             $fields['database_password'],
             $fields['database_name'],
+            $this->translator(),
         );
         if ($found['status'] === DatabaseFinder::CHOOSE) {
             $this->session->set(self::DATABASE_DETAILS, $fields);
 
-            return $this->page($request, 'install/database_choice', 'Step 3: Which database?', 3, [
+            return $this->page($request, 'install/database_choice', 'install.title.database_choice', 3, [
                 'choices' => $found['choices'],
                 'message' => $found['message'],
             ]);
@@ -235,10 +240,10 @@ final class InstallerController
         try {
             $database = ($this->connectDatabase)($config);
         } catch (PDOException $error) {
-            return $this->databaseForm($request, $fields, 'Could not connect: ' . $error->getMessage());
+            return $this->databaseForm($request, $fields, $this->translator()->text('install.database.could_not_connect', ['error' => $error->getMessage()]));
         }
 
-        $checks = (new PreflightCheck($this->appRoot))->checkDatabase($database);
+        $checks = (new PreflightCheck($this->appRoot, $this->translator()))->checkDatabase($database);
         if (!CheckResult::allRequiredPassed($checks)) {
             return $this->databaseForm($request, $fields, '', $checks);
         }
@@ -255,7 +260,7 @@ final class InstallerController
         $config = $config->withInstallState(false, hash('sha256', $ownerSecret));
 
         if (!$this->writeConfig($config)) {
-            return $this->page($request, 'install/config_upload', 'Step 3: Upload the config file', 3, [
+            return $this->page($request, 'install/config_upload', 'install.title.config_upload', 3, [
                 'fileContents' => $config->toFileContents(),
             ]);
         }
@@ -277,9 +282,9 @@ final class InstallerController
         $email = trim($request->formValue('email'));
         $password = $request->formValue('password');
 
-        $error = self::checkAdminDetails($username, $email, $password, $request->formValue('password_again'));
+        $error = self::checkAdminDetails($username, $email, $password, $request->formValue('password_again'), $this->translator());
         if ($error !== '') {
-            return $this->page($request, 'install/admin', 'Step 4: Your admin account', 4, [
+            return $this->page($request, 'install/admin', 'install.title.admin', 4, [
                 'error' => $error, 'username' => $username, 'email' => $email,
             ], 422);
         }
@@ -294,19 +299,20 @@ final class InstallerController
     }
 
     /** Returns what is wrong with the admin details, or "" when they are fine. */
-    public static function checkAdminDetails(string $username, string $email, string $password, string $passwordAgain): string
+    public static function checkAdminDetails(string $username, string $email, string $password, string $passwordAgain, ?Translator $translator = null): string
     {
+        $translator ??= self::englishTexts();
         if (preg_match('/^[A-Za-z0-9_.-]{3,40}$/', $username) !== 1) {
-            return 'The user name needs 3 to 40 letters, digits, ".", "-" or "_".';
+            return $translator->text('account.username_rules');
         }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            return 'Please enter a valid email address.';
+            return $translator->text('account.email_invalid');
         }
         if (mb_strlen($password) < 10) {
-            return 'The password needs at least 10 characters.';
+            return $translator->text('account.password_too_short', ['length' => 10]);
         }
         if ($password !== $passwordAgain) {
-            return 'The two passwords are not the same.';
+            return $translator->text('account.passwords_differ');
         }
 
         return '';
@@ -332,7 +338,7 @@ final class InstallerController
         }
 
         if ($pendingSteps > 0) {
-            return $this->page($request, 'install/migrations', 'Step 5: Setting up the database', 5, [
+            return $this->page($request, 'install/migrations', 'install.title.migrations', 5, [
                 'pendingSteps' => $pendingSteps, 'stepsRun' => $stepsRun,
             ]);
         }
@@ -390,7 +396,7 @@ final class InstallerController
         $backupProblem = (new Backup(new BackupRepository($database), $settings))->selfTest($this->now);
 
         if (!$config->installed && !$this->writeConfig($config->withInstallState(true, ''))) {
-            return $this->page($request, 'install/config_upload', 'Step 6: Upload the final config file', 6, [
+            return $this->page($request, 'install/config_upload', 'install.title.config_upload_final', 6, [
                 'fileContents' => $config->withInstallState(true, '')->toFileContents(),
             ]);
         }
@@ -403,7 +409,7 @@ final class InstallerController
         // last page is rendered, its templates. If the host refuses, the lock
         // still keeps it closed, and the admin banner asks to delete it by FTP.
         $codeRemoved = self::deleteFolder($this->appRoot . '/src/Install');
-        $response = $this->page($request, 'install/done', 'phpChess is installed', 6, [
+        $response = $this->page($request, 'install/done', 'install.title.done', 6, [
             'installerRemoved' => $codeRemoved,
             'lichessFound' => $lichessFound,
             'backupProblem' => $backupProblem,
@@ -513,7 +519,7 @@ final class InstallerController
      */
     private function databaseForm(Request $request, array $fields, string $error, array $checks = []): Response
     {
-        return $this->page($request, 'install/database', 'Step 3: Your database', 3, [
+        return $this->page($request, 'install/database', 'install.title.database', 3, [
             'fields' => $fields + [
                 'database_host' => 'localhost', 'database_port' => '3306', 'database_name' => '',
                 'database_user' => '', 'table_prefix' => 'phpc_',
@@ -523,15 +529,32 @@ final class InstallerController
         ], $error === '' && $checks === [] ? 200 : 422);
     }
 
+    // --- Texts (A231) ---
+
+    /** The installer's texts: English, from lang/en.php (there is no site language before the install). */
+    private function translator(): Translator
+    {
+        return $this->translator ??= new Translator($this->appRoot . '/lang', Translator::FALLBACK_LANGUAGE);
+    }
+
+    /** The same, for the static checks that tests call on their own. */
+    public static function englishTexts(): Translator
+    {
+        return new Translator(dirname(__DIR__, 2) . '/lang', Translator::FALLBACK_LANGUAGE);
+    }
+
     /**
      * Renders an installer page inside the installer layout.
      *
+     * $titleKey is the page's name in lang/en.php (install.title.*).
+     *
      * @param array<string, mixed> $variables
      */
-    private function page(Request $request, string $templateName, string $title, int $stepNumber, array $variables, int $status = 200): Response
+    private function page(Request $request, string $templateName, string $titleKey, int $stepNumber, array $variables, int $status = 200): Response
     {
         $common = [
-            'title' => $title,
+            'title' => $this->translator()->text($titleKey),
+            't' => $this->translator(),
             'stepNumber' => $stepNumber,
             'basePath' => $request->basePath,
             'csrfToken' => $this->csrf->token(),

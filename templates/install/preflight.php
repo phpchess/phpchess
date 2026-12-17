@@ -4,15 +4,16 @@
  *
  * Variables: $checks (list of CheckResult), $canContinue (bool),
  * $basePath, $csrfToken (string), $template (PhpChess\Http\Template).
+ * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
  */
 ?>
-<p>phpChess checks that this server has what it needs. Red lines must be fixed; yellow lines are advice.</p>
-<?= $template->render('install/checks', ['checks' => $checks]) ?>
+<p><?= e($t->text('install.preflight.intro')) ?></p>
+<?= $template->render('install/checks', ['checks' => $checks, 't' => $t]) ?>
 <?php if ($canContinue) : ?>
     <form method="post" action="<?= e($basePath) ?>/install/preflight">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <button type="submit">Continue</button>
+        <button type="submit"><?= e($t->text('install.continue')) ?></button>
     </form>
 <?php else : ?>
-    <p class="notice-error">Please fix the red lines, then reload this page.</p>
+    <p class="notice-error"><?= e($t->text('install.preflight.fix_red')) ?></p>
 <?php endif; ?>

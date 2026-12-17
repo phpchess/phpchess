@@ -3,8 +3,9 @@
  * Shown when the installer is opened after the install (INS-06, A54).
  *
  * Variables: $basePath.
+ * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
  */
 ?>
-<p>phpChess is already installed, so the installer is closed for good.</p>
-<p>To install a new version: upload its files, log in as admin, and press <strong>Run updates now</strong> at the top of the admin pages.</p>
-<p><a class="button" href="<?= e($basePath) ?>/admin">Go to the admin pages</a></p>
+<p><?= e($t->text('install.locked.text')) ?></p>
+<p><?= $template->render('partials/rich_text', ['text' => $t->text('install.locked.update')]) ?></p>
+<p><a class="button" href="<?= e($basePath) ?>/admin"><?= e($t->text('install.locked.admin_link')) ?></a></p>

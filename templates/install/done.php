@@ -5,31 +5,32 @@
  * Variables: $installerRemoved (bool: the installer deleted its own files),
  * $lichessFound (bool: lichess.org answered the connection check, A93),
  * $backupProblem (string: '' when the restore self-test passed, A177), $basePath.
+ * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
  */
 ?>
-<p class="notice-success">phpChess is installed.</p>
-<p>Testing that a database backup can be read back in&hellip;
+<p class="notice-success"><?= e($t->text('install.done.installed')) ?></p>
+<p><?= e($t->text('install.done.backup_test')) ?>
     <?php if ($backupProblem === '') : ?>
-        <strong>success.</strong> You can download backups and restore them on the admin page "Backups".
+        <strong><?= e($t->text('install.done.success')) ?></strong> <?= e($t->text('install.done.backup_ok')) ?>
     <?php else : ?>
-        <strong>failed</strong> (<?= e($backupProblem) ?>). Your data is safe: the test used its own small table. Downloading backups still works; to read one back in, use phpMyAdmin (see the admin manual), or ask your hosting company whether the database user may create and remove tables.
+        <strong><?= e($t->text('install.done.failed')) ?></strong> <?= e($t->text('install.done.backup_failed', ['problem' => $backupProblem])) ?>
     <?php endif; ?>
 </p>
-<p>Checking connection to lichess.org for content&hellip;
+<p><?= e($t->text('install.done.lichess_test')) ?>
     <?php if ($lichessFound) : ?>
-        <strong>success.</strong> You can switch on Lichess content on the admin page "Lichess".
+        <strong><?= e($t->text('install.done.success')) ?></strong> <?= e($t->text('install.done.lichess_ok')) ?>
     <?php else : ?>
-        <strong>failed</strong> (configure from settings &rarr; Lichess &rarr; Internet connection). phpChess works fully without it; Lichess content stays off.
+        <strong><?= e($t->text('install.done.failed')) ?></strong> <?= e($t->text('install.done.lichess_failed')) ?>
     <?php endif; ?>
 </p>
 <?php if ($installerRemoved) : ?>
-    <p>The installer has removed itself from the server, so nobody can run it again.</p>
+    <p><?= e($t->text('install.done.removed')) ?></p>
 <?php else : ?>
-    <p class="notice-warning">The installer is locked, but this server did not let it delete its own files. Please delete the folders <code>src/Install</code> and <code>templates/install</code> with your FTP program.</p>
+    <p class="notice-warning"><?= $template->render('partials/rich_text', ['text' => $t->text('install.done.not_removed')]) ?></p>
 <?php endif; ?>
-<p>Recommended next steps:</p>
+<p><?= e($t->text('install.done.next_steps')) ?></p>
 <ul>
-    <li>Make <code>config/config.php</code> read-only (permission 444) with your FTP program.</li>
-    <li>If your host offers cron jobs, run <code>php public/cron.php</code> every minute. Without one, phpChess runs its background jobs during page visits.</li>
+    <li><?= $template->render('partials/rich_text', ['text' => $t->text('install.done.read_only')]) ?></li>
+    <li><?= $template->render('partials/rich_text', ['text' => $t->text('install.done.cron')]) ?></li>
 </ul>
-<p><a class="button" href="<?= e($basePath) ?>/">Go to your chess site</a></p>
+<p><a class="button" href="<?= e($basePath) ?>/"><?= e($t->text('install.done.go_to_site')) ?></a></p>
