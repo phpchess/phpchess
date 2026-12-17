@@ -193,6 +193,28 @@ final class PreferenceRepository extends Repository
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET computer_delay = ? WHERE user_id = ?', [$delay, $userId]);
     }
 
+    /**
+     * Whether replay pages show the move list (A219): auto, show or hide.
+     * "auto" too while migration 21 has not run yet, so every page still
+     * works before the update (A54).
+     */
+    public function moveList(int $userId): string
+    {
+        try {
+            $value = self::text($this->database->fetchValue('SELECT move_list FROM ' . $this->table('user_preferences') . ' WHERE user_id = ?', [$userId]));
+        } catch (\PDOException) {
+            return 'auto';
+        }
+
+        return $value === '' ? 'auto' : $value;
+    }
+
+    public function saveMoveList(int $userId, string $moveList): void
+    {
+        $this->ensureRow($userId);
+        $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET move_list = ? WHERE user_id = ?', [$moveList, $userId]);
+    }
+
     /** Makes the user's row with the defaults, if there is none yet. */
     private function ensureRow(int $userId): void
     {

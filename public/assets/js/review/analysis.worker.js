@@ -184,9 +184,35 @@ function lookDeeper(message) {
     if (found === null) {
         return { type: "deeper", depth: 0, top: [], line: [] };
     }
-    const top = found.scores.slice(0, 3).map((scored) => ({ move: scored.move, cp: scored.centipawns, mate: scored.mateIn }));
+    const top = deeperTop(found.scores);
     const line = lineAfterMove(message.fen, top[0].move, found.depth, DEEPER_LINE_PLIES);
     return { type: "deeper", depth: found.depth, top: top, line: positionsOfLine(message.fen, line) };
+}
+
+/**
+ * The moves Look deeper draws: the best one, and up to two others that do
+ * not start and end on the same squares (one arrow per square pair: the
+ * other promotions of a pawn are left out). When the best move mates,
+ * only the moves that mate as fast are shown: a slower win is no
+ * alternative to mate.
+ */
+function deeperTop(scores) {
+    const best = scores[0];
+    const top = [];
+    for (const scored of scores) {
+        const squares = scored.move.slice(0, 4);
+        if (top.some((shown) => shown.move.slice(0, 4) === squares)) {
+            continue;
+        }
+        if (best.mateIn !== null && best.mateIn > 0 && scored.mateIn !== best.mateIn) {
+            continue;
+        }
+        top.push({ move: scored.move, cp: scored.centipawns, mate: scored.mateIn });
+        if (top.length === 3) {
+            break;
+        }
+    }
+    return top;
 }
 
 /**

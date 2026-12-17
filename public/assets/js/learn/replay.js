@@ -64,6 +64,28 @@ export class Replay {
         this.drawTable();
         this.connectControls();
         this.show(0, false);
+        this.keepTableLevelWithBoard();
+    }
+
+    /**
+     * The move table starts level with the board and is exactly as tall
+     * (A219): the names above the board would otherwise push the board down
+     * and leave the table short. Measured again whenever the board's size
+     * changes; play.css uses the two numbers only when the table is beside
+     * the board.
+     */
+    keepTableLevelWithBoard() {
+        const boardElement = this.root.querySelector('[data-replay-board]');
+        const layout = this.root.querySelector('.replay-layout');
+        const measure = () => {
+            const offset = boardElement.getBoundingClientRect().top - layout.getBoundingClientRect().top;
+            layout.style.setProperty('--replay-board-offset', Math.max(0, offset) + 'px');
+            layout.style.setProperty('--replay-board-height', boardElement.getBoundingClientRect().height + 'px');
+        };
+        measure();
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(measure).observe(boardElement);
+        }
     }
 
     // --- Showing one position ---

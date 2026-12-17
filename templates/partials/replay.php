@@ -16,7 +16,8 @@
  * $white, $black (string, optional: the names above the board, Play-10), $orientation ('w' or 'b', optional:
  * the colour at the bottom, the viewer's own in an own game, A144), $isLive (bool: Lichess TV), $showComments (bool: the comment panel under the
  * move table; Lichess TV games have no comments), $withEvalBar (bool, optional: the evaluation bar
- * beside the board, the review screen, Tutor-7), $basePath, $t, $template.
+ * beside the board, the review screen, Tutor-7), $sideTemplate (string, optional: a template shown in the
+ * side column under the move list, with $sideVariables; the review's tutor, A218), $basePath, $t, $template.
  */
 $controls = [
     'first' => 'replay.first',
@@ -68,6 +69,9 @@ $controls = [
             <h2 class="replay-comments-title"><?= e($t->text('replay.comment')) ?></h2>
             <p data-replay-comment aria-live="polite"></p>
         </section>
+    <?php endif; ?>
+    <?php if (($sideTemplate ?? '') !== '') : ?>
+        <?= $template->render($sideTemplate, $sideVariables ?? []) ?>
     <?php endif; ?>
     </div>
 </div>

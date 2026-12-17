@@ -10,12 +10,15 @@
  *   1. runs the shared replay (replay.js) with its seven controls;
  *   2. on every position: the evaluation bar with the move's swing (Tutor-7),
  *      the moment's arrows, the comment and the tutor's face (A182);
- *   3. "Previous moment" / "Next moment" jump between the moments;
- *   4. a play button for each line (A181): the line's moves are played on
- *      the board one by one; "Back to the game" returns;
+ *   3. the tutor's six icon buttons (A218, review/tutor_box.php): first,
+ *      previous, next and last moment;
+ *   4. play the line (A181): the best line the comment talks about (or the
+ *      one Look deeper found) is played on the board move by move; any
+ *      other button returns to the game;
  *   5. "Look deeper" (A148): the engine worker searches the position on the
- *      board for about 10 seconds; the three best moves show as arrows and
- *      the best line can be played out.
+ *      board for about 10 seconds; the best moves show as arrows, a mate
+ *      always green (A220), and its line can be played out.
+ *   6. moves with a comment are coloured in the move list by the moment's mood (A218).
  *
  * Comments are only ever put in as text, never as HTML.
  */
@@ -40,7 +43,8 @@ const texts = root.dataset;
 
 const faceImage = root.querySelector('[data-tutor-face]');
 const commentBox = root.querySelector('[data-tutor-comment]');
-const linesBox = root.querySelector('[data-lines]');
+const lineButton = root.querySelector('[data-tutor-button="line"]');
+let lineToPlay = null;   // {fromIndex, moves} of the comment's line, or {positions} from Look deeper
 const deeperStatus = root.querySelector('[data-deeper-status]');
 
 // The positions that are moments: the tutor's stops.
@@ -82,7 +86,14 @@ function showReviewOf(shownReplay) {
 
 // ===== 3. Moments =====
 
-root.querySelector('[data-moment="next"]').addEventListener('click', () => {
+root.querySelector('[data-tutor-button="first"]').addEventListener('click', () => {
+    replay.show(momentIndexes.length > 0 ? momentIndexes[0] : 0);
+});
+root.querySelector('[data-tutor-button="last"]').addEventListener('click', () => {
+    replay.show(positions.length - 1);
+    showReviewEnd();
+});
+root.querySelector('[data-tutor-button="next"]').addEventListener('click', () => {
     const next = momentIndexes.find((index) => index > replay.current);
     replay.show(next === undefined ? positions.length - 1 : next);
     if (next === undefined) {
@@ -99,7 +110,7 @@ function showReviewEnd() {
         buttons: [{label: endText('end.again'), href: document.body.dataset.basePath + '/play'}],
     });
 }
-root.querySelector('[data-moment="previous"]').addEventListener('click', () => {
+root.querySelector('[data-tutor-button="previous"]').addEventListener('click', () => {
     const before = momentIndexes.filter((index) => index < replay.current);
     replay.show(before.length === 0 ? 0 : before[before.length - 1]);
 });
@@ -117,20 +128,23 @@ function linePositions(fen, moves, callback) {
     worker.postMessage({type: 'positions', id: id, fen: fen, moves: moves});
 }
 
-/** One play button per line; the lines start from the position before the move. */
+/** The line the play button plays: the best line, else the line after the move played. */
 function drawLineButtons(index, lines) {
-    linesBox.textContent = '';
-    for (const line of lines) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'button button-secondary';
-        button.textContent = '▶ ' + (line.kind === 'best' ? texts.textLineBest : texts.textLinePlayed);
-        button.addEventListener('click', () => {
-            linePositions(positions[index - 1].fen, line.moves, (linePositionsFound) => playLine(linePositionsFound));
-        });
-        linesBox.appendChild(button);
-    }
+    const line = lines.find((candidate) => candidate.kind === 'best') || lines[0] || null;
+    lineToPlay = line === null ? null : {fromIndex: index - 1, moves: line.moves};
+    lineButton.disabled = lineToPlay === null;
 }
+
+lineButton.addEventListener('click', () => {
+    if (lineToPlay === null) {
+        return;
+    }
+    if (lineToPlay.positions) {
+        playLine(lineToPlay.positions);
+        return;
+    }
+    linePositions(positions[lineToPlay.fromIndex].fen, lineToPlay.moves, (linePositionsFound) => playLine(linePositionsFound));
+});
 
 /** Plays a line's positions on the board, one by one, and offers the way back. */
 function playLine(linePositionsFound) {
@@ -138,14 +152,6 @@ function playLine(linePositionsFound) {
     if (linePositionsFound.length === 0) {
         return;
     }
-    const back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'button';
-    back.dataset.lineBack = '1';
-    back.textContent = texts.textBackToGame;
-    back.addEventListener('click', () => replay.show(replay.current, false));
-    linesBox.appendChild(back);
-
     let step = 0;
     const showStep = () => {
         const shown = linePositionsFound[step];
@@ -169,7 +175,7 @@ function stopLine() {
 
 // ===== 5. Look deeper (A148) =====
 
-const deeperButton = root.querySelector('[data-look-deeper]');
+const deeperButton = root.querySelector('[data-tutor-button="deeper"]');
 let deeperFor = -1;   // the position Look deeper is thinking about
 
 deeperButton.addEventListener('click', () => {
@@ -212,12 +218,17 @@ function showDeeper(result) {
     });
     deeperStatus.textContent = texts.textDeeperDone.replace('{depth}', String(result.depth));
     if (result.line.length > 0) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'button button-secondary';
-        button.textContent = '▶ ' + texts.textLineDeeper;
-        button.addEventListener('click', () => playLine(result.line));
-        linesBox.appendChild(button);
+        lineToPlay = {positions: result.line};
+        lineButton.disabled = false;
+    }
+}
+
+// ===== 6. Moments coloured in the move list (A218) =====
+
+for (const button of root.querySelectorAll('.replay-move')) {
+    const mood = positions[Number(button.dataset.index)].mood;
+    if (mood) {
+        button.classList.add('moment-' + mood);
     }
 }
 

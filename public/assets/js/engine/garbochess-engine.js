@@ -201,6 +201,11 @@ function quickValueIfPassing(fen) {
  * { move, centipawns, mateIn, isCapture, givesCheck, isGiveaway }
  * (the format move-chooser.js expects).
  */
+/** 0 for a queen promotion, 1 for any other move: the tie-break of scoreAllMoves. */
+function promotionRank(move) {
+    return FormatMove(move).endsWith("q") ? 0 : 1;
+}
+
 function scoreAllMoves(fen, depth, withoutReplies = false) {
     startFreshSearch();
     loadPosition(fen);
@@ -224,7 +229,9 @@ function scoreAllMoves(fen, depth, withoutReplies = false) {
     for (const fact of facts) {
         fact.rawScore = withoutReplies ? valueWithoutReply(fact.move) : searchAfterMove(fact.move, depth);
     }
-    facts.sort((first, second) => second.rawScore - first.rawScore);
+    // Best first; between equal scores a queen promotion comes before the
+    // other promotions (g8=Q# before g8=R#, which mates just as well).
+    facts.sort((first, second) => second.rawScore - first.rawScore || promotionRank(first.move) - promotionRank(second.move));
 
     markGiveaways(facts, passValue, depth);
     return facts.map(toScoredMove);

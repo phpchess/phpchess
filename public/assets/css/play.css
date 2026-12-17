@@ -432,10 +432,33 @@ details.confirm summary { cursor: pointer; }
         grid-template-columns: var(--replay-board-size) var(--replay-table-width);
         align-items: start;
     }
-    /* The side column is as tall as the board: the table takes what the comments leave. */
-    .replay-side { height: var(--replay-board-size); }
-    .replay-table-box { max-height: none; flex: 1 1 auto; min-height: 6rem; }
+    /* The move table starts level with the board and is exactly as tall (A219,
+       measured by replay.js); comments and the review's tutor follow under it. */
+    .replay-side { margin-top: var(--replay-board-offset, 0px); }
+    .replay-table-box { max-height: none; height: var(--replay-board-height, var(--replay-board-size)); flex: none; }
+    /* The review's side column is wider: the tutor's three boxes live there (A218). */
+    .replay:has(.review-tutor) .replay-layout { --replay-table-width: 17rem; }
 }
+
+/* The move list preference (A219): hidden always, or on a phone when "auto". */
+body[data-move-list="hide"] .replay-table-box { display: none; }
+@container (max-width: 37.49rem) {
+    body[data-move-list="auto"] .replay-table-box { display: none; }
+}
+
+/* --- The review's tutor in three boxes (A218) --- */
+.review-tutor { display: flex; flex-direction: column; gap: var(--space-2); }
+.review-tutor > div { padding: var(--space-2); border: 1px solid var(--colour-border); border-radius: 0.5rem; background: var(--colour-surface); }
+.review-tutor-face { text-align: center; }
+.review-tutor-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); justify-items: center; }
+.review-tutor-text .tutor-comment { margin: 0; font-size: var(--text-large); line-height: 1.5;   /* 16 px (A218) */ }
+.review-tutor-text [data-deeper-status]:empty { display: none; }
+
+/* Moments in the move list, in the moment's colour (A218, A129). */
+.replay-move.moment-found, .replay-move.moment-win { background: rgba(21, 120, 27, 0.18); }
+.replay-move.moment-missed, .replay-move.moment-loss { background: rgba(207, 34, 46, 0.18); }
+.replay-move.moment-threat { background: rgba(191, 135, 0, 0.22); }
+.replay-move.moment-neutral { background: rgba(9, 105, 218, 0.15); }
 
 /* The seven controls in one row under the board, centred, still big enough for a finger (A18). */
 .replay-controls {

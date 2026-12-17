@@ -53,6 +53,7 @@ final class PageRenderer
         private readonly ?array $serverMessage = null,
         private readonly array $menuSwitches = [],
         private readonly int $tutorNumber = Tutor::DEFAULT_TUTOR,
+        private readonly string $moveList = 'auto',
     ) {
     }
 
@@ -90,6 +91,7 @@ final class PageRenderer
             'isWide' => ($variables['isWide'] ?? false) === true,
             'showStrengthTestPopUp' => $this->takeStrengthTestPopUp(),
             'endCardJson' => $this->endCardJson($request->basePath),
+            'moveList' => $this->moveList,
         ]);
 
         return Response::html($layoutHtml, $status);

@@ -405,11 +405,18 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
     /* The menu becomes a side bar on the left (A68). */
     body.has-nav { padding-bottom: 0; }
     .site-frame { display: grid; grid-template-columns: 12rem minmax(0, 1fr); align-items: start; }
+    body.has-nav .site-frame > main { grid-column: 2; }
+    /* The side bar stays put while the page scrolls (A221): fixed under the
+       header, its own scroll when the menu is longer than the screen; the
+       page keeps its column on the right. */
     .site-nav {
-        position: sticky;
+        position: fixed;
         top: var(--header-height);
-        inset: auto;
-        height: calc(100vh - var(--header-height));
+        bottom: 0;
+        left: 0;
+        right: auto;
+        width: 12rem;
+        overflow-y: auto;
         border-top: 0;
         border-right: 1px solid var(--colour-border);
         padding: var(--space-3) var(--space-2);
@@ -432,6 +439,7 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
      * recognised as buttons), the admin menu sits beside the page (A71).
      */
     .is-admin-page .site-frame { grid-template-columns: 10rem minmax(0, 1fr); }
+    .is-admin-page .site-nav { width: 10rem; }
     .page-admin { display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--space-6); align-content: start; }
     .page-admin > * { grid-column: 2; }
     .page-admin > .admin-menu { grid-column: 1; grid-row: 1 / span 200; align-self: start; position: sticky; top: calc(var(--header-height) + var(--space-4)); }
