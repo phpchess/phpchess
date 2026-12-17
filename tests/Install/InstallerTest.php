@@ -6,6 +6,7 @@ namespace PhpChess\Tests\Install;
 
 use Closure;
 use PhpChess\Infra\Database;
+use PhpChess\Infra\Migration\MigrationRunner;
 use PhpChess\Kernel\Config;
 use PhpChess\Kernel\Kernel;
 use PhpChess\Tests\Support\TestBrowser;
@@ -73,11 +74,17 @@ final class InstallerTest extends TestCase
         // Step 5: migrations.
         self::assertStringContainsString('Step 5', $browser->get('/install')->body);
         // The steps run in batches of 10; each click runs the next batch, then it moves on (303).
+        // The limit grows with the migrations, so a new migration never breaks this test.
+        $allSteps = 0;
+        foreach (MigrationRunner::loadFolder(dirname(__DIR__, 2) . '/migrations') as $migration) {
+            $allSteps += count($migration->steps);
+        }
+        $batchesNeeded = intdiv($allSteps + 9, 10);
         $batches = 0;
         do {
             $batch = $browser->post('/install/migrations');
             $batches++;
-        } while ($batch->status === 200 && $batches < 10);
+        } while ($batch->status === 200 && $batches < $batchesNeeded + 1);
         self::assertSame(303, $batch->status);
         self::assertGreaterThan(1, $batches, 'more than one batch: resuming works through the web too');
 

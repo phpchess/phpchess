@@ -6,6 +6,7 @@ namespace PhpChess\Tests\Identity;
 
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\System\FeatureSwitches;
+use PhpChess\Domain\System\ServerSupport;
 use PhpChess\Http\Request;
 use PhpChess\Kernel\Access;
 use PhpChess\Kernel\Config;
@@ -48,6 +49,11 @@ final class AccessTest extends TestCase
 
         foreach ($this->routesWith([Access::MEMBERS, Access::TEACHERS, Access::ADMINS, Access::ADMINS_BEFORE_CONFIRMATION]) as $route) {
             $response = $this->open($browser, $route);
+            if (!$this->serverCanRun($route)) {
+                // This server lacks what the feature needs (GD, openssl, curl), so it stays off (K8).
+                self::assertSame(404, $response->status, "{$route->method} {$route->pattern} without server support");
+                continue;
+            }
             if (str_starts_with($route->pattern, '/api/')) {
                 // The API answers in JSON instead of sending to the login page.
                 self::assertSame(401, $response->status, "{$route->method} {$route->pattern}");
@@ -122,12 +128,29 @@ final class AccessTest extends TestCase
             $this->site->settings()->set('switch.' . $switch, false);
             self::assertSame(404, $this->open($this->site->browser(), $route)->status, "{$route->method} {$route->pattern} with {$switch} off");
 
+            // Switched on, the route answers, unless this server lacks what the
+            // feature needs (GD, openssl, curl): then it rightly stays off (K8).
             $this->site->settings()->set('switch.' . $switch, true);
-            self::assertNotSame(404, $this->open($this->site->browser(), $route)->status, "{$route->method} {$route->pattern} with {$switch} on");
+            $statusWhenOn = $this->open($this->site->browser(), $route)->status;
+            if ($this->serverCanRun($route)) {
+                self::assertNotSame(404, $statusWhenOn, "{$route->method} {$route->pattern} with {$switch} on");
+            } else {
+                self::assertSame(404, $statusWhenOn, "{$route->method} {$route->pattern} with {$switch} on, but no server support");
+            }
         }
     }
 
     // --- Helpers ---
+
+    /**
+     * False when the route's feature switch needs something this server's PHP
+     * lacks (ServerSupport); the tests then expect the feature to stay off, so
+     * they pass on any host, with or without GD, openssl or curl.
+     */
+    private function serverCanRun(Route $route): bool
+    {
+        return $route->featureSwitch === null || ServerSupport::canRun($route->featureSwitch);
+    }
 
     /** Opens a route: GET directly, POST after loading a page for the CSRF token. */
     private function open(TestBrowser $browser, Route $route): \PhpChess\Http\Response
