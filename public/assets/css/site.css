@@ -501,10 +501,10 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
         --menu-width: 12rem;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-end;
         position: fixed;
         z-index: 16;
-        top: var(--header-height);
+        top: calc(var(--header-height) + 1px);
         left: calc(var(--menu-width) - 1rem - 1px);
         width: 1rem;
         height: 1rem;
@@ -519,6 +519,8 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
         cursor: pointer;
     }
     .menu-fold:hover { background: var(--colour-surface); color: var(--colour-text); }
+    /* The triangle's drawing leaves a third of the 8px icon empty on its right; this pulls its tip onto the line. */
+    .menu-fold svg { margin-right: calc(-8px / 3); }
     .is-admin-page .menu-fold { --menu-width: 10rem; }
     html[data-menu-folded] .menu-fold { --menu-width: 4.5rem; }
     html[data-menu-folded] .menu-fold svg { transform: rotate(180deg); }
