@@ -118,7 +118,6 @@ function setUpBoard() {
     showMode(MODE_PLAY);
 }
 
-
 /** Works out every position from the start and the moves (UCI). */
 function rebuildPositions(moves) {
     const replay = new Chess(serverState.start_fen);
@@ -460,10 +459,6 @@ function applyServerState(newState) {
 }
 
 /**
- * Tells other scripts on the page the game's current state (Engine-1: the
- * computer opponent, computer-opponent.js, waits for its turn this way).
- */
-/**
  * Asks the server for the status line, game buttons and offers
  * (GET /games/{id}/parts, templates/play/game_parts.php) and swaps them in.
  */
@@ -503,6 +498,10 @@ function showGameEnd() {
     showEndCard(document.getElementById('board'), card);
 }
 
+/**
+ * Tells other scripts on the page the game's current state (Engine-1: the
+ * computer opponent, computer-opponent.js, waits for its turn this way).
+ */
 function announceState() {
     page.dispatchEvent(new CustomEvent('game-state', {detail: serverState}));
 }
@@ -826,9 +825,8 @@ sendQueuedMove();
 // answer here, so the board shows it like any other news.
 page.addEventListener('game-news', (event) => applyServerState(event.detail));
 
-// The tutor's panel (tutor-opponent.js, Tutor-10, A201) draws arrows and turns
-// the board round to show what the tutor sees. An empty list clears them.
-// Arrow kinds: "idea" (blue), "good" (green), "threat" (red).
+// The tutor's panel (tutor-opponent.js, Tutor-10, A201) draws on the board and
+// turns it round to show what the tutor sees. An empty list clears them.
 // The tutor's drawings (Tutor-10, A213), in the colours of A129: green good,
 // red threat, yellow alternative, blue note or idea. An item without a type
 // is an arrow; a "ring" circles a square; an "area" shades squares (the pawn's square).

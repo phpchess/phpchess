@@ -201,6 +201,7 @@ The code explains itself: what it does and how it reaches the database. It never
 6. **Technical tags**: tags that PHPStan reads stay formal, on their own line under the plain sentence, marked for the reader: `@return array{challenge_id: int, token: string} (PHPStan strict code check)`.
 7. **Unique banners across the repository**: every title starts with its file's subject (`CHALLENGES: ACCEPT A CHALLENGE`), so no two banners anywhere share a title. `php tools/check-banners.php --write` collects all banners into one generated reference file, `docs/BANNER_INDEX.md`: the structure index that a reader or modder searches, then extends in the same structure. A plain run (and CI) fails on a duplicate title, a public function without a banner, or an index that no longer matches the code. While the rewrite is under way, the stricter rules apply to the folders listed in `tools/rewritten-areas.php`.
 8. **Layout**: spaces, not tabs (PSR-12).
+9. **Splitting a file**: a long file is not split for its length. Split only when it is worth it: a part with its own job and its own dependencies that others use alone, a real gain in speed, or flexibility that matters (a part that must change or be replaced on its own). Otherwise the file stays whole and gets clear section banners, so a reader follows one page instead of jumping between files.
 
 Worked example (the shape, shortened):
 
