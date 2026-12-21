@@ -5,6 +5,10 @@
         { "name": "pawn forks knight and bishop", "fen": "4k3/8/8/2n1b3/8/2PP4/8/4K3 w - - 0 1", "move": "d3d4", "kind": "fork", "expected": true },
         { "name": "knight attacks only the king", "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "move": "b5d6", "kind": "fork", "expected": false },
         { "name": "knight attacks two defended pawns", "fen": "4k3/1p3p2/2p1p3/8/8/5N2/8/4K3 w - - 0 1", "move": "f3d4", "kind": "fork", "expected": false },
+        { "name": "pawn promotes to a knight that forks king and rook", "fen": "8/2r1P3/5k2/8/8/8/8/K7 w - - 0 1", "move": "e7e8n", "kind": "fork", "expected": true },
+        { "name": "pawn promotes to a queen that forks nothing", "fen": "8/2r1P3/5k2/8/8/8/8/K7 w - - 0 1", "move": "e7e8q", "kind": "fork", "expected": false },
+        { "name": "en passant pawn forks, defended once the taken pawn is gone", "fen": "3r2k1/2r1n3/8/3pP3/8/8/8/3R3K w - d6 0 2", "move": "e5d6", "kind": "fork", "expected": true },
+        { "name": "en passant pawn forks but hangs", "fen": "3r2k1/2r1n3/8/3pP3/8/8/8/7K w - d6 0 2", "move": "e5d6", "kind": "fork", "expected": false },
 
         { "name": "bishop pins knight to king", "fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1", "move": "f1b5", "kind": "pin", "expected": true },
         { "name": "rook pins knight to queen", "fen": "3q2k1/8/8/3n4/8/8/8/R5K1 w - - 0 1", "move": "a1d1", "kind": "pin", "expected": true },
