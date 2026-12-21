@@ -395,19 +395,6 @@ final class GameRepository extends Repository
         $this->database->run('UPDATE ' . $this->table('games') . ' SET rematch_game_id = ?, rematch_offered_by = NULL WHERE id = ?', [$rematchGameId, $gameId]);
     }
 
-    /*******************************************
-     * GAME TABLES: IS THIS A COMPUTER ACCOUNT *
-     *******************************************/
-
-    /** True when the user is a computer player's account (read from the users table). */
-    public function isComputerAccount(int $userId): bool
-    {
-        return $this->database->fetchValue(
-            'SELECT computer_player_id FROM ' . $this->table('users') . ' WHERE id = ?',
-            [$userId],
-        ) !== null;
-    }
-
     /*********************************
      * GAME TABLES: STORE A DEADLINE *
      *********************************/

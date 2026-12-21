@@ -259,14 +259,33 @@ final class Challenges
         return ['game_id' => null, 'challenge_id' => $this->createOpen($userId, $colour, $daysPerMove, $isRated, $now, $wantedControl ?? '')];
     }
 
+    /*****************************************************
+     * CHALLENGES: HOW LONG EACH KIND OF CHALLENGE WAITS *
+     *****************************************************/
+
+    /**
+     * How many days an open, a direct and an invite challenge wait before
+     * they expire: the admin's settings, kept within 1 to 365.
+     *
+     * @return array{open: int, direct: int, invite: int} (PHPStan strict code check)
+     */
+    public function waitDays(): array
+    {
+        return [
+            'open' => $this->expiryDays('challenge.open_days', 7),
+            'direct' => $this->expiryDays('challenge.direct_days', 14),
+            'invite' => $this->expiryDays('challenge.invite_days', 7),
+        ];
+    }
+
     /*************************************
      * CHALLENGES: HIGHEST DAYS PER MOVE *
      *************************************/
 
-    /** The admin's highest days per move. */
+    /** The admin's highest days per move, as Games reads it. */
     public function maximumDays(): int
     {
-        return Clocks::limitDays($this->settings->getInt('play.max_days_per_move', Clocks::DEFAULT_MAX_DAYS), Clocks::HIGHEST_ALLOWED_DAYS);
+        return $this->games->maximumDays();
     }
 
     /***************************************

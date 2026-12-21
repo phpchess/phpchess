@@ -357,7 +357,7 @@ final class ChallengeController
     {
         $play = $this->services->play();
         $games = $play->games();
-        $settings = $this->services->settings();
+        $waitDays = $play->challenges()->waitDays();
 
         return [
             'timeControls' => $games->allowedTimeControls(),
@@ -366,9 +366,9 @@ final class ChallengeController
             'maximumDays' => $games->maximumDays(),
             'abortRule' => $games->abortRule(),
             'vacationDays' => Vacations::DAYS_PER_YEAR,
-            'openDays' => $settings->getInt('challenge.open_days', 7),
-            'directDays' => $settings->getInt('challenge.direct_days', 14),
-            'inviteDays' => $settings->getInt('challenge.invite_days', 7),
+            'openDays' => $waitDays['open'],
+            'directDays' => $waitDays['direct'],
+            'inviteDays' => $waitDays['invite'],
             'deliveryWaitMs' => TimedClock::MAX_DELIVERY_WAIT_MS,
             'lagAllowanceMs' => TimedClock::LAG_ALLOWANCE_MS,
             'onlineSeconds' => Games::ONLINE_SECONDS,

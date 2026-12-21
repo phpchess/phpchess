@@ -84,17 +84,23 @@ chosen rating range).
 
 Tables: challenges, games, notices, settings
 
-**CHALLENGES: HIGHEST DAYS PER MOVE** (line 262) · `maximumDays()`
-The admin's highest days per move.
+**CHALLENGES: HOW LONG EACH KIND OF CHALLENGE WAITS** (line 262) · `waitDays()`
+How many days an open, a direct and an invite challenge wait before
+they expire: the admin's settings, kept within 1 to 365.
 
 Tables: settings
 
-**CHALLENGES: START POSITIONS ALLOWED** (line 272) · `isFenAllowed()`
+**CHALLENGES: HIGHEST DAYS PER MOVE** (line 281) · `maximumDays()`
+The admin's highest days per move, as Games reads it.
+
+Tables: games
+
+**CHALLENGES: START POSITIONS ALLOWED** (line 291) · `isFenAllowed()`
 True when the admin lets players give a start position in direct and invite challenges.
 
 Tables: settings
 
-**CHALLENGES: CHECKS ON THE INPUT** (line 282) · `checkedDays()`, `checkedTimeControl()`, `checkedFen()`, `checkedColour()`, `expiryDays()`, `colours()`
+**CHALLENGES: CHECKS ON THE INPUT** (line 301) · `checkedDays()`, `checkedTimeControl()`, `checkedFen()`, `checkedColour()`, `expiryDays()`, `colours()`
 
 Tables: games, settings
 
@@ -189,7 +195,7 @@ can change the pace (timed or correspondence).
 
 Tables: game_moves, games, notices, rating_history, ratings, school_class_members, school_classes, settings, users, vacation_days
 
-**GAMES: START A GAME** (line 88) · `start()`
+**GAMES: START A GAME** (line 90) · `start()`
 Starts a game and returns its id: correspondence with days per move,
 or timed when a time control ("5+3") is given. Refuses a guest login,
 a start position that is broken or already over, two players a
@@ -198,39 +204,39 @@ limit the admin does not allow.
 
 Tables: game_moves, games, school_class_members, school_classes, settings, users, vacation_days
 
-**GAMES: START A TOURNAMENT GAME** (line 109) · `startForTournament()`
+**GAMES: START A TOURNAMENT GAME** (line 111) · `startForTournament()`
 Starts a tournament game and returns its id. The same as start(), but
 a guest login of the tournament may play, and the live-game limits do
 not hold back a round that the organiser has started.
 
 Tables: game_moves, games, school_class_members, school_classes, settings, users, vacation_days
 
-**GAMES: HELPERS FOR STARTING** (line 123) · `startGame()`
+**GAMES: HELPERS FOR STARTING** (line 125) · `startGame()`
 The common part of start() and startForTournament().
 
 Tables: game_moves, games, school_class_members, school_classes, settings, users, vacation_days
 
-**GAMES: CHECK A SCHOOL'S CLASS RULE** (line 165) · `checkClassRule()`
+**GAMES: CHECK A SCHOOL'S CLASS RULE** (line 167) · `checkClassRule()`
 Refuses a game between two users the school's class rule keeps apart.
 
 Tables: school_class_members, school_classes, users
 
-**GAMES: CHECK A START POSITION** (line 177) · `checkedStartPosition()`
+**GAMES: CHECK A START POSITION** (line 179) · `checkedStartPosition()`
 Reads a start position (FEN; empty for the normal start) and refuses one that is broken or where the game would already be over.
 
-**GAMES: PLAY A MOVE** (line 196) · `move()`
+**GAMES: PLAY A MOVE** (line 198) · `move()`
 Plays a move for a player ($moveText in UCI "e2e4" or SAN "Nf3";
 $expectedPly the number of moves the board showed) and returns the
 game after it. Refuses when it is not the player's game or turn, the
 game is over, the board was out of date or the move is illegal.
 
+Tables: game_moves, games, notices, rating_history, ratings, users, vacation_days
+
+**GAMES: HELPERS FOR PLAYING A MOVE** (line 256) · `playLocked()`, `playWaitingPremove()`
+
 Tables: game_moves, games, notices, rating_history, ratings, vacation_days
 
-**GAMES: HELPERS FOR PLAYING A MOVE** (line 254) · `playLocked()`, `playWaitingPremove()`
-
-Tables: game_moves, games, notices, rating_history, ratings, vacation_days
-
-**GAMES: LEAVE A PREMOVE** (line 322) · `premove()`
+**GAMES: LEAVE A PREMOVE** (line 324) · `premove()`
 Leaves a premove while the opponent is to move (timed games only).
 $expectedPly is the ply the player's board showed: the premove is
 played right after the opponent's next move. A new premove replaces
@@ -238,12 +244,12 @@ the old one. Refuses a correspondence game or an out-of-date board.
 
 Tables: game_moves, games
 
-**GAMES: TAKE A PREMOVE BACK** (line 350) · `clearPremove()`
+**GAMES: TAKE A PREMOVE BACK** (line 352) · `clearPremove()`
 Takes the player's waiting premove back; nothing happens when there is none.
 
 Tables: game_moves, games
 
-**GAMES: TAKE BACK THE LAST MOVE** (line 365) · `takeBack()`
+**GAMES: TAKE BACK THE LAST MOVE** (line 367) · `takeBack()`
 Takes back the player's own last move. Only the ladder's tutor games
 allow this, and the caller checks that it is one. Refuses when the
 page is out of date ($expectedPly) or the last move was not the
@@ -251,10 +257,10 @@ player's.
 
 Tables: game_moves, games
 
-**GAMES: READ A MOVE FROM TEXT** (line 392) · `readMove()`
+**GAMES: READ A MOVE FROM TEXT** (line 394) · `readMove()`
 The legal move for UCI or SAN text, or null. SAN is compared without its "+" or "#".
 
-**GAMES: END A GAME** (line 414) · `end()`
+**GAMES: END A GAME** (line 416) · `end()`
 Ends a running game with a result and a reason. Returns true when this
 call ended it, false when it had already ended (nothing changes then).
 $countsForRating false keeps the ratings as they are, for a game
@@ -262,7 +268,7 @@ decided without being played out (a tournament forfeit).
 
 Tables: game_moves, games, notices, rating_history, ratings
 
-**GAMES: CORRECT A RESULT** (line 437) · `correctResult()`
+**GAMES: CORRECT A RESULT** (line 439) · `correctResult()`
 Corrects the result of a finished game: an organiser's or admin's
 decision, for example after a dispute. The ratings stay as they were
 (each game is rated once); the tournament board takes the new result.
@@ -270,42 +276,42 @@ Returns false when the game is not finished; refuses an unknown result.
 
 Tables: game_moves, games
 
-**GAMES: WRITING THE RESULT** (line 465) · `finish()`
+**GAMES: WRITING THE RESULT** (line 467) · `finish()`
 The one place that writes a result. The game row must be locked and
 running; then the result is written, the ratings applied once, the
 tournament board told and both players told.
 
 Tables: game_moves, games, notices, rating_history, ratings
 
-**GAMES: RESIGN** (line 487) · `resign()`
+**GAMES: RESIGN** (line 489) · `resign()`
 The player gives up; the opponent wins. Refuses a game that is over or not the player's.
 
 Tables: game_moves, games, notices, rating_history, ratings
 
-**GAMES: OFFER A DRAW** (line 501) · `offerDraw()`
+**GAMES: OFFER A DRAW** (line 503) · `offerDraw()`
 Offers a draw. When the opponent already offered one, the game is drawn at once.
 
 Tables: game_moves, games, notices, rating_history, ratings
 
-**GAMES: ACCEPT A DRAW** (line 520) · `acceptDraw()`
+**GAMES: ACCEPT A DRAW** (line 522) · `acceptDraw()`
 Accepts the opponent's draw offer; refuses when there is none.
 
 Tables: game_moves, games, notices, rating_history, ratings
 
-**GAMES: DECLINE A DRAW** (line 536) · `declineDraw()`
+**GAMES: DECLINE A DRAW** (line 538) · `declineDraw()`
 Declines the opponent's draw offer; nothing happens when there is none.
 
 Tables: game_moves, games
 
-**GAMES: STILL EARLY ENOUGH TO ABORT** (line 551) · `canStillAbort()`
+**GAMES: STILL EARLY ENOUGH TO ABORT** (line 553) · `canStillAbort()`
 True when the game is running and still early enough to abort.
 
-**GAMES: THE ADMIN'S ABORT RULE** (line 561) · `abortRule()`
+**GAMES: THE ADMIN'S ABORT RULE** (line 563) · `abortRule()`
 The admin's abort rule: allowed, loss or ask_admin.
 
 Tables: settings
 
-**GAMES: ABORT A GAME** (line 573) · `abort()`
+**GAMES: ABORT A GAME** (line 575) · `abort()`
 Aborts a game before the first move, as the admin's rule says:
 - allowed: the game ends "aborted", never rated, but kept on record;
 - loss:    the player who aborts loses the game;
@@ -313,52 +319,52 @@ Aborts a game before the first move, as the admin's rule says:
 
 Tables: game_moves, games, notices, rating_history, ratings, settings
 
-**GAMES: END A GAME PAST ITS DEADLINE** (line 604) · `endIfOverdue()`
+**GAMES: END A GAME PAST ITS DEADLINE** (line 606) · `endIfOverdue()`
 For the clock job: ends the game on time when the player to move has
 passed the deadline; the opponent wins, or it is a draw when the
 opponent could never mate. Vacation days taken after the deadline was
 set push it later instead. Returns true when the game ended.
 
-Tables: game_moves, games, notices, rating_history, ratings, vacation_days
+Tables: game_moves, games, notices, rating_history, ratings, users, vacation_days
 
-**GAMES: TIME LEFT ON THE RUNNING CLOCK** (line 646) · `runningClockLeft()`
+**GAMES: TIME LEFT ON THE RUNNING CLOCK** (line 648) · `runningClockLeft()`
 The time left on the running clock of a timed game now, in ms (zero or
 below when the flag has fallen); null for a correspondence game or a
 finished one.
 
-**GAMES: END A TIMED GAME WHOSE FLAG FELL** (line 664) · `endIfFlagged()`
+**GAMES: END A TIMED GAME WHOSE FLAG FELL** (line 666) · `endIfFlagged()`
 Ends a timed game on time when the running clock has reached zero.
 Checked inside the lock, so a move arriving at the same moment is
 either before the flag or after it, never both. Called by every poll
 of the board and by the clock job. Returns true when the game ended.
 
-Tables: game_moves, games, notices, rating_history, ratings
+Tables: game_moves, games, notices, rating_history, ratings, users
 
-**GAMES: HELPERS FOR ENDING ON TIME** (line 691) · `finishOnTime()`
+**GAMES: HELPERS FOR ENDING ON TIME** (line 693) · `finishOnTime()`
 Ends the locked game on time for the player to move: the opponent wins,
 or it is a draw when the opponent could never mate. In a timed game
 the fallen clock is set to zero first.
 
-Tables: game_moves, games, notices, rating_history, ratings
+Tables: game_moves, games, notices, rating_history, ratings, users
 
-**GAMES: PROPOSE A NEW PACE** (line 735) · `proposePace()`
+**GAMES: PROPOSE A NEW PACE** (line 737) · `proposePace()`
 Proposes a new pace: a time control ("10+5") or days per move ("3d").
 When the opponent already proposed the same, it is agreed at once.
 Refuses the pace the game already has, or one the admin does not allow.
 
 Tables: game_moves, games, settings, vacation_days
 
-**GAMES: ACCEPT A NEW PACE** (line 761) · `acceptPace()`
+**GAMES: ACCEPT A NEW PACE** (line 763) · `acceptPace()`
 Accepts the opponent's pace proposal: the game changes pace now. Refuses when there is none.
 
 Tables: game_moves, games, settings, vacation_days
 
-**GAMES: DECLINE A NEW PACE** (line 777) · `declinePace()`
+**GAMES: DECLINE A NEW PACE** (line 779) · `declinePace()`
 Declines the opponent's pace proposal, or takes back one's own.
 
 Tables: game_moves, games
 
-**GAMES: HELPERS FOR CHANGING PACE** (line 792) · `changePace()`
+**GAMES: HELPERS FOR CHANGING PACE** (line 794) · `changePace()`
 Changes the pace of the locked game. To timed: both players must be
 online and within the live-game limits; both clocks restart at the
 base time. To correspondence: the days per move start now. The rating
@@ -366,55 +372,55 @@ category (speed) stays the one the game started with.
 
 Tables: game_moves, games, settings, vacation_days
 
-**GAMES: PACE AS TEXT** (line 824) · `paceOf()`, `checkedPaceOffer()`
+**GAMES: PACE AS TEXT** (line 826) · `paceOf()`, `checkedPaceOffer()`
 
 Tables: settings
 
-**GAMES: TIME CONTROLS PLAYERS MAY CHOOSE** (line 850) · `allowedTimeControls()`
+**GAMES: TIME CONTROLS PLAYERS MAY CHOOSE** (line 852) · `allowedTimeControls()`
 The time controls players may choose now, fastest first: those at or
 above the admin's floor.
 
 Tables: settings
 
-**GAMES: MOST TIMED GAMES ON THE SITE** (line 865) · `maxLiveGames()`
+**GAMES: MOST TIMED GAMES ON THE SITE** (line 867) · `maxLiveGames()`
 The admin's limit on timed games running at once on the whole site.
 
 Tables: settings
 
-**GAMES: MOST TIMED GAMES PER PLAYER** (line 875) · `maxLiveGamesPerPlayer()`
+**GAMES: MOST TIMED GAMES PER PLAYER** (line 877) · `maxLiveGamesPerPlayer()`
 The admin's limit on timed games one player may have running at once.
 
 Tables: settings
 
-**GAMES: HIGHEST DAYS PER MOVE** (line 885) · `maximumDays()`
+**GAMES: HIGHEST DAYS PER MOVE** (line 887) · `maximumDays()`
 The admin's highest days per move.
 
 Tables: settings
 
-**GAMES: CHECK A TIME CONTROL** (line 895) · `checkedTimeControl()`
+**GAMES: CHECK A TIME CONTROL** (line 897) · `checkedTimeControl()`
 Reads a time control ("5+3") players may choose now; refuses any other.
 
 Tables: settings
 
-**GAMES: CHECK THE LIVE-GAME LIMITS** (line 910) · `checkLiveLimits()`
+**GAMES: CHECK THE LIVE-GAME LIMITS** (line 912) · `checkLiveLimits()`
 Refuses a new timed game when the site or one of the players is at the
 admin's limit.
 
 Tables: game_moves, games, settings
 
-**GAMES: RECOMPUTE A PLAYER'S DEADLINES** (line 932) · `recomputeDeadlinesOf()`
+**GAMES: RECOMPUTE A PLAYER'S DEADLINES** (line 934) · `recomputeDeadlinesOf()`
 Works out again the deadline of every correspondence game where the player is to move (after a vacation change).
 
 Tables: game_moves, games, vacation_days
 
-**GAMES: ADJUDICATE A GAME** (line 948) · `adjudicate()`
+**GAMES: ADJUDICATE A GAME** (line 950) · `adjudicate()`
 An admin sets the result of a running game, with a reason key from the
 admin's list. Goes through end() like every other ending; returns
 false when the game had already ended, refuses an unknown result.
 
 Tables: game_moves, games, notices, rating_history, ratings
 
-**GAMES: OFFER OR ACCEPT A REMATCH** (line 966) · `rematch()`
+**GAMES: OFFER OR ACCEPT A REMATCH** (line 968) · `rematch()`
 Offers a rematch of a finished game, or accepts the opponent's offer:
 then a new game starts with the colours swapped, the same days per
 move and rated setting, and its id is returned. Returns null while the
@@ -422,14 +428,14 @@ offer waits for the opponent. Refuses a game still running.
 
 Tables: game_moves, games, notices, school_class_members, school_classes, settings, users, vacation_days
 
-**GAMES: NOTE THAT A PLAYER IS LOOKING** (line 1003) · `markSeen()`
+**GAMES: NOTE THAT A PLAYER IS LOOKING** (line 1005) · `markSeen()`
 Notes that a player has the board open now, so their opponent's moves arrive live.
 
 Tables: game_moves, games
 
-**GAMES: SHARED HELPERS** (line 1016) · `lockedPlayerGame()`, `lockedRunningPlayerGame()`, `lastMoveMatches()`, `repetitionKeys()`, `vacationDaysOf()`, `resultForWinner()`
+**GAMES: SHARED HELPERS** (line 1018) · `lockedPlayerGame()`, `lockedRunningPlayerGame()`, `lastMoveMatches()`, `repetitionKeys()`, `vacationDaysOf()`, `isComputerAccount()`, `resultForWinner()`
 
-Tables: game_moves, games, vacation_days
+Tables: game_moves, games, users, vacation_days
 
 ## src/Domain/Play/PlayRefused.php
 
@@ -911,7 +917,7 @@ findForUpdate() locks the game row and must be called inside a
 transaction; writeResult() is the only code that writes a result, and
 only Games calls it, with the row locked.
 
-Tables: game_moves, games, users
+Tables: game_moves, games
 
 **GAME TABLES: CREATE A CORRESPONDENCE GAME** (line 26) · `create()`
 Creates a running game with days per move and returns its id.
@@ -1033,24 +1039,19 @@ Links the game to its rematch and clears the offer.
 
 Tables: games
 
-**GAME TABLES: IS THIS A COMPUTER ACCOUNT** (line 398) · `isComputerAccount()`
-True when the user is a computer player's account (read from the users table).
-
-Tables: users
-
-**GAME TABLES: STORE A DEADLINE** (line 411) · `setDeadline()`
+**GAME TABLES: STORE A DEADLINE** (line 398) · `setDeadline()`
 Stores the move deadline, or clears it with null.
 
 Tables: games
 
-**GAME TABLES: STORE BOTH CLOCKS** (line 424) · `setClocks()`
+**GAME TABLES: STORE BOTH CLOCKS** (line 411) · `setClocks()`
 Writes both clocks after a move in a timed game, inside the move
 transaction: the new turn begins now and is not yet delivered.
 The deadline is the latest moment the new mover's flag can fall.
 
 Tables: games
 
-**GAME TABLES: NOTE WHEN A MOVE WAS DELIVERED** (line 442) · `markDelivered()`
+**GAME TABLES: NOTE WHEN A MOVE WAS DELIVERED** (line 429) · `markDelivered()`
 Notes the moment the player to move first received the last move, so
 the wait does not count as thinking time. Only the first delivery of this very turn
 counts: the ply and "not yet delivered" are part of the condition, so
@@ -1058,32 +1059,32 @@ a poll that read the game before a newer move can not mark that one.
 
 Tables: games
 
-**GAME TABLES: STORE A PREMOVE** (line 461) · `setPremove()`
+**GAME TABLES: STORE A PREMOVE** (line 448) · `setPremove()`
 Stores a premove, or clears it with nulls.
 
 Tables: games
 
-**GAME TABLES: STORE A PACE OFFER** (line 474) · `setPaceOffer()`
+**GAME TABLES: STORE A PACE OFFER** (line 461) · `setPaceOffer()`
 Stores a pace proposal ("10+5" or "3d"), or clears it with nulls.
 
 Tables: games
 
-**GAME TABLES: SWITCH TO TIMED** (line 487) · `switchToTimed()`
+**GAME TABLES: SWITCH TO TIMED** (line 474) · `switchToTimed()`
 Makes the game timed: both clocks restart at the base time, the mover's clock runs from now.
 
 Tables: games
 
-**GAME TABLES: SWITCH TO CORRESPONDENCE** (line 502) · `switchToCorrespondence()`
+**GAME TABLES: SWITCH TO CORRESPONDENCE** (line 489) · `switchToCorrespondence()`
 Makes the game correspondence: days per move, no clocks, no premove.
 
 Tables: games
 
-**GAME TABLES: NOTE THAT A PLAYER IS LOOKING** (line 517) · `markSeen()`
+**GAME TABLES: NOTE THAT A PLAYER IS LOOKING** (line 504) · `markSeen()`
 Notes that a player ('w' or 'b') has the game open now, for live delivery.
 
 Tables: games
 
-**GAME TABLES: HELPERS** (line 528) · `dateTimeMs()`, `toGames()`, `toGame()`
+**GAME TABLES: HELPERS** (line 515) · `dateTimeMs()`, `toGames()`, `toGame()`
 
 ## src/Infra/Play/VacationRepository.php
 

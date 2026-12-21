@@ -17,6 +17,7 @@ use PhpChess\Domain\Notify\Notices;
 use PhpChess\Domain\Rating\Ratings;
 use PhpChess\Domain\School\ClassRules;
 use PhpChess\Domain\Tournament\TournamentResults;
+use PhpChess\Infra\Computer\ComputerAccountRepository;
 use PhpChess\Infra\Database;
 use PhpChess\Infra\Play\GameRepository;
 use PhpChess\Infra\Play\VacationRepository;
@@ -77,6 +78,7 @@ final class Games
         private readonly Database $database,                            // the database connection, for the transactions
         private readonly GameRepository $games,                         // the games and game_moves tables
         private readonly VacationRepository $vacations,                 // the vacation_days table
+        private readonly ComputerAccountRepository $computerAccounts,   // which users are computer players (users table)
         private readonly Ratings $ratings,                              // applies a result to the ratings (ratings and rating_history tables)
         private readonly Notices $notices,                              // tells players about their games (notices table)
         private readonly SettingsRepository $settings,                  // the admin's settings (settings table)
@@ -628,7 +630,7 @@ final class Games
             $deadline = Clocks::deadline($turnStartedAt, $game->daysPerMove, $this->vacationDaysOf($moverId, $turnStartedAt));
             // A computer player moves when its opponent's page is open:
             // it never loses on time; its deadline simply moves on.
-            if ($deadline <= $now && $this->games->isComputerAccount($moverId)) {
+            if ($deadline <= $now && $this->isComputerAccount($moverId)) {
                 $deadline = Clocks::deadline($now, $game->daysPerMove, []);
             }
             if ($deadline > $now) {
@@ -715,7 +717,7 @@ final class Games
         // while its opponent has the board open. When its time runs out because
         // the player left the board, the player loses, as if they had resigned.
         $moverId = $lockedGame->playerToMoveId();
-        if ($lockedGame->isTimed() && $this->games->isComputerAccount($moverId)) {
+        if ($lockedGame->isTimed() && $this->isComputerAccount($moverId)) {
             $humanId = $moverId === $lockedGame->whiteId ? $lockedGame->blackId : $lockedGame->whiteId;
             $seenAt = $lockedGame->seenAtBy($humanId);
             if ($seenAt === null || $now - $seenAt > self::ONLINE_SECONDS) {
@@ -1075,6 +1077,12 @@ final class Games
     private function vacationDaysOf(int $userId, int $from): array
     {
         return $this->vacations->daysFrom($userId, gmdate('Y-m-d', $from));
+    }
+
+    /** True when the user is a computer player's account. */
+    private function isComputerAccount(int $userId): bool
+    {
+        return $this->computerAccounts->computerPlayerIdOf($userId) !== null;
     }
 
     /** The result for a win by a colour ('w' or 'b'). */

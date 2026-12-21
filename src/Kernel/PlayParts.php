@@ -80,6 +80,7 @@ final class PlayParts
             $this->database,
             $this->gameRepository(),
             new VacationRepository($this->database),
+            new ComputerAccountRepository($this->database),
             $this->ratings(),
             $this->notices(),
             $this->settings,
