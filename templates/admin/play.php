@@ -13,7 +13,7 @@
 
 use PhpChess\Domain\Identity\Preferences;
 use PhpChess\Domain\Notify\MoveEmails;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\Play\TimeControl;
 
 ?>
@@ -32,7 +32,7 @@ use PhpChess\Domain\Play\TimeControl;
 
     <fieldset>
         <legend><?= e($t->text('admin.play.abort_rule')) ?></legend>
-        <?php foreach (Games::ABORT_RULES as $rule) : ?>
+        <?php foreach (GameEndings::ABORT_RULES as $rule) : ?>
             <label class="checkbox"><input type="radio" name="abort_rule" value="<?= e($rule) ?>"<?= $rule === $abortRule ? ' checked' : '' ?>> <?= e($t->text('admin.play.abort_rule.' . $rule)) ?></label>
         <?php endforeach; ?>
     </fieldset>

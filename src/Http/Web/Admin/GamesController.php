@@ -8,7 +8,9 @@ use PhpChess\Domain\Identity\Preferences;
 use PhpChess\Domain\Notify\MoveEmails;
 use PhpChess\Domain\Play\Clocks;
 use PhpChess\Domain\Play\Game;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\PlayLimits;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Domain\Play\TimeControl;
 use PhpChess\Http\GamePoll;
@@ -76,7 +78,7 @@ final class GamesController
             return $this->adminPages->redirect($request, '/admin/games', 'error', 'admin.games.reason_needed');
         }
         try {
-            $hasEnded = $this->services->play()->games()->adjudicate($gameId, $result, $reason, $this->services->now);
+            $hasEnded = $this->services->play()->gameEndings()->adjudicate($gameId, $result, $reason, $this->services->now);
         } catch (PlayRefused) {
             return $this->adminPages->redirect($request, '/admin/games', 'error', 'play.result_invalid');
         }
@@ -126,7 +128,7 @@ final class GamesController
         return $this->adminPages->render($request, 'admin/play', 'admin.play.title', [
             'maxDaysPerMove' => $this->services->play()->challenges()->maximumDays(),
             'ratingStart' => $this->services->play()->ratings()->startValue(),
-            'abortRule' => $this->services->play()->games()->abortRule(),
+            'abortRule' => $this->services->play()->gameEndings()->abortRule(),
             'openDays' => $settings->getInt('challenge.open_days', 7),
             'directDays' => $settings->getInt('challenge.direct_days', 14),
             'inviteDays' => $settings->getInt('challenge.invite_days', 7),
@@ -137,8 +139,8 @@ final class GamesController
             'emailDelayMinutes' => $settings->getInt('mail.move_email_delay_minutes', 60),
             'adjudicationReasons' => implode(', ', $this->adjudicationReasons()),
             'minTimeControl' => $settings->getString('play.min_time_control', TimeControl::DEFAULT_FLOOR),
-            'maxLiveGames' => $this->services->play()->games()->maxLiveGames(),
-            'maxLiveGamesPerPlayer' => $this->services->play()->games()->maxLiveGamesPerPlayer(),
+            'maxLiveGames' => $this->services->play()->playLimits()->maxLiveGames(),
+            'maxLiveGamesPerPlayer' => $this->services->play()->playLimits()->maxLiveGamesPerPlayer(),
             'pollFastMs' => $settings->getInt('play.poll_fast_ms', GamePoll::DEFAULT_FAST_MS),
             'pollOwnMs' => $settings->getInt('play.poll_own_ms', GamePoll::DEFAULT_OWN_MOVE_MS),
             'pollSlowMs' => $settings->getInt('play.poll_slow_ms', GamePoll::DEFAULT_SLOW_MS),
@@ -152,7 +154,7 @@ final class GamesController
         $settings->set('play.max_days_per_move', Clocks::limitDays((int) $request->formValue('max_days_per_move', '30'), Clocks::HIGHEST_ALLOWED_DAYS));
         $settings->set('rating.start_value', max(100, min(3000, (int) $request->formValue('rating_start', (string) Ratings::DEFAULT_START_VALUE))));
         $abortRule = $request->formValue('abort_rule');
-        $settings->set('play.abort_rule', in_array($abortRule, Games::ABORT_RULES, true) ? $abortRule : Games::ABORT_ALLOWED);
+        $settings->set('play.abort_rule', in_array($abortRule, GameEndings::ABORT_RULES, true) ? $abortRule : GameEndings::ABORT_ALLOWED);
         foreach (['open_days' => 7, 'direct_days' => 14, 'invite_days' => 7] as $name => $default) {
             $settings->set('challenge.' . $name, max(1, min(365, (int) $request->formValue($name, (string) $default))));
         }
@@ -183,7 +185,7 @@ final class GamesController
         // --- Timed play (A12, G-18, API-03, A46) ---
         $floor = $request->formValue('min_time_control');
         $settings->set('play.min_time_control', in_array($floor, TimeControl::FLOORS, true) ? $floor : TimeControl::DEFAULT_FLOOR);
-        $settings->set('play.max_live_games', max(1, min(10000, (int) $request->formValue('max_live_games', (string) Games::DEFAULT_MAX_LIVE_GAMES))));
+        $settings->set('play.max_live_games', max(1, min(10000, (int) $request->formValue('max_live_games', (string) PlayLimits::DEFAULT_MAX_LIVE_GAMES))));
         $settings->set('play.max_live_games_per_player', max(1, min(100, (int) $request->formValue('max_live_games_per_player', '1'))));
         $settings->set('play.poll_fast_ms', max(500, min(10000, (int) $request->formValue('poll_fast_ms', (string) GamePoll::DEFAULT_FAST_MS))));
         $settings->set('play.poll_own_ms', max(500, min(30000, (int) $request->formValue('poll_own_ms', (string) GamePoll::DEFAULT_OWN_MOVE_MS))));

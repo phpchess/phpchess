@@ -366,7 +366,7 @@ final class Kernel
                     new TokenRepository($database),
                     new LoginAttemptRepository($database),
                 ),
-                new GameClockJob($play->games(), $play->gameRepository(), $play->challengeRepository(), $this->now),
+                new GameClockJob($play->gameEndings(), $play->gameRepository(), $play->challengeRepository(), $this->now),
                 new ComputerMoveJob($play->computerGames(), $this->now),
                 new TournamentRoundJob((new TournamentParts($database, $play))->rounds(), new TournamentRepository($database), $this->now, (new TournamentParts($database, $play))->reminders()),
                 new MoveEmailJob($moveEmails, new FeatureSwitches($settings), $settings, $this->now),

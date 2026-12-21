@@ -10,8 +10,8 @@ use PhpChess\Infra\Tournament\TournamentRepository;
 /**
  * Copies a game's result into its tournament board (K3, T-07).
  *
- * Games::end() calls gameEnded() for every game that ends, inside the
- * game's lock, and Games::correctResult() calls it when an organiser or
+ * GameEndings::finishLocked() calls gameEnded() for every game that ends, inside the
+ * game's lock, and GameEndings::correctResult() calls it when an organiser or
  * admin corrects a result. So a tournament never writes a result itself:
  * its scores always come from the games (K3). A game that is not a
  * tournament game is simply ignored.

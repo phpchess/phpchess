@@ -41,7 +41,7 @@ final class TournamentParts
 
     public function tournaments(): Tournaments
     {
-        return new Tournaments($this->repository(), $this->access(), $this->play->games(), new UserRepository($this->database), $this->play->computerGames());
+        return new Tournaments($this->repository(), $this->access(), $this->play->playLimits(), $this->play->gameEndings(), new UserRepository($this->database), $this->play->computerGames());
     }
 
     public function reminders(): TournamentReminders
@@ -51,12 +51,12 @@ final class TournamentParts
 
     public function rounds(): TournamentRounds
     {
-        return new TournamentRounds($this->database, $this->repository(), $this->play->games(), $this->play->gameRepository(), $this->play->ratings(), $this->access());
+        return new TournamentRounds($this->database, $this->repository(), $this->play->games(), $this->play->gameEndings(), $this->play->gameRepository(), $this->play->ratings(), $this->access());
     }
 
     public function desk(): TournamentDesk
     {
-        return new TournamentDesk($this->repository(), $this->access(), $this->rounds(), $this->play->games(), $this->play->gameRepository(), new UserRepository($this->database));
+        return new TournamentDesk($this->repository(), $this->access(), $this->rounds(), $this->play->gameEndings(), $this->play->gameRepository(), new UserRepository($this->database));
     }
 
     public function league(): LeagueDivisions

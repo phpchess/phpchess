@@ -6,7 +6,7 @@ namespace PhpChess\Tests\Play;
 
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Infra\Jobs\GameClockJob;
 use PhpChess\Kernel\PlayParts;
@@ -75,54 +75,54 @@ final class GamesTest extends TestCase
     public function testResignationEndsTheGameOnce(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->resign($gameId, $this->whiteId, self::NOW);
+        $this->play->gameEndings()->resign($gameId, $this->whiteId, self::NOW);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_BLACK_WON, Games::REASON_RESIGNATION);
+        $this->assertEndedOnce($gameId, Game::RESULT_BLACK_WON, GameEndings::REASON_RESIGNATION);
     }
 
     public function testAnAgreedDrawEndsTheGameOnce(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->offerDraw($gameId, $this->whiteId, self::NOW);
-        $this->play->games()->acceptDraw($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->offerDraw($gameId, $this->whiteId, self::NOW);
+        $this->play->gameEndings()->acceptDraw($gameId, $this->blackId, self::NOW);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_DRAW, Games::REASON_DRAW_AGREED);
+        $this->assertEndedOnce($gameId, Game::RESULT_DRAW, GameEndings::REASON_DRAW_AGREED);
     }
 
     public function testAMoveDeclinesADrawOffer(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->offerDraw($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->offerDraw($gameId, $this->blackId, self::NOW);
         $this->play->games()->move($gameId, $this->whiteId, 0, 'e2e4', self::NOW);
 
         $this->expectException(PlayRefused::class);
-        $this->play->games()->acceptDraw($gameId, $this->whiteId, self::NOW);
+        $this->play->gameEndings()->acceptDraw($gameId, $this->whiteId, self::NOW);
     }
 
     public function testAnAbortIsRecordedAndNeverRated(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->abort($gameId, $this->whiteId, self::NOW);
+        $this->play->gameEndings()->abort($gameId, $this->whiteId, self::NOW);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_ABORTED, Games::REASON_ABORTED, false);
+        $this->assertEndedOnce($gameId, Game::RESULT_ABORTED, GameEndings::REASON_ABORTED, false);
     }
 
     public function testAnAbortCanCountAsALoss(): void
     {
-        $this->site->settings()->set('play.abort_rule', Games::ABORT_COUNTS_AS_LOSS);
+        $this->site->settings()->set('play.abort_rule', GameEndings::ABORT_COUNTS_AS_LOSS);
         $gameId = $this->startGame();
-        $this->play->games()->abort($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->abort($gameId, $this->blackId, self::NOW);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_WHITE_WON, Games::REASON_ABORT_COUNTED_AS_LOSS);
+        $this->assertEndedOnce($gameId, Game::RESULT_WHITE_WON, GameEndings::REASON_ABORT_COUNTED_AS_LOSS);
     }
 
     public function testAbortCanBeLeftToTheAdmin(): void
     {
-        $this->site->settings()->set('play.abort_rule', Games::ABORT_ASK_ADMIN);
+        $this->site->settings()->set('play.abort_rule', GameEndings::ABORT_ASK_ADMIN);
         $gameId = $this->startGame();
 
         $this->expectException(PlayRefused::class);
-        $this->play->games()->abort($gameId, $this->whiteId, self::NOW);
+        $this->play->gameEndings()->abort($gameId, $this->whiteId, self::NOW);
     }
 
     public function testAbortIsRefusedAfterTheFirstMove(): void
@@ -131,7 +131,7 @@ final class GamesTest extends TestCase
         $this->playMoves($gameId, ['e2e4']);
 
         $this->expectException(PlayRefused::class);
-        $this->play->games()->abort($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->abort($gameId, $this->blackId, self::NOW);
     }
 
     public function testATimeoutIsWonByTheOpponent(): void
@@ -139,7 +139,7 @@ final class GamesTest extends TestCase
         $gameId = $this->startGame();
         $this->runClockJob(self::NOW + 4 * 86400);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_BLACK_WON, Games::REASON_TIMEOUT);
+        $this->assertEndedOnce($gameId, Game::RESULT_BLACK_WON, GameEndings::REASON_TIMEOUT);
     }
 
     public function testATimeoutIsADrawWhenTheOpponentCanNotMate(): void
@@ -147,7 +147,7 @@ final class GamesTest extends TestCase
         $gameId = $this->play->games()->start($this->whiteId, $this->blackId, 3, true, '8/8/4k3/8/8/3K4/8/7r b - - 0 1', self::NOW);
         $this->runClockJob(self::NOW + 4 * 86400);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_DRAW, Games::REASON_TIMEOUT_DRAW);
+        $this->assertEndedOnce($gameId, Game::RESULT_DRAW, GameEndings::REASON_TIMEOUT_DRAW);
     }
 
     public function testVacationPausesTheClock(): void
@@ -164,9 +164,9 @@ final class GamesTest extends TestCase
     public function testAdjudicationEndsTheGameOnce(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->adjudicate($gameId, Game::RESULT_WHITE_WON, 'fair_play', self::NOW);
+        $this->play->gameEndings()->adjudicate($gameId, Game::RESULT_WHITE_WON, 'fair_play', self::NOW);
 
-        $this->assertEndedOnce($gameId, Game::RESULT_WHITE_WON, Games::REASON_ADJUDICATION_PREFIX . 'fair_play');
+        $this->assertEndedOnce($gameId, Game::RESULT_WHITE_WON, GameEndings::REASON_ADJUDICATION_PREFIX . 'fair_play');
     }
 
     // --- The move function (K2) ---
@@ -221,10 +221,10 @@ final class GamesTest extends TestCase
         $gameId = $this->startGame();
 
         foreach ([
-            fn () => $this->play->games()->resign($gameId, $outsiderId, self::NOW),
+            fn () => $this->play->gameEndings()->resign($gameId, $outsiderId, self::NOW),
             fn () => $this->play->games()->move($gameId, $outsiderId, 0, 'e2e4', self::NOW),
-            fn () => $this->play->games()->offerDraw($gameId, $outsiderId, self::NOW),
-            fn () => $this->play->games()->abort($gameId, $outsiderId, self::NOW),
+            fn () => $this->play->gameEndings()->offerDraw($gameId, $outsiderId, self::NOW),
+            fn () => $this->play->gameEndings()->abort($gameId, $outsiderId, self::NOW),
         ] as $action) {
             try {
                 $action();
@@ -241,11 +241,11 @@ final class GamesTest extends TestCase
     public function testARatingIsNeverAppliedTwice(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->resign($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->resign($gameId, $this->blackId, self::NOW);
         $ratingAfterGame = $this->play->ratings()->shownRating($this->whiteId, Game::SPEED_CORRESPONDENCE)['rating'];
 
         // Ending again, and applying the rating again by hand, change nothing.
-        self::assertFalse($this->play->games()->end($gameId, Game::RESULT_BLACK_WON, 'again', self::NOW));
+        self::assertFalse($this->play->gameEndings()->end($gameId, Game::RESULT_BLACK_WON, 'again', self::NOW));
         $this->play->ratings()->applyGameResult($this->game($gameId), Game::RESULT_WHITE_WON, self::NOW);
 
         self::assertSame($ratingAfterGame, $this->play->ratings()->shownRating($this->whiteId, Game::SPEED_CORRESPONDENCE)['rating']);
@@ -256,7 +256,7 @@ final class GamesTest extends TestCase
     public function testAnUnratedGameNeverChangesARating(): void
     {
         $gameId = $this->play->games()->start($this->whiteId, $this->blackId, 3, false, '', self::NOW);
-        $this->play->games()->resign($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->resign($gameId, $this->blackId, self::NOW);
 
         self::assertSame(0, $this->play->ratingRepository()->countHistoryForGame($gameId));
     }
@@ -266,7 +266,7 @@ final class GamesTest extends TestCase
     public function testARematchSwapsColours(): void
     {
         $gameId = $this->startGame();
-        $this->play->games()->resign($gameId, $this->blackId, self::NOW);
+        $this->play->gameEndings()->resign($gameId, $this->blackId, self::NOW);
 
         self::assertNull($this->play->games()->rematch($gameId, $this->blackId, self::NOW));
         $newGameId = $this->play->games()->rematch($gameId, $this->whiteId, self::NOW);
@@ -295,7 +295,7 @@ final class GamesTest extends TestCase
 
     private function runClockJob(int $now): void
     {
-        (new GameClockJob($this->play->games(), $this->play->gameRepository(), $this->play->challengeRepository(), $now))->run();
+        (new GameClockJob($this->play->gameEndings(), $this->play->gameRepository(), $this->play->challengeRepository(), $now))->run();
     }
 
     private function game(int $gameId): Game
@@ -314,7 +314,7 @@ final class GamesTest extends TestCase
         self::assertSame($result, $game->result);
         self::assertSame($reason, $game->endReason);
 
-        self::assertFalse($this->play->games()->end($gameId, Game::RESULT_DRAW, 'second_try', self::NOW));
+        self::assertFalse($this->play->gameEndings()->end($gameId, Game::RESULT_DRAW, 'second_try', self::NOW));
         self::assertSame($reason, $this->game($gameId)->endReason);
         self::assertSame($isRatedEnding ? 2 : 0, $this->play->ratingRepository()->countHistoryForGame($gameId));
     }

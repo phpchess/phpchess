@@ -128,7 +128,7 @@ final class LadderPagesTest extends TestCase
         self::assertSame(Ladder::FIRST_FINAL_FEN, $game->startFen, 'Kings and pawns in chapters 1-6 (A196).');
         self::assertSame($annaId, $game->whiteId, 'The learner plays White.');
         $computerId = $game->whiteId === $annaId ? $game->blackId : $game->whiteId;
-        $this->play->games()->resign($gameId, $computerId, time());
+        $this->play->gameEndings()->resign($gameId, $computerId, time());
 
         self::assertStringContainsString('You passed this chapter', $anna->get('/learn/ladder/1')->body);
         self::assertSame(200, $anna->get('/learn/ladder/2')->status);

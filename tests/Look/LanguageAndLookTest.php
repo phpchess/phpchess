@@ -8,6 +8,7 @@ use PhpChess\Domain\Identity\Preferences;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Look\Skin;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Http\Template;
 use PhpChess\Tests\Support\TestInstallFolder;
@@ -16,7 +17,6 @@ use PhpChess\Domain\Notify\MoveEmails;
 use PhpChess\Domain\Notify\Notices;
 use PhpChess\Domain\Play\Challenge;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
 use PhpChess\Domain\Rating\Ratings;
 use PHPUnit\Framework\TestCase;
 
@@ -90,7 +90,7 @@ final class LanguageAndLookTest extends TestCase
         foreach (MoveEmails::MODES as $mode) {
             $keys[] = 'move_email.' . $mode;
         }
-        foreach (Games::ABORT_RULES as $rule) {
+        foreach (GameEndings::ABORT_RULES as $rule) {
             $keys[] = 'admin.play.abort_rule.' . $rule;
         }
         foreach (array_keys(Ratings::STRENGTH_BANDS) as $band) {
@@ -102,8 +102,8 @@ final class LanguageAndLookTest extends TestCase
         $endReasons = [
             Rules::ENDING_CHECKMATE, Rules::ENDING_STALEMATE, Rules::ENDING_INSUFFICIENT_MATERIAL,
             Rules::ENDING_THREEFOLD_REPETITION, Rules::ENDING_FIFTY_MOVES,
-            Games::REASON_RESIGNATION, Games::REASON_DRAW_AGREED, Games::REASON_ABORTED,
-            Games::REASON_ABORT_COUNTED_AS_LOSS, Games::REASON_TIMEOUT, Games::REASON_TIMEOUT_DRAW, 'adjudicated',
+            GameEndings::REASON_RESIGNATION, GameEndings::REASON_DRAW_AGREED, GameEndings::REASON_ABORTED,
+            GameEndings::REASON_ABORT_COUNTED_AS_LOSS, GameEndings::REASON_TIMEOUT, GameEndings::REASON_TIMEOUT_DRAW, 'adjudicated',
         ];
         foreach ($endReasons as $reason) {
             $keys[] = 'end_reason.' . $reason;

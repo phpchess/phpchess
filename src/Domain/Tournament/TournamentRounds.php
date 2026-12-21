@@ -8,6 +8,7 @@ use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Play\Game;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\Play\Games;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Domain\Play\TimeControl;
@@ -31,7 +32,7 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  *    pairings), the round waits as "paired" and may be paired again.
  * 3. **Deadline** (correspondence): a board still running at its deadline
  *    is decided by the tournament's forfeit rule, shown on its page (A102),
- *    through Games::end (K3) and unrated. Timed games end by their clocks.
+ *    through GameEndings::end (K3) and unrated. Timed games end by their clocks.
  * 4. **Close**: when every board is decided the round closes and the next
  *    one is paired; after the last round the tournament is finished.
  *
@@ -64,6 +65,7 @@ final class TournamentRounds
         private readonly Database $database,
         private readonly TournamentRepository $tournaments,
         private readonly Games $games,
+        private readonly GameEndings $endings,
         private readonly GameRepository $gameRecords,
         private readonly Ratings $ratings,
         private readonly TournamentAccess $access,
@@ -833,7 +835,7 @@ final class TournamentRounds
     }
 
     /**
-     * Ends one running game by the rule through Games::end (K3): nobody
+     * Ends one running game by the rule through GameEndings::end (K3): nobody
      * moved -> double forfeit (never rated); otherwise the player to move
      * loses (loss on time) or it is a draw. Unrated unless the tournament's
      * rule option says forfeits are rated (A113).
@@ -845,14 +847,14 @@ final class TournamentRounds
             return false;
         }
         if ($game->ply === 0) {
-            return $this->games->end($gameId, Game::RESULT_ABORTED, TournamentResults::REASON_NO_MOVES, $now, false);
+            return $this->endings->end($gameId, Game::RESULT_ABORTED, TournamentResults::REASON_NO_MOVES, $now, false);
         }
         if ($rule === self::FORFEIT_DRAW) {
-            return $this->games->end($gameId, Game::RESULT_DRAW, TournamentResults::REASON_ROUND_DEADLINE, $now, $isRated);
+            return $this->endings->end($gameId, Game::RESULT_DRAW, TournamentResults::REASON_ROUND_DEADLINE, $now, $isRated);
         }
         $result = $game->sideToMove() === Position::WHITE ? Game::RESULT_BLACK_WON : Game::RESULT_WHITE_WON;
 
-        return $this->games->end($gameId, $result, TournamentResults::REASON_ROUND_DEADLINE, $now, $isRated);
+        return $this->endings->end($gameId, $result, TournamentResults::REASON_ROUND_DEADLINE, $now, $isRated);
     }
 
     // --- Closing a round and finishing ---

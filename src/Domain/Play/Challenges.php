@@ -26,9 +26,10 @@ final class Challenges
     public function __construct(
         private readonly Database $database,              // the database connection, for the transaction
         private readonly ChallengeRepository $challenges, // the challenges table
-        private readonly Games $games,                    // starts and runs games (games table)
+        private readonly Games $games,                    // starts games (games table)
+        private readonly PlayLimits $limits,              // the admin's limits on time controls and live games (games and settings tables)
         private readonly Notices $notices,                // tells players about challenges (notices table)
-        private readonly SettingsRepository $settings,    // the admin's limits (settings table)
+        private readonly SettingsRepository $settings,    // the admin's challenge settings: wait days, start positions (settings table)
     ) {
     }
 
@@ -282,10 +283,10 @@ final class Challenges
      * CHALLENGES: HIGHEST DAYS PER MOVE *
      *************************************/
 
-    /** The admin's highest days per move, as Games reads it. */
+    /** The admin's highest days per move. */
     public function maximumDays(): int
     {
-        return $this->games->maximumDays();
+        return $this->limits->maximumDays();
     }
 
     /***************************************
@@ -322,8 +323,8 @@ final class Challenges
         if (trim($timeControl) === '') {
             return null;
         }
-        $control = $this->games->checkedTimeControl($timeControl);
-        $this->games->checkLiveLimits([$challengerId]);
+        $control = $this->limits->checkedTimeControl($timeControl);
+        $this->limits->checkLiveLimits([$challengerId]);
 
         return $control->text();
     }

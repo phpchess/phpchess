@@ -13,6 +13,8 @@ use PhpChess\Domain\Chess\Pgn;
 use PhpChess\Domain\Community\GameChat;
 use PhpChess\Domain\Ladder\Ladder;
 use PhpChess\Domain\Ladder\LadderBook;
+use PhpChess\Domain\Play\GameEndings;
+use PhpChess\Domain\Play\GamePace;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\Games;
@@ -130,15 +132,15 @@ final class GameController
             'usernames' => $usernames,
             'viewerId' => $user->id,
             'stateJson' => json_encode($state, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-            'canAbort' => $game->isPlayer($user->id) && Games::canStillAbort($game),
-            'abortRule' => $this->services->play()->games()->abortRule(),
+            'canAbort' => $game->isPlayer($user->id) && GameEndings::canStillAbort($game),
+            'abortRule' => $this->services->play()->gameEndings()->abortRule(),
             'whiteRating' => $ratings->shownRating($game->whiteId, $game->speed),
             'blackRating' => $ratings->shownRating($game->blackId, $game->speed),
             'boardTheme' => $this->services->currentPreferences()->boardTheme,
             'planningBoardTheme' => $this->services->settings()->getString('play.planning_board_theme', 'blue'),
             'chat' => $this->chatFor($game),
             'paceChoices' => $this->paceChoices(),
-            'currentPace' => Games::paceOf($game),
+            'currentPace' => GamePace::paceOf($game),
             'computer' => $this->computerFor($game, $user->id),
             'tutor' => $this->tutorFor($game, $user->id, $request->basePath),
             'tournamentLine' => $this->tournamentLineFor($game),
@@ -186,15 +188,14 @@ final class GameController
         if ($game === null || !$this->pages->mayWatch($game, $user)) {
             return $this->pages->notFound($request);
         }
-        $play = $this->services->play()->games();
         $variables = [
             'game' => $game,
             'viewerId' => $user->id,
             'computer' => $this->computerFor($game, $user->id),
-            'canAbort' => $game->isPlayer($user->id) && Games::canStillAbort($game),
-            'abortRule' => $play->abortRule(),
+            'canAbort' => $game->isPlayer($user->id) && GameEndings::canStillAbort($game),
+            'abortRule' => $this->services->play()->gameEndings()->abortRule(),
             'paceChoices' => $this->paceChoices(),
-            'currentPace' => Games::paceOf($game),
+            'currentPace' => GamePace::paceOf($game),
             'basePath' => $request->basePath,
             'csrfToken' => $this->services->csrf->token(),
             't' => $this->services->translator(),
@@ -222,7 +223,7 @@ final class GameController
     {
         $days = array_map(fn (int $days): string => $days . Game::PACE_DAYS_SUFFIX, [1, 2, 3, 5, 7, 14]);
 
-        return [...$this->services->play()->games()->allowedTimeControls(), ...$days];
+        return [...$this->services->play()->playLimits()->allowedTimeControls(), ...$days];
     }
 
     /**
@@ -485,7 +486,7 @@ final class GameController
      */
     public function resign(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->resign($gameId, $userId, $now));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gameEndings()->resign($gameId, $userId, $now));
     }
 
     /***************************
@@ -499,7 +500,7 @@ final class GameController
      */
     public function offerDraw(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->offerDraw($gameId, $userId, $now));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gameEndings()->offerDraw($gameId, $userId, $now));
     }
 
     /****************************
@@ -513,7 +514,7 @@ final class GameController
      */
     public function acceptDraw(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->acceptDraw($gameId, $userId, $now));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gameEndings()->acceptDraw($gameId, $userId, $now));
     }
 
     /*****************************
@@ -527,7 +528,7 @@ final class GameController
      */
     public function declineDraw(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->declineDraw($gameId, $userId));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gameEndings()->declineDraw($gameId, $userId));
     }
 
     /********************
@@ -541,7 +542,7 @@ final class GameController
      */
     public function abort(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->abort($gameId, $userId, $now));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gameEndings()->abort($gameId, $userId, $now));
     }
 
     /******************************
@@ -588,7 +589,7 @@ final class GameController
     {
         $pace = $request->formValue('pace');
 
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->proposePace($gameId, $userId, $pace, $now, $this->services->nowMs()));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gamePace()->proposePace($gameId, $userId, $pace, $now, $this->services->nowMs()));
     }
 
     /********************************
@@ -602,7 +603,7 @@ final class GameController
      */
     public function acceptPace(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->acceptPace($gameId, $userId, $now, $this->services->nowMs()));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gamePace()->acceptPace($gameId, $userId, $now, $this->services->nowMs()));
     }
 
     /*********************************
@@ -616,7 +617,7 @@ final class GameController
      */
     public function declinePace(Request $request, array $parts): Response
     {
-        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->declinePace($gameId, $userId));
+        return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->gamePace()->declinePace($gameId, $userId));
     }
 
     /************************************
@@ -634,7 +635,7 @@ final class GameController
     {
         $user = $this->pages->user();
         $game = $this->services->play()->gameRepository()->find(PlayPages::idFrom($parts));
-        if ($game === null || !$game->isPlayer($user->id) || !Games::canStillAbort($game)) {
+        if ($game === null || !$game->isPlayer($user->id) || !GameEndings::canStillAbort($game)) {
             return $this->pages->notFound($request);
         }
         $reason = mb_substr(trim($request->formValue('reason')), 0, 300);

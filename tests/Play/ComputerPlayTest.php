@@ -98,7 +98,7 @@ final class ComputerPlayTest extends TestCase
 
     public function testATimedComputerGameIsAnsweredAtOnce(): void
     {
-        $controls = $this->play->games()->allowedTimeControls();
+        $controls = $this->play->playLimits()->allowedTimeControls();
         if ($controls === []) {
             self::markTestSkipped('No time control allowed on this test site.');
         }
@@ -112,7 +112,7 @@ final class ComputerPlayTest extends TestCase
 
     public function testTheComputerOutOfTimeBecauseThePlayerLeftMeansThePlayerLoses(): void
     {
-        $controls = $this->play->games()->allowedTimeControls();
+        $controls = $this->play->playLimits()->allowedTimeControls();
         if ($controls === []) {
             self::markTestSkipped('No time control allowed on this test site.');
         }
@@ -121,7 +121,7 @@ final class ComputerPlayTest extends TestCase
         $gameId = $computer->start($this->annaId, self::PLAYER_ID, 'b', 1_800_000_000, 3, $controls[0], 1_800_000_000_000);
         $muchLater = 1_800_000_000 + 7_200;
 
-        self::assertTrue($this->play->games()->endIfOverdue($gameId, $muchLater, $muchLater * 1000));
+        self::assertTrue($this->play->gameEndings()->endIfOverdue($gameId, $muchLater, $muchLater * 1000));
         $game = $this->play->gameRepository()->find($gameId);
         self::assertSame(Game::RESULT_WHITE_WON, $game?->result, 'the computer wins');
         self::assertSame('left_board', $game->endReason);
@@ -161,7 +161,7 @@ final class ComputerPlayTest extends TestCase
         $gameId = $computer->start($this->annaId, self::PLAYER_ID, 'b', 1_800_000_000);
         $muchLater = 1_800_000_000 + 60 * 86_400;
 
-        self::assertFalse($this->play->games()->endIfOverdue($gameId, $muchLater));
+        self::assertFalse($this->play->gameEndings()->endIfOverdue($gameId, $muchLater));
         self::assertSame(Game::STATE_RUNNING, $this->play->gameRepository()->find($gameId)?->state);
     }
 

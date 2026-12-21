@@ -12,7 +12,7 @@ use PhpChess\Infra\System\SettingsRepository;
 /**
  * Ratings per speed (R-01 to R-05, A30, contract K4).
  *
- * Called by Games::end() inside its transaction, after the result is
+ * Called by GameEndings::finishLocked() inside its transaction, after the result is
  * written. A rating is applied once per game and player: the history row is
  * written first, and when it already exists (rating_history is unique per
  * game and user) nothing changes. Unrated games (R-05) and aborted games

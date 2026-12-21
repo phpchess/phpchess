@@ -12,7 +12,6 @@ use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Computer\ComputerGames;
 use PhpChess\Domain\Play\Challenge;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Domain\Play\TimeControl;
 use PhpChess\Domain\Play\TimedClock;
@@ -82,7 +81,7 @@ final class ChallengeController
             // A computer player picked on /play/computer: back here, already chosen.
             'chosenPlayer' => $play->computerGames()->findPlayer((int) $request->queryValue('player', '0')),
             'playDefaults' => $this->services->preferenceRepository()->playDefaults($user->id),
-            'timeControls' => $play->games()->allowedTimeControls(),
+            'timeControls' => $play->playLimits()->allowedTimeControls(),
             'correspondenceDays' => $this->correspondenceDayChoices(),
             'computerBands' => ComputerGames::STRENGTH_BANDS,
             'ratingRanges' => self::RATING_RANGES,
@@ -121,7 +120,7 @@ final class ChallengeController
             'playDefaults' => $this->services->preferenceRepository()->playDefaults($user->id),
             'maximumDays' => $play->challenges()->maximumDays(),
             'isFenAllowed' => $play->challenges()->isFenAllowed(),
-            'timeControls' => $play->games()->allowedTimeControls(),
+            'timeControls' => $play->playLimits()->allowedTimeControls(),
         ]);
     }
 
@@ -356,22 +355,22 @@ final class ChallengeController
     public function rulesData(): array
     {
         $play = $this->services->play();
-        $games = $play->games();
+        $limits = $play->playLimits();
         $waitDays = $play->challenges()->waitDays();
 
         return [
-            'timeControls' => $games->allowedTimeControls(),
-            'maxLiveGames' => $games->maxLiveGames(),
-            'maxLiveGamesPerPlayer' => $games->maxLiveGamesPerPlayer(),
-            'maximumDays' => $games->maximumDays(),
-            'abortRule' => $games->abortRule(),
+            'timeControls' => $limits->allowedTimeControls(),
+            'maxLiveGames' => $limits->maxLiveGames(),
+            'maxLiveGamesPerPlayer' => $limits->maxLiveGamesPerPlayer(),
+            'maximumDays' => $limits->maximumDays(),
+            'abortRule' => $play->gameEndings()->abortRule(),
             'vacationDays' => Vacations::DAYS_PER_YEAR,
             'openDays' => $waitDays['open'],
             'directDays' => $waitDays['direct'],
             'inviteDays' => $waitDays['invite'],
             'deliveryWaitMs' => TimedClock::MAX_DELIVERY_WAIT_MS,
             'lagAllowanceMs' => TimedClock::LAG_ALLOWANCE_MS,
-            'onlineSeconds' => Games::ONLINE_SECONDS,
+            'onlineSeconds' => Game::ONLINE_SECONDS,
         ];
     }
 

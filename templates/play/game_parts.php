@@ -17,7 +17,7 @@
 
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 
 $viewerColour = $game->colourOf($viewerId);
 $isPlayer = $viewerColour !== null;
@@ -32,14 +32,14 @@ $paceText = fn (string $pace): string => str_ends_with($pace, Game::PACE_DAYS_SU
     : $t->text('play.pace_timed', ['control' => $pace]);
 
 // Abort only before the first move, and only when the admin lets players do it themselves (A33, A39).
-$showAbortButton = $canAbort && $abortRule !== Games::ABORT_ASK_ADMIN;
-$showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
+$showAbortButton = $canAbort && $abortRule !== GameEndings::ABORT_ASK_ADMIN;
+$showAbortRequest = $canAbort && $abortRule === GameEndings::ABORT_ASK_ADMIN;
 ?>
 <?php if ($part === 'status') : ?>
     <?php // ===== The status line ===== ?>
     <?php if (!$game->isRunning()) : ?>
         <?= e($t->text('game.over')) ?>: <?= e($game->pgnResult()) ?>,
-        <?= e($t->text('end_reason.' . (str_starts_with((string) $game->endReason, Games::REASON_ADJUDICATION_PREFIX) ? 'adjudicated' : (string) $game->endReason))) ?>
+        <?= e($t->text('end_reason.' . (str_starts_with((string) $game->endReason, GameEndings::REASON_ADJUDICATION_PREFIX) ? 'adjudicated' : (string) $game->endReason))) ?>
     <?php elseif ($isViewersTurn) : ?>
         <strong><?= e($t->text('game.your_move')) ?></strong>
     <?php else : ?>
@@ -60,7 +60,7 @@ $showAbortRequest = $canAbort && $abortRule === Games::ABORT_ASK_ADMIN;
         <?php if ($showAbortButton) : ?>
             <form method="post" action="<?= e($gamePath) ?>/abort" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <?php $abortText = $t->text($abortRule === Games::ABORT_COUNTS_AS_LOSS ? 'game.abort_as_loss' : 'game.abort'); ?>
+                <?php $abortText = $t->text($abortRule === GameEndings::ABORT_COUNTS_AS_LOSS ? 'game.abort_as_loss' : 'game.abort'); ?>
                 <button type="submit" class="icon-button" title="<?= e($abortText) ?>" aria-label="<?= e($abortText) ?>">
                     <?= $template->render('partials/icon', ['icon' => 'abort']) ?>
                 </button>

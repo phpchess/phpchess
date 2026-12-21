@@ -375,7 +375,7 @@ final class Services
             new OwnDataRepository($this->database()),
             $this->users(),
             $this->play()->gameRepository(),
-            $this->play()->games(),
+            $this->play()->gameEndings(),
             $this->avatars(),
         );
     }

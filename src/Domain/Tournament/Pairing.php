@@ -12,7 +12,7 @@ namespace PhpChess\Domain\Tournament;
  *
  * The outcome says how the board was decided; the scores are in half
  * points (win 2, draw 1). Played boards copy their score from the game's
- * result (TournamentResults, called by Games::end, K3); forfeits and byes
+ * result (TournamentResults, called by GameEndings::end, K3); forfeits and byes
  * are written by the round services and are never rated.
  */
 final class Pairing

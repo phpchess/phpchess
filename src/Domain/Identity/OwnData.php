@@ -7,7 +7,7 @@ namespace PhpChess\Domain\Identity;
 use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Community\Avatars;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Infra\Identity\OwnDataRepository;
 use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Play\GameRepository;
@@ -29,7 +29,7 @@ final class OwnData
         private readonly OwnDataRepository $ownData,
         private readonly UserRepository $users,
         private readonly GameRepository $gameRepository,
-        private readonly Games $games,
+        private readonly GameEndings $endings,
         private readonly Avatars $avatars,
     ) {
     }
@@ -53,7 +53,7 @@ final class OwnData
         }
 
         foreach ($this->gameRepository->listForPlayer($user->id, Game::STATE_RUNNING) as $game) {
-            $this->games->resign($game->id, $user->id, $now);
+            $this->endings->resign($game->id, $user->id, $now);
         }
         $this->avatars->deleteUpload($user->id);
         $this->ownData->deleteAndAnonymise($user->id);

@@ -317,12 +317,12 @@ final class LadderController
             return Response::json(['error' => $this->pages->text('page.not_found')], 404);
         }
         $tutorId = $game->playerOf($computer['colour']);
-        $games = $this->services->play()->games();
+        $endings = $this->services->play()->gameEndings();
         try {
             if ($request->formValue('outcome') === 'resign') {
-                $games->resign($gameId, $tutorId, $this->services->now);
+                $endings->resign($gameId, $tutorId, $this->services->now);
             } elseif ($game->drawOfferedBy === null) {
-                $games->offerDraw($gameId, $tutorId, $this->services->now);
+                $endings->offerDraw($gameId, $tutorId, $this->services->now);
             }
         } catch (PlayRefused $refusal) {
             return Response::json(['error' => $this->pages->text($refusal->languageKey, $refusal->values)], 409);

@@ -8,7 +8,11 @@ use PhpChess\Domain\Computer\ComputerGames;
 use PhpChess\Domain\Computer\ComputerPlayers;
 use PhpChess\Domain\Notify\Notices;
 use PhpChess\Domain\Play\Challenges;
+use PhpChess\Domain\Play\GameEndings;
+use PhpChess\Domain\Play\GamePace;
 use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\LockedGames;
+use PhpChess\Domain\Play\PlayLimits;
 use PhpChess\Domain\Play\Vacations;
 use PhpChess\Domain\Rating\Ratings;
 use PhpChess\Domain\School\ClassRules;
@@ -37,6 +41,7 @@ use PhpChess\Infra\Tournament\TournamentRepository;
 final class PlayParts
 {
     private ?Games $games = null;
+    private ?GameEndings $gameEndings = null;
 
     public function __construct(
         private readonly Database $database,
@@ -74,19 +79,53 @@ final class PlayParts
         return new Notices($this->noticeRepository());
     }
 
+    /** Starts games and plays moves. */
     public function games(): Games
     {
         return $this->games ??= new Games(
             $this->database,
             $this->gameRepository(),
+            $this->lockedGames(),
+            new VacationRepository($this->database),
+            $this->gameEndings(),
+            $this->playLimits(),
+            $this->notices(),
+            $this->classRules(),
+        );
+    }
+
+    /** Ends games: resign, draws, abort, time, an admin's or organiser's decision. */
+    public function gameEndings(): GameEndings
+    {
+        return $this->gameEndings ??= new GameEndings(
+            $this->database,
+            $this->gameRepository(),
+            $this->lockedGames(),
             new VacationRepository($this->database),
             new ComputerAccountRepository($this->database),
             $this->ratings(),
             $this->notices(),
             $this->settings,
-            $this->classRules(),
             new TournamentResults(new TournamentRepository($this->database)),
         );
+    }
+
+    /** Changes the pace of running games and works out deadlines again. */
+    public function gamePace(): GamePace
+    {
+        return new GamePace($this->database, $this->gameRepository(), $this->lockedGames(), new VacationRepository($this->database), $this->playLimits());
+    }
+
+    /** The admin's limits on playing: time controls, days per move, live games. */
+    public function playLimits(): PlayLimits
+    {
+        return new PlayLimits($this->gameRepository(), $this->settings);
+    }
+
+    /** Locks a game for one of its players. */
+    public function lockedGames(): LockedGames
+    {
+        return new LockedGames($this->gameRepository());
     }
 
     /** Who may play and write to whom in school mode (SCH-05). */
@@ -97,17 +136,17 @@ final class PlayParts
 
     public function challenges(): Challenges
     {
-        return new Challenges($this->database, $this->challengeRepository(), $this->games(), $this->notices(), $this->settings);
+        return new Challenges($this->database, $this->challengeRepository(), $this->games(), $this->playLimits(), $this->notices(), $this->settings);
     }
 
     public function vacations(): Vacations
     {
-        return new Vacations(new VacationRepository($this->database), $this->games());
+        return new Vacations(new VacationRepository($this->database), $this->gamePace());
     }
 
     /** Games against the computer players (Engine-1, CP-06). */
     public function computerGames(): ComputerGames
     {
-        return new ComputerGames(new ComputerPlayers(), new ComputerAccountRepository($this->database), $this->gameRepository(), $this->games(), new HeldMoveRepository($this->database));
+        return new ComputerGames(new ComputerPlayers(), new ComputerAccountRepository($this->database), $this->gameRepository(), $this->games(), $this->playLimits(), new HeldMoveRepository($this->database));
     }
 }

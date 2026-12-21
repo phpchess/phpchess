@@ -11,8 +11,9 @@ namespace PhpChess\Infra\Play;
 use PhpChess\Infra\Repository;
 
 /**
- * Used by Vacations and Games. All SQL for the vacation_days table is
- * here: one row per whole day a player is on vacation, "YYYY-MM-DD".
+ * Used by Vacations, Games, GameEndings and GamePace. All SQL for the
+ * vacation_days table is here: one row per whole day a player is on
+ * vacation, "YYYY-MM-DD".
  */
 final class VacationRepository extends Repository
 {
@@ -33,6 +34,21 @@ final class VacationRepository extends Repository
         );
 
         return array_map(fn (array $row): string => self::textOf($row['day']), $rows);
+    }
+
+    /**********************************************
+     * VACATION DAYS TABLE: DAYS FROM A MOMENT ON *
+     **********************************************/
+
+    /**
+     * A player's vacation days from the day of a moment on ($from in Unix
+     * seconds, UTC), oldest first. Used to work out a move deadline.
+     *
+     * @return list<string> (PHPStan strict code check)
+     */
+    public function daysFromMoment(int $userId, int $from): array
+    {
+        return $this->daysFrom($userId, gmdate('Y-m-d', $from));
     }
 
     /*********************************************

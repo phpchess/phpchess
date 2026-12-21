@@ -43,7 +43,7 @@ final class ReviewPagesTest extends TestCase
         $running = $anna->post("/games/{$gameId}/review/start", ['mode' => 'review']);
         self::assertSame("/chess/games/{$gameId}", $running->header('Location'));
 
-        $this->play->games()->resign($gameId, $this->userId('ben'), time());
+        $this->play->gameEndings()->resign($gameId, $this->userId('ben'), time());
         $cleo = $this->site->loggedInBrowser('cleo');
         $cleo->get('/play');
         $outsider = $cleo->post("/games/{$gameId}/review/start", ['mode' => 'review']);
@@ -110,7 +110,7 @@ final class ReviewPagesTest extends TestCase
         $this->play->games()->move($gameId, $anna, 0, 'e2e4', time());
         $this->play->games()->move($gameId, $ben, 1, 'e7e5', time());
         if ($finish) {
-            $this->play->games()->resign($gameId, $ben, time());
+            $this->play->gameEndings()->resign($gameId, $ben, time());
         }
 
         return $gameId;

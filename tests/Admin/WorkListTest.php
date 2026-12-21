@@ -238,7 +238,7 @@ final class WorkListTest extends TestCase
         $old = strtotime('2025-03-01 12:00:00 UTC');
         $gameId = $play->games()->start($this->userId('anna'), $this->userId('ben'), 3, true, '', $old);
         $play->games()->move($gameId, $this->userId('anna'), 0, 'e2e4', $old);
-        $play->games()->resign($gameId, $this->userId('ben'), $old);
+        $play->gameEndings()->resign($gameId, $this->userId('ben'), $old);
         $archive = new Archive(new ArchiveRepository($this->site->database), $this->site->settings(), $this->site->folder->path . '/storage/archives');
         $archive->write('2026-01-01', time());
         $archive->remove('2026-01-01');

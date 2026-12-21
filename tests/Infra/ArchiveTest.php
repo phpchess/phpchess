@@ -49,7 +49,7 @@ final class ArchiveTest extends TestCase
         $old = strtotime('2025-03-01 12:00:00 UTC');
         $oldGame = $this->play->games()->start($annaId, $benId, 3, true, '', $old);
         $this->play->games()->move($oldGame, $annaId, 0, 'e2e4', $old);
-        $this->play->games()->resign($oldGame, $benId, $old);
+        $this->play->gameEndings()->resign($oldGame, $benId, $old);
         $running = $this->play->games()->start($annaId, $benId, 3, true, '', $old);
         $this->site->loggedInBrowser('anna')->submit('/messages/ben', '/messages/ben', ['body' => 'Recent message']);
 
@@ -85,7 +85,7 @@ final class ArchiveTest extends TestCase
     {
         $old = strtotime('2025-03-01 12:00:00 UTC');
         $gameId = $this->play->games()->start($this->userId('anna'), $this->userId('ben'), 3, true, '', $old);
-        $this->play->games()->resign($gameId, $this->userId('ben'), $old);
+        $this->play->gameEndings()->resign($gameId, $this->userId('ben'), $old);
 
         $admin = $this->site->loggedInBrowser(InstalledSite::ADMIN_NAME, true);
         $admin->get('/admin/archive?before=2026-01-01');

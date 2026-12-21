@@ -105,7 +105,7 @@ final class OwnDataTest extends TestCase
         $this->site->loggedInBrowser('ben')->submit('/messages/anna', '/messages/anna', ['body' => 'Hello Anna']);
 
         $finished = $this->play->games()->start($this->annaId, $this->benId, 3, true, '', time());
-        $this->play->games()->resign($finished, $this->benId, time());
+        $this->play->gameEndings()->resign($finished, $this->benId, time());
         $running = $this->play->games()->start($this->annaId, $this->benId, 3, true, '', time());
         $this->play->games()->move($running, $this->annaId, 0, 'e2e4', time());
         $anna->submit("/games/{$running}", "/games/{$running}/chat", ['text' => 'hello']);

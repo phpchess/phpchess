@@ -8,7 +8,8 @@ use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Computer\ComputerGames;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
+use PhpChess\Domain\Play\PlayLimits;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Tournament\TournamentRepository;
@@ -37,7 +38,8 @@ final class Tournaments
     public function __construct(
         private readonly TournamentRepository $tournaments,
         private readonly TournamentAccess $access,
-        private readonly Games $games,
+        private readonly PlayLimits $limits,
+        private readonly GameEndings $endings,
         private readonly UserRepository $users,
         private readonly ?ComputerGames $computerGames = null,
     ) {
@@ -116,12 +118,12 @@ final class Tournaments
         $timeControl = '';
         if ($pace === Tournament::PACE_TIMED) {
             try {
-                $timeControl = $this->games->checkedTimeControl(trim($input['time_control'] ?? ''))->text();
+                $timeControl = $this->limits->checkedTimeControl(trim($input['time_control'] ?? ''))->text();
             } catch (PlayRefused $refusal) {
                 throw new ActionRefused($refusal->languageKey, $refusal->values);
             }
         }
-        $daysPerMove = self::between((int) ($input['days_per_move'] ?? 3), 1, $this->games->maximumDays());
+        $daysPerMove = self::between((int) ($input['days_per_move'] ?? 3), 1, $this->limits->maximumDays());
 
         // --- Tie-breaks: the organiser's order, or the format's defaults (A101) ---
         $tieBreaks = [];
@@ -433,7 +435,7 @@ final class Tournaments
         }
         foreach ($this->tournaments->pairings($tournament->id) as $pairing) {
             if ($pairing->state === Pairing::STATE_PLAYING && $pairing->gameId !== null) {
-                $this->games->end($pairing->gameId, Game::RESULT_ABORTED, 'tournament_cancelled', $now, false);
+                $this->endings->end($pairing->gameId, Game::RESULT_ABORTED, 'tournament_cancelled', $now, false);
             }
         }
         $this->tournaments->setStatus($tournament->id, Tournament::STATUS_CANCELLED, $now);

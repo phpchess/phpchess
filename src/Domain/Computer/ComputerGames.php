@@ -7,6 +7,7 @@ namespace PhpChess\Domain\Computer;
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\PlayLimits;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Infra\Computer\ComputerAccountRepository;
 use PhpChess\Infra\Computer\HeldMoveRepository;
@@ -51,6 +52,7 @@ final class ComputerGames
         private readonly ComputerAccountRepository $accounts,
         private readonly GameRepository $gameRepository,
         private readonly Games $games,
+        private readonly PlayLimits $limits,
         private readonly HeldMoveRepository $heldMoves,
     ) {
     }
@@ -218,8 +220,8 @@ final class ComputerGames
     {
         $control = null;
         if (trim($timeControl) !== '') {
-            $control = $this->games->checkedTimeControl($timeControl)->text();
-            $this->games->checkLiveLimits([$memberId]);
+            $control = $this->limits->checkedTimeControl($timeControl)->text();
+            $this->limits->checkLiveLimits([$memberId]);
         }
         if ($daysPerMove < 1) {
             $daysPerMove = self::DAYS_PER_MOVE;

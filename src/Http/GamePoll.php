@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PhpChess\Http;
 
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Kernel\Services;
 
 /**
@@ -63,9 +63,9 @@ final class GamePoll
         }
 
         // --- 3. The flag ---
-        $left = Games::runningClockLeft($game, $nowMs);
+        $left = GameEndings::runningClockLeft($game, $nowMs);
         if ($left !== null && $left <= 0) {
-            $play->games()->endIfFlagged($game->id, $now, $nowMs);
+            $play->gameEndings()->endIfFlagged($game->id, $now, $nowMs);
             $game = $gameRepository->find($game->id) ?? $game;
         }
 

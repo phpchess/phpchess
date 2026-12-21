@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * K3, K4, K14, A97 to A109).
  *
  * - One tournament of each format runs to the end with real games; every
- *   board's score comes from its game through Games::end() (K3).
+ *   board's score comes from its game through GameEndings::end() (K3).
  * - Each forfeit rule at a round deadline, and a board nobody moved on.
  * - The League editor's placement is checked on the server, and the next
  *   season moves players up and down.
@@ -306,7 +306,7 @@ final class TournamentFlowTest extends TestCase
         $tournament = $this->createWithPlayers(Tournament::FORMAT_ROUND_ROBIN, 2);
         $this->parts->rounds()->start($tournament, $this->organiser, self::NOW);
         $board = $this->onlyBoard($tournament->id);
-        $this->play->games()->end((int) $board->gameId, Game::RESULT_WHITE_WON, 'resignation', self::NOW);
+        $this->play->gameEndings()->end((int) $board->gameId, Game::RESULT_WHITE_WON, 'resignation', self::NOW);
         $loser = $this->userById((int) $board->blackId);
 
         $disputeId = $this->parts->desk()->raiseDispute($this->tournament($tournament->id), $loser, $board->id, 'I never resigned.', self::NOW);
@@ -531,7 +531,7 @@ final class TournamentFlowTest extends TestCase
     {
         foreach ($this->parts->repository()->pairings($tournamentId) as $pairing) {
             if ($pairing->state === Pairing::STATE_PLAYING && $pairing->gameId !== null) {
-                $this->play->games()->end($pairing->gameId, $result, $result === Game::RESULT_DRAW ? 'draw_agreed' : 'resignation', self::NOW);
+                $this->play->gameEndings()->end($pairing->gameId, $result, $result === Game::RESULT_DRAW ? 'draw_agreed' : 'resignation', self::NOW);
             }
         }
     }

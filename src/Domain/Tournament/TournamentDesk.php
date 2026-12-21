@@ -7,7 +7,7 @@ namespace PhpChess\Domain\Tournament;
 use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Play\GameRepository;
@@ -29,7 +29,7 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  *
  * Every action is written to the tournament log with who did it, and the
  * players see the log on the tournament page. Results always go through
- * Games::end() or Games::correctResult() when a game exists (K3); only
+ * GameEndings::end() or GameEndings::correctResult() when a game exists (K3); only
  * boards without a game (forfeits) are written here directly.
  */
 final class TournamentDesk
@@ -53,7 +53,7 @@ final class TournamentDesk
         private readonly TournamentRepository $tournaments,
         private readonly TournamentAccess $access,
         private readonly TournamentRounds $rounds,
-        private readonly Games $games,
+        private readonly GameEndings $endings,
         private readonly GameRepository $gameRecords,
         private readonly UserRepository $users,
     ) {
@@ -114,7 +114,7 @@ final class TournamentDesk
         foreach ($pairings as $pairing) {
             if ($pairing->state === Pairing::STATE_PLAYING && $pairing->gameId !== null) {
                 $result = $pairing->whiteId === $userId ? Game::RESULT_BLACK_WON : Game::RESULT_WHITE_WON;
-                $this->games->end($pairing->gameId, $result, TournamentResults::REASON_WITHDRAWN, $now, $tournament->forfeitsRated);
+                $this->endings->end($pairing->gameId, $result, TournamentResults::REASON_WITHDRAWN, $now, $tournament->forfeitsRated);
             }
         }
 
@@ -229,8 +229,8 @@ final class TournamentDesk
     }
 
     /**
-     * Decides a board. A running game ends through Games::end(), unrated;
-     * a finished game is corrected through Games::correctResult() (K3); a
+     * Decides a board. A running game ends through GameEndings::end(), unrated;
+     * a finished game is corrected through GameEndings::correctResult() (K3); a
      * board without a game (never started, aborted, postponed) gets the
      * decision written as a forfeit.
      */
@@ -248,13 +248,13 @@ final class TournamentDesk
 
         if ($game !== null && $game->isRunning()) {
             if ($decision === self::DECIDE_DOUBLE_FORFEIT) {
-                $this->games->end($game->id, Game::RESULT_ABORTED, TournamentResults::REASON_NO_MOVES, $now, false);
+                $this->endings->end($game->id, Game::RESULT_ABORTED, TournamentResults::REASON_NO_MOVES, $now, false);
             } else {
-                $this->games->end($game->id, self::gameResult($decision, $pairing, $game), TournamentResults::REASON_ORGANISER, $now, $tournament->forfeitsRated);
+                $this->endings->end($game->id, self::gameResult($decision, $pairing, $game), TournamentResults::REASON_ORGANISER, $now, $tournament->forfeitsRated);
             }
         } elseif ($game !== null && $game->result !== Game::RESULT_ABORTED && $decision !== self::DECIDE_DOUBLE_FORFEIT) {
             try {
-                $this->games->correctResult($game->id, self::gameResult($decision, $pairing, $game), TournamentResults::REASON_ORGANISER, $now);
+                $this->endings->correctResult($game->id, self::gameResult($decision, $pairing, $game), TournamentResults::REASON_ORGANISER, $now);
             } catch (PlayRefused $refusal) {
                 throw new ActionRefused($refusal->languageKey);
             }
@@ -296,7 +296,7 @@ final class TournamentDesk
         }
         $game = $this->gameRecords->find($pairing->gameId);
         if ($game !== null && $game->isRunning()) {
-            $this->games->end($game->id, Game::RESULT_ABORTED, TournamentResults::REASON_ORGANISER, $now, false);
+            $this->endings->end($game->id, Game::RESULT_ABORTED, TournamentResults::REASON_ORGANISER, $now, false);
         }
         $this->tournaments->resetPairing($pairing->id);
         $fresh = $this->tournaments->findPairing($pairing->id);

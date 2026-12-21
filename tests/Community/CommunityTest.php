@@ -242,7 +242,7 @@ final class CommunityTest extends TestCase
         $gameId = $this->play->games()->start($this->userId('anna'), $this->userId('ben'), 3, true, '', time());
         $anna = $this->site->loggedInBrowser('anna');
         $anna->post("/games/{$gameId}/chat", ['text' => 'good_luck']);
-        $this->play->games()->resign($gameId, $this->userId('ben'), time());
+        $this->play->gameEndings()->resign($gameId, $this->userId('ben'), time());
 
         $anna->post("/games/{$gameId}/chat", ['text' => 'good_game']);
         $page = $anna->get("/games/{$gameId}")->body;

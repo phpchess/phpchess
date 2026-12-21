@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PhpChess\Tests\Play;
 
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 use PhpChess\Domain\Play\PlayRefused;
 use PhpChess\Domain\Play\TimeControl;
 use PhpChess\Infra\Jobs\GameClockJob;
@@ -102,7 +102,7 @@ final class TimedPlayTest extends TestCase
 
         self::assertFalse($game->isRunning());
         self::assertSame(Game::RESULT_BLACK_WON, $game->result);
-        self::assertSame(Games::REASON_TIMEOUT, $game->endReason);
+        self::assertSame(GameEndings::REASON_TIMEOUT, $game->endReason);
         self::assertSame(0, $game->ply);
         self::assertSame(0, $game->whiteMsLeft);
     }
@@ -129,7 +129,7 @@ final class TimedPlayTest extends TestCase
         $other->run('SELECT id FROM ' . $other->table('games') . ' WHERE id = ? FOR UPDATE', [$gameId]);
         $this->site->database->run('SET SESSION innodb_lock_wait_timeout = 1');
         try {
-            $this->play->games()->endIfFlagged($gameId, self::NOW + 400, $afterFlag);
+            $this->play->gameEndings()->endIfFlagged($gameId, self::NOW + 400, $afterFlag);
             self::fail('The flag check did not wait for the game lock.');
         } catch (\PDOException $lockWaitTimeout) {
             self::assertTrue($this->game($gameId)->isRunning());
@@ -138,8 +138,8 @@ final class TimedPlayTest extends TestCase
         }
 
         // With the lock free, the flag falls, once.
-        self::assertTrue($this->play->games()->endIfFlagged($gameId, self::NOW + 400, $afterFlag));
-        self::assertFalse($this->play->games()->endIfFlagged($gameId, self::NOW + 400, $afterFlag));
+        self::assertTrue($this->play->gameEndings()->endIfFlagged($gameId, self::NOW + 400, $afterFlag));
+        self::assertFalse($this->play->gameEndings()->endIfFlagged($gameId, self::NOW + 400, $afterFlag));
         self::assertSame(2, $this->play->ratingRepository()->countHistoryForGame($gameId));
         $this->expectException(PlayRefused::class);
         $this->play->games()->move($gameId, $this->whiteId, 0, 'e2e4', self::NOW + 400, $afterFlag);
@@ -149,22 +149,22 @@ final class TimedPlayTest extends TestCase
     {
         $gameId = $this->play->games()->start($this->whiteId, $this->blackId, 3, true, '8/8/4k3/8/8/3K4/3R4/8 b - - 0 1', self::NOW, '5+3', self::NOW_MS);
 
-        self::assertTrue($this->play->games()->endIfFlagged($gameId, self::NOW + 400, self::NOW_MS + 400_000));
+        self::assertTrue($this->play->gameEndings()->endIfFlagged($gameId, self::NOW + 400, self::NOW_MS + 400_000));
         $game = $this->game($gameId);
         self::assertSame(Game::RESULT_WHITE_WON, $game->result);
 
         $drawId = $this->play->games()->start($this->blackId, $this->whiteId, 3, false, '8/8/4k3/8/8/3K4/3R4/8 w - - 0 1', self::NOW, '10+0', self::NOW_MS);
         $this->site->settings()->set('play.max_live_games_per_player', 5);
-        $this->play->games()->endIfFlagged($drawId, self::NOW + 700, self::NOW_MS + 700_000);
-        self::assertSame(Games::REASON_TIMEOUT_DRAW, $this->game($drawId)->endReason);
+        $this->play->gameEndings()->endIfFlagged($drawId, self::NOW + 700, self::NOW_MS + 700_000);
+        self::assertSame(GameEndings::REASON_TIMEOUT_DRAW, $this->game($drawId)->endReason);
     }
 
     public function testTheClockJobEndsAFlaggedGameNobodyPolls(): void
     {
         $gameId = $this->startTimed('5+3');
-        (new GameClockJob($this->play->games(), $this->play->gameRepository(), $this->play->challengeRepository(), self::NOW + 400))->run();
+        (new GameClockJob($this->play->gameEndings(), $this->play->gameRepository(), $this->play->challengeRepository(), self::NOW + 400))->run();
 
-        self::assertSame(Games::REASON_TIMEOUT, $this->game($gameId)->endReason);
+        self::assertSame(GameEndings::REASON_TIMEOUT, $this->game($gameId)->endReason);
     }
 
     // --- Premoves (G-17) ---
@@ -217,11 +217,11 @@ final class TimedPlayTest extends TestCase
     public function testATimedGameBecomesCorrespondenceWhenBothAgree(): void
     {
         $gameId = $this->startTimed('5+3');
-        $games = $this->play->games();
-        $games->proposePace($gameId, $this->whiteId, '3d', self::NOW + 10, self::NOW_MS + 10_000);
+        $pace = $this->play->gamePace();
+        $pace->proposePace($gameId, $this->whiteId, '3d', self::NOW + 10, self::NOW_MS + 10_000);
         self::assertSame('3d', $this->game($gameId)->paceOffer);
 
-        $games->acceptPace($gameId, $this->blackId, self::NOW + 20, self::NOW_MS + 20_000);
+        $pace->acceptPace($gameId, $this->blackId, self::NOW + 20, self::NOW_MS + 20_000);
 
         $game = $this->game($gameId);
         self::assertFalse($game->isTimed());
@@ -244,18 +244,18 @@ final class TimedPlayTest extends TestCase
     public function testACorrespondenceGameBecomesTimedOnlyWhileBothAreOnline(): void
     {
         $gameId = $this->play->games()->start($this->whiteId, $this->blackId, 3, true, '', self::NOW);
-        $games = $this->play->games();
-        $games->proposePace($gameId, $this->whiteId, '10+5', self::NOW, self::NOW_MS);
+        $pace = $this->play->gamePace();
+        $pace->proposePace($gameId, $this->whiteId, '10+5', self::NOW, self::NOW_MS);
         try {
-            $games->acceptPace($gameId, $this->blackId, self::NOW, self::NOW_MS);
+            $pace->acceptPace($gameId, $this->blackId, self::NOW, self::NOW_MS);
             self::fail('The pace changed without both players online.');
         } catch (PlayRefused $refusal) {
             self::assertSame('play.pace_needs_both_online', $refusal->languageKey);
         }
 
-        $games->markSeen($this->game($gameId), $this->whiteId, self::NOW + 5);
-        $games->markSeen($this->game($gameId), $this->blackId, self::NOW + 5);
-        $games->acceptPace($gameId, $this->blackId, self::NOW + 10, self::NOW_MS + 10_000);
+        $this->play->games()->markSeen($this->game($gameId), $this->whiteId, self::NOW + 5);
+        $this->play->games()->markSeen($this->game($gameId), $this->blackId, self::NOW + 5);
+        $pace->acceptPace($gameId, $this->blackId, self::NOW + 10, self::NOW_MS + 10_000);
 
         $game = $this->game($gameId);
         self::assertSame('10+5', $game->timeControl);

@@ -6,7 +6,7 @@ namespace PhpChess\Http;
 
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Play\Game;
-use PhpChess\Domain\Play\Games;
+use PhpChess\Domain\Play\GameEndings;
 
 /**
  * The state of one game as JSON data (G-04, G-10, G-14, API-02, API-03).
@@ -85,7 +85,7 @@ final class GameStateJson
         }
         $white = $game->msLeftAtTurnStart(Position::WHITE);
         $black = $game->msLeftAtTurnStart(Position::BLACK);
-        $runningLeft = Games::runningClockLeft($game, $nowMs);
+        $runningLeft = GameEndings::runningClockLeft($game, $nowMs);
         if ($runningLeft !== null) {
             if ($game->sideToMove() === Position::WHITE) {
                 $white = max(0, $runningLeft);

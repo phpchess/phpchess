@@ -34,6 +34,9 @@ final class Game
     /** A pace offer for correspondence ends in "d": "3d" is 3 days per move. */
     public const string PACE_DAYS_SUFFIX = 'd';
 
+    /** A player counts as online (for a pace change, or the computer's clock) when their board polled this recently, in seconds. */
+    public const int ONLINE_SECONDS = 30;
+
     public function __construct(
         public readonly int $id,
         public readonly int $whiteId,
@@ -202,5 +205,15 @@ final class Game
             self::RESULT_DRAW => '1/2-1/2',
             default => '*',
         };
+    }
+
+    /*************************************
+     * GAME: RESULT FOR A WINNING COLOUR *
+     *************************************/
+
+    /** The result for a win by a colour ('w' or 'b'): white_won or black_won. */
+    public static function resultForWinner(string $colour): string
+    {
+        return $colour === Position::WHITE ? self::RESULT_WHITE_WON : self::RESULT_BLACK_WON;
     }
 }

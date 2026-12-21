@@ -23,7 +23,7 @@ final class Vacations
 
     public function __construct(
         private readonly VacationRepository $vacations, // the vacation_days table
-        private readonly Games $games,                  // starts and runs games (games table)
+        private readonly GamePace $pace,                // works out the move deadlines again (games table)
     ) {
     }
 
@@ -69,7 +69,7 @@ final class Vacations
         foreach ($newDays as $day) {
             $this->vacations->addDay($userId, $day);
         }
-        $this->games->recomputeDeadlinesOf($userId, $now);
+        $this->pace->recomputeDeadlinesOf($userId, $now);
     }
 
     /**********************************
@@ -80,7 +80,7 @@ final class Vacations
     public function cancelPlanned(int $userId, int $now): void
     {
         $this->vacations->removeFrom($userId, gmdate('Y-m-d', $now + Clocks::SECONDS_PER_DAY));
-        $this->games->recomputeDeadlinesOf($userId, $now);
+        $this->pace->recomputeDeadlinesOf($userId, $now);
     }
 
     /****************************

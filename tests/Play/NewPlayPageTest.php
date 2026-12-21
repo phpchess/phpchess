@@ -92,7 +92,7 @@ final class NewPlayPageTest extends TestCase
 
     public function testAComputerGameCanHaveAClock(): void
     {
-        $controls = $this->play->games()->allowedTimeControls();
+        $controls = $this->play->playLimits()->allowedTimeControls();
         if ($controls === []) {
             self::markTestSkipped('No time control allowed on this test site.');
         }

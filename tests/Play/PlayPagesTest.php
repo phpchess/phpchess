@@ -280,7 +280,7 @@ final class PlayPagesTest extends TestCase
 
         self::assertSame(10, $this->play->challenges()->maximumDays());
         self::assertSame(800, $this->play->ratings()->startValue());
-        self::assertSame('loss', $this->play->games()->abortRule());
+        self::assertSame('loss', $this->play->gameEndings()->abortRule());
         self::assertFalse($this->site->settings()->getBool('play.fen_in_direct', true));
     }
 

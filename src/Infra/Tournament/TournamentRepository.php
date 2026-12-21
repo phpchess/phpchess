@@ -448,7 +448,7 @@ final class TournamentRepository extends Repository
 
     /**
      * The tournament a game belongs to, or null. Used by the game pages for
-     * watching (A106) and by Games::end() through TournamentResults. Before
+     * watching (A106) and by GameEndings::end() through TournamentResults. Before
      * migration 12 has run the table does not exist; then no game belongs
      * to a tournament, and the game pages keep working (A54).
      */

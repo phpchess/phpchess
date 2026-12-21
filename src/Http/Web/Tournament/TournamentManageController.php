@@ -59,8 +59,8 @@ final class TournamentManageController
         }
 
         return $this->pages->render($request, 'tournaments/create', $this->pages->text('tournament.create_title'), [
-            'timeControls' => $this->services->play()->games()->allowedTimeControls(),
-            'maximumDays' => $this->services->play()->games()->maximumDays(),
+            'timeControls' => $this->services->play()->playLimits()->allowedTimeControls(),
+            'maximumDays' => $this->services->play()->playLimits()->maximumDays(),
             'values' => [],
             'calendarRounds' => [],
             'proposalMessage' => '',
@@ -114,8 +114,8 @@ final class TournamentManageController
         }
 
         return $this->pages->render($request, 'tournaments/create', $this->pages->text('tournament.create_title'), [
-            'timeControls' => $this->services->play()->games()->allowedTimeControls(),
-            'maximumDays' => $this->services->play()->games()->maximumDays(),
+            'timeControls' => $this->services->play()->playLimits()->allowedTimeControls(),
+            'maximumDays' => $this->services->play()->playLimits()->maximumDays(),
             'values' => $values,
             'calendarRounds' => $calendarRounds,
             'proposalMessage' => $message,
@@ -236,8 +236,8 @@ final class TournamentManageController
             'disputeNames' => $this->services->users()->usernamesOf($raisedBy),
             'organiserNames' => $this->services->users()->usernamesOf([...$repository->organiserIds($tournament->id), $tournament->createdBy]),
             'computerPlayers' => $tournament->allowsComputers ? $this->services->play()->computerGames()->allPlayers() : [],
-            'timeControls' => $this->services->play()->games()->allowedTimeControls(),
-            'maximumDays' => $this->services->play()->games()->maximumDays(),
+            'timeControls' => $this->services->play()->playLimits()->allowedTimeControls(),
+            'maximumDays' => $this->services->play()->playLimits()->maximumDays(),
             'tieBreakKeys' => TieBreaks::ALL,
             'guestLogins' => [],
             'inviteUrl' => $tournament->inviteToken === null ? '' : $request->baseUrl() . '/tournaments/invite/' . $tournament->inviteToken,
