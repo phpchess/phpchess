@@ -1,0 +1,19 @@
+<?php
+
+/*****************************************
+ * FOLDERS ALREADY ON THE BANNER PATTERN *
+ *****************************************/
+
+declare(strict_types=1);
+
+/**
+ * Read by check-banners.php and check-headers.php. The folders listed here
+ * have been rewritten to the banner pattern, so the stricter rules apply to
+ * them: a banner on the file and on every public function, and no outside
+ * references in comments. A folder is added when its rewrite is done; once
+ * every folder is listed, this file goes and the rules apply everywhere.
+ *
+ * @return list<string> (PHPStan strict code check)
+ */
+return [
+];

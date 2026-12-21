@@ -7,6 +7,12 @@
  * that says what the file is. This script lists the files that don't, and
  * exits with code 1 if there are any, so CI fails.
  *
+ * In the folders listed in rewritten-areas.php the comments must also
+ * stand on their own: no feature ids (G-05), decision numbers (A28),
+ * contract numbers (K15), chunk or backlog names (Play-2, Look-1, Code-1), "See:"
+ * lines or names of documents (FEATURES.md). This applies to every comment
+ * in those files, not only the header.
+ *
  * Run from the project root:  php tools/check-headers.php
  */
 
@@ -15,6 +21,22 @@ declare(strict_types=1);
 // --- Settings ---
 
 $foldersToCheck = ['src', 'tests', 'public', 'templates', 'migrations', 'tools'];
+
+/** @var list<string> $rewrittenFolders */
+$rewrittenFolders = require __DIR__ . '/rewritten-areas.php';
+
+/**
+ * What an outside reference looks like, with the words used in the message.
+ * The feature id prefixes are those of FEATURES.md.
+ */
+$outsideReferences = [
+    'a feature id' => '/\b(?:ADM|API|C|CP|G|ID|INS|L|N|R|SCH|T|TU|UI)-\d{2}\b/',
+    'a decision number' => '/\bA\d{1,3}\b/',
+    'a contract number' => '/\bK\d{1,2}\b/',
+    'a chunk or backlog name' => '/\b(?:C\d-\d[a-z]?|[BFT]\d{1,3})\b/',
+    'a "See:" line' => '/^\s*(?:\*|\/\/)?\s*See:/m',
+    'the name of a document' => '/\b[A-Z_]{3,}\.md\b/',
+];
 
 // --- Finding the PHP files ---
 
@@ -75,24 +97,64 @@ function hasHeaderComment(string $path): bool
     return false;
 }
 
+// --- Checking the comments of a rewritten file ---
+
+/**
+ * The outside references in the comments of one file, as messages with
+ * the line number.
+ *
+ * @param array<string, string> $outsideReferences
+ * @return list<string>
+ */
+function outsideReferencesIn(string $path, array $outsideReferences): array
+{
+    $found = [];
+    foreach (token_get_all((string) file_get_contents($path)) as $token) {
+        if (!is_array($token) || !in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+            continue;
+        }
+        foreach ($outsideReferences as $what => $pattern) {
+            if (preg_match($pattern, $token[1], $match) === 1) {
+                $found[] = "{$path}:{$token[2]}: {$what} in a comment (\"" . trim($match[0]) . '")';
+            }
+        }
+    }
+
+    return $found;
+}
+
 // --- Running the check ---
 
 $missing = [];
+$references = [];
 foreach ($foldersToCheck as $folder) {
     foreach (findPhpFiles($folder) as $path) {
         if (!hasHeaderComment($path)) {
             $missing[] = $path;
         }
+        foreach ($rewrittenFolders as $rewrittenFolder) {
+            if (str_starts_with(str_replace('\\', '/', $path), $rewrittenFolder . '/')) {
+                $references = array_merge($references, outsideReferencesIn($path, $outsideReferences));
+            }
+        }
     }
 }
 
-if ($missing === []) {
+if ($missing === [] && $references === []) {
     echo "Header check passed: every PHP file has a header comment.\n";
     exit(0);
 }
 
-echo "These files have no header comment (see ARCHITECTURE.md §11):\n";
-foreach ($missing as $path) {
-    echo "  - {$path}\n";
+if ($missing !== []) {
+    echo "These files have no header comment (see ARCHITECTURE.md §11):\n";
+    foreach ($missing as $path) {
+        echo "  - {$path}\n";
+    }
+}
+if ($references !== []) {
+    echo "These comments refer outside the code (ARCHITECTURE.md §11, no outside references):\n";
+    foreach ($references as $reference) {
+        echo "  - {$reference}\n";
+    }
 }
 exit(1);

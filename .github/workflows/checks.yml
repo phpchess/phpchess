@@ -59,6 +59,9 @@ jobs:
       - name: Every PHP file has a header comment (K15)
         run: php tools/check-headers.php
 
+      - name: Every banner title unique, every public function under a banner, index up to date
+        run: php tools/check-banners.php
+
       - name: All SQL in repositories, as prepared statements (K5)
         run: php tools/check-sql.php
 

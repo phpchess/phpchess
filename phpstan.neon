@@ -6,6 +6,8 @@ parameters:
         - public
         - migrations
         - tools/check-headers.php
+        - tools/check-banners.php
+        - tools/rewritten-areas.php
         - tools/check-sql.php
         - tools/check-external-urls.php
         - tools/build-release.php

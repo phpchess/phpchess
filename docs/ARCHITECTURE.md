@@ -199,7 +199,7 @@ The code explains itself: what it does and how it reaches the database. It never
 4. **Helpers**: private helpers share one banner (for example `CHALLENGES: CHECKS ON THE INPUT`), each with a one-line comment.
 5. **Steps**: inside a long function, a short `//` comment only where a block does something you can't read straight off the code (`// refuse: own challenge, not for you, already taken`).
 6. **Technical tags**: tags that PHPStan reads stay formal, on their own line under the plain sentence, marked for the reader: `@return array{challenge_id: int, token: string} (PHPStan strict code check)`.
-7. **Unique banners across the repository**: every title starts with its file's subject (`CHALLENGES: ACCEPT A CHALLENGE`), so no two banners anywhere share a title. A tool collects all banners into one generated reference file: the structure index that a reader or modder searches, then extends in the same structure. A check fails on a duplicate title or a public function without a banner.
+7. **Unique banners across the repository**: every title starts with its file's subject (`CHALLENGES: ACCEPT A CHALLENGE`), so no two banners anywhere share a title. `php tools/check-banners.php --write` collects all banners into one generated reference file, `docs/BANNER_INDEX.md`: the structure index that a reader or modder searches, then extends in the same structure. A plain run (and CI) fails on a duplicate title, a public function without a banner, or an index that no longer matches the code. While the rewrite is under way, the stricter rules apply to the folders listed in `tools/rewritten-areas.php`.
 8. **Layout**: spaces, not tabs (PSR-12).
 
 Worked example (the shape, shortened):
