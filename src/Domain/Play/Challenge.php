@@ -1,19 +1,24 @@
 <?php
 
+/*****************
+ * ONE CHALLENGE *
+ *****************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Play;
 
 /**
- * One challenge, as read from the challenges table (G-05, G-21).
+ * Made by the ChallengeRepository from one row of the challenges table,
+ * and read by Challenges and the challenge pages. A snapshot: it never
+ * changes. Times are Unix seconds in UTC.
  *
  * Kinds:
- * - open:   anyone may accept it (the lobby, and the "Play" button, G-20);
+ * - open:   anyone may accept it (the lobby, and the "Play" button);
  * - direct: sent to one player;
- * - invite: a share link or QR code; whoever opens the link first may accept (G-21).
- * A challenge is timed when it has a time control (G-14); an open timed
- * challenge is shown only while its poster is on the Play page (G-16).
- * Times are Unix seconds in UTC.
+ * - invite: a share link or QR code; whoever opens the link first may accept.
+ * A challenge is timed when it has a time control; an open timed challenge
+ * is shown only while its poster is on the Play page.
  */
 final class Challenge
 {
@@ -45,11 +50,16 @@ final class Challenge
         public readonly ?int $gameId,
         public readonly int $createdAt,
         public readonly int $expiresAt,
-        /** "5+3" for a timed game (Play-2), null for correspondence. */
+        /** "5+3" for a timed game, null for correspondence. */
         public readonly ?string $timeControl = null,
     ) {
     }
 
+    /****************************
+     * CHALLENGE: STILL WAITING *
+     ****************************/
+
+    /** True while the challenge waits for an opponent and has not expired. */
     public function isWaiting(int $now): bool
     {
         return $this->state === self::STATE_WAITING && $this->expiresAt > $now;

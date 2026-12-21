@@ -1,5 +1,9 @@
 <?php
 
+/******************
+ * THE GAME PAGES *
+ ******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Play;
@@ -22,38 +26,41 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The game pages: the board, its live updates, moves and the game buttons,
- * the archive, watching, and PGN export (G-02, G-04, G-09 to G-11, G-13, G-22, A36).
- *
- * Addresses (Routes.php), members only:
- *   GET  /games                       my running and finished games (the archive, G-11)
- *   GET  /games/watch                 running games of everyone (G-13; switch "player list visibility")
- *   GET  /games/{id}                  the board, move list, clock and buttons (A36)
- *   GET  /games/{id}/state?since=N&v=V the game as JSON for the board's polling (G-10, API-03, GamePoll)
- *   GET  /games/{id}/pgn              the game as a PGN file (G-11)
- *   POST /games/{id}/move             one move: fields ply and move (UCI or SAN)
+ * Called by the router for members: the board, its live updates, moves and
+ * the game buttons, the archive, watching, the game chat and PGN export.
+ * Games keeps the rules and checks again that the game is the player's;
+ * this controller only reads the form and chooses the answer. A POST from
+ * the board script asks for JSON (header Accept: application/json) and
+ * gets the new state; a plain form (no script, or the keyboard field) is
+ * sent back to the board page.
+ *   GET  /games                        my running and finished games (the archive)
+ *   GET  /games/watch                  running games of everyone (switch "player list visibility")
+ *   GET  /games/{id}                   the board, move list, clock and buttons
+ *   GET  /games/{id}/parts             the status line, buttons and offers as HTML
+ *   GET  /games/{id}/state?since=N&v=V the game as JSON for the board's polling
+ *   GET  /games/{id}/pgn               the game as a PGN file
+ *   POST /games/{id}/move              one move: fields ply and move (UCI or SAN)
+ *   POST /games/{id}/computer-move     the computer's move, from the engine in the browser
  *   POST /games/{id}/resign | draw/offer | draw/accept | draw/decline | abort | abort/request | rematch
- *   POST /games/{id}/premove          a premove while the opponent thinks (G-17): fields ply and move
- *   POST /games/{id}/premove/clear    takes the premove back
- *   POST /games/{id}/pace/offer       proposes a new pace (G-23): field pace, "10+5" or "3d"
+ *   POST /games/{id}/premove           a premove while the opponent thinks: fields ply and move
+ *   POST /games/{id}/premove/clear     takes the premove back
+ *   POST /games/{id}/pace/offer        proposes a new pace: field pace, "10+5" or "3d"
  *   POST /games/{id}/pace/accept | pace/decline
- *
- * A POST from the board script asks for JSON (header Accept: application/json)
- * and gets the new state; a plain form (no script, or the keyboard field) is
- * sent back to the board page. The services check "is this your game"
- * again (K14); this controller only chooses the answer.
+ *   POST /games/{id}/chat              a line in the game chat
  */
 final class GameController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly PlayPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly PlayPages $pages,   // the logged-in player, texts and notices for play pages
     ) {
     }
 
-    // --- Lists ---
+    /***********************
+     * GAME PAGE: MY GAMES *
+     ***********************/
 
-    /** My games: running first, then the archive of finished ones. */
+    /** GET /games: my games, running first, then the archive of finished ones. */
     public function myGames(Request $request): Response
     {
         $user = $this->pages->user();
@@ -69,7 +76,11 @@ final class GameController
         ]);
     }
 
-    /** Running games of everyone, to watch (G-13). */
+    /*****************************
+     * GAME PAGE: GAMES TO WATCH *
+     *****************************/
+
+    /** GET /games/watch: running games of everyone, to watch. */
     public function watchList(Request $request): Response
     {
         $games = $this->services->play()->gameRepository()->listAll(Game::STATE_RUNNING);
@@ -80,10 +91,17 @@ final class GameController
         ]);
     }
 
-    // --- The board (A36) ---
+    /************************
+     * GAME PAGE: THE BOARD *
+     ************************/
 
     /**
-     * @param array<string, string> $parts
+     * GET /games/{id}: the board, move list, clock and buttons, with the
+     * chat, the computer or tutor side and the tournament line when they
+     * apply. Opening it marks the game seen and its notices read for a
+     * player; a game the user may not watch is not found.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function show(Request $request, array $parts): Response
     {
@@ -127,11 +145,15 @@ final class GameController
         ]);
     }
 
+    /*********************************************
+     * GAME PAGE: HELPER FOR THE TOURNAMENT LINE *
+     *********************************************/
+
     /**
      * For a tournament game: the tournament's id, name and the round, for the
-     * line back to the tournament (Tour-1, Tour-3); null for any other game.
+     * line back to the tournament; null for any other game.
      *
-     * @return array{id: int, name: string, round: int}|null
+     * @return array{id: int, name: string, round: int}|null (PHPStan strict code check)
      */
     private function tournamentLineFor(Game $game): ?array
     {
@@ -146,11 +168,16 @@ final class GameController
         return ['id' => $tournament->id, 'name' => $tournament->name, 'round' => $pairing->round];
     }
 
+    /*****************************************
+     * GAME PAGE: STATUS, BUTTONS AND OFFERS *
+     *****************************************/
+
     /**
-     * The status line, game buttons and offers as HTML (Play-5): the game page
-     * swaps them when offers change or the game ends, instead of reloading.
+     * GET /games/{id}/parts, JSON: the status line, game buttons and offers
+     * as HTML; the game page swaps them when offers change or the game
+     * ends, instead of reloading.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function parts(Request $request, array $parts): Response
     {
@@ -182,10 +209,14 @@ final class GameController
         ])->withHeader('Cache-Control', 'no-store');
     }
 
+    /***********************************************
+     * GAME PAGE: HELPERS FOR WHAT THE BOARD SHOWS *
+     ***********************************************/
+
     /**
-     * The paces a player may propose (G-23): the allowed time controls and some days per move.
+     * The paces a player may propose: the allowed time controls and some days per move.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function paceChoices(): array
     {
@@ -195,11 +226,11 @@ final class GameController
     }
 
     /**
-     * The computer side of the game, for the viewer who plays against it
-     * (Engine-1): its colour, name and engine settings, and the admin's depth
-     * cap. Null when two people play, or for someone watching.
+     * The computer side of the game, for the viewer who plays against it:
+     * its colour, name and engine settings, and the admin's depth cap. Null
+     * when two people play, or for someone watching.
      *
-     * @return array{colour: string, name: string, engineJson: string, depthCap: int, delay: string, replyText: string}|null
+     * @return array{colour: string, name: string, engineJson: string, depthCap: int, delay: string, replyText: string}|null (PHPStan strict code check)
      */
     private function computerFor(Game $game, int $viewerId): ?array
     {
@@ -230,18 +261,18 @@ final class GameController
         'tutor.question', 'tutor.question_skip', 'tutor.question_right', 'tutor.question_again',
     ];
 
-    /** The principles the tutor asks about (A214, principles.js): each has a name, a hint and a why. */
+    /** The principles the tutor asks about (as in principles.js): each has a name, a hint and a why. */
     private const array TUTOR_PRINCIPLES = [
         'protect', 'threat', 'tactic', 'king_centre', 'king_supports', 'square_rule', 'race', 'make_passer',
         'opposition', 'activate', 'develop', 'castle', 'queen_early', 'trade_ahead', 'open_file', 'rook_behind',
     ];
 
     /**
-     * For the student of a ladder tutor game (Tutor-10, A197-A204): what the
-     * tutor's panel needs, else null. The page then runs tutor-opponent.js
-     * instead of computer-opponent.js.
+     * For the student of a ladder tutor game: what the tutor's panel needs,
+     * else null. The page then runs tutor-opponent.js instead of
+     * computer-opponent.js.
      *
-     * @return array{json: string, announce: string, faceUrl: string, chapter: int}|null
+     * @return array{json: string, announce: string, faceUrl: string, chapter: int}|null (PHPStan strict code check)
      */
     private function tutorFor(Game $game, int $viewerId, string $basePath): ?array
     {
@@ -270,9 +301,9 @@ final class GameController
             'slot' => $tutorGame['slot'],
             'themes' => $themes,
             'gentle' => Ladder::isSafeTutorGame($chapter, $tutorGame['slot']),
-            // Played when the tutor is behind, so a lead the student earns is kept (A206).
+            // Played when the tutor is behind, so a lead the student earns is kept.
             'chapterEngine' => LadderBook::chapterPlayer($chapter, $this->services->play()->computerGames()->allPlayers())?->engine,
-            // Early chapters nudge first and explain after a miss (A203).
+            // Early chapters nudge first and explain after a miss.
             'explainAtOnce' => $chapter > Ladder::GENTLE_CHAPTERS,
             'faces' => $faces,
             'texts' => $texts,
@@ -281,7 +312,7 @@ final class GameController
 
         return [
             'json' => json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            // The tutor names the theme at the start (A188).
+            // The tutor names the theme at the start.
             'announce' => $this->pages->text('tutor.announce', ['chapter' => $chapter, 'themes' => implode(', ', $themeNames)]),
             'faceUrl' => $faces['neutral'],
             'chapter' => $chapter,
@@ -289,10 +320,10 @@ final class GameController
     }
 
     /**
-     * The game chat for the page (G-12), or null when the switch "game chat"
-     * is off or the game is against the computer (A61).
+     * The game chat for the page, or null when the switch "game chat" is
+     * off or the game is against the computer.
      *
-     * @return array{lines: list<array{id: int, user_id: int, username: string, body: string, created_at: string}>, mode: string, phrases: list<string>, maxLength: int}|null
+     * @return array{lines: list<array{id: int, user_id: int, username: string, body: string, created_at: string}>, mode: string, phrases: list<string>, maxLength: int}|null (PHPStan strict code check)
      */
     private function chatFor(Game $game): ?array
     {
@@ -309,16 +340,22 @@ final class GameController
         ];
     }
 
-    /** True when one side of the game is a computer player (Engine-1). */
+    /** True when one side of the game is a computer player. */
     private function isComputerGame(Game $game): bool
     {
         return $this->services->play()->computerGames()->computerSideOf($game) !== null;
     }
 
+    /****************************************
+     * GAME PAGE: SAY SOMETHING IN THE CHAT *
+     ****************************************/
+
     /**
-     * Adds a chat line (G-12): players only; phrases or free text as the admin chose.
+     * POST /games/{id}/chat: adds a chat line, as phrases or free text as
+     * the admin chose; a refusal comes back as an error notice. Not found
+     * when the chat is off for this game.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function chat(Request $request, array $parts): Response
     {
@@ -336,11 +373,16 @@ final class GameController
         return Response::redirect($request->basePath . '/games/' . $game->id . '#game-chat-title');
     }
 
+    /*******************************
+     * GAME PAGE: THE GAME AS JSON *
+     *******************************/
+
     /**
-     * The game as JSON, with the moves after "since" (G-10, API-02).
-     * A player's request also tells the server they are watching live.
+     * GET /games/{id}/state, JSON: the game with the moves after "since",
+     * for the board's polling. A player's request also tells the server
+     * they are watching live.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function state(Request $request, array $parts): Response
     {
@@ -356,10 +398,15 @@ final class GameController
         return Response::json($answer)->withHeader('Cache-Control', 'no-store');
     }
 
-    // --- Moves (K2) ---
+    /**************************
+     * GAME PAGE: PLAY A MOVE *
+     **************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/move: plays one move (fields ply and move, UCI or
+     * SAN) and answers with the new state or the refusal.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function move(Request $request, array $parts): Response
     {
@@ -381,12 +428,17 @@ final class GameController
         return $this->answer($request, $gameId, null);
     }
 
+    /***************************************
+     * GAME PAGE: PLAY THE COMPUTER'S MOVE *
+     ***************************************/
+
     /**
-     * The computer's move, decided by the engine in the member's browser
-     * (Engine-1, CP-01). It goes through the same move function as every other
-     * move (K1); only the computer's human opponent may send it.
+     * POST /games/{id}/computer-move: the computer's move, decided by the
+     * engine in the member's browser. It goes through the same move
+     * function as every other move; only the computer's human opponent may
+     * send it.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function computerMove(Request $request, array $parts): Response
     {
@@ -406,11 +458,15 @@ final class GameController
             return $this->answer($request, $gameId, $refusal);
         }
 
-        // In a correspondence game the reply waits for its time (A86): the page says when.
+        // In a correspondence game the reply waits for its time: the page says when.
         return $this->answer($request, $gameId, null, ['computer_reply_text' => $this->computerReplyText($gameId)]);
     }
 
-    /** "The computer answers by ..." for a held reply, or '' when none waits (A86). */
+    /**********************************************
+     * GAME PAGE: HELPER FOR THE COMPUTER'S REPLY *
+     **********************************************/
+
+    /** "The computer answers by ..." for a held reply, or '' when none waits. */
     private function computerReplyText(int $gameId): string
     {
         $replyAt = $this->services->play()->computerGames()->heldReplyAt($gameId);
@@ -418,52 +474,84 @@ final class GameController
         return $replyAt === null ? '' : $this->pages->text('computer.reply_waiting', ['time' => gmdate('Y-m-d H:i', $replyAt) . ' UTC']);
     }
 
-    // --- The game buttons (G-09, G-22) ---
+    /*********************
+     * GAME PAGE: RESIGN *
+     *********************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/resign: the player gives up.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function resign(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->resign($gameId, $userId, $now));
     }
 
+    /***************************
+     * GAME PAGE: OFFER A DRAW *
+     ***************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/draw/offer: offers a draw, or agrees to the opponent's.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function offerDraw(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->offerDraw($gameId, $userId, $now));
     }
 
+    /****************************
+     * GAME PAGE: ACCEPT A DRAW *
+     ****************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/draw/accept: accepts the opponent's draw offer.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function acceptDraw(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->acceptDraw($gameId, $userId, $now));
     }
 
+    /*****************************
+     * GAME PAGE: DECLINE A DRAW *
+     *****************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/draw/decline: declines the opponent's draw offer.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function declineDraw(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->declineDraw($gameId, $userId));
     }
 
+    /********************
+     * GAME PAGE: ABORT *
+     ********************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/abort: aborts before the first move, as the admin's rule says.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function abort(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->abort($gameId, $userId, $now));
     }
 
-    // --- Premoves (G-17) and changing pace (G-23) ---
+    /******************************
+     * GAME PAGE: LEAVE A PREMOVE *
+     ******************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/premove: leaves a premove while the opponent thinks (fields ply and move).
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function premove(Request $request, array $parts): Response
     {
@@ -473,16 +561,28 @@ final class GameController
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->premove($gameId, $userId, $ply, $move));
     }
 
+    /**********************************
+     * GAME PAGE: TAKE A PREMOVE BACK *
+     **********************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/premove/clear: takes the premove back.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function clearPremove(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->clearPremove($gameId, $userId));
     }
 
+    /*********************************
+     * GAME PAGE: PROPOSE A NEW PACE *
+     *********************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/pace/offer: proposes a new pace (field pace, "10+5" or "3d").
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function offerPace(Request $request, array $parts): Response
     {
@@ -491,27 +591,44 @@ final class GameController
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->proposePace($gameId, $userId, $pace, $now, $this->services->nowMs()));
     }
 
+    /********************************
+     * GAME PAGE: ACCEPT A NEW PACE *
+     ********************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/pace/accept: accepts the opponent's pace proposal.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function acceptPace(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->acceptPace($gameId, $userId, $now, $this->services->nowMs()));
     }
 
+    /*********************************
+     * GAME PAGE: DECLINE A NEW PACE *
+     *********************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /games/{id}/pace/decline: declines the opponent's pace proposal, or takes back one's own.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function declinePace(Request $request, array $parts): Response
     {
         return $this->runAction($request, $parts, fn (int $gameId, int $userId, int $now) => $this->services->play()->games()->declinePace($gameId, $userId));
     }
 
+    /************************************
+     * GAME PAGE: ASK AN ADMIN TO ABORT *
+     ************************************/
+
     /**
-     * Asks the admins to abort the game, with a reason (A33, rule "ask an admin").
-     * The reason goes to the audit log; the admins get a notice.
+     * POST /games/{id}/abort/request: asks the admins to abort the game,
+     * with a reason (the admin's rule "ask an admin"). The reason goes to
+     * the audit log; the admins get a notice. Refuses an empty reason.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function requestAbort(Request $request, array $parts): Response
     {
@@ -530,10 +647,15 @@ final class GameController
         return $this->pages->done($request, '/games/' . $game->id, 'play.abort_requested');
     }
 
+    /**********************
+     * GAME PAGE: REMATCH *
+     **********************/
+
     /**
-     * Offers a rematch, or accepts the opponent's offer and goes to the new game.
+     * POST /games/{id}/rematch: offers a rematch, or accepts the opponent's
+     * offer and goes to the new game.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function rematch(Request $request, array $parts): Response
     {
@@ -550,10 +672,14 @@ final class GameController
         return $this->pages->done($request, '/games/' . $gameId, 'play.rematch_offered');
     }
 
-    // --- PGN export (G-11) ---
+    /******************************
+     * GAME PAGE: DOWNLOAD AS PGN *
+     ******************************/
 
     /**
-     * @param array<string, string> $parts
+     * GET /games/{id}/pgn: the game as a PGN file to download.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function pgn(Request $request, array $parts): Response
     {
@@ -580,13 +706,16 @@ final class GameController
         ]);
     }
 
-    // --- Helpers ---
+    /**************************************
+     * GAME PAGE: HELPERS FOR THE ANSWERS *
+     **************************************/
 
     /**
-     * Runs one game button for the logged-in player.
+     * Runs one game button for the logged-in player; $action gets the game
+     * id, the user id and the time now.
      *
-     * @param array<string, string> $parts
-     * @param callable(int, int, int): mixed $action  (game id, user id, now)
+     * @param array<string, string> $parts (PHPStan strict code check)
+     * @param callable(int, int, int): mixed $action (PHPStan strict code check)
      */
     private function runAction(Request $request, array $parts, callable $action): Response
     {
@@ -601,9 +730,10 @@ final class GameController
     }
 
     /**
-     * The answer after a move or a button: JSON for the board script, else back to the board.
+     * The answer after a move or a button: JSON for the board script (with
+     * $extra fields added), else back to the board.
      *
-     * @param array<string, string> $extra  more fields for the JSON answer
+     * @param array<string, string> $extra (PHPStan strict code check)
      */
     private function answer(Request $request, int $gameId, ?PlayRefused $refusal, array $extra = []): Response
     {
@@ -629,10 +759,10 @@ final class GameController
     }
 
     /**
-     * The names of the players of some games.
+     * The names of the players of some games, by user id.
      *
-     * @param list<Game> $games
-     * @return array<int, string>
+     * @param list<Game> $games (PHPStan strict code check)
+     * @return array<int, string> (PHPStan strict code check)
      */
     private function usernamesFor(array $games): array
     {

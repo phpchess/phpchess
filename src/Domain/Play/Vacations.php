@@ -1,5 +1,9 @@
 <?php
 
+/****************************************
+ * VACATION DAYS IN CORRESPONDENCE PLAY *
+ ****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Play;
@@ -7,28 +11,30 @@ namespace PhpChess\Domain\Play;
 use PhpChess\Infra\Play\VacationRepository;
 
 /**
- * Vacation in correspondence play (G-08, A29).
- *
- * A player takes whole days off, from today or later, up to 30 days in a
- * calendar year. Vacation days pause the clocks in all of the player's
- * correspondence games: Clocks::deadline() skips them. Timed games (Play-2)
- * never pause. After a change, the deadlines of the player's games are
- * worked out again.
+ * Called by the VacationController and the challenge pages. A player takes
+ * whole days off, from today or later, up to 30 days in a calendar year.
+ * Vacation days pause the clocks in all of the player's correspondence
+ * games (Clocks::deadline() skips them); timed games never pause. After
+ * every change the deadlines of the player's games are worked out again.
  */
 final class Vacations
 {
     public const int DAYS_PER_YEAR = 30;
 
     public function __construct(
-        private readonly VacationRepository $vacations,
-        private readonly Games $games,
+        private readonly VacationRepository $vacations, // the vacation_days table
+        private readonly Games $games,                  // starts and runs games (games table)
     ) {
     }
 
+    /****************************
+     * VACATIONS: TAKE DAYS OFF *
+     ****************************/
+
     /**
-     * Takes $numberOfDays days off starting on $firstDay ("YYYY-MM-DD").
-     * Throws PlayRefused for a day in the past, a wrong date, or more than
-     * 30 days in one year.
+     * Takes $numberOfDays days off starting on $firstDay ("YYYY-MM-DD") and
+     * moves the deadlines of the player's games. Refuses a day in the past,
+     * a wrong date, or more than 30 days in one calendar year.
      */
     public function take(int $userId, string $firstDay, int $numberOfDays, int $now): void
     {
@@ -66,6 +72,10 @@ final class Vacations
         $this->games->recomputeDeadlinesOf($userId, $now);
     }
 
+    /**********************************
+     * VACATIONS: CANCEL PLANNED DAYS *
+     **********************************/
+
     /** Cancels the planned vacation days from tomorrow on; today stays (it has begun). */
     public function cancelPlanned(int $userId, int $now): void
     {
@@ -73,17 +83,25 @@ final class Vacations
         $this->games->recomputeDeadlinesOf($userId, $now);
     }
 
+    /****************************
+     * VACATIONS: UPCOMING DAYS *
+     ****************************/
+
     /**
-     * The player's vacation days from today on.
+     * The player's vacation days from today on, "YYYY-MM-DD", oldest first.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function upcoming(int $userId, int $now): array
     {
         return $this->vacations->daysFrom($userId, gmdate('Y-m-d', $now));
     }
 
-    /** Days still free this calendar year. */
+    /**********************************
+     * VACATIONS: DAYS LEFT THIS YEAR *
+     **********************************/
+
+    /** How many vacation days the player still has this calendar year. */
     public function daysLeftThisYear(int $userId, int $now): int
     {
         return max(0, self::DAYS_PER_YEAR - $this->vacations->countInYear($userId, (int) gmdate('Y', $now)));

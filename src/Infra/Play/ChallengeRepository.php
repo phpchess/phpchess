@@ -1,5 +1,9 @@
 <?php
 
+/************************
+ * THE CHALLENGES TABLE *
+ ************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Play;
@@ -8,18 +12,19 @@ use PhpChess\Domain\Play\Challenge;
 use PhpChess\Infra\Repository;
 
 /**
- * The challenges table (G-05, G-20, G-21, A35).
- *
- * Owns the table "challenges". take() is how a challenge is accepted: one
- * UPDATE that only succeeds while the challenge is still waiting, so an open
- * challenge can be accepted once, even when two players click at the same
- * moment (the database decides who was first).
+ * Used by Challenges, the challenge pages and the clock job. All SQL for
+ * the challenges table is here. take() is how a challenge is accepted: one
+ * UPDATE that only succeeds while the challenge is still waiting, so an
+ * open challenge can be accepted once, even when two players click at the
+ * same moment (the database decides who was first).
  */
 final class ChallengeRepository extends Repository
 {
-    // --- Creating ---
+    /****************************************
+     * CHALLENGES TABLE: CREATE A CHALLENGE *
+     ****************************************/
 
-    /** Creates a waiting challenge; $timeControl "5+3" makes it timed, null correspondence. */
+    /** Creates a waiting challenge and returns its id; $timeControl "5+3" makes it timed, null correspondence. */
     public function create(string $kind, int $challengerId, ?int $opponentId, ?string $inviteTokenHash, string $colour, int $daysPerMove, bool $isRated, ?string $startFen, int $now, int $expiresAt, ?string $timeControl = null): int
     {
         $this->database->run(
@@ -35,24 +40,36 @@ final class ChallengeRepository extends Repository
         return $this->database->lastInsertId();
     }
 
-    // --- Reading ---
+    /**************************************
+     * CHALLENGES TABLE: FIND A CHALLENGE *
+     **************************************/
 
+    /** The challenge with this id, or null. */
     public function find(int $challengeId): ?Challenge
     {
         return $this->toChallenge($this->database->fetchRow('SELECT * FROM ' . $this->table('challenges') . ' WHERE id = ?', [$challengeId]));
     }
 
+    /*************************************************
+     * CHALLENGES TABLE: FIND AN INVITE BY ITS TOKEN *
+     *************************************************/
+
+    /** The challenge whose invite token has this hash, or null. */
     public function findByInviteTokenHash(string $tokenHash): ?Challenge
     {
         return $this->toChallenge($this->database->fetchRow('SELECT * FROM ' . $this->table('challenges') . ' WHERE invite_token_hash = ?', [$tokenHash]));
     }
 
+    /*******************************
+     * CHALLENGES TABLE: THE LOBBY *
+     *******************************/
+
     /**
      * Waiting open challenges, oldest first: the lobby. A timed one shows
      * only while its poster's Play page is open: seen in the last
-     * $onlineSeconds (G-16, A46).
+     * $onlineSeconds.
      *
-     * @return list<Challenge>
+     * @return list<Challenge> (PHPStan strict code check)
      */
     public function waitingOpen(int $now, int $limit = 100, int $onlineSeconds = 30): array
     {
@@ -63,7 +80,11 @@ final class ChallengeRepository extends Repository
         ));
     }
 
-    /** Notes that the poster of open timed challenges is still on the Play page (G-16). */
+    /*********************************************************
+     * CHALLENGES TABLE: NOTE THAT THE POSTER IS STILL THERE *
+     *********************************************************/
+
+    /** Notes that the poster of open timed challenges is still on the Play page. */
     public function markPosterSeen(int $challengerId, int $now): void
     {
         $this->database->run(
@@ -72,10 +93,14 @@ final class ChallengeRepository extends Repository
         );
     }
 
+    /*************************************************
+     * CHALLENGES TABLE: A USER'S WAITING CHALLENGES *
+     *************************************************/
+
     /**
-     * Waiting challenges a user sent, or received directly.
+     * Waiting challenges a user sent, or received directly, newest first.
      *
-     * @return list<Challenge>
+     * @return list<Challenge> (PHPStan strict code check)
      */
     public function waitingFor(int $userId, int $now): array
     {
@@ -85,7 +110,9 @@ final class ChallengeRepository extends Repository
         ));
     }
 
-    // --- Changing state ---
+    /**************************************
+     * CHALLENGES TABLE: TAKE A CHALLENGE *
+     **************************************/
 
     /**
      * Takes a waiting challenge: marks it accepted by this user. Returns
@@ -102,10 +129,19 @@ final class ChallengeRepository extends Repository
         return $statement->rowCount() === 1;
     }
 
+    /***********************************
+     * CHALLENGES TABLE: LINK THE GAME *
+     ***********************************/
+
+    /** Links the challenge to the game it started. */
     public function setGame(int $challengeId, int $gameId): void
     {
         $this->database->run('UPDATE ' . $this->table('challenges') . ' SET game_id = ? WHERE id = ?', [$gameId, $challengeId]);
     }
+
+    /***************************************
+     * CHALLENGES TABLE: CLOSE A CHALLENGE *
+     ***************************************/
 
     /** Moves a waiting challenge to another state (declined, cancelled). Returns false when it was not waiting. */
     public function close(int $challengeId, string $state): bool
@@ -118,6 +154,10 @@ final class ChallengeRepository extends Repository
         return $statement->rowCount() === 1;
     }
 
+    /*******************************************
+     * CHALLENGES TABLE: EXPIRE OLD CHALLENGES *
+     *******************************************/
+
     /** Marks every waiting challenge past its expiry as expired (the clock job). Returns how many. */
     public function expireOld(int $now): int
     {
@@ -127,11 +167,15 @@ final class ChallengeRepository extends Repository
         )->rowCount();
     }
 
-    // --- Turning rows into Challenges ---
+    /**************************************************
+     * CHALLENGES TABLE: TURNING ROWS INTO CHALLENGES *
+     **************************************************/
 
     /**
-     * @param list<array<string, mixed>> $rows
-     * @return list<Challenge>
+     * Turns rows into Challenges, leaving out any that cannot be read.
+     *
+     * @param list<array<string, mixed>> $rows (PHPStan strict code check)
+     * @return list<Challenge> (PHPStan strict code check)
      */
     private function toChallenges(array $rows): array
     {
@@ -147,7 +191,9 @@ final class ChallengeRepository extends Repository
     }
 
     /**
-     * @param array<string, mixed>|null $row
+     * Turns one row into a Challenge; null for no row.
+     *
+     * @param array<string, mixed>|null $row (PHPStan strict code check)
      */
     private function toChallenge(?array $row): ?Challenge
     {

@@ -1,5 +1,9 @@
 <?php
 
+/********************************************
+ * THE RATING LIST AND RATING HISTORY PAGES *
+ ********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Play;
@@ -12,20 +16,24 @@ use PhpChess\Http\Web\StrengthTestController;
 use PhpChess\Kernel\Services;
 
 /**
- * The rating list and a player's rating history (R-03, R-04).
- *
- * Addresses (Routes.php), members only, switch "player list visibility":
- *   GET /ratings              the rating list of the players with at least 3 games (A30)
+ * Called by the router for members, while the "player list visibility"
+ * switch is on. Shows correspondence ratings; reads only.
+ *   GET /ratings              the rating list of the players with enough games
  *   GET /players/{id}/ratings one player's rating, statistics and history chart
  */
 final class RatingController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly PlayPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly PlayPages $pages,   // the logged-in player, texts and notices for play pages
     ) {
     }
 
+    /*********************************
+     * RATING PAGES: THE RATING LIST *
+     *********************************/
+
+    /** GET /ratings: the correspondence ratings of the players with enough games to be shown. */
     public function list(Request $request): Response
     {
         $speed = Game::SPEED_CORRESPONDENCE;
@@ -36,8 +44,16 @@ final class RatingController
         ]);
     }
 
+    /**************************************
+     * RATING PAGES: ONE PLAYER'S HISTORY *
+     **************************************/
+
     /**
-     * @param array<string, string> $parts
+     * GET /players/{id}/ratings: one player's rating, statistics and history
+     * chart, with the strength test offered on their own page. A missing or
+     * inactive player gets the not-found page.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function history(Request $request, array $parts): Response
     {

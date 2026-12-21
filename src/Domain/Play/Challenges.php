@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * MANAGE CHALLENGES *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Play;
@@ -10,40 +14,32 @@ use PhpChess\Infra\Play\ChallengeRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Challenges: open, direct and invite links; the one-tap "Play" button
- * (G-05, G-06, G-20, G-21, A28, A35).
- *
- * Called by the ChallengeController. Accepting a challenge starts the game
- * through Games::start(), in the same transaction as taking the challenge,
- * so a challenge never makes two games (an open challenge can't be accepted
- * twice).
- *
- * Admin settings used here (A28, A35, A37):
- *   play.max_days_per_move   1..31, default 30
- *   challenge.open_days      default 7
- *   challenge.direct_days    default 14
- *   challenge.invite_days    default 7 (and an invite link is used once)
- *   play.fen_in_direct       players may give a start position in direct
- *                            and invite challenges, default on
- *
- * Timed challenges (Play-2): every create function takes a time control
- * ("5+3"; empty for correspondence), checked against the admin's floor and
- * the live-game limits (Games::checkedTimeControl, checkLiveLimits).
+ * Called by the ChallengeController, the API and the admin's games page.
+ * Accepting a challenge starts the game in the same transaction as taking
+ * the challenge, so a challenge never makes two games. Every new challenge
+ * is checked against the admin's limits: days per move, how long each kind
+ * waits, whether a start position may be given, and for a timed challenge
+ * ("5+3") the allowed time controls and live-game limits.
  */
 final class Challenges
 {
     public function __construct(
-        private readonly Database $database,
-        private readonly ChallengeRepository $challenges,
-        private readonly Games $games,
-        private readonly Notices $notices,
-        private readonly SettingsRepository $settings,
+        private readonly Database $database,              // the database connection, for the transaction
+        private readonly ChallengeRepository $challenges, // the challenges table
+        private readonly Games $games,                    // starts and runs games (games table)
+        private readonly Notices $notices,                // tells players about challenges (notices table)
+        private readonly SettingsRepository $settings,    // the admin's limits (settings table)
     ) {
     }
 
-    // --- Creating ---
+    /****************************************
+     * CHALLENGES: CREATE AN OPEN CHALLENGE *
+     ****************************************/
 
-    /** Creates an open challenge anyone may accept. Returns its id. */
+    /**
+     * Creates an open challenge anyone may accept and returns its id.
+     * Refuses days per move or a time control the admin does not allow.
+     */
     public function createOpen(int $challengerId, string $colour, int $daysPerMove, bool $isRated, int $now, string $timeControl = ''): int
     {
         $timeControl = $this->checkedTimeControl($timeControl, $challengerId);
@@ -63,7 +59,15 @@ final class Challenges
         );
     }
 
-    /** Sends a challenge to one player, who is told about it (N-01). Returns its id. */
+    /**********************************************
+     * CHALLENGES: SEND A CHALLENGE TO ONE PLAYER *
+     **********************************************/
+
+    /**
+     * Sends a challenge to one player, who is told about it, and returns its
+     * id. Refuses a challenge to yourself, to someone outside your class,
+     * and settings the admin does not allow.
+     */
     public function createDirect(int $challengerId, int $opponentId, string $colour, int $daysPerMove, bool $isRated, string $startFen, int $now, string $timeControl = ''): int
     {
         if ($opponentId === $challengerId) {
@@ -89,11 +93,16 @@ final class Challenges
         return $challengeId;
     }
 
+    /*************************************
+     * CHALLENGES: CREATE AN INVITE LINK *
+     *************************************/
+
     /**
-     * Creates an invite link (G-21). Returns the secret token for the link;
-     * only its hash is stored, like other one-time tokens.
+     * Creates an invite link and returns the challenge id and the secret
+     * token for the link; only its hash is stored. Refuses settings the
+     * admin does not allow.
      *
-     * @return array{challenge_id: int, token: string}
+     * @return array{challenge_id: int, token: string} (PHPStan strict code check)
      */
     public function createInvite(int $challengerId, string $colour, int $daysPerMove, bool $isRated, string $startFen, int $now, string $timeControl = ''): array
     {
@@ -116,12 +125,13 @@ final class Challenges
         return ['challenge_id' => $challengeId, 'token' => $token];
     }
 
-    // --- Accepting ---
+    /**********************************
+     * CHALLENGES: ACCEPT A CHALLENGE *
+     **********************************/
 
     /**
-     * Accepts a challenge and starts the game; returns the game id. Throws
-     * PlayRefused when it is your own, not meant for you, or already taken
-     * or expired.
+     * Accepts a challenge, starts the game and returns the game id.
+     * Refuses when it is your own, not meant for you, already taken or expired.
      */
     public function accept(int $challengeId, int $userId, int $now, ?int $nowMs = null): int
     {
@@ -140,6 +150,7 @@ final class Challenges
                 throw new PlayRefused('challenge.no_longer_open');
             }
 
+            // Take it, start the game and tell the challenger, all in one transaction.
             [$whiteId, $blackId] = self::colours($challenge, $userId);
             $gameId = $this->games->start($whiteId, $blackId, $challenge->daysPerMove, $challenge->isRated, $challenge->startFen ?? '', $now, $challenge->timeControl, $nowMs);
             $this->challenges->setGame($challenge->id, $gameId);
@@ -149,7 +160,11 @@ final class Challenges
         });
     }
 
-    /** The waiting invite challenge for a link token, or null (unknown, used or expired). */
+    /******************************************
+     * CHALLENGES: FIND AN INVITE BY ITS LINK *
+     ******************************************/
+
+    /** The waiting invite challenge for a link token, or null when it is unknown, used or expired. */
     public function findInvite(string $token, int $now): ?Challenge
     {
         if (preg_match('/^[0-9a-f]{32}$/', $token) !== 1) {
@@ -160,7 +175,11 @@ final class Challenges
         return $challenge !== null && $challenge->isWaiting($now) ? $challenge : null;
     }
 
-    /** The receiver says no to a direct challenge. */
+    /***********************************
+     * CHALLENGES: DECLINE A CHALLENGE *
+     ***********************************/
+
+    /** The receiver says no to a direct challenge. Refuses anyone else. */
     public function decline(int $challengeId, int $userId): void
     {
         $challenge = $this->challenges->find($challengeId);
@@ -170,7 +189,11 @@ final class Challenges
         $this->challenges->close($challengeId, Challenge::STATE_DECLINED);
     }
 
-    /** The sender takes a challenge back. */
+    /**********************************
+     * CHALLENGES: CANCEL A CHALLENGE *
+     **********************************/
+
+    /** The sender takes a challenge back. Refuses anyone else. */
     public function cancel(int $challengeId, int $userId): void
     {
         $challenge = $this->challenges->find($challengeId);
@@ -180,21 +203,21 @@ final class Challenges
         $this->challenges->close($challengeId, Challenge::STATE_CANCELLED);
     }
 
-    // --- The one-tap "Play" button (G-20) ---
+    /****************************
+     * CHALLENGES: ONE-TAP PLAY *
+     ****************************/
 
     /**
-     * Pairs the player with whoever is waiting with the same pace (days per
-     * move, or the same time control) and rated setting; when nobody is,
-     * opens a challenge for them.
+     * Pairs the player with whoever waits with the same pace and rated
+     * setting, or opens a challenge for them when nobody does. Returns the
+     * new game id, or the id of the challenge they now wait on.
+     * $colour is the colour wanted ("white", "black" or "random"); a waiting
+     * challenger who wants the same colour is skipped, and so are the
+     * challenges in $skipChallengeIds (for example players outside the
+     * chosen rating range).
      *
-     * From the new game pop-up (Look-1, A70, A83) also:
-     * - $colour: the colour the player wants ("white", "black" or "random");
-     *   a waiting challenge whose challenger wants the same colour is skipped;
-     * - $skipChallengeIds: waiting challenges the player does not want, for
-     *   example those of players outside their chosen rating range.
-     *
-     * @param list<int> $skipChallengeIds
-     * @return array{game_id: int|null, challenge_id: int|null}
+     * @param list<int> $skipChallengeIds (PHPStan strict code check)
+     * @return array{game_id: int|null, challenge_id: int|null} (PHPStan strict code check)
      */
     public function quickPlay(
         int $userId,
@@ -236,20 +259,31 @@ final class Challenges
         return ['game_id' => null, 'challenge_id' => $this->createOpen($userId, $colour, $daysPerMove, $isRated, $now, $wantedControl ?? '')];
     }
 
-    // --- Settings and checks ---
+    /*************************************
+     * CHALLENGES: HIGHEST DAYS PER MOVE *
+     *************************************/
 
-    /** The admin's highest days per move (A28). */
+    /** The admin's highest days per move. */
     public function maximumDays(): int
     {
         return Clocks::limitDays($this->settings->getInt('play.max_days_per_move', Clocks::DEFAULT_MAX_DAYS), Clocks::HIGHEST_ALLOWED_DAYS);
     }
 
-    /** True when players may give a start position (A37). */
+    /***************************************
+     * CHALLENGES: START POSITIONS ALLOWED *
+     ***************************************/
+
+    /** True when the admin lets players give a start position in direct and invite challenges. */
     public function isFenAllowed(): bool
     {
         return $this->settings->getBool('play.fen_in_direct', true);
     }
 
+    /***********************************
+     * CHALLENGES: CHECKS ON THE INPUT *
+     ***********************************/
+
+    /** The days per move, or refused when outside 1 to the admin's maximum. */
     private function checkedDays(int $daysPerMove): int
     {
         if ($daysPerMove < 1 || $daysPerMove > $this->maximumDays()) {
@@ -262,7 +296,7 @@ final class Challenges
     /**
      * The time control of a new timed challenge ("5+3"), or null for
      * correspondence (empty text). Refused when the admin does not allow it,
-     * or the challenger already plays as many timed games as allowed (G-18).
+     * or the challenger already plays as many timed games as allowed.
      */
     private function checkedTimeControl(string $timeControl, int $challengerId): ?string
     {
@@ -275,6 +309,7 @@ final class Challenges
         return $control->text();
     }
 
+    /** The start position as FEN, or null for the normal start; refused when not allowed or not playable. */
     private function checkedFen(string $startFen): ?string
     {
         if (trim($startFen) === '') {
@@ -287,11 +322,13 @@ final class Challenges
         return Games::checkedStartPosition($startFen)->toFen();
     }
 
+    /** The colour wanted, or "random" for anything unknown. */
     private static function checkedColour(string $colour): string
     {
         return in_array($colour, Challenge::COLOURS, true) ? $colour : Challenge::COLOUR_RANDOM;
     }
 
+    /** How many days a kind of challenge waits: the admin's setting, kept within 1 to 365. */
     private function expiryDays(string $setting, int $default): int
     {
         return max(1, min(365, $this->settings->getInt($setting, $default)));
@@ -300,7 +337,7 @@ final class Challenges
     /**
      * White and black for a challenge: the challenger's colour choice, or a coin toss.
      *
-     * @return array{int, int}
+     * @return array{int, int} (PHPStan strict code check)
      */
     private static function colours(Challenge $challenge, int $acceptingUserId): array
     {

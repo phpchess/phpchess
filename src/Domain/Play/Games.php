@@ -1,5 +1,9 @@
 <?php
 
+/*****************************
+ * START, PLAY AND END GAMES *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Play;
@@ -19,93 +23,82 @@ use PhpChess\Infra\Play\VacationRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * The games service: starting a game, the one move function and the one
- * game-end function (G-02, G-03, G-07, G-09, G-22, ADM-04).
+ * Called by the GameController, the API, Challenges, the computer and tutor
+ * games, the clock job, the admin's games page and the tournament rounds.
+ * This is the one place where a game starts, where a move is played and
+ * where a game ends, so every game keeps the same rules:
+ * - every move is checked by the Rules module;
+ * - a move runs in one transaction with the game row locked (SELECT ...
+ *   FOR UPDATE); the caller sends the ply it saw, so a repeated request for
+ *   a move already played is answered as done and changes nothing, and any
+ *   other stale request is refused;
+ * - finish() is the only code that writes a result: inside the lock it
+ *   checks the game is still running, writes result and reason, applies
+ *   the ratings once, tells a tournament board and tells both players;
+ * - the time is passed in ($now in Unix seconds, $nowMs in milliseconds
+ *   for the chess clock), never read here.
  *
- * Contracts kept here:
- * - K1: every move is checked by the Rules module.
- * - K2: move() runs in one transaction with the game row locked
- *       (SELECT ... FOR UPDATE). The caller sends the ply it saw; a repeated
- *       request for a move already played is answered as done and changes
- *       nothing, any other stale request is refused.
- * - K3: end() is the only way a game ends. Inside the lock it checks the
- *       game is still running, writes result and reason, then calls Ratings
- *       and Notices. Moves (mate, stalemate, draws by rule), resignation,
- *       draw agreement, abort, timeout and adjudication all come here.
- * - K12: the time is passed in ($now, Unix seconds UTC, and $nowMs, Unix
- *        milliseconds, for the chess clock), never read here. Clocks are
- *        updated inside the move transaction (TimedClock does the sums).
- *
- * Timed play (Play-2, A46): a game with a time control has two clocks. The
- * flag is checked inside the lock on every move and every poll
- * (endIfFlagged), and by the clock job. A player may leave one premove
- * while the opponent thinks; it is played at once, at no time, inside the
- * opponent's move transaction. The players can change the pace of a game
- * (timed <-> correspondence) when both agree (G-23).
- *
- * Tournaments (Tour-1): a tournament game ends here like every other game;
- * finish() then tells TournamentResults, which copies the result into the
- * tournament board (K3). Tournament games start through
- * startForTournament(), the only way a guest login (A109) gets a game.
- *
- * Called by the GameController, the API, Challenges (start), the clock job
- * (timeouts), the admin's games page (adjudication) and the tournament
- * round services (starting games, round deadlines, corrections).
+ * A timed game has two clocks (TimedClock does the sums). The flag is
+ * checked inside the lock on every move, every poll and by the clock job.
+ * A player may leave one premove while the opponent thinks; it is played
+ * at no time inside the opponent's move transaction. Both players together
+ * can change the pace (timed or correspondence).
  */
 final class Games
 {
-    // --- Reasons a game ends, besides the Rules endings ---
+    // Reasons a game ends, besides the endings the Rules module finds.
     public const string REASON_RESIGNATION = 'resignation';
     public const string REASON_DRAW_AGREED = 'draw_agreed';
     public const string REASON_ABORTED = 'aborted';
     public const string REASON_ABORT_COUNTED_AS_LOSS = 'abort_counted_as_loss';
     public const string REASON_TIMEOUT = 'timeout';
     public const string REASON_TIMEOUT_DRAW = 'timeout_insufficient_material';
-    /** A timed game against the computer: the player left the board and the computer ran out of time (A86). */
+    /** A timed game against the computer: the player left the board and the computer ran out of time. */
     public const string REASON_LEFT_BOARD = 'left_board';
     public const string REASON_ADJUDICATION_PREFIX = 'adjudicated_';
 
-    // --- The admin's abort rule (A33) ---
+    // The admin's abort rule.
     public const string ABORT_ALLOWED = 'allowed';
     public const string ABORT_COUNTS_AS_LOSS = 'loss';
     public const string ABORT_ASK_ADMIN = 'ask_admin';
     public const array ABORT_RULES = [self::ABORT_ALLOWED, self::ABORT_COUNTS_AS_LOSS, self::ABORT_ASK_ADMIN];
 
-    /** A game can be aborted only before the first move (A33, changed in review: A39). */
+    /** A game can be aborted only before the first move. */
     public const int ABORT_BEFORE_PLY = 1;
 
-    // --- Timed play: admin settings and their defaults (G-18, A46) ---
+    // Timed play: the defaults of the admin's limits.
     public const int DEFAULT_MAX_LIVE_GAMES = 30;
     public const int DEFAULT_MAX_LIVE_GAMES_PER_PLAYER = 1;
 
-    /** A player counts as online for a pace change to timed when their board polled this recently (A38). */
+    /** A player counts as online (for a pace change, or the computer's clock) when their board polled this recently, in seconds. */
     public const int ONLINE_SECONDS = 30;
 
     public function __construct(
-        private readonly Database $database,
-        private readonly GameRepository $games,
-        private readonly VacationRepository $vacations,
-        private readonly Ratings $ratings,
-        private readonly Notices $notices,
-        private readonly SettingsRepository $settings,
-        private readonly ?ClassRules $classRules = null,
-        private readonly ?TournamentResults $tournamentResults = null,
+        private readonly Database $database,                            // the database connection, for the transactions
+        private readonly GameRepository $games,                         // the games and game_moves tables
+        private readonly VacationRepository $vacations,                 // the vacation_days table
+        private readonly Ratings $ratings,                              // applies a result to the ratings (ratings and rating_history tables)
+        private readonly Notices $notices,                              // tells players about their games (notices table)
+        private readonly SettingsRepository $settings,                  // the admin's settings (settings table)
+        private readonly ?ClassRules $classRules = null,                // a school's class limits (school_classes, school_class_members and users tables)
+        private readonly ?TournamentResults $tournamentResults = null,  // copies a result to its tournament board (tournament_pairings table)
     ) {
     }
 
-    // --- Starting a game ---
+    /***********************
+     * GAMES: START A GAME *
+     ***********************/
 
     /**
      * Starts a game and returns its id: correspondence with days per move,
-     * or timed when a time control ("5+3") is given (G-07, G-14). The start
-     * position is checked by the Rules module (G-06); throws PlayRefused
-     * when it can't be played (not a legal position, or already over), when
-     * a student limited to their class would play someone outside it
-     * (SCH-05), or when the time control or the live-game limits refuse it.
+     * or timed when a time control ("5+3") is given. Refuses a guest login,
+     * a start position that is broken or already over, two players a
+     * school's class rule keeps apart, and a time control or live-game
+     * limit the admin does not allow.
      */
     public function start(int $whiteId, int $blackId, int $daysPerMove, bool $isRated, string $startFen, int $now, ?string $timeControl = null, ?int $nowMs = null): int
     {
-        // Guest logins play only in their tournament (A109).
+        // Guest logins play only in their tournament.
         if ($this->classRules !== null && ($this->classRules->isTournamentGuest($whiteId) || $this->classRules->isTournamentGuest($blackId))) {
             throw new PlayRefused('tournament.guest_only_tournament');
         }
@@ -113,15 +106,23 @@ final class Games
         return $this->startGame($whiteId, $blackId, $daysPerMove, $isRated, $startFen, $now, $timeControl, $nowMs);
     }
 
+    /**********************************
+     * GAMES: START A TOURNAMENT GAME *
+     **********************************/
+
     /**
-     * Starts a tournament game (Tour-1). The same as start(), but a guest
-     * login of the tournament may play, and the live-game limits do not
-     * hold back a round that the organiser has started.
+     * Starts a tournament game and returns its id. The same as start(), but
+     * a guest login of the tournament may play, and the live-game limits do
+     * not hold back a round that the organiser has started.
      */
     public function startForTournament(int $whiteId, int $blackId, int $daysPerMove, bool $isRated, int $now, ?string $timeControl = null, ?int $nowMs = null): int
     {
         return $this->startGame($whiteId, $blackId, $daysPerMove, $isRated, '', $now, $timeControl, $nowMs, false);
     }
+
+    /*******************************
+     * GAMES: HELPERS FOR STARTING *
+     *******************************/
 
     /** The common part of start() and startForTournament(). */
     private function startGame(int $whiteId, int $blackId, int $daysPerMove, bool $isRated, string $startFen, int $now, ?string $timeControl, ?int $nowMs, bool $checkLiveLimits = true): int
@@ -132,7 +133,7 @@ final class Games
         $this->checkClassRule($whiteId, $blackId);
         $position = self::checkedStartPosition($startFen);
 
-        // --- A timed game (G-14) ---
+        // A timed game.
         if ($timeControl !== null && $timeControl !== '') {
             $control = $this->checkedTimeControl($timeControl);
             if ($checkLiveLimits) {
@@ -154,14 +155,18 @@ final class Games
             );
         }
 
-        // --- A correspondence game ---
+        // A correspondence game.
         $moverId = $position->sideToMove === Position::WHITE ? $whiteId : $blackId;
         $deadline = Clocks::deadline($now, $daysPerMove, $this->vacationDaysOf($moverId, $now));
 
         return $this->games->create($whiteId, $blackId, Game::SPEED_CORRESPONDENCE, $daysPerMove, $isRated, $position->toFen(), $now, $deadline);
     }
 
-    /** Refuses a game between two users the school's class rule keeps apart (SCH-05). */
+    /**************************************
+     * GAMES: CHECK A SCHOOL'S CLASS RULE *
+     **************************************/
+
+    /** Refuses a game between two users the school's class rule keeps apart. */
     public function checkClassRule(int $userId, int $otherUserId): void
     {
         if ($this->classRules !== null && !$this->classRules->mayContact($userId, $otherUserId)) {
@@ -169,7 +174,11 @@ final class Games
         }
     }
 
-    /** Reads a start position (FEN) and refuses one that is broken or where the game would already be over (G-06). */
+    /*********************************
+     * GAMES: CHECK A START POSITION *
+     *********************************/
+
+    /** Reads a start position (FEN; empty for the normal start) and refuses one that is broken or where the game would already be over. */
     public static function checkedStartPosition(string $fen): Position
     {
         try {
@@ -184,14 +193,15 @@ final class Games
         return $position;
     }
 
-    // --- The move function (K2) ---
+    /**********************
+     * GAMES: PLAY A MOVE *
+     **********************/
 
     /**
-     * Plays a move for a player. $expectedPly is the number of moves the
-     * player's board showed; $moveText is UCI ("e2e4") or SAN ("Nf3").
-     * Returns the game after the move. Throws PlayRefused when it is not
-     * the player's game or turn, the game is over, the board was out of date
-     * or the move is illegal.
+     * Plays a move for a player ($moveText in UCI "e2e4" or SAN "Nf3";
+     * $expectedPly the number of moves the board showed) and returns the
+     * game after it. Refuses when it is not the player's game or turn, the
+     * game is over, the board was out of date or the move is illegal.
      */
     public function move(int $gameId, int $userId, int $expectedPly, string $moveText, int $now, ?int $nowMs = null): Game
     {
@@ -214,7 +224,7 @@ final class Games
                 throw new PlayRefused('play.not_your_turn');
             }
 
-            // --- The flag (timed games): a move after the time ran out ends the game on time ---
+            // A timed game: a move after the time ran out ends the game on time.
             $timeUsedMs = 0;
             if ($game->isTimed()) {
                 $timeUsedMs = TimedClock::timeUsed((int) $game->turnSavedMs, $game->turnDeliveredMs, $nowMs);
@@ -225,13 +235,13 @@ final class Games
                 }
             }
 
-            // --- Checking the move (K1) ---
+            // The move must be legal.
             $move = self::readMove($game->position(), $moveText);
             if ($move === null) {
                 throw new PlayRefused('play.illegal_move');
             }
 
-            // --- Playing it, then any premove the opponent left (G-17) ---
+            // Play it, then any premove the opponent left.
             $movedGame = $this->playLocked($game, $userId, $move, $timeUsedMs, $now, $nowMs);
             $this->playWaitingPremove($movedGame, $now, $nowMs);
 
@@ -240,6 +250,10 @@ final class Games
 
         return $result;
     }
+
+    /*************************************
+     * GAMES: HELPERS FOR PLAYING A MOVE *
+     *************************************/
 
     /**
      * Plays one checked move in the locked game: stores it, runs the clocks,
@@ -258,7 +272,7 @@ final class Games
             : Clocks::deadline($now, $game->daysPerMove, $this->vacationDaysOf($nextMoverId, $now));
         $this->games->addMove($game->id, $newPly, $move->toUci(), $san, $after->toFen(), $now, $deadline);
 
-        // --- The clocks (timed games, K12) ---
+        // The clocks of a timed game.
         if ($game->isTimed()) {
             $moverColour = $game->sideToMove();
             $moverLeft = TimedClock::timeLeftAfterMove($game->msLeftAtTurnStart($moverColour), $timeUsedMs, (int) $game->incrementMs);
@@ -268,7 +282,7 @@ final class Games
             $this->games->setClocks($game->id, $whiteLeft, $blackLeft, $nowMs, TimedClock::latestFlagMs($nextLeft, $nowMs));
         }
 
-        // --- Is the game over by the rules? ---
+        // Is the game over by the rules?
         $ending = Rules::ending($after, $this->repetitionKeys($game->id, $game->startFen));
         $movedGame = $this->games->findForUpdate($game->id) ?? $game;
         if ($ending !== null) {
@@ -284,11 +298,9 @@ final class Games
         return $movedGame;
     }
 
-    // --- Premoves (G-17) ---
-
     /**
      * Plays the premove the player to move left, if there is one for this
-     * turn, at no time used (A46). An illegal premove is simply dropped; the
+     * turn, at no time used. An illegal premove is simply dropped; the
      * player sees it gone and moves normally. A premove can answer a
      * premove, so this repeats while there is one.
      */
@@ -307,11 +319,15 @@ final class Games
         }
     }
 
+    /**************************
+     * GAMES: LEAVE A PREMOVE *
+     **************************/
+
     /**
      * Leaves a premove while the opponent is to move (timed games only).
      * $expectedPly is the ply the player's board showed: the premove is
      * played right after the opponent's next move. A new premove replaces
-     * the old one.
+     * the old one. Refuses a correspondence game or an out-of-date board.
      */
     public function premove(int $gameId, int $userId, int $expectedPly, string $uci): void
     {
@@ -331,7 +347,11 @@ final class Games
         });
     }
 
-    /** Takes the player's premove back. */
+    /******************************
+     * GAMES: TAKE A PREMOVE BACK *
+     ******************************/
+
+    /** Takes the player's waiting premove back; nothing happens when there is none. */
     public function clearPremove(int $gameId, int $userId): void
     {
         $this->database->transaction(function () use ($gameId, $userId): void {
@@ -342,11 +362,15 @@ final class Games
         });
     }
 
+    /**********************************
+     * GAMES: TAKE BACK THE LAST MOVE *
+     **********************************/
+
     /**
-     * Takes back the player's own last move (A202). Only the ladder's tutor
-     * games allow this; the caller checks that it is one (LadderController).
-     * $expectedPly is the ply the player's page shows, so a take-back never
-     * removes a move the page has not seen.
+     * Takes back the player's own last move. Only the ladder's tutor games
+     * allow this, and the caller checks that it is one. Refuses when the
+     * page is out of date ($expectedPly) or the last move was not the
+     * player's.
      */
     public function takeBack(int $gameId, int $userId, int $expectedPly): void
     {
@@ -364,6 +388,10 @@ final class Games
             $this->games->removeLastMove($game->id, $game->ply, $fenBefore);
         });
     }
+
+    /********************************
+     * GAMES: READ A MOVE FROM TEXT *
+     ********************************/
 
     /** The legal move for UCI or SAN text, or null. SAN is compared without its "+" or "#". */
     public static function readMove(Position $position, string $moveText): ?Move
@@ -383,13 +411,15 @@ final class Games
         return null;
     }
 
-    // --- The game-end function (K3) ---
+    /*********************
+     * GAMES: END A GAME *
+     *********************/
 
     /**
      * Ends a running game with a result and a reason. Returns true when this
      * call ended it, false when it had already ended (nothing changes then).
      * $countsForRating false keeps the ratings as they are, for a game
-     * decided without being played out (a tournament forfeit, A102).
+     * decided without being played out (a tournament forfeit).
      */
     public function end(int $gameId, string $result, string $reason, int $now, bool $countsForRating = true): bool
     {
@@ -404,11 +434,15 @@ final class Games
         });
     }
 
+    /***************************
+     * GAMES: CORRECT A RESULT *
+     ***************************/
+
     /**
-     * Corrects the result of a finished game (ADM-06, A108): an organiser's
-     * or admin's decision, for example after a dispute. The ratings stay as
-     * they were (each game is rated once, K4; A110); the tournament board
-     * takes the new result. Returns false when the game is not finished.
+     * Corrects the result of a finished game: an organiser's or admin's
+     * decision, for example after a dispute. The ratings stay as they were
+     * (each game is rated once); the tournament board takes the new result.
+     * Returns false when the game is not finished; refuses an unknown result.
      */
     public function correctResult(int $gameId, string $result, string $reason, int $now): bool
     {
@@ -428,10 +462,14 @@ final class Games
         });
     }
 
+    /*****************************
+     * GAMES: WRITING THE RESULT *
+     *****************************/
+
     /**
-     * The one place that writes a result (K3). The game row must be locked
-     * and running; then the result is written, the ratings applied once
-     * (K4) and both players told.
+     * The one place that writes a result. The game row must be locked and
+     * running; then the result is written, the ratings applied once, the
+     * tournament board told and both players told.
      */
     private function finish(Game $lockedGame, string $result, string $reason, int $now, bool $countsForRating = true): void
     {
@@ -439,16 +477,18 @@ final class Games
         if ($countsForRating) {
             $this->ratings->applyGameResult($lockedGame, $result, $now);
         }
-        // A tournament game: its board takes the result (K3).
+        // A tournament game: its board takes the result.
         $this->tournamentResults?->gameEnded($lockedGame, $result, $reason);
         foreach ([$lockedGame->whiteId, $lockedGame->blackId] as $playerId) {
             $this->notices->tellAboutGame($lockedGame, $playerId, Notices::GAME_ENDED, null, $now);
         }
     }
 
-    // --- Resignation, draw offers and abort (G-09) ---
+    /*****************
+     * GAMES: RESIGN *
+     *****************/
 
-    /** The player gives up; the opponent wins. */
+    /** The player gives up; the opponent wins. Refuses a game that is over or not the player's. */
     public function resign(int $gameId, int $userId, int $now): void
     {
         $this->database->transaction(function () use ($gameId, $userId, $now): void {
@@ -457,6 +497,10 @@ final class Games
             $this->finish($game, self::resultForWinner($winner), self::REASON_RESIGNATION, $now);
         });
     }
+
+    /***********************
+     * GAMES: OFFER A DRAW *
+     ***********************/
 
     /** Offers a draw. When the opponent already offered one, the game is drawn at once. */
     public function offerDraw(int $gameId, int $userId, int $now): void
@@ -473,7 +517,11 @@ final class Games
         });
     }
 
-    /** Accepts the opponent's draw offer. */
+    /************************
+     * GAMES: ACCEPT A DRAW *
+     ************************/
+
+    /** Accepts the opponent's draw offer; refuses when there is none. */
     public function acceptDraw(int $gameId, int $userId, int $now): void
     {
         $this->database->transaction(function () use ($gameId, $userId, $now): void {
@@ -485,7 +533,11 @@ final class Games
         });
     }
 
-    /** Declines the opponent's draw offer. */
+    /*************************
+     * GAMES: DECLINE A DRAW *
+     *************************/
+
+    /** Declines the opponent's draw offer; nothing happens when there is none. */
     public function declineDraw(int $gameId, int $userId): void
     {
         $this->database->transaction(function () use ($gameId, $userId): void {
@@ -496,13 +548,21 @@ final class Games
         });
     }
 
-    /** True when the game is still early enough to abort (A33). */
+    /**************************************
+     * GAMES: STILL EARLY ENOUGH TO ABORT *
+     **************************************/
+
+    /** True when the game is running and still early enough to abort. */
     public static function canStillAbort(Game $game): bool
     {
         return $game->isRunning() && $game->ply < self::ABORT_BEFORE_PLY;
     }
 
-    /** The admin's abort rule (A33). */
+    /*********************************
+     * GAMES: THE ADMIN'S ABORT RULE *
+     *********************************/
+
+    /** The admin's abort rule: allowed, loss or ask_admin. */
     public function abortRule(): string
     {
         $rule = $this->settings->getString('play.abort_rule', self::ABORT_ALLOWED);
@@ -510,11 +570,15 @@ final class Games
         return in_array($rule, self::ABORT_RULES, true) ? $rule : self::ABORT_ALLOWED;
     }
 
+    /***********************
+     * GAMES: ABORT A GAME *
+     ***********************/
+
     /**
-     * Aborts a game before each side has moved, as the admin's rule says (A33):
+     * Aborts a game before the first move, as the admin's rule says:
      * - allowed: the game ends "aborted", never rated, but kept on record;
      * - loss:    the player who aborts loses the game;
-     * - ask_admin: refused here; the player asks an admin (requestAbort).
+     * - ask_admin: refused here; the player asks an admin.
      */
     public function abort(int $gameId, int $userId, int $now): void
     {
@@ -537,13 +601,15 @@ final class Games
         });
     }
 
-    // --- Timeouts (the clock job) ---
+    /***************************************
+     * GAMES: END A GAME PAST ITS DEADLINE *
+     ***************************************/
 
     /**
-     * Ends the game on time when the player to move has passed the deadline
-     * (A33): the opponent wins, or it is a draw when the opponent could
-     * never mate. Vacation days taken after the deadline was set push it
-     * later instead (A29). Returns true when the game ended.
+     * For the clock job: ends the game on time when the player to move has
+     * passed the deadline; the opponent wins, or it is a draw when the
+     * opponent could never mate. Vacation days taken after the deadline was
+     * set push it later instead. Returns true when the game ended.
      */
     public function endIfOverdue(int $gameId, int $now, ?int $nowMs = null): bool
     {
@@ -560,7 +626,7 @@ final class Games
             $moverId = $game->playerToMoveId();
             $turnStartedAt = $game->lastMoveAt ?? $game->startedAt;
             $deadline = Clocks::deadline($turnStartedAt, $game->daysPerMove, $this->vacationDaysOf($moverId, $turnStartedAt));
-            // A computer player moves when its opponent's page is open (Engine-1):
+            // A computer player moves when its opponent's page is open:
             // it never loses on time; its deadline simply moves on.
             if ($deadline <= $now && $this->games->isComputerAccount($moverId)) {
                 $deadline = Clocks::deadline($now, $game->daysPerMove, []);
@@ -577,6 +643,10 @@ final class Games
         });
     }
 
+    /*****************************************
+     * GAMES: TIME LEFT ON THE RUNNING CLOCK *
+     *****************************************/
+
     /**
      * The time left on the running clock of a timed game now, in ms (zero or
      * below when the flag has fallen); null for a correspondence game or a
@@ -591,12 +661,15 @@ final class Games
         return TimedClock::timeLeftNow($game->msLeftAtTurnStart($game->sideToMove()), (int) $game->turnSavedMs, $game->turnDeliveredMs, $nowMs);
     }
 
+    /*******************************************
+     * GAMES: END A TIMED GAME WHOSE FLAG FELL *
+     *******************************************/
+
     /**
-     * Ends a timed game on time when the running clock has reached zero
-     * (A46). Checked inside the lock (K2, K3), so a move arriving at the same
-     * moment is either before the flag or after it, never both. Called by
-     * every poll of the board and by the clock job. Returns true when the
-     * game ended.
+     * Ends a timed game on time when the running clock has reached zero.
+     * Checked inside the lock, so a move arriving at the same moment is
+     * either before the flag or after it, never both. Called by every poll
+     * of the board and by the clock job. Returns true when the game ended.
      */
     public function endIfFlagged(int $gameId, int $now, int $nowMs): bool
     {
@@ -615,10 +688,14 @@ final class Games
         });
     }
 
+    /*************************************
+     * GAMES: HELPERS FOR ENDING ON TIME *
+     *************************************/
+
     /**
      * Ends the locked game on time for the player to move: the opponent wins,
-     * or it is a draw when the opponent could never mate (A33, A46). In a
-     * timed game the fallen clock is set to zero first.
+     * or it is a draw when the opponent could never mate. In a timed game
+     * the fallen clock is set to zero first.
      */
     private function finishOnTime(Game $lockedGame, int $now): void
     {
@@ -634,7 +711,7 @@ final class Games
         }
         $winnerColour = Position::opposite($lockedGame->sideToMove());
 
-        // A timed game against the computer (A86): the computer can only move
+        // A timed game against the computer: the computer can only move
         // while its opponent has the board open. When its time runs out because
         // the player left the board, the player loses, as if they had resigned.
         $moverId = $lockedGame->playerToMoveId();
@@ -655,11 +732,14 @@ final class Games
         }
     }
 
-    // --- Changing pace (G-23, A46) ---
+    /*****************************
+     * GAMES: PROPOSE A NEW PACE *
+     *****************************/
 
     /**
      * Proposes a new pace: a time control ("10+5") or days per move ("3d").
      * When the opponent already proposed the same, it is agreed at once.
+     * Refuses the pace the game already has, or one the admin does not allow.
      */
     public function proposePace(int $gameId, int $userId, string $offer, int $now, int $nowMs): void
     {
@@ -678,7 +758,11 @@ final class Games
         });
     }
 
-    /** Accepts the opponent's pace proposal: the game changes pace now. */
+    /****************************
+     * GAMES: ACCEPT A NEW PACE *
+     ****************************/
+
+    /** Accepts the opponent's pace proposal: the game changes pace now. Refuses when there is none. */
     public function acceptPace(int $gameId, int $userId, int $now, int $nowMs): void
     {
         $this->database->transaction(function () use ($gameId, $userId, $now, $nowMs): void {
@@ -690,7 +774,11 @@ final class Games
         });
     }
 
-    /** Declines the opponent's proposal, or takes back one's own. */
+    /*****************************
+     * GAMES: DECLINE A NEW PACE *
+     *****************************/
+
+    /** Declines the opponent's pace proposal, or takes back one's own. */
     public function declinePace(int $gameId, int $userId): void
     {
         $this->database->transaction(function () use ($gameId, $userId): void {
@@ -701,11 +789,15 @@ final class Games
         });
     }
 
+    /************************************
+     * GAMES: HELPERS FOR CHANGING PACE *
+     ************************************/
+
     /**
      * Changes the pace of the locked game. To timed: both players must be
      * online and within the live-game limits; both clocks restart at the
      * base time. To correspondence: the days per move start now. The rating
-     * category (speed) stays the one the game started with (A46).
+     * category (speed) stays the one the game started with.
      */
     private function changePace(Game $game, string $offer, int $now, int $nowMs): void
     {
@@ -729,12 +821,17 @@ final class Games
         $this->games->switchToCorrespondence($game->id, $days, $deadline);
     }
 
+    /***********************
+     * GAMES: PACE AS TEXT *
+     ***********************/
+
     /** The pace of a game as a pace offer writes it: "10+5" or "3d". */
     public static function paceOf(Game $game): string
     {
         return $game->timeControl ?? ($game->daysPerMove ?? 0) . Game::PACE_DAYS_SUFFIX;
     }
 
+    /** A pace offer as stored ("3d" or "10+5"); refuses days out of range or a time control the admin does not allow. */
     private function checkedPaceOffer(string $offer): string
     {
         $offer = trim($offer);
@@ -750,37 +847,56 @@ final class Games
         return $this->checkedTimeControl($offer)->text();
     }
 
-    // --- Timed play: the admin's settings (A12, G-18, A46) ---
+    /*******************************************
+     * GAMES: TIME CONTROLS PLAYERS MAY CHOOSE *
+     *******************************************/
 
     /**
-     * The time controls players may choose now, fastest first (the admin's floor, A12).
+     * The time controls players may choose now, fastest first: those at or
+     * above the admin's floor.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function allowedTimeControls(): array
     {
         return TimeControl::allowed($this->settings->getString('play.min_time_control', TimeControl::DEFAULT_FLOOR));
     }
 
-    /** The most timed games running at once on the site (G-18). */
+    /***************************************
+     * GAMES: MOST TIMED GAMES ON THE SITE *
+     ***************************************/
+
+    /** The admin's limit on timed games running at once on the whole site. */
     public function maxLiveGames(): int
     {
         return max(1, $this->settings->getInt('play.max_live_games', self::DEFAULT_MAX_LIVE_GAMES));
     }
 
-    /** The most timed games one player may have running at once (G-18; raise it for simuls, Play-12). */
+    /**************************************
+     * GAMES: MOST TIMED GAMES PER PLAYER *
+     **************************************/
+
+    /** The admin's limit on timed games one player may have running at once. */
     public function maxLiveGamesPerPlayer(): int
     {
         return max(1, $this->settings->getInt('play.max_live_games_per_player', self::DEFAULT_MAX_LIVE_GAMES_PER_PLAYER));
     }
 
-    /** The admin's highest days per move (A28). */
+    /********************************
+     * GAMES: HIGHEST DAYS PER MOVE *
+     ********************************/
+
+    /** The admin's highest days per move. */
     public function maximumDays(): int
     {
         return Clocks::limitDays($this->settings->getInt('play.max_days_per_move', Clocks::DEFAULT_MAX_DAYS), Clocks::HIGHEST_ALLOWED_DAYS);
     }
 
-    /** A time control players may choose now, or PlayRefused. */
+    /*******************************
+     * GAMES: CHECK A TIME CONTROL *
+     *******************************/
+
+    /** Reads a time control ("5+3") players may choose now; refuses any other. */
     public function checkedTimeControl(string $text): TimeControl
     {
         $control = TimeControl::fromText(trim($text));
@@ -791,11 +907,15 @@ final class Games
         return $control;
     }
 
+    /*************************************
+     * GAMES: CHECK THE LIVE-GAME LIMITS *
+     *************************************/
+
     /**
      * Refuses a new timed game when the site or one of the players is at the
-     * admin's limit (G-18).
+     * admin's limit.
      *
-     * @param list<int> $playerIds
+     * @param list<int> $playerIds (PHPStan strict code check)
      */
     public function checkLiveLimits(array $playerIds): void
     {
@@ -809,7 +929,11 @@ final class Games
         }
     }
 
-    /** Recomputes the deadline of every running correspondence game of a player (after a vacation change, A29). */
+    /*****************************************
+     * GAMES: RECOMPUTE A PLAYER'S DEADLINES *
+     *****************************************/
+
+    /** Works out again the deadline of every correspondence game where the player is to move (after a vacation change). */
     public function recomputeDeadlinesOf(int $userId, int $now): void
     {
         foreach ($this->games->runningCorrespondenceGamesOf($userId) as $game) {
@@ -821,11 +945,14 @@ final class Games
         }
     }
 
-    // --- Adjudication (ADM-04, A37) ---
+    /****************************
+     * GAMES: ADJUDICATE A GAME *
+     ****************************/
 
     /**
      * An admin sets the result of a running game, with a reason key from the
-     * admin's list. Goes through end() like every other ending (K3).
+     * admin's list. Goes through end() like every other ending; returns
+     * false when the game had already ended, refuses an unknown result.
      */
     public function adjudicate(int $gameId, string $result, string $reasonKey, int $now): bool
     {
@@ -836,13 +963,15 @@ final class Games
         return $this->end($gameId, $result, self::REASON_ADJUDICATION_PREFIX . $reasonKey, $now);
     }
 
-    // --- Rematch (G-22) ---
+    /************************************
+     * GAMES: OFFER OR ACCEPT A REMATCH *
+     ************************************/
 
     /**
      * Offers a rematch of a finished game, or accepts the opponent's offer:
      * then a new game starts with the colours swapped, the same days per
      * move and rated setting, and its id is returned. Returns null while the
-     * offer waits for the opponent.
+     * offer waits for the opponent. Refuses a game still running.
      */
     public function rematch(int $gameId, int $userId, int $now): ?int
     {
@@ -871,7 +1000,9 @@ final class Games
         });
     }
 
-    // --- Presence on the game page (G-10) ---
+    /****************************************
+     * GAMES: NOTE THAT A PLAYER IS LOOKING *
+     ****************************************/
 
     /** Notes that a player has the board open now, so their opponent's moves arrive live. */
     public function markSeen(Game $game, int $userId, int $now): void
@@ -882,9 +1013,11 @@ final class Games
         }
     }
 
-    // --- Helpers ---
+    /*************************
+     * GAMES: SHARED HELPERS *
+     *************************/
 
-    /** The game, locked, for one of its players; refuses everyone else (K14, S24). */
+    /** The game, locked, for one of its players; refuses everyone else. */
     private function lockedPlayerGame(int $gameId, int $userId): Game
     {
         $game = $this->games->findForUpdate($gameId);
@@ -895,6 +1028,7 @@ final class Games
         return $game;
     }
 
+    /** The game, locked, for one of its players while it runs; refuses otherwise. */
     private function lockedRunningPlayerGame(int $gameId, int $userId): Game
     {
         $game = $this->lockedPlayerGame($gameId, $userId);
@@ -921,7 +1055,7 @@ final class Games
     /**
      * The repetition keys of every position of the game, the start included.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function repetitionKeys(int $gameId, string $startFen): array
     {
@@ -936,13 +1070,14 @@ final class Games
     /**
      * The player's vacation days from the given time on.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function vacationDaysOf(int $userId, int $from): array
     {
         return $this->vacations->daysFrom($userId, gmdate('Y-m-d', $from));
     }
 
+    /** The result for a win by a colour ('w' or 'b'). */
     private static function resultForWinner(string $colour): string
     {
         return $colour === Position::WHITE ? Game::RESULT_WHITE_WON : Game::RESULT_BLACK_WON;

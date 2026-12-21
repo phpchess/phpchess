@@ -1,36 +1,42 @@
 <?php
 
+/****************************************************
+ * DAYS-PER-MOVE DEADLINES FOR CORRESPONDENCE GAMES *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Play;
 
 /**
- * Days-per-move clocks and vacation for correspondence games (G-07, G-08,
- * A28, A29, K12).
- *
- * A correspondence game has one deadline at a time: the moment by which the
- * player to move must have moved. It is the time of the last move (or the
- * start) plus the days per move. Vacation days of the player to move do not
- * count (A29): each vacation day that falls inside the time to move pushes
- * the deadline one day later.
- *
- * These are plain calculations without the database, so they are easy to test.
+ * Called by Games, Challenges, Vacations and the admin's play settings. A
+ * correspondence game has one deadline at a time: the moment by which the
+ * player to move must have moved, which is the last move (or the start)
+ * plus the days per move. Each vacation day of the player to move that
+ * falls inside that time pushes the deadline one day later. Plain
+ * arithmetic, no database.
  */
 final class Clocks
 {
     public const int SECONDS_PER_DAY = 86400;
 
-    /** The highest days-per-move an admin may allow (A28). */
+    /** The highest days per move an admin may allow. */
     public const int HIGHEST_ALLOWED_DAYS = 31;
 
-    /** The default for the admin's maximum days per move (A28). */
+    /** The default for the admin's maximum days per move. */
     public const int DEFAULT_MAX_DAYS = 30;
 
+    /******************************
+     * CLOCKS: DEADLINE OF A TURN *
+     ******************************/
+
     /**
-     * The deadline for the player to move.
+     * The deadline for the player to move, in Unix seconds: the start of
+     * the turn (the last move, or the start of the game) plus the days per
+     * move, one day later for each of the mover's vacation days
+     * ("YYYY-MM-DD") on the way.
      *
-     * @param int $turnStartedAt  the last move, or the start of the game
-     * @param list<string> $vacationDays  the mover's vacation days, "YYYY-MM-DD"
+     * @param list<string> $vacationDays (PHPStan strict code check)
      */
     public static function deadline(int $turnStartedAt, int $daysPerMove, array $vacationDays): int
     {
@@ -51,7 +57,14 @@ final class Clocks
         return $deadline;
     }
 
-    /** Days per move limited to 1 .. the admin's maximum (A28). */
+    /***************************************
+     * CLOCKS: KEEP DAYS PER MOVE IN RANGE *
+     ***************************************/
+
+    /**
+     * Days per move limited to 1 up to the admin's maximum, which itself
+     * never goes above HIGHEST_ALLOWED_DAYS.
+     */
     public static function limitDays(int $daysPerMove, int $maximumDays): int
     {
         return max(1, min($daysPerMove, max(1, min($maximumDays, self::HIGHEST_ALLOWED_DAYS))));

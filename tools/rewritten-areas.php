@@ -16,4 +16,7 @@ declare(strict_types=1);
  * @return list<string> (PHPStan strict code check)
  */
 return [
+    'src/Domain/Play',
+    'src/Infra/Play',
+    'src/Http/Web/Play',
 ];

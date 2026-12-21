@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************
+ * THE PLAY PAGE, CHALLENGES AND INVITE LINKS *
+ **********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Play;
@@ -20,49 +24,48 @@ use PhpChess\Infra\Content\ContentRepository;
 use PhpChess\Kernel\Services;
 
 /**
- * The "Play" page (Look-1: tiles, the new game pop-up and live boxes), challenges and invite links
- * (G-05, G-06, G-20, G-21, A28, A35), with time controls for timed play
- * (G-14, G-16) and the rules page (A46).
- *
- * The form field "time_control" chooses the pace: empty for correspondence
- * (days per move), or "5+3" etc. for a timed game.
- *
- * Addresses (Routes.php), members only unless noted:
- *   GET  /play                          tiles for a new game, my games, challenges, admin news (Look-1)
- *   GET  /play/boxes                    only the boxes of the Play page, for its live refresh (A69)
- *   GET  /play/challenge                a challenge with more choices: one player, invite link, start position
- *   POST /play/start                    the new game pop-up: computer or person, pace, strength, colour (A70)
- *   POST /play/quick                    one-tap start with the remembered defaults (G-20)
- *   GET  /play/news                     JSON for the Play page's polling: keeps my open timed
- *                                       challenges listed, and names a new timed game to go to (G-16)
- *   GET  /rules                         the rules of this site, written from the admin's settings (A46)
- *   POST /challenges                    a new open, direct or invite challenge
+ * Called by the router; members only unless noted. The Play page has three
+ * tiles that open the new game pop-up, and live boxes with my games and
+ * the challenges. Challenges and their rules are in Challenges; this
+ * controller reads the forms and shows the pages. The form field
+ * "time_control" chooses the pace: empty for correspondence (days per
+ * move), or "5+3" and so on for a timed game.
+ *   GET  /play                    tiles for a new game, my games, challenges, admin news
+ *   GET  /play/boxes              only the boxes of the Play page, for its live refresh
+ *   GET  /play/challenge          a challenge with more choices: one player, invite link, start position
+ *   POST /play/start              the new game pop-up: computer or person, pace, strength, colour
+ *   POST /play/quick              one-tap start with the remembered defaults
+ *   GET  /play/news               JSON for the Play page's polling
+ *   GET  /rules                   the rules of this site, written from the admin's settings
+ *   POST /challenges              a new open, direct or invite challenge
  *   POST /challenges/{id}/accept | decline | cancel
- *   GET  /challenges/{id}/invite        the invite link and QR code, shown to its creator once
- *   GET  /invite/{token}                an invite, for anyone with the link (visitors are asked to log in)
- *   POST /invite/{token}                accept the invite
+ *   GET  /challenges/{id}/invite  the invite link and QR code, shown to its creator once
+ *   GET  /invite/{token}          an invite, for anyone with the link (visitors are asked to log in)
+ *   POST /invite/{token}          accept the invite
  */
 final class ChallengeController
 {
     /** Session key for the invite token, shown to its creator on the next page only. */
     private const string NEW_INVITE_KEY = 'new_invite';
 
-    /** The days-per-move buttons of the new game pop-up (A70). */
+    /** The days-per-move buttons of the new game pop-up. */
     private const array DAY_CHOICES = [1, 3, 7, 14];
 
-    /** The rating range buttons for a game against a person, 0 = anyone (A83). */
+    /** The rating range buttons for a game against a person, 0 = anyone. */
     public const array RATING_RANGES = [0, 100, 200, 400];
 
     public function __construct(
-        private readonly Services $services,
-        private readonly PlayPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly PlayPages $pages,   // the logged-in player, texts and notices for play pages
     ) {
     }
 
-    // --- The Play page (Look-1: A69, A70) ---
+    /**********************************
+     * CHALLENGE PAGES: THE PLAY PAGE *
+     **********************************/
 
     /**
-     * The Play page: three big tiles (Computer, Live, Correspondence) that
+     * GET /play: three big tiles (Computer, Live, Correspondence) that
      * open the new game pop-up, and the boxes: my games, received
      * challenges, open challenges, news from the admins.
      */
@@ -76,7 +79,7 @@ final class ChallengeController
             'boxesVersion' => self::boxesVersion($boxData),
             'adminNews' => $this->services->content()->listKind(ContentRepository::NEWS, true, 3),
             'openPopUp' => $request->queryValue('new'),
-            // A computer player picked on /play/computer: back here, already chosen (A85).
+            // A computer player picked on /play/computer: back here, already chosen.
             'chosenPlayer' => $play->computerGames()->findPlayer((int) $request->queryValue('player', '0')),
             'playDefaults' => $this->services->preferenceRepository()->playDefaults($user->id),
             'timeControls' => $play->games()->allowedTimeControls(),
@@ -86,7 +89,11 @@ final class ChallengeController
         ]);
     }
 
-    /** Only the boxes of the Play page, for lobby.js to swap in without reloading the page (A69). */
+    /***********************************
+     * CHALLENGE PAGES: THE LIVE BOXES *
+     ***********************************/
+
+    /** GET /play/boxes: only the boxes of the Play page, for lobby.js to swap in without reloading the page. */
     public function boxes(Request $request): Response
     {
         $user = $this->pages->user();
@@ -97,7 +104,11 @@ final class ChallengeController
         ]);
     }
 
-    /** The page for challenges with more choices: one player, an invite link, a start position. */
+    /*************************************************
+     * CHALLENGE PAGES: THE PAGE FOR A NEW CHALLENGE *
+     *************************************************/
+
+    /** GET /play/challenge: a challenge with more choices: one player, an invite link, a start position. */
     public function newChallengePage(Request $request): Response
     {
         $user = $this->pages->user();
@@ -114,11 +125,15 @@ final class ChallengeController
         ]);
     }
 
+    /******************************************
+     * CHALLENGE PAGES: HELPERS FOR THE BOXES *
+     ******************************************/
+
     /**
      * What the boxes of the Play page show for one player.
      *
      * @return array{viewerId: int, myGames: list<Game>, receivedChallenges: list<Challenge>,
-     *               myChallenges: list<Challenge>, openChallenges: list<Challenge>, usernames: array<int, string>}
+     *               myChallenges: list<Challenge>, openChallenges: list<Challenge>, usernames: array<int, string>} (PHPStan strict code check)
      */
     private function boxData(int $viewerId): array
     {
@@ -171,9 +186,9 @@ final class ChallengeController
     /**
      * A short fingerprint of what the boxes show: every game with its number
      * of moves, every challenge. When it changes (a move, a new or withdrawn
-     * challenge), lobby.js fetches the boxes again (A69).
+     * challenge), lobby.js fetches the boxes again.
      *
-     * @param array{myGames: list<Game>, receivedChallenges: list<Challenge>, myChallenges: list<Challenge>, openChallenges: list<Challenge>} $boxData
+     * @param array{myGames: list<Game>, receivedChallenges: list<Challenge>, myChallenges: list<Challenge>, openChallenges: list<Challenge>} $boxData (PHPStan strict code check)
      */
     private static function boxesVersion(array $boxData): string
     {
@@ -192,7 +207,7 @@ final class ChallengeController
      * The days-per-move buttons of the pop-up: 1, 3, 7 and 14 days, as far
      * as the admin allows; the admin's highest number when it is below all of them.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private function correspondenceDayChoices(): array
     {
@@ -202,8 +217,12 @@ final class ChallengeController
         return $choices === [] ? [$maximumDays] : $choices;
     }
 
+    /********************************************
+     * CHALLENGE PAGES: THE PLAY PAGE'S POLLING *
+     ********************************************/
+
     /**
-     * The Play page's polling (G-16, A69): the poster of an open timed
+     * GET /play/news, JSON: the poster of an open timed
      * challenge stays listed while this page asks; when someone accepts, the
      * answer names the new game and the page goes there. "boxes_version"
      * tells the page when its boxes need fetching again.
@@ -222,12 +241,16 @@ final class ChallengeController
         ])->withHeader('Cache-Control', 'no-store');
     }
 
-    // --- Starting a game from the new game pop-up (Look-1, A70, A83) ---
+    /***************************************************
+     * CHALLENGE PAGES: START FROM THE NEW GAME POP-UP *
+     ***************************************************/
 
     /**
-     * The pop-up's one form: against the computer (a strength band or one
-     * chosen player) or a person (rated or not, a rating range); for both a
-     * pace and a colour (A70, A85). Every value comes from a button, none is typed.
+     * POST /play/start, the pop-up's one form: against the computer (a
+     * strength band or one chosen player) or a person (rated or not, a
+     * rating range); for both a pace and a colour. Every value comes from a
+     * button, none is typed. Opens the new game, or goes back to the Play
+     * page while the challenge waits; a refusal comes back as an error notice.
      */
     public function startNewGame(Request $request): Response
     {
@@ -236,13 +259,13 @@ final class ChallengeController
         $play = $this->services->play();
         $colour = $request->formValue('colour', Challenge::COLOUR_RANDOM);
 
-        // ===== The pace, for both kinds: "live:5+3" or "days:3" =====
+        // The pace, for both kinds: "live:5+3" or "days:3".
         [$paceKind, $paceValue] = array_pad(explode(':', $request->formValue('pace', 'days:3'), 2), 2, '');
         $timeControl = $paceKind === 'live' ? $paceValue : '';
         $daysPerMove = $paceKind === 'days' ? (int) $paceValue : 3;
 
         try {
-            // ===== Against the computer: "band" is a band name or "player:13" =====
+            // Against the computer: "band" is a band name or "player:13".
             if ($request->formValue('opponent') === 'computer') {
                 $computerColour = match ($colour) {
                     Challenge::COLOUR_WHITE => Position::WHITE,
@@ -258,7 +281,7 @@ final class ChallengeController
                 return Response::redirect($request->basePath . '/games/' . $gameId);
             }
 
-            // ===== Against a person =====
+            // Against a person.
             $isRated = $request->formValue('rated') === 'yes';
             $skipIds = $this->challengesOutsideRange($user->id, (int) $request->formValue('rating_range', '0'), $timeControl);
 
@@ -276,12 +299,16 @@ final class ChallengeController
         return $this->pages->done($request, '/play', 'play.waiting_for_opponent');
     }
 
+    /*******************************************
+     * CHALLENGE PAGES: HELPERS FOR THE POP-UP *
+     *******************************************/
+
     /**
      * The waiting open challenges whose challenger's rating is more than
-     * $range away from the player's own, at this pace (A83). A range of 0
-     * means anyone.
+     * $range away from the player's own, at this pace. A range of 0 means
+     * anyone.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private function challengesOutsideRange(int $userId, int $range, string $timeControl): array
     {
@@ -306,17 +333,25 @@ final class ChallengeController
         return $skipIds;
     }
 
-    /** The rules of this site for players, written from the admin's settings (A46). */
+    /***********************************
+     * CHALLENGE PAGES: THE RULES PAGE *
+     ***********************************/
+
+    /** GET /rules: the rules of this site for players, written from the admin's settings. */
     public function rules(Request $request): Response
     {
         return $this->services->pages()->render($request, 'play/rules', $this->pages->text('rules.title'), $this->rulesData());
     }
 
+    /*********************************************
+     * CHALLENGE PAGES: WHAT THE RULES PAGE SAYS *
+     *********************************************/
+
     /**
      * Everything the rules page says, read from the settings. The admin's
      * play settings page shows the same page.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> (PHPStan strict code check)
      */
     public function rulesData(): array
     {
@@ -340,7 +375,11 @@ final class ChallengeController
         ];
     }
 
-    /** The one-tap Play button: pairs with whoever waits, or opens a challenge (G-20). */
+    /*********************************
+     * CHALLENGE PAGES: ONE-TAP PLAY *
+     *********************************/
+
+    /** POST /play/quick, the one-tap Play button: pairs with whoever waits, or opens a challenge; remembers the choices. */
     public function quickPlay(Request $request): Response
     {
         $user = $this->pages->user();
@@ -361,9 +400,15 @@ final class ChallengeController
         return $this->pages->done($request, '/play', 'play.waiting_for_opponent');
     }
 
-    // --- Creating challenges ---
+    /***************************************
+     * CHALLENGE PAGES: CREATE A CHALLENGE *
+     ***************************************/
 
-    /** Creates an open, direct or invite challenge from the form. */
+    /**
+     * POST /challenges: creates an open, direct or invite challenge from the
+     * form. An invite goes on to its link page; a refusal comes back as an
+     * error notice.
+     */
     public function create(Request $request): Response
     {
         $user = $this->pages->user();
@@ -400,11 +445,16 @@ final class ChallengeController
         }
     }
 
+    /*******************************************
+     * CHALLENGE PAGES: SHOW A NEW INVITE LINK *
+     *******************************************/
+
     /**
-     * The invite link and its QR code, for the creator, right after creating
-     * it. The token is only in the session now: the database keeps its hash.
+     * GET /challenges/{id}/invite: the invite link and its QR code, for the
+     * creator, right after creating it. The token is only in the session
+     * now (the database keeps its hash), so it is shown once.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function showNewInvite(Request $request, array $parts): Response
     {
@@ -422,10 +472,15 @@ final class ChallengeController
         ]);
     }
 
-    // --- Answering challenges ---
+    /***************************************
+     * CHALLENGE PAGES: ACCEPT A CHALLENGE *
+     ***************************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /challenges/{id}/accept: accepts and opens the new game; a
+     * refusal comes back as an error notice.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function accept(Request $request, array $parts): Response
     {
@@ -438,8 +493,14 @@ final class ChallengeController
         return Response::redirect($request->basePath . '/games/' . $gameId);
     }
 
+    /****************************************
+     * CHALLENGE PAGES: DECLINE A CHALLENGE *
+     ****************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /challenges/{id}/decline: the receiver says no to a direct challenge.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function decline(Request $request, array $parts): Response
     {
@@ -452,8 +513,14 @@ final class ChallengeController
         return $this->pages->done($request, '/play', 'challenge.declined');
     }
 
+    /***************************************
+     * CHALLENGE PAGES: CANCEL A CHALLENGE *
+     ***************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /challenges/{id}/cancel: the sender takes a challenge back.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function cancel(Request $request, array $parts): Response
     {
@@ -466,13 +533,16 @@ final class ChallengeController
         return $this->pages->done($request, '/play', 'challenge.cancelled');
     }
 
-    // --- Invite links (G-21) ---
+    /***********************************
+     * CHALLENGE PAGES: SHOW AN INVITE *
+     ***********************************/
 
     /**
-     * Shows an invite to whoever has the link. Visitors are asked to log in
-     * or register first, and come back here afterwards.
+     * GET /invite/{token}: shows an invite to whoever has the link; a
+     * missing, used or expired one is a 404. Visitors are asked to log in or
+     * register first, and come back here afterwards.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function showInvite(Request $request, array $parts): Response
     {
@@ -489,8 +559,14 @@ final class ChallengeController
         ], $challenge === null ? 404 : 200);
     }
 
+    /*************************************
+     * CHALLENGE PAGES: ACCEPT AN INVITE *
+     *************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /invite/{token}: accepts the invite and opens the new game.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function acceptInvite(Request $request, array $parts): Response
     {

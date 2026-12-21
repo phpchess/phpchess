@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * THE VACATION PAGE *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Play;
@@ -11,10 +15,9 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * Vacation (G-08, A29): whole days off that pause the clocks of all the
- * player's correspondence games.
- *
- * Addresses (Routes.php), members only:
+ * Called by the router for members. Vacation is whole days off that pause
+ * the clocks of all the player's correspondence games; Vacations keeps the
+ * rules.
  *   GET  /account/vacation          planned days and days left this year
  *   POST /account/vacation          take days off: first day, number of days
  *   POST /account/vacation/cancel   cancel the planned days from tomorrow on
@@ -22,11 +25,16 @@ use PhpChess\Kernel\Services;
 final class VacationController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly PlayPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly PlayPages $pages,   // the logged-in player, texts and notices for play pages
     ) {
     }
 
+    /********************************
+     * VACATION PAGE: SHOW THE DAYS *
+     ********************************/
+
+    /** GET /account/vacation: the planned days, and the days left this year. */
     public function show(Request $request): Response
     {
         $user = $this->pages->user();
@@ -41,6 +49,11 @@ final class VacationController
         ]);
     }
 
+    /********************************
+     * VACATION PAGE: TAKE DAYS OFF *
+     ********************************/
+
+    /** POST /account/vacation: takes days off from a first day; a refusal comes back as an error notice. */
     public function take(Request $request): Response
     {
         try {
@@ -57,6 +70,11 @@ final class VacationController
         return $this->pages->done($request, '/account/vacation', 'vacation.saved');
     }
 
+    /**************************************
+     * VACATION PAGE: CANCEL PLANNED DAYS *
+     **************************************/
+
+    /** POST /account/vacation/cancel: cancels the planned days from tomorrow on. */
     public function cancel(Request $request): Response
     {
         $this->services->play()->vacations()->cancelPlanned($this->pages->user()->id, $this->services->now);

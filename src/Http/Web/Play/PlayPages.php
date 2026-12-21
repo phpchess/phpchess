@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * SHARED HELPERS OF THE PLAY PAGES *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Play;
@@ -14,17 +18,20 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * Helpers shared by the play pages (Play-1): the logged-in player, texts,
- * redirects with a notice, and who may look at a game.
- *
- * Used by the GameController, ChallengeController, RatingController,
- * NoticeController and VacationController.
+ * Used by the play controllers and the tournament pages: the logged-in
+ * player, texts, redirects with a notice, the number in an address, and
+ * the one rule for who may look at a game.
  */
 final class PlayPages
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
+
+    /************************************
+     * PLAY PAGES: THE LOGGED-IN PLAYER *
+     ************************************/
 
     /** The logged-in user; play routes are for members only, so there always is one. */
     public function user(): User
@@ -37,13 +44,23 @@ final class PlayPages
         return $user;
     }
 
+    /*********************************************
+     * PLAY PAGES: A TEXT IN THE USER'S LANGUAGE *
+     *********************************************/
+
     /**
-     * @param array<string, string|int> $values
+     * The text for a language key, with its placeholders filled in.
+     *
+     * @param array<string, string|int> $values (PHPStan strict code check)
      */
     public function text(string $key, array $values = []): string
     {
         return $this->services->translator()->text($key, $values);
     }
+
+    /******************************************
+     * PLAY PAGES: BACK WITH A SUCCESS NOTICE *
+     ******************************************/
 
     /** Back to a page with a success notice. */
     public function done(Request $request, string $path, string $messageKey): Response
@@ -51,23 +68,32 @@ final class PlayPages
         return $this->services->pages()->redirectWithMessage($request, $path, 'success', $this->text($messageKey));
     }
 
+    /***********************************
+     * PLAY PAGES: BACK WITH A REFUSAL *
+     ***********************************/
+
     /** Back to a page with the refusal's text as an error notice. */
     public function refused(Request $request, string $path, PlayRefused $refusal): Response
     {
         return $this->services->pages()->redirectWithMessage($request, $path, 'error', $this->text($refusal->languageKey, $refusal->values));
     }
 
+    /************************************
+     * PLAY PAGES: WHO MAY WATCH A GAME *
+     ************************************/
+
     /**
-     * Who may look at a game (G-13, K14): its players and admins always;
-     * other members only while the "player list visibility" switch is on.
-     * A game of a closed tournament only its players and organisers (A106).
+     * True when the user may look at the game: its players, admins and the
+     * players' teachers always; a game of a closed tournament only its
+     * players and organisers; other members only while the "player list
+     * visibility" switch is on.
      */
     public function mayWatch(Game $game, User $user): bool
     {
         if ($game->isPlayer($user->id) || $user->isAdmin()) {
             return true;
         }
-        // A teacher may always see their students' games (SCH-06).
+        // A teacher may always see their students' games.
         $rules = $this->services->play()->classRules();
         if ($user->role === User::ROLE_TEACHER && ($rules->mayLookAfter($user, $game->whiteId) || $rules->mayLookAfter($user, $game->blackId))) {
             return true;
@@ -79,6 +105,10 @@ final class PlayPages
         return $this->services->switches()->isOn(FeatureSwitches::PLAYER_LIST_VISIBILITY);
     }
 
+    /******************************
+     * PLAY PAGES: GAME NOT FOUND *
+     ******************************/
+
     /** The page for a missing or hidden game: the same 404 for both, so a hidden game is not revealed. */
     public function notFound(Request $request): Response
     {
@@ -87,10 +117,15 @@ final class PlayPages
         ], 404);
     }
 
+    /*****************************************
+     * PLAY PAGES: A NUMBER FROM THE ADDRESS *
+     *****************************************/
+
     /**
-     * A number from the address, such as the 12 of /games/12.
+     * A number from the address, such as the 12 of /games/12; 0 when it is
+     * not a plain positive number.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public static function idFrom(array $parts, string $name = 'id'): int
     {

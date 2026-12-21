@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * THE GAMES AND GAME MOVES TABLES *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Play;
@@ -8,22 +12,22 @@ use PhpChess\Domain\Play\Game;
 use PhpChess\Infra\Repository;
 
 /**
- * The games and game_moves tables (G-02, G-03, G-07, G-11).
- *
- * Owns the tables "games" and "game_moves". Used by the Games service, which
- * keeps the contracts:
- * - K2: findForUpdate() locks the game row; call it inside a transaction.
- * - K3: writeResult() is the only code that writes games.result, and only
- *       Games::end() calls it.
+ * Used by Games for every change to a game, and by the pages and jobs that
+ * list or read games. All SQL for the games and game_moves tables is here.
+ * findForUpdate() locks the game row and must be called inside a
+ * transaction; writeResult() is the only code that writes a result, and
+ * only Games calls it, with the row locked.
  */
 final class GameRepository extends Repository
 {
     /** The SQL condition "it is this player's turn" (two "?" for the user id). */
     private const string WAITING_FOR_PLAYER = " AND ((white_id = ? AND current_fen LIKE '% w %') OR (black_id = ? AND current_fen LIKE '% b %'))";
 
-    // --- Creating ---
+    /*********************************************
+     * GAME TABLES: CREATE A CORRESPONDENCE GAME *
+     *********************************************/
 
-    /** Creates a running game and returns its id. */
+    /** Creates a running game with days per move and returns its id. */
     public function create(int $whiteId, int $blackId, string $speed, ?int $daysPerMove, bool $isRated, string $startFen, int $now, ?int $moveDeadlineAt): int
     {
         $this->database->run(
@@ -39,9 +43,13 @@ final class GameRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /************************************
+     * GAME TABLES: CREATE A TIMED GAME *
+     ************************************/
+
     /**
-     * Creates a running timed game (G-14) and returns its id. Both clocks
-     * start full; White's clock runs from now (A46: there is no abort timer).
+     * Creates a running timed game and returns its id. Both clocks start
+     * full; White's clock runs from now (there is no abort timer).
      */
     public function createTimed(int $whiteId, int $blackId, string $speed, string $timeControl, int $baseMs, int $incrementMs, bool $isRated, string $startFen, int $nowMs, int $flagDeadlineMs): int
     {
@@ -60,23 +68,34 @@ final class GameRepository extends Repository
         return $this->database->lastInsertId();
     }
 
-    // --- Reading ---
+    /****************************
+     * GAME TABLES: FIND A GAME *
+     ****************************/
 
+    /** The game with this id, or null. */
     public function find(int $gameId): ?Game
     {
         return $this->toGame($this->database->fetchRow('SELECT * FROM ' . $this->table('games') . ' WHERE id = ?', [$gameId]));
     }
 
-    /** Reads the game and locks its row until the transaction ends (K2). */
+    /*************************************
+     * GAME TABLES: FIND AND LOCK A GAME *
+     *************************************/
+
+    /** Reads the game and locks its row until the transaction ends; null when there is none. */
     public function findForUpdate(int $gameId): ?Game
     {
         return $this->toGame($this->database->fetchRow('SELECT * FROM ' . $this->table('games') . ' WHERE id = ? FOR UPDATE', [$gameId]));
     }
 
+    /*********************************
+     * GAME TABLES: A PLAYER'S GAMES *
+     *********************************/
+
     /**
-     * A player's games, newest first: running ones, or finished ones (the archive, G-11).
+     * A player's games, newest first: running ones, or finished ones (the archive).
      *
-     * @return list<Game>
+     * @return list<Game> (PHPStan strict code check)
      */
     public function listForPlayer(int $userId, string $state, int $limit = 100): array
     {
@@ -89,13 +108,16 @@ final class GameRepository extends Repository
         return $this->toGames($rows);
     }
 
+    /*******************************************
+     * GAME TABLES: GAMES WAITING FOR A PLAYER *
+     *******************************************/
+
     /**
-     * The running games where it is this player's turn, the oldest wait first
-     * (the start page, a page of $limit games from $offset).
+     * The running games where it is this player's turn, the oldest wait
+     * first (the start page, a page of $limit games from $offset). Whose
+     * turn it is stands in the FEN: " w " or " b " after the board part.
      *
-     * Whose turn it is stands in the position: " w " or " b " after the board part of the FEN.
-     *
-     * @return list<Game>
+     * @return list<Game> (PHPStan strict code check)
      */
     public function listWaitingFor(int $userId, int $limit, int $offset): array
     {
@@ -108,11 +130,15 @@ final class GameRepository extends Repository
         return $this->toGames($rows);
     }
 
+    /***********************************************
+     * GAME TABLES: GAMES WAITING FOR THE OPPONENT *
+     ***********************************************/
+
     /**
-     * The running games where it is the opponent's turn, the latest move first
-     * (the start page's "My games", A44).
+     * The running games where it is the opponent's turn, the latest move
+     * first (the start page's "My games").
      *
-     * @return list<Game>
+     * @return list<Game> (PHPStan strict code check)
      */
     public function listOpponentToMove(int $userId, int $limit): array
     {
@@ -126,7 +152,11 @@ final class GameRepository extends Repository
         return $this->toGames($rows);
     }
 
-    /** How many running games wait for this player's move (for the pages of the list above). */
+    /*************************************************
+     * GAME TABLES: COUNT GAMES WAITING FOR A PLAYER *
+     *************************************************/
+
+    /** How many running games wait for this player's move (for paging the start page list). */
     public function countWaitingFor(int $userId): int
     {
         return self::intOf($this->database->fetchValue(
@@ -135,10 +165,14 @@ final class GameRepository extends Repository
         ));
     }
 
+    /*********************************
+     * GAME TABLES: EVERYONE'S GAMES *
+     *********************************/
+
     /**
-     * Games of everyone, newest first, for watching (G-13) and the admin's list (ADM-04).
+     * Games of everyone in one state, newest first, for watching and the admin's list.
      *
-     * @return list<Game>
+     * @return list<Game> (PHPStan strict code check)
      */
     public function listAll(string $state, int $limit = 100): array
     {
@@ -151,10 +185,14 @@ final class GameRepository extends Repository
         return $this->toGames($rows);
     }
 
+    /******************************
+     * GAME TABLES: OVERDUE GAMES *
+     ******************************/
+
     /**
-     * Running games whose move deadline has passed, for the clock job.
+     * The ids of running games whose move deadline has passed, for the clock job.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public function overdueGameIds(int $now, int $limit = 50): array
     {
@@ -167,9 +205,13 @@ final class GameRepository extends Repository
         return array_map(fn (array $row): int => self::intOf($row['id']), $rows);
     }
 
+    /**********************************************
+     * GAME TABLES: NEW TIMED GAME NOT YET OPENED *
+     **********************************************/
+
     /**
-     * The newest running timed game this player has not opened yet: someone
-     * accepted their open challenge, so the Play page goes there (G-16).
+     * The newest running timed game this player has not opened yet, or
+     * null: someone accepted their open challenge, so the Play page goes there.
      */
     public function newTimedGameNotSeenBy(int $userId): ?int
     {
@@ -180,7 +222,11 @@ final class GameRepository extends Repository
         ));
     }
 
-    /** How many timed games are running on the whole site (G-18). */
+    /**********************************************
+     * GAME TABLES: COUNT TIMED GAMES ON THE SITE *
+     **********************************************/
+
+    /** How many timed games are running on the whole site. */
     public function countRunningTimed(): int
     {
         return self::intOf($this->database->fetchValue(
@@ -188,7 +234,11 @@ final class GameRepository extends Repository
         ));
     }
 
-    /** How many timed games a player has running (G-18). */
+    /*********************************************
+     * GAME TABLES: COUNT A PLAYER'S TIMED GAMES *
+     *********************************************/
+
+    /** How many timed games a player has running. */
     public function countRunningTimedOf(int $userId): int
     {
         return self::intOf($this->database->fetchValue(
@@ -197,10 +247,14 @@ final class GameRepository extends Repository
         ));
     }
 
+    /************************************************
+     * GAME TABLES: A PLAYER'S CORRESPONDENCE GAMES *
+     ************************************************/
+
     /**
-     * Running correspondence games of a player, for vacations (A29).
+     * A player's running correspondence games, for vacations.
      *
-     * @return list<Game>
+     * @return list<Game> (PHPStan strict code check)
      */
     public function runningCorrespondenceGamesOf(int $userId): array
     {
@@ -212,12 +266,14 @@ final class GameRepository extends Repository
         return $this->toGames($rows);
     }
 
-    // --- Moves ---
+    /********************************
+     * GAME TABLES: MOVES OF A GAME *
+     ********************************/
 
     /**
-     * Every move of the game in order, from ply 1, or only the ones after $sinceply.
+     * Every move of the game in order, from ply 1, or only the ones after $sincePly.
      *
-     * @return list<array{ply: int, uci: string, san: string, fen_after: string}>
+     * @return list<array{ply: int, uci: string, san: string, fen_after: string}> (PHPStan strict code check)
      */
     public function moves(int $gameId, int $sincePly = 0): array
     {
@@ -238,10 +294,14 @@ final class GameRepository extends Repository
         return $moves;
     }
 
+    /*****************************
+     * GAME TABLES: STORE A MOVE *
+     *****************************/
+
     /**
-     * Stores one move and the game's new position (inside Games::move's
-     * transaction). The primary key (game_id, ply) refuses a second move
-     * with the same number, K2.
+     * Stores one move and the game's new position, inside the move
+     * transaction. The primary key (game_id, ply) refuses a second move
+     * with the same number.
      */
     public function addMove(int $gameId, int $ply, string $uci, string $san, string $fenAfter, int $now, ?int $moveDeadlineAt): void
     {
@@ -256,9 +316,13 @@ final class GameRepository extends Repository
         );
     }
 
+    /*************************************
+     * GAME TABLES: REMOVE THE LAST MOVE *
+     *************************************/
+
     /**
-     * Takes the game's last move back (a tutor game's "Try that move again",
-     * A202; inside Games::takeBack's transaction): the move row goes and the
+     * Takes the game's last move back (a tutor game's "Try that move
+     * again", inside the take-back transaction): the move row goes and the
      * game returns to the position before it.
      */
     public function removeLastMove(int $gameId, int $ply, string $fenBefore): void
@@ -270,9 +334,11 @@ final class GameRepository extends Repository
         );
     }
 
-    // --- The end of a game (K3) ---
+    /*********************************
+     * GAME TABLES: WRITE THE RESULT *
+     *********************************/
 
-    /** Writes the result. Only Games::end() calls this, with the row locked. */
+    /** Writes the result of a running game and clears its offers. Only Games calls this, with the row locked. */
     public function writeResult(int $gameId, string $result, string $reason, int $now): void
     {
         $this->database->run(
@@ -283,9 +349,13 @@ final class GameRepository extends Repository
         );
     }
 
+    /*****************************************
+     * GAME TABLES: WRITE A CORRECTED RESULT *
+     *****************************************/
+
     /**
-     * Writes a corrected result into a finished game (ADM-06, A108). Only
-     * Games::correctResult() calls this, inside the game's lock (K3).
+     * Writes a corrected result into a finished game. Only Games calls
+     * this, with the row locked.
      */
     public function writeCorrectedResult(int $gameId, string $result, string $reason, int $now): void
     {
@@ -295,24 +365,41 @@ final class GameRepository extends Repository
         );
     }
 
-    // --- Offers, clocks and presence ---
+    /***********************************
+     * GAME TABLES: STORE A DRAW OFFER *
+     ***********************************/
 
+    /** Stores who offered a draw, or clears the offer with null. */
     public function setDrawOffer(int $gameId, ?int $userId): void
     {
         $this->database->run('UPDATE ' . $this->table('games') . ' SET draw_offered_by = ? WHERE id = ?', [$userId, $gameId]);
     }
 
+    /**************************************
+     * GAME TABLES: STORE A REMATCH OFFER *
+     **************************************/
+
+    /** Stores who offered a rematch, or clears the offer with null. */
     public function setRematchOffer(int $gameId, ?int $userId): void
     {
         $this->database->run('UPDATE ' . $this->table('games') . ' SET rematch_offered_by = ? WHERE id = ?', [$userId, $gameId]);
     }
 
+    /**************************************
+     * GAME TABLES: LINK THE REMATCH GAME *
+     **************************************/
+
+    /** Links the game to its rematch and clears the offer. */
     public function setRematchGame(int $gameId, int $rematchGameId): void
     {
         $this->database->run('UPDATE ' . $this->table('games') . ' SET rematch_game_id = ?, rematch_offered_by = NULL WHERE id = ?', [$rematchGameId, $gameId]);
     }
 
-    /** True when the user is a computer player's account (Engine-1, migration 7). */
+    /*******************************************
+     * GAME TABLES: IS THIS A COMPUTER ACCOUNT *
+     *******************************************/
+
+    /** True when the user is a computer player's account (read from the users table). */
     public function isComputerAccount(int $userId): bool
     {
         return $this->database->fetchValue(
@@ -321,6 +408,11 @@ final class GameRepository extends Repository
         ) !== null;
     }
 
+    /*********************************
+     * GAME TABLES: STORE A DEADLINE *
+     *********************************/
+
+    /** Stores the move deadline, or clears it with null. */
     public function setDeadline(int $gameId, ?int $moveDeadlineAt): void
     {
         $this->database->run(
@@ -329,11 +421,13 @@ final class GameRepository extends Repository
         );
     }
 
-    // --- The chess clock (G-14, G-15, K12) ---
+    /**********************************
+     * GAME TABLES: STORE BOTH CLOCKS *
+     **********************************/
 
     /**
-     * Writes both clocks after a move in a timed game (inside Games::move's
-     * transaction): the new turn begins now and is not yet delivered.
+     * Writes both clocks after a move in a timed game, inside the move
+     * transaction: the new turn begins now and is not yet delivered.
      * The deadline is the latest moment the new mover's flag can fall.
      */
     public function setClocks(int $gameId, int $whiteMsLeft, int $blackMsLeft, int $turnSavedMs, int $flagDeadlineMs): void
@@ -345,9 +439,13 @@ final class GameRepository extends Repository
         );
     }
 
+    /***********************************************
+     * GAME TABLES: NOTE WHEN A MOVE WAS DELIVERED *
+     ***********************************************/
+
     /**
-     * Notes the moment the player to move first received the last move
-     * (lag compensation, K12). Only the first delivery of this very turn
+     * Notes the moment the player to move first received the last move, so
+     * the wait does not count as thinking time. Only the first delivery of this very turn
      * counts: the ply and "not yet delivered" are part of the condition, so
      * a poll that read the game before a newer move can not mark that one.
      */
@@ -360,7 +458,11 @@ final class GameRepository extends Repository
         );
     }
 
-    /** Stores a premove (G-17), or clears it with nulls. */
+    /********************************
+     * GAME TABLES: STORE A PREMOVE *
+     ********************************/
+
+    /** Stores a premove, or clears it with nulls. */
     public function setPremove(int $gameId, ?int $userId, ?string $uci, ?int $ply): void
     {
         $this->database->run(
@@ -369,7 +471,9 @@ final class GameRepository extends Repository
         );
     }
 
-    // --- Changing pace (G-23) ---
+    /***********************************
+     * GAME TABLES: STORE A PACE OFFER *
+     ***********************************/
 
     /** Stores a pace proposal ("10+5" or "3d"), or clears it with nulls. */
     public function setPaceOffer(int $gameId, ?int $userId, ?string $offer): void
@@ -379,6 +483,10 @@ final class GameRepository extends Repository
             [$userId, $offer, $gameId],
         );
     }
+
+    /********************************
+     * GAME TABLES: SWITCH TO TIMED *
+     ********************************/
 
     /** Makes the game timed: both clocks restart at the base time, the mover's clock runs from now. */
     public function switchToTimed(int $gameId, string $timeControl, int $baseMs, int $incrementMs, int $nowMs, int $flagDeadlineMs): void
@@ -391,6 +499,10 @@ final class GameRepository extends Repository
         );
     }
 
+    /*****************************************
+     * GAME TABLES: SWITCH TO CORRESPONDENCE *
+     *****************************************/
+
     /** Makes the game correspondence: days per move, no clocks, no premove. */
     public function switchToCorrespondence(int $gameId, int $daysPerMove, int $moveDeadlineAt): void
     {
@@ -402,12 +514,20 @@ final class GameRepository extends Repository
         );
     }
 
-    /** Notes that a player has the game open now (G-10, live delivery). */
+    /**********************************************
+     * GAME TABLES: NOTE THAT A PLAYER IS LOOKING *
+     **********************************************/
+
+    /** Notes that a player ('w' or 'b') has the game open now, for live delivery. */
     public function markSeen(int $gameId, string $colour, int $now): void
     {
         $column = $colour === 'w' ? 'white_seen_at' : 'black_seen_at';
         $this->database->run('UPDATE ' . $this->table('games') . ' SET ' . $column . ' = ? WHERE id = ?', [self::dateTime($now), $gameId]);
     }
+
+    /************************
+     * GAME TABLES: HELPERS *
+     ************************/
 
     /** Unix milliseconds as a database time with milliseconds. */
     private static function dateTimeMs(int $milliseconds): string
@@ -415,11 +535,11 @@ final class GameRepository extends Repository
         return gmdate('Y-m-d H:i:s', intdiv($milliseconds, 1000)) . sprintf('.%03d', $milliseconds % 1000);
     }
 
-    // --- Turning rows into Games ---
-
     /**
-     * @param list<array<string, mixed>> $rows
-     * @return list<Game>
+     * Turns rows into Games, leaving out any that cannot be read.
+     *
+     * @param list<array<string, mixed>> $rows (PHPStan strict code check)
+     * @return list<Game> (PHPStan strict code check)
      */
     private function toGames(array $rows): array
     {
@@ -435,7 +555,9 @@ final class GameRepository extends Repository
     }
 
     /**
-     * @param array<string, mixed>|null $row
+     * Turns one row into a Game; null for no row.
+     *
+     * @param array<string, mixed>|null $row (PHPStan strict code check)
      */
     private function toGame(?array $row): ?Game
     {
