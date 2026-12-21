@@ -13,7 +13,7 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  * drag-and-drop editor, and the next season with promotion and relegation.
  *
  * A League season is one tournament of the format "league". Division 1 is
- * the top. Each division plays a Round Robin (TournamentRounds). When a
+ * the top. Each division plays a Round Robin (RoundPairing). When a
  * season is finished, the organiser makes the next one: the top players of
  * each division move up, the bottom ones move down (promote_count and
  * relegate_count), and the new season opens for changes in the editor
@@ -31,7 +31,7 @@ final class LeagueDivisions
     public function __construct(
         private readonly TournamentRepository $tournaments,
         private readonly TournamentAccess $access,
-        private readonly TournamentRounds $rounds,
+        private readonly RoundPairing $pairing,
     ) {
     }
 
@@ -43,7 +43,7 @@ final class LeagueDivisions
      */
     public function placement(Tournament $tournament): array
     {
-        $grouped = $this->rounds->divisionsOf($this->tournaments->players($tournament->id));
+        $grouped = $this->pairing->divisionsOf($this->tournaments->players($tournament->id));
         $divisions = [];
         for ($division = 1; $division <= $tournament->divisions; $division++) {
             $divisions[$division] = $grouped[$division] ?? [];
@@ -218,7 +218,7 @@ final class LeagueDivisions
     {
         $pairings = $this->tournaments->pairings($season->id);
         $order = [];
-        foreach ($this->rounds->divisionsOf($this->tournaments->players($season->id)) as $division => $players) {
+        foreach ($this->pairing->divisionsOf($this->tournaments->players($season->id)) as $division => $players) {
             if ($division === 0) {
                 continue;
             }

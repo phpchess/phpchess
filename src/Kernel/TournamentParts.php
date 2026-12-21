@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PhpChess\Kernel;
 
 use PhpChess\Domain\Tournament\LeagueDivisions;
+use PhpChess\Domain\Tournament\RoundPairing;
+use PhpChess\Domain\Tournament\RoundSchedule;
 use PhpChess\Domain\Tournament\TournamentAccess;
 use PhpChess\Domain\Tournament\TournamentDesk;
 use PhpChess\Domain\Tournament\TournamentReminders;
@@ -51,7 +53,19 @@ final class TournamentParts
 
     public function rounds(): TournamentRounds
     {
-        return new TournamentRounds($this->database, $this->repository(), $this->play->games(), $this->play->gameEndings(), $this->play->gameRepository(), $this->play->ratings(), $this->access());
+        return new TournamentRounds($this->database, $this->repository(), $this->play->games(), $this->play->gameEndings(), $this->play->gameRepository(), $this->play->ratings(), $this->access(), $this->pairing(), $this->schedule());
+    }
+
+    /** Works out who plays whom in a round. */
+    public function pairing(): RoundPairing
+    {
+        return new RoundPairing($this->repository());
+    }
+
+    /** When the rounds happen: calendar, check-in, planned starts. */
+    public function schedule(): RoundSchedule
+    {
+        return new RoundSchedule($this->repository());
     }
 
     public function desk(): TournamentDesk
@@ -61,6 +75,6 @@ final class TournamentParts
 
     public function league(): LeagueDivisions
     {
-        return new LeagueDivisions($this->repository(), $this->access(), $this->rounds());
+        return new LeagueDivisions($this->repository(), $this->access(), $this->pairing());
     }
 }

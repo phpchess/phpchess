@@ -129,8 +129,8 @@ final class TournamentsController
      */
     private function calendarParts(Tournament $tournament, int $playerCount, int $viewerId): array
     {
-        $rounds = $this->services->tournaments()->rounds();
-        $window = $rounds->checkInWindow($tournament, $this->services->now);
+        $schedule = $this->services->tournaments()->schedule();
+        $window = $schedule->checkInWindow($tournament, $this->services->now);
         $checkIn = null;
         if ($window !== null) {
             $checkedIn = $this->services->tournaments()->repository()->checkedIn($tournament->id, $window['round']);
@@ -139,7 +139,7 @@ final class TournamentsController
 
         return [
             // Before the start the players so far decide the round count (at least 2).
-            'calendarRounds' => $rounds->calendarOf($tournament, max(2, $playerCount)),
+            'calendarRounds' => $schedule->calendarOf($tournament, max(2, $playerCount)),
             'checkIn' => $checkIn,
         ];
     }
@@ -156,7 +156,7 @@ final class TournamentsController
             return $this->pages->notFound($request);
         }
         $playerCount = count($this->services->tournaments()->repository()->players($tournament->id));
-        $rounds = $this->services->tournaments()->rounds()->calendarOf($tournament, $playerCount);
+        $rounds = $this->services->tournaments()->schedule()->calendarOf($tournament, $playerCount);
         $url = $request->baseUrl() . '/tournaments/' . $tournament->id;
         $body = IcsCalendar::of($tournament->name, $tournament->id, $rounds, $url, $request->host, $this->services->now);
 
@@ -180,7 +180,7 @@ final class TournamentsController
         $round = (int) $request->formValue('round');
 
         return $this->pages->run($request, '/tournaments/' . $tournament->id, 'tournament.checked_in_done', function () use ($tournament, $round): void {
-            $window = $this->services->tournaments()->rounds()->checkInWindow($tournament, $this->services->now);
+            $window = $this->services->tournaments()->schedule()->checkInWindow($tournament, $this->services->now);
             if ($window === null || $window['round'] !== $round) {
                 throw new ActionRefused('tournament.check_in_closed');
             }

@@ -616,6 +616,101 @@ How many vacation days the player still has this calendar year.
 
 Tables: vacation_days
 
+## src/Domain/Tournament/RoundPairing.php
+
+**PAIR A ROUND OF A TOURNAMENT** (line 3)
+Called by TournamentRounds, LeagueDivisions and the tournament pages.
+Works out who plays whom: the Berger tables for Round Robin and each
+League division, the Dutch system for Swiss, the bracket for a
+knockout, and what a bye is worth. It only reads the tournament; the
+boards it returns are stored by TournamentRounds. For a knockout it also
+says who won each match and what a match still needs (a second game,
+an armageddon game).
+
+Tables: tournament_pairings, tournament_players, tournaments
+
+**ROUND PAIRING: MAKE THE BOARDS OF A ROUND** (line 29) · `boardsOfRound()`
+The boards of round $number for the tournament's format: the Berger
+tables (Round Robin, League), the Dutch system (Swiss) or the bracket
+(knockout). Returns null when the tournament has no more rounds.
+
+Tables: tournament_pairings, tournament_players, tournaments
+
+**ROUND PAIRING: WHAT A BYE IS WORTH** (line 49) · `byeHalves()`
+What a bye is worth: in Round Robin and League nothing, it is not a
+game (A100); in a knockout the player goes through; in Swiss the
+organiser's setting (a full point by default; an absence half a point).
+
+**ROUND PAIRING: THE PLAYERS OF EACH DIVISION** (line 70) · `divisionsOf()`
+The players of each division (1, 2, ...), ordered by seed. For
+formats without divisions everyone is in division 0.
+
+**ROUND PAIRING: A PLAYER FOR THE SWISS PAIRING** (line 100) · `swissPlayer()`
+What the Dutch pairing needs to know about a player, from their boards.
+
+**ROUND PAIRING: THE MATCHES OF A KNOCKOUT ROUND** (line 151) · `knockoutResults()`
+Each match of a knockout round: decided or not, its winner and loser,
+and what it still needs ("game" for the second game, "armageddon").
+
+Tables: tournament_pairings, tournament_players, tournaments
+
+**ROUND PAIRING: THE RESULT OF ONE KNOCKOUT MATCH** (line 179) · `matchResult()`
+The result of one match from its boards.
+
+**ROUND PAIRING: HELPERS FOR EACH FORMAT** (line 235) · `fixedBoards()`, `swissBoards()`, `floatIn()`, `knockoutBoards()`, `knockoutMatch()`
+
+Tables: tournament_pairings, tournament_players, tournaments
+
+## src/Domain/Tournament/RoundSchedule.php
+
+**WHEN THE ROUNDS OF A TOURNAMENT HAPPEN** (line 3)
+Called by TournamentRounds and the tournament pages. Answers the
+questions about time: the calendar of the rounds (real dates for rounds
+already started, planned dates for the rest), when a paired round may
+start, and when check-in for the next round is open. Closing the
+check-in marks everyone who did not check in as away for that round.
+The time is passed in, never read here.
+
+Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
+**ROUND SCHEDULE: THE CALENDAR OF A TOURNAMENT** (line 28) · `calendarOf()`
+The calendar of a tournament (A114): the rounds already started with
+their real dates, then the rest as planned from there. Before the
+start it is planned from the planned start ($startOverride for a
+preview on the form). Timed tournaments have no deadlines: empty.
+
+Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
+**ROUND SCHEDULE: WHEN A PAIRED ROUND MAY START** (line 68) · `plannedStartOf()`
+When a paired round may start (A115). Round 1: at once (the
+tournament has just started). Later rounds: after the previous
+round's deadline plus the break, on a playable day; with "early
+rounds" on, or in timed tournaments, as soon as the last one ends.
+
+Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
+**ROUND SCHEDULE: THE OPEN CHECK-IN WINDOW** (line 91) · `checkInWindow()`
+When check-in for the next round is open, and until when (A117);
+null when there is none open now.
+
+Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
+**ROUND SCHEDULE: CLOSE THE CHECK-IN** (line 121) · `closeCheckIn()`
+Check-in (A117, timed Swiss with check-in only): after a round closes
+the players have check_in_minutes to check in for the next one; for
+round 1 the window ends at the start. When it is over, everyone who
+did not check in is marked away for that round, so the pairing leaves
+them out (with the organiser's absence value). If nobody checked in
+at all, check-in is ignored for that round, so a round is never empty.
+
+Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
+**ROUND SCHEDULE: ONE ROUND** (line 163) · `roundRow()`
+One round of the tournament with its state and times, or null when
+it has not been paired.
+
+Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
 ## src/Http/Web/Play/ChallengeController.php
 
 **THE PLAY PAGE, CHALLENGES AND INVITE LINKS** (line 3)

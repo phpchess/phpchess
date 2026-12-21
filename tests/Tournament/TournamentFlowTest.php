@@ -429,7 +429,7 @@ final class TournamentFlowTest extends TestCase
         // With Saturday and Sunday off, no round starts or ends on a weekend.
         $tournament = $this->createWithPlayers(Tournament::FORMAT_ROUND_ROBIN, 4, ['round_days' => '2', 'rest_weekdays' => '6,7']);
         $this->parts->rounds()->start($tournament, $this->organiser, self::NOW);
-        $calendar = $this->parts->rounds()->calendarOf($this->tournament($tournament->id), 4);
+        $calendar = $this->parts->schedule()->calendarOf($this->tournament($tournament->id), 4);
 
         $this->assertCount(3, $calendar);
         $this->assertTrue($calendar[0]['isActual']);

@@ -33,7 +33,7 @@ final class TournamentView
     public function of(Tournament $tournament, int $viewerId): array
     {
         $repository = $this->services->tournaments()->repository();
-        $rounds = $this->services->tournaments()->rounds();
+        $roundPairing = $this->services->tournaments()->pairing();
         $players = $repository->players($tournament->id);
         $pairings = $repository->pairings($tournament->id);
 
@@ -62,7 +62,7 @@ final class TournamentView
         // --- Standings per division (one group for formats without divisions) ---
         $standings = [];
         $crosstables = [];
-        foreach ($rounds->divisionsOf($players) as $division => $divisionPlayers) {
+        foreach ($roundPairing->divisionsOf($players) as $division => $divisionPlayers) {
             if ($tournament->format === Tournament::FORMAT_LEAGUE && $division === 0) {
                 continue;
             }
@@ -200,7 +200,7 @@ final class TournamentView
             $bracket[] = [
                 'round' => $round['number'],
                 'name' => KnockoutBracket::roundName($round['number'], count($players)),
-                'matches' => $this->services->tournaments()->rounds()->knockoutResults($tournament, $round['number'], $seedOf),
+                'matches' => $this->services->tournaments()->pairing()->knockoutResults($tournament, $round['number'], $seedOf),
             ];
         }
 

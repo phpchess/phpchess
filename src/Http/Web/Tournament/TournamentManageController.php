@@ -242,7 +242,7 @@ final class TournamentManageController
             'guestLogins' => [],
             'inviteUrl' => $tournament->inviteToken === null ? '' : $request->baseUrl() . '/tournaments/invite/' . $tournament->inviteToken,
             'settingsValues' => $tournament->settingsValues(),
-            'calendarRounds' => $this->services->tournaments()->rounds()->calendarOf($tournament, max(2, count($this->services->tournaments()->repository()->players($tournament->id)))),
+            'calendarRounds' => $this->services->tournaments()->schedule()->calendarOf($tournament, max(2, count($this->services->tournaments()->repository()->players($tournament->id)))),
         ] + $this->queryParts($request, $tournament));
     }
 
