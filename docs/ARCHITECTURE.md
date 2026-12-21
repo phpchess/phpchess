@@ -187,13 +187,65 @@ The main value of phpChess is code that a person can read, audit and change with
 **Finding things**
 - One class per file. The file name is the class name, and the folder is its module (§2, §3), so the URL, the controller, the service and the template for a feature can be found by name.
 - Names say what something is or does, in full words: `GameService::endGame()`, `$remainingMilliseconds`, `ChallengeRepository`. No abbreviations beyond the common ones (`id`, `url`, `fen`, `pgn`, `uci`, `san`).
-- Each feature id from FEATURES.md appears in the header of the files that build it, so a search for `G-05` finds the challenge code.
+- Banners are the map: every banner title is unique across the whole repository, so a search for a title lands in exactly one place (see below).
 
-**Reading a file from the top**
-- Every file starts with a header comment: what it is, its responsibility, and how it fits the rest (which module, who calls it, which contracts it keeps).
-- Files are divided into clear, labelled segments, for example `// --- Checking the move ---`, in the order the code runs.
-- Every public method has a short description: what it does, its inputs and output, and what it refuses. A block whose purpose isn't obvious from the code gets a comment above it saying why it is there.
-- Comments describe the code as it is now. Its history lives in Git, and decisions live in DECISIONS.md.
+**Reading a file from the top: banners and comments (A242)**
+
+The code explains itself: what it does and how it reaches the database. It never refers outside itself: no chunk names, decision numbers, feature ids or "see the docs". It doesn't explain the world either: no chess lessons, no background. Comments describe the code as it is now; its history lives in Git, and decisions live in DECISIONS.md.
+
+1. **File banner**: a box of asterisks with the file's job in capitals. Under the `use` lines, one short paragraph: who calls this file, what it does, and the one rule it guarantees.
+2. **Dependencies**: each constructor dependency gets a short comment saying what it is and which table it reaches. Only the `Database` object is "the connection"; a repository is its table; a service such as `Games` "starts and runs games (games table)".
+3. **Function banner**: every public function has its own banner, then a one- to three-line comment: what it does, what it returns, when it refuses.
+4. **Helpers**: private helpers share one banner (for example `CHALLENGES: CHECKS ON THE INPUT`), each with a one-line comment.
+5. **Steps**: inside a long function, a short `//` comment only where a block does something you can't read straight off the code (`// refuse: own challenge, not for you, already taken`).
+6. **Technical tags**: tags that PHPStan reads stay formal, on their own line under the plain sentence, marked for the reader: `@return array{challenge_id: int, token: string} (PHPStan strict code check)`.
+7. **Unique banners across the repository**: every title starts with its file's subject (`CHALLENGES: ACCEPT A CHALLENGE`), so no two banners anywhere share a title. A tool collects all banners into one generated reference file: the structure index that a reader or modder searches, then extends in the same structure. A check fails on a duplicate title or a public function without a banner.
+8. **Layout**: spaces, not tabs (PSR-12).
+
+Worked example (the shape, shortened):
+
+```php
+<?php
+
+/*********************
+ * MANAGE CHALLENGES *
+ *********************/
+
+declare(strict_types=1);
+
+namespace PhpChess\Domain\Play;
+
+use PhpChess\Infra\Database;
+use PhpChess\Infra\Play\ChallengeRepository;
+
+/**
+ * Called by the ChallengeController. Accepting a challenge starts the game
+ * in the same transaction as taking the challenge, so a challenge never
+ * makes two games.
+ */
+final class Challenges
+{
+    public function __construct(
+        private readonly Database $database,              // the database connection, for the transaction
+        private readonly ChallengeRepository $challenges, // the challenges table
+        private readonly Games $games,                    // starts and runs games (games table)
+    ) {
+    }
+
+    /*****************************************
+     * CHALLENGES: ACCEPT A CHALLENGE        *
+     *****************************************/
+
+    /**
+     * Accepts a challenge, starts the game and returns the game id.
+     * Refuses when it is your own, not meant for you, already taken or expired.
+     */
+    public function accept(int $challengeId, int $userId, int $now): int
+    {
+        // ...
+    }
+}
+```
 
 **Keeping it plain**
 - Straightforward code over clever code: early returns, small methods with one job, explicit loops where a chain of calls would be harder to follow. No magic: no hidden behaviour through reflection, dynamic method names or code generation.
@@ -202,8 +254,8 @@ The main value of phpChess is code that a person can read, audit and change with
 - Libraries are used where they are clearer than our own code, and named in the file that uses them.
 
 **Templates and JavaScript**
-- Templates are plain PHP with only display logic, and every printed value goes through `e()` (K6). Each template starts with a comment listing the variables it expects.
-- JavaScript follows the same rules: one module per file, a header comment, named functions, no minified code of our own; what is in the repository is what runs.
+- Templates are plain PHP with only display logic, and every printed value goes through `e()` (K6). Each template starts with the file banner and a comment listing the variables it expects.
+- JavaScript follows the same banner rules: one module per file, the file banner, a banner per exported function. In place of "which table" it says which page part and which server address it talks to. Named functions, no minified code of our own; what is in the repository is what runs.
 
 **Performance**
 - Performance budgets come from measurements, not assumptions. When a measured problem needs fixing, the fix keeps the code readable: a better query, an index or a cache with a clear name, never a hard-to-read shortcut.
