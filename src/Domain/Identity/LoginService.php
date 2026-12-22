@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************
+ * CHECKS A LOGIN AND HANDLES REMEMBER-ME TOKENS *
+ *************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Identity;
@@ -10,13 +14,13 @@ use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\System\RateLimiter;
 
 /**
- * Checks a login and handles remember-me tokens (ID-04, ID-05).
+ * Checks a login and handles remember-me tokens.
  *
  * Called by the Authentication class in the Kernel, which keeps the logged-in
  * account in the session. This class only decides whether a name and
  * password are right, and whether a remember-me token is valid.
  *
- * Throttling (ID-04): at most 5 tries per account name and 20 per address in
+ * Throttling: at most 5 tries per account name and 20 per address in
  * 15 minutes. Every try is recorded in login_attempts.
  */
 final class LoginService
@@ -29,12 +33,16 @@ final class LoginService
     public const int REMEMBER_ME_SECONDS = 2592000;
 
     public function __construct(
-        private readonly UserRepository $users,
-        private readonly TokenRepository $tokens,
-        private readonly LoginAttemptRepository $attempts,
-        private readonly RateLimiter $rateLimiter,
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly TokenRepository $tokens, // one-time links sent by email (user_tokens table)
+        private readonly LoginAttemptRepository $attempts, // login tries (login_attempts table)
+        private readonly RateLimiter $rateLimiter, // counts tries within a time window (rate_limits table)
     ) {
     }
+
+    /******************************
+     * LOGIN SERVICE: CHECK LOGIN *
+     ******************************/
 
     /**
      * Checks a user name (or email) and password. Returns the account when
@@ -78,7 +86,9 @@ final class LoginService
         return $user;
     }
 
-    // --- Remember me (ID-05) ---
+    /*******************************************
+     * LOGIN SERVICE: CREATE REMEMBER ME TOKEN *
+     *******************************************/
 
     /** Creates a remember-me token for the cookie. */
     public function createRememberMeToken(int $userId): string
@@ -87,12 +97,16 @@ final class LoginService
         return $this->tokens->createToken($userId, TokenRepository::TYPE_REMEMBER_ME, self::REMEMBER_ME_SECONDS, false);
     }
 
+    /****************************************
+     * LOGIN SERVICE: USE REMEMBER ME TOKEN *
+     ****************************************/
+
     /**
      * Uses a remember-me token from the cookie. Returns the active account and
      * a new token to put in the cookie (the old one is used up: rotation), or
      * null when the token is not valid or the account may not log in.
      *
-     * @return array{user: User, newToken: string}|null
+     * @return array{user: User, newToken: string}|null (PHPStan strict code check)
      */
     public function useRememberMeToken(string $token): ?array
     {
@@ -110,13 +124,21 @@ final class LoginService
         return ['user' => $user, 'newToken' => $this->createRememberMeToken($user->id)];
     }
 
+    /*************************************
+     * LOGIN SERVICE: FORGET ALL DEVICES *
+     *************************************/
+
     /** Ends every remember-me login of an account (logout, password change). */
     public function forgetAllDevices(int $userId): void
     {
         $this->tokens->deleteAllOfType($userId, TokenRepository::TYPE_REMEMBER_ME);
     }
 
-    /** True when the password is this account's password (admin re-authentication, ID-08). */
+    /************************************
+     * LOGIN SERVICE: IS PASSWORD RIGHT *
+     ************************************/
+
+    /** True when the password is this account's password (admin re-authentication). */
     public function isPasswordRight(int $userId, string $password): bool
     {
         return password_verify($password, $this->users->passwordHashFor($userId));

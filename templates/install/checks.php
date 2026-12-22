@@ -1,9 +1,17 @@
 <?php
+
+/***************************
+ * A LIST OF CHECK RESULTS *
+ ***************************/
+
 /**
- * A list of check results, used by the pre-flight and database steps (INS-03).
+ * A list of check results, used by the pre-flight and database steps.
  *
  * Variables: $checks (list of PhpChess\Install\CheckResult).
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by templates/install/database.php and
+ * templates/install/preflight.php.
  */
 ?>
 <ul class="checks">

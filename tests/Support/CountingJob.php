@@ -1,5 +1,9 @@
 <?php
 
+/************************************************
+ * A TEST JOB THAT ONLY COUNTS HOW OFTEN IT RAN *
+ ************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Support;

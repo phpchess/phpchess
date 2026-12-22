@@ -1,7 +1,11 @@
 <?php
 
+/*********************************
+ * BUILDS THE BUNDLED PUZZLE SET *
+ *********************************/
+
 /**
- * Builds the bundled puzzle set (Lichess-1, L-01, A76, A80).
+ * Builds the bundled puzzle set.
  *
  * Reads the full Lichess puzzle database (CC0, about 6 million lines, 1.2 GB
  * unpacked) and writes a selection of about 500 KB to
@@ -34,7 +38,9 @@
 
 declare(strict_types=1);
 
-// --- Settings ---
+/******************************
+ * BUILD PUZZLE SET: SETTINGS *
+ ******************************/
 
 $lowestRating = 600;
 $highestRating = 2599;
@@ -67,7 +73,9 @@ $columnPlays = 6;
 $columnThemes = 7;
 $columnGameUrl = 8;
 
-// --- Open the input ---
+/************************************
+ * BUILD PUZZLE SET: OPEN THE INPUT *
+ ************************************/
 
 $inputPath = $argv[1] ?? '';
 $input = $inputPath === '' ? false : fopen($inputPath, 'r');
@@ -78,9 +86,11 @@ if ($input === false) {
 
 fgetcsv($input, null, ',', '"', ''); // skip the header line
 
-// --- Read and pick ---
+/***********************************
+ * BUILD PUZZLE SET: READ AND PICK *
+ ***********************************/
 
-/** @var array<string, list<list<string>>> $picked  "motif|band" => output rows */
+/** @var array<string, list<list<string>>> $picked  "motif|band" => output rows (PHPStan strict code check) */
 $picked = [];
 $bucketCount = count($motifs) * (int) ceil(($highestRating - $lowestRating + 1) / $bandWidth);
 $fullBuckets = 0;
@@ -140,7 +150,9 @@ while (($row = fgetcsv($input, null, ',', '"', '')) !== false) {
 }
 fclose($input);
 
-// --- Write the set, sorted by rating ---
+/*****************************************************
+ * BUILD PUZZLE SET: WRITE THE SET, SORTED BY RATING *
+ *****************************************************/
 
 $rows = array_merge(...array_values($picked));
 usort($rows, static fn (array $a, array $b): int => (int) $a[3] <=> (int) $b[3]);
@@ -160,7 +172,9 @@ foreach ($rows as $outputRow) {
 }
 fclose($output);
 
-// --- Report ---
+/****************************
+ * BUILD PUZZLE SET: REPORT *
+ ****************************/
 
 echo "Lines read: $linesRead\n";
 echo 'Puzzles written: ' . count($rows) . "\n";

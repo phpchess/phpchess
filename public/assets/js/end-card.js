@@ -1,9 +1,13 @@
+/****************
+ * THE END CARD *
+ ****************/
+
 /**
- * The end card (A217): every activity ends on a positive note.
+ * The end card: every activity ends on a positive note.
  *
  * When a game, puzzle, piece trainer or review ends, a card is laid over
  * the middle of the board: the tutor's face, a headline, one line naming
- * a fact (the positive pattern of A128: what went well first, never a
+ * a fact (the positive pattern: what went well first, never a
  * grade) and one or two buttons for what comes next. A tap on "Close"
  * (or outside the buttons, or Escape) closes it, so the board is seen again.
  *
@@ -15,9 +19,16 @@
  *   import {showEndCard, endText} from '../end-card.js';
  *   showEndCard(boardElement, {mood: 'win', headline: endText('end.win'), line: '...',
  *       buttons: [{label: endText('end.to_review'), onClick: () => ...}]});
+ *
+ * Loaded in many places, among them board/game-page.js,
+ * learn/piece-trainer.js and learn/puzzles.js.
  */
 
 const data = JSON.parse(document.body.dataset.endCard || '{"faces":{},"texts":{}}');
+
+/*****************************
+ * END CARD SCRIPT: END TEXT *
+ *****************************/
 
 /** A text of the end card with {name} filled in. */
 export function endText(key, values = {}) {
@@ -28,6 +39,10 @@ export function endText(key, values = {}) {
     return text;
 }
 
+/***********************************
+ * END CARD SCRIPT: CLOSE END CARD *
+ ***********************************/
+
 /** Removes the card from the board, if one is shown. */
 export function closeEndCard(anchor) {
     const card = anchor.querySelector(':scope > .end-card');
@@ -35,6 +50,10 @@ export function closeEndCard(anchor) {
         card.remove();
     }
 }
+
+/**********************************
+ * END CARD SCRIPT: SHOW END CARD *
+ **********************************/
 
 /**
  * Shows the card over the anchor (the board's frame).
@@ -108,8 +127,12 @@ function makeButton(button, className) {
     return element;
 }
 
+/**********************************
+ * END CARD SCRIPT: GAME END CARD *
+ **********************************/
+
 /**
- * The words for a finished game, from the player's side (A217):
+ * The words for a finished game, from the player's side:
  * a win, a draw or a loss, warm in casual and learning games, calm in a
  * rated game against a person (they see each other's pages, Q4).
  * outcome: 'win' | 'draw' | 'loss'; moves: the player's moves.
@@ -125,6 +148,10 @@ export function gameEndCard(outcome, moves, isRatedAgainstPerson) {
     const moods = {win: 'win', draw: 'found', loss: 'loss'};
     return {mood: moods[outcome], headline: endText('end.' + outcome), line: endText('end.' + outcome + '_line', {moves: moves})};
 }
+
+/******************************
+ * END CARD SCRIPT: POST FORM *
+ ******************************/
 
 /** Sends a form, as a button of the server's own page would (for "Look at it with me"). */
 export function postForm(action, fields) {

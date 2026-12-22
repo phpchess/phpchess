@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * THE DATABASE CONNECTION, ON PDO *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra;
@@ -11,7 +15,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The database connection, on PDO (ARCHITECTURE.md §6, contract K5).
+ * The database connection, on PDO.
  *
  * Only code in src/Infra/ (the repositories) and the migrations use this class.
  * Every statement is prepared and every value is passed as a parameter, never
@@ -20,6 +24,8 @@ use Throwable;
  *
  * The connection sets its own strict sql_mode and UTC time zone, so phpChess
  * behaves the same whatever the server's defaults are.
+ *
+ * Used in many places, among them Challenges, GameEndings and GamePace.
  */
 final class Database
 {
@@ -27,12 +33,14 @@ final class Database
         'STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
 
     public function __construct(
-        private readonly PDO $pdo,
+        private readonly PDO $pdo, // the PHP database connection
         public readonly string $tablePrefix,
     ) {
     }
 
-    // --- Connecting ---
+    /*********************
+     * DATABASE: CONNECT *
+     *********************/
 
     /** Opens a connection with the details from the config. Throws PDOException on failure. */
     public static function connect(Config $config): self
@@ -56,7 +64,9 @@ final class Database
         return new self($pdo, $config->tablePrefix);
     }
 
-    // --- Table names ---
+    /*******************
+     * DATABASE: TABLE *
+     *******************/
 
     /**
      * The full name of one of phpChess's tables, with the prefix.
@@ -71,12 +81,14 @@ final class Database
         return $this->tablePrefix . $name;
     }
 
-    // --- Running statements ---
+    /*****************
+     * DATABASE: RUN *
+     *****************/
 
     /**
      * Prepares and runs one statement with its parameters.
      *
-     * @param array<string|int, string|int|float|bool|null> $parameters
+     * @param array<string|int, string|int|float|bool|null> $parameters (PHPStan strict code check)
      */
     public function run(string $sql, array $parameters = []): PDOStatement
     {
@@ -90,25 +102,33 @@ final class Database
         return $statement;
     }
 
+    /***********************
+     * DATABASE: FETCH ALL *
+     ***********************/
+
     /**
      * All rows of a SELECT.
      *
-     * @param array<string|int, string|int|float|bool|null> $parameters
-     * @return list<array<string, mixed>>
+     * @param array<string|int, string|int|float|bool|null> $parameters (PHPStan strict code check)
+     * @return list<array<string, mixed>> (PHPStan strict code check)
      */
     public function fetchAll(string $sql, array $parameters = []): array
     {
-        /** @var list<array<string, mixed>> $rows */
+        /** @var list<array<string, mixed>> $rows (PHPStan strict code check) */
         $rows = $this->run($sql, $parameters)->fetchAll(PDO::FETCH_ASSOC);
 
         return $rows;
     }
 
+    /***********************
+     * DATABASE: FETCH ROW *
+     ***********************/
+
     /**
      * The first row of a SELECT, or null when there is none.
      *
-     * @param array<string|int, string|int|float|bool|null> $parameters
-     * @return array<string, mixed>|null
+     * @param array<string|int, string|int|float|bool|null> $parameters (PHPStan strict code check)
+     * @return array<string, mixed>|null (PHPStan strict code check)
      */
     public function fetchRow(string $sql, array $parameters = []): ?array
     {
@@ -117,14 +137,18 @@ final class Database
             return null;
         }
 
-        /** @var array<string, mixed> $row */
+        /** @var array<string, mixed> $row (PHPStan strict code check) */
         return $row;
     }
+
+    /*************************
+     * DATABASE: FETCH VALUE *
+     *************************/
 
     /**
      * The first column of the first row, or null when there is no row.
      *
-     * @param array<string|int, string|int|float|bool|null> $parameters
+     * @param array<string|int, string|int|float|bool|null> $parameters (PHPStan strict code check)
      */
     public function fetchValue(string $sql, array $parameters = []): mixed
     {
@@ -133,11 +157,19 @@ final class Database
         return $value === false ? null : $value;
     }
 
+    /****************************
+     * DATABASE: LAST INSERT ID *
+     ****************************/
+
     /** The id given to the last inserted row. */
     public function lastInsertId(): int
     {
         return (int) $this->pdo->lastInsertId();
     }
+
+    /*************************
+     * DATABASE: TRANSACTION *
+     *************************/
 
     /**
      * Runs the work in one transaction: all of it is saved, or none of it.
@@ -162,7 +194,9 @@ final class Database
         }
     }
 
-    // --- Named locks (used by the job runner and the migration runner) ---
+    /**************************
+     * DATABASE: ACQUIRE LOCK *
+     **************************/
 
     /**
      * Takes a named lock for this connection (MariaDB/MySQL GET_LOCK).
@@ -176,13 +210,19 @@ final class Database
         return is_numeric($result) && (int) $result === 1;
     }
 
+    /**************************
+     * DATABASE: RELEASE LOCK *
+     **************************/
+
     /** Releases a lock taken with acquireLock(). */
     public function releaseLock(string $name): void
     {
         $this->run('SELECT RELEASE_LOCK(?)', [$this->tablePrefix . $name]);
     }
 
-    // --- About the server ---
+    /****************************
+     * DATABASE: SERVER VERSION *
+     ****************************/
 
     /** The server's version text, for example "10.11.8-MariaDB". */
     public function serverVersion(): string
@@ -192,13 +232,21 @@ final class Database
         return is_string($version) ? $version : '';
     }
 
-    /** The sql_mode of this connection, for the installer's strict-mode check (INS-03). */
+    /******************************
+     * DATABASE: SESSION SQL MODE *
+     ******************************/
+
+    /** The sql_mode of this connection, for the installer's strict-mode check. */
     public function sessionSqlMode(): string
     {
         $mode = $this->fetchValue('SELECT @@SESSION.sql_mode');
 
         return is_string($mode) ? $mode : '';
     }
+
+    /**************************
+     * DATABASE: TABLE EXISTS *
+     **************************/
 
     /** True when a table with this full name (prefix included) exists. */
     public function tableExists(string $fullName): bool
@@ -210,6 +258,10 @@ final class Database
 
         return is_numeric($count) && (int) $count > 0;
     }
+
+    /*********************
+     * DATABASE: HELPERS *
+     *********************/
 
     private static function parameterType(string|int|float|bool|null $value): int
     {

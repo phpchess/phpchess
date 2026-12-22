@@ -1,5 +1,9 @@
 <?php
 
+/**************************************************************
+ * THE NEW PLAY PAGE THROUGH THE KERNEL, AS A BROWSER USES IT *
+ **************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -11,7 +15,7 @@ use PhpChess\Tests\Support\Values;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The new Play page of Look-1 (A69, A70, A73, A83) through the Kernel, as a
+ * The new Play page through the Kernel, as a
  * browser uses it: the tiles and the new game pop-up, starting games from
  * the pop-up, the live boxes, and the empty slot on the login page.
  */
@@ -48,7 +52,7 @@ final class NewPlayPageTest extends TestCase
         // Opened by the address, so it works without JavaScript.
         self::assertMatchesRegularExpression('/<dialog[^>]*id="new-game"[^>]*open/', $page);
         self::assertStringContainsString('name="opponent" value="human" checked', $page);
-        // Every choice is a button: no text field anywhere on the page (A70).
+        // Every choice is a button: no text field anywhere on the page.
         self::assertStringNotContainsString('type="text"', $page);
         self::assertStringNotContainsString('type="number"', $page);
         self::assertStringContainsString('id="play-boxes"', $page);
@@ -136,7 +140,7 @@ final class NewPlayPageTest extends TestCase
         self::assertCount(2, $this->play->challengeRepository()->waitingOpen(time()));
     }
 
-    // --- The live boxes (A69) ---
+    // --- The live boxes ---
 
     public function testTheBoxesVersionChangesWhenAChallengeArrives(): void
     {
@@ -156,7 +160,7 @@ final class NewPlayPageTest extends TestCase
         self::assertStringNotContainsString('<html', $boxes);
     }
 
-    // --- The login page (A73) ---
+    // --- The login page ---
 
     public function testTheLoginPageHasAnEmptySlotForOtherWaysToLogIn(): void
     {

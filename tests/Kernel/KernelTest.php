@@ -1,5 +1,9 @@
 <?php
 
+/***************************************
+ * TESTS THE KERNEL WITHOUT A DATABASE *
+ ***************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Kernel;
@@ -12,8 +16,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Tests the kernel without a database: redirects to the installer, method
- * refusal and CSRF (K7), the API error format (API-04), security headers (K9),
- * and that every refusal is a finished response (K13).
+ * refusal and CSRF, the API error format, security headers,
+ * and that every refusal is a finished response.
  */
 final class KernelTest extends TestCase
 {
@@ -109,7 +113,7 @@ final class KernelTest extends TestCase
 
     public function testThePolicyAllowsNoOutsideRequests(): void
     {
-        // K9 / INS-10: every source is 'self'; no outside host is named.
+        // Every source is 'self'; no outside host is named.
         self::assertStringContainsString("default-src 'self'", SecurityHeaders::CONTENT_SECURITY_POLICY);
         self::assertStringContainsString("connect-src 'self'", SecurityHeaders::CONTENT_SECURITY_POLICY);
         self::assertDoesNotMatchRegularExpression('#https?:|\*#', SecurityHeaders::CONTENT_SECURITY_POLICY);

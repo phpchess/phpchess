@@ -1,10 +1,17 @@
 <?php
+
+/**********************
+ * EDITING MY PROFILE *
+ **********************/
+
 /**
- * Editing my profile (C-01, C-02): the text about me, a bundled avatar,
+ * Editing my profile: the text about me, a bundled avatar,
  * or my own picture (switch "file uploads").
  *
  * Variables: $profile (array{avatar, about}), $bundledAvatars (list of string), $uploadsAreOn (bool),
  * $maxMegabytes (int), $user (User), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by PlayersController.
  */
 ?>
 <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/players/<?= e(rawurlencode($user->username)) ?>"><?= $template->render('partials/icon', ['icon' => 'play']) ?> <?= e($t->text('profile.see_mine')) ?></a></p>

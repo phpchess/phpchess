@@ -1,5 +1,9 @@
 <?php
 
+/******************
+ * ERROR HANDLING *
+ ******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -8,17 +12,23 @@ use ErrorException;
 use Throwable;
 
 /**
- * Error handling: errors are logged, never shown (ARCHITECTURE.md §5).
+ * Error handling: errors are logged, never shown.
  *
  * Turns every PHP warning and notice into an exception, so a mistake stops the
  * request instead of carrying on with a wrong value. The Kernel catches it,
  * writes it to storage/logs/ and answers with a plain "something went wrong".
+ *
+ * Used by Kernel.
  */
 final class ErrorHandler
 {
     public function __construct(private readonly string $logFolder)
     {
     }
+
+    /***************************
+     * ERROR HANDLER: REGISTER *
+     ***************************/
 
     /** Switches error display off and turns warnings into exceptions. */
     public function register(): void
@@ -36,6 +46,10 @@ final class ErrorHandler
             throw new ErrorException($message, 0, $level, $file, $line);
         });
     }
+
+    /**********************
+     * ERROR HANDLER: LOG *
+     **********************/
 
     /** Writes one exception, with where it happened, to the error log. */
     public function log(Throwable $error): void

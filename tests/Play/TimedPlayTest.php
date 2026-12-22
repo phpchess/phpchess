@@ -1,5 +1,9 @@
 <?php
 
+/**************************************
+ * TESTS TIMED PLAY WITH THE DATABASE *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -15,8 +19,7 @@ use PhpChess\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests timed play with the database (Play-2: G-14 to G-18, G-23, K2, K3,
- * K12, A46): the clocks inside the move function, a flag decided inside
+ * Tests timed play with the database: the clocks inside the move function, a flag decided inside
  * the move lock, premoves, changing pace, the limits, and the poll.
  */
 final class TimedPlayTest extends TestCase
@@ -58,7 +61,7 @@ final class TimedPlayTest extends TestCase
         self::assertNull($game->daysPerMove);
     }
 
-    // --- The clock inside the move function (K2, K12) ---
+    // --- The clock inside the move function ---
 
     public function testEachMoveCostsTheTimeUsedAfterDeliveryAndAddsTheIncrement(): void
     {
@@ -91,7 +94,7 @@ final class TimedPlayTest extends TestCase
         self::assertNull($this->game($gameId)->turnDeliveredMs);
     }
 
-    // --- The flag (K3, A46) ---
+    // --- The flag ---
 
     public function testAMoveAfterTheFlagEndsTheGameOnTimeInsteadOfBeingPlayed(): void
     {
@@ -167,7 +170,7 @@ final class TimedPlayTest extends TestCase
         self::assertSame(GameEndings::REASON_TIMEOUT, $this->game($gameId)->endReason);
     }
 
-    // --- Premoves (G-17) ---
+    // --- Premoves ---
 
     public function testAPremoveIsPlayedAtOnceAndCostsNoTime(): void
     {
@@ -212,7 +215,7 @@ final class TimedPlayTest extends TestCase
         $this->play->games()->premove($slowId, $this->blackId, 0, 'e7e5');
     }
 
-    // --- Changing pace (G-23) ---
+    // --- Changing pace ---
 
     public function testATimedGameBecomesCorrespondenceWhenBothAgree(): void
     {
@@ -264,7 +267,7 @@ final class TimedPlayTest extends TestCase
         self::assertSame(Game::SPEED_CORRESPONDENCE, $game->speed);
     }
 
-    // --- Limits (A12, G-18) ---
+    // --- Limits ---
 
     public function testTheAdminFloorRefusesFasterControls(): void
     {
@@ -284,7 +287,7 @@ final class TimedPlayTest extends TestCase
             self::assertSame('play.live_game_limit', $refusal->languageKey);
         }
 
-        // Raised for simuls (Play-12): then the site limit counts.
+        // Raised for simuls: then the site limit counts.
         $this->site->settings()->set('play.max_live_games_per_player', 5);
         $this->site->settings()->set('play.max_live_games', 1);
         $this->play = new PlayParts($this->site->database, $this->site->settings());
@@ -296,7 +299,7 @@ final class TimedPlayTest extends TestCase
         }
     }
 
-    // --- Lobby (G-16) ---
+    // --- Lobby ---
 
     public function testAnOpenTimedChallengeShowsOnlyWhileItsPosterIsThere(): void
     {
@@ -338,7 +341,7 @@ final class TimedPlayTest extends TestCase
         self::assertSame('5+3', $this->play->challengeRepository()->find((int) $timed['challenge_id'])?->timeControl);
     }
 
-    // --- The poll (API-03) ---
+    // --- The poll ---
 
     public function testThePollMarksDeliveryAndAnswersShortWhenNothingChanged(): void
     {

@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * TESTS THE COMMON-PASSWORD CHECK *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Identity;
@@ -9,7 +13,7 @@ use PhpChess\Domain\Identity\PasswordRules;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the common-password check (ASVS 2.1.7, backlog Login-1): passwords on the
+ * Tests the common-password check (ASVS 2.1.7): passwords on the
  * local list are refused, in any case, and other passwords are accepted.
  */
 final class CommonPasswordTest extends TestCase

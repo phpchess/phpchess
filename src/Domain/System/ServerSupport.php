@@ -1,5 +1,9 @@
 <?php
 
+/*********************************
+ * WHAT THIS SERVER'S PHP CAN DO *
+ *********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
@@ -9,21 +13,21 @@ namespace PhpChess\Domain\System;
  * basics. Nobody has to edit php.ini: phpChess tests the server and fits
  * itself to it.
  *
- *   images  PHP's GD extension, to check and re-encode uploaded pictures
- *           (C-02). Without it, "file uploads" stays off; the bundled
+ *   images  PHP's GD extension, to check and re-encode uploaded pictures. Without it, "file uploads" stays off; the bundled
  *           avatars still work.
  *   push    openssl (with the P-256 curve), curl and mbstring, for Web
- *           Push (N-03). Without them, "push notifications" stays off;
+ *           Push. Without them, "push notifications" stays off;
  *           members still get email.
- *   outside curl, for the Lichess module's requests to lichess.org
- *           (Lichess-1). Without it, "external content" stays off; the
+ *   outside curl, for the Lichess module's requests to lichess.org. Without it, "external content" stays off; the
  *           bundled puzzles and uploaded study games still work.
  *
  * FeatureSwitches asks this class, so a feature the server can't support
- * is off everywhere: menus, pages and the API (K8). The installer's
+ * is off everywhere: menus, pages and the API. The installer's
  * preflight and the admin's switches page show the result.
  *
  * Tests can pretend something is missing with pretendMissing().
+ *
+ * Used by FeatureSwitches, SettingsController and PreflightCheck.
  */
 final class ServerSupport
 {
@@ -38,8 +42,12 @@ final class ServerSupport
         FeatureSwitches::EXTERNAL_CONTENT => self::OUTSIDE,
     ];
 
-    /** @var list<string> supports a test pretends are missing */
+    /** @var list<string> supports a test pretends are missing (PHPStan strict code check) */
     private static array $pretendedMissing = [];
+
+    /***********************
+     * SERVER SUPPORT: HAS *
+     ***********************/
 
     /** True when the server has what this support needs. */
     public static function has(string $support): bool
@@ -56,11 +64,19 @@ final class ServerSupport
         };
     }
 
+    /*****************************
+     * SERVER SUPPORT: NEEDED BY *
+     *****************************/
+
     /** The support a switch needs, or null when it needs nothing special. */
     public static function neededBy(string $switchName): ?string
     {
         return self::NEEDED_BY_SWITCH[$switchName] ?? null;
     }
+
+    /***************************
+     * SERVER SUPPORT: CAN RUN *
+     ***************************/
 
     /** True when the server can run this switch's feature. */
     public static function canRun(string $switchName): bool
@@ -70,15 +86,23 @@ final class ServerSupport
         return $support === null || self::has($support);
     }
 
+    /***********************************
+     * SERVER SUPPORT: PRETEND MISSING *
+     ***********************************/
+
     /**
      * For tests only: pretend these supports are missing ([] for the real server).
      *
-     * @param list<string> $supports
+     * @param list<string> $supports (PHPStan strict code check)
      */
     public static function pretendMissing(array $supports): void
     {
         self::$pretendedMissing = $supports;
     }
+
+    /***************************
+     * SERVER SUPPORT: HELPERS *
+     ***************************/
 
     private static function hasPushSupport(): bool
     {

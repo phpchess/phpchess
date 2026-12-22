@@ -1,6 +1,11 @@
 <?php
+
+/************************************
+ * NOTIFICATION SETTINGS (TEMPLATE) *
+ ************************************/
+
 /**
- * Notification settings (N-03, N-04): per kind push, email or none; quiet
+ * Notification settings: per kind push, email or none; quiet
  * hours; this device's push; the devices that receive push.
  *
  * "Turn on push here" is a button: the browser asks the member only after
@@ -10,6 +15,8 @@
  * Variables: $choices (array{games, challenges, messages, quiet_from, quiet_until, time_zone}),
  * $channels and $groups (lists of string), $pushIsOn (bool), $devices (list of array{id, endpoint, created_at}),
  * $vapidPublicKey (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by NotificationsController.
  */
 ?>
 

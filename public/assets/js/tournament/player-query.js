@@ -1,5 +1,9 @@
+/***************************************************
+ * THE PLAYER QUERY POP-UP ON THE ORGANISER'S DESK *
+ ***************************************************/
+
 /**
- * The player query pop-up on the organiser's desk (A116).
+ * The player query pop-up on the organiser's desk.
  *
  * How it works:
  * 1. Without this script the "Find players" button is a normal link: the
@@ -9,9 +13,13 @@
  *    <dialog>) without leaving the page, and "Close" shuts it again.
  * 3. When the page was opened with results (?find=1), the box is shown as
  *    a pop-up at once, so the organiser sees the results where they asked.
+ *
+ * Loaded by templates/tournaments/manage.php.
  */
 
-// --- Buttons that open and close a pop-up ---
+/*************************************************************
+ * PLAYER QUERY SCRIPT: BUTTONS THAT OPEN AND CLOSE A POP-UP *
+ *************************************************************/
 
 document.querySelectorAll('[data-opens-dialog]').forEach(function (link) {
     link.addEventListener('click', function (event) {
@@ -35,7 +43,9 @@ document.querySelectorAll('[data-closes-dialog]').forEach(function (link) {
     });
 });
 
-// --- Results on the page: show them in the pop-up ---
+/*********************************************************************
+ * PLAYER QUERY SCRIPT: RESULTS ON THE PAGE: SHOW THEM IN THE POP-UP *
+ *********************************************************************/
 
 const openDialog = document.querySelector('dialog.query-dialog[open]');
 if (openDialog !== null && typeof openDialog.showModal === 'function') {

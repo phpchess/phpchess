@@ -1,5 +1,9 @@
 <?php
 
+/*******************************
+ * TESTS THE PRE-FLIGHT CHECKS *
+ *******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Install;
@@ -10,7 +14,7 @@ use PhpChess\Tests\Support\TestInstallFolder;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the pre-flight checks (INS-03).
+ * Tests the pre-flight checks.
  */
 final class PreflightCheckTest extends TestCase
 {

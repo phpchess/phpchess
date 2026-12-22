@@ -1,7 +1,11 @@
+/**************************************************
+ * WRITES EVERY COMPUTER PLAYER'S ENGINE SETTINGS *
+ **************************************************/
+
 /**
  * Writes every computer player's engine settings (development only).
  *
- * Feature CP-03, decisions A50 and A53. Reads
+ * Reads
  * src/Domain/Computer/computer-players.json, works out each player's engine
  * settings from tools/calibration/strength-table.mjs, and writes them back
  * into the same file as an "engine" block. Names, bios and listed Elo are
@@ -12,7 +16,7 @@
  *   engine.low / high     Uneven players only: settings 250 Elo below / above,
  *                         used in some games (chosen per game, the same on
  *                         every device; see settingsForGame in move-chooser.js);
- *   engine.slowOnPhones   true from 1400 up (A53).
+ *   engine.slowOnPhones   true from 1400 up.
  * The Wood Pusher (personality "Random") gets { normal: { randomMover: true } }.
  *
  * Run again after changing the strength table:
@@ -25,7 +29,15 @@ import { dirname, join } from "node:path";
 import { SLOW_ON_PHONES_FROM_ELO, UNEVEN_SWING_ELO, engineSettingsFor } from "./calibration/strength-table.mjs";
 
 const projectFolder = join(dirname(fileURLToPath(import.meta.url)), "..");
+/**********************************************
+ * BUILD PLAYER SETTINGS SCRIPT: PLAYERS FILE *
+ **********************************************/
+
 export const PLAYERS_FILE = join(projectFolder, "src/Domain/Computer/computer-players.json");
+
+/**************************************************
+ * BUILD PLAYER SETTINGS SCRIPT: ENGINE BLOCK FOR *
+ **************************************************/
 
 /** The engine block for one player. */
 export function engineBlockFor(player) {
@@ -41,7 +53,9 @@ export function engineBlockFor(player) {
     return block;
 }
 
-// --- Main (only when run directly, not when imported by the calibration) ---
+/*****************************************************************************************************
+ * BUILD PLAYER SETTINGS SCRIPT: MAIN (ONLY WHEN RUN DIRECTLY, NOT WHEN IMPORTED BY THE CALIBRATION) *
+ *****************************************************************************************************/
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const players = JSON.parse(readFileSync(PLAYERS_FILE, "utf8"));

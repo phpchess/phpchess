@@ -1,7 +1,11 @@
 <?php
 
+/****************
+ * MIGRATION 10 *
+ ****************/
+
 /**
- * Migration 10: study themes and study games (Lichess-1, L-03, A78, A88).
+ * Migration 10: study themes and study games.
  *
  * study_themes: what the admin's collections are about ("Kasparov",
  * "Four Knights", "Capablanca's endgames").
@@ -9,16 +13,16 @@
  * - created_by: the admin who made it.
  *
  * study_games: games brought in from Lichess or from an admin's PGN upload,
- * after the content scanner passed them (A81).
+ * after the content scanner passed them.
  * - theme_id:  the theme it belongs to; NULL for a player's own import,
- *              which only that player sees (A88);
+ *              which only that player sees;
  * - owner_id:  the player who imported it (own imports), or NULL;
  * - white, black, event, played_on, result, opening: from the PGN tags, for the lists;
  * - pgn:       the clean PGN the scanner wrote (allowed tags and moves only);
  * - source:    'lichess' or 'upload';
  * - source_id: the Lichess game id, or '' (an upload), to link back to lichess.org.
  *
- * New tables only, so everything keeps working before it runs (A54).
+ * New tables only, so everything keeps working before it runs.
  */
 
 declare(strict_types=1);

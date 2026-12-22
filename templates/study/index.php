@@ -1,15 +1,22 @@
 <?php
+
+/************************
+ * THE STUDY BOARD LIST *
+ ************************/
+
 /**
- * The study board list (Tutor-2, A133, A136).
+ * The study board list.
  *
  * From top to bottom:
  * 1. a new empty board, and a PGN import (paste or file) when the member may make boards;
  * 2. my own boards;
  * 3. public boards (approved by an admin);
- * 4. for admins: public boards waiting for approval (A133).
+ * 4. for admins: public boards waiting for approval.
  *
  * Variables: $ownBoards, $publicBoards, $waitingBoards (lists of boards from
  * StudyBoardRepository), $mayCreate (bool), $maxBytes (int), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by StudyBoardController.
  */
 
 ?>

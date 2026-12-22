@@ -1,5 +1,9 @@
 <?php
 
+/*******************************
+ * THE ONE DOOR TO LICHESS.ORG *
+ *******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Lichess;
@@ -10,27 +14,29 @@ use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * The one door to lichess.org (Lichess-1, contract K9, A74, A79, A81).
+ * The one door to lichess.org.
  *
  * Every outside request of the Lichess module goes through get(). It
  * refuses before anything leaves the server unless the "external content"
  * switch is on (selfTest() is the one exception: the admin's "Test
- * connection" button must work while the switch is still off, A80).
+ * connection" button must work while the switch is still off).
  *
  * The rules it keeps:
  *   - only https://lichess.org, with the certificate checked; redirects are
- *     not followed, so a reply can't send us to another host (A81);
- *   - public, read-only addresses only, and no login or token (A77, A78);
- *   - a User-Agent naming phpChess (A79);
+ *     not followed, so a reply can't send us to another host;
+ *   - public, read-only addresses only, and no login or token;
+ *   - a User-Agent naming phpChess;
  *   - one request at a time for the whole site (a lock file), and after a
- *     "429 Too Many Requests" a full minute of rest (A79);
+ *     "429 Too Many Requests" a full minute of rest;
  *   - a reply larger than MAX_REPLY_BYTES is cut off and refused;
- *   - through the network's proxy when the admin set one (ProxySettings, A94).
+ *   - through the network's proxy when the admin set one (ProxySettings).
  *
  * The browser never talks to Lichess: pages ask our server, which asks here.
- * So the site's Content-Security-Policy stays 'self' (K9).
+ * So the site's Content-Security-Policy stays 'self'.
  *
  * Tests give a fake $transport so nothing leaves the machine.
+ *
+ * Used by StudyImport, LichessController, InstallerController and Services.
  */
 final class LichessClient
 {
@@ -45,16 +51,16 @@ final class LichessClient
     public const string TEST_PASSED_AT_SETTING = 'lichess.test_passed_at';
     public const string TEST_RESULT_SETTING = 'lichess.test_result';
 
-    /** @var Closure(string $url, string $accept): array{status: int, body: string} */
+    /** @var Closure(string $url, string $accept): array{status: int, body: string} (PHPStan strict code check) */
     private readonly Closure $transport;
 
     /**
-     * @param Closure(string $url, string $accept): array{status: int, body: string}|null $transport  null: real curl
-     * @param ProxySettings|null $proxy  the admin's proxy, for the real curl; null: connect directly
+     * @param Closure(string $url, string $accept): array{status: int, body: string}|null $transport  null: real curl (PHPStan strict code check)
+     * @param ProxySettings|null $proxy  the admin's proxy, for the real curl; null: connect directly (PHPStan strict code check)
      */
     public function __construct(
-        private readonly FeatureSwitches $switches,
-        private readonly SettingsRepository $settings,
+        private readonly FeatureSwitches $switches, // which features are switched on (settings table)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
         private readonly string $lockFile,
         private readonly int $now,
         ?Closure $transport = null,
@@ -64,13 +70,19 @@ final class LichessClient
             ?? static fn (string $url, string $accept): array => self::curlGet($url, $accept, $proxy?->forCurl());
     }
 
-    // --- The addresses we use (public, read-only) ---
+    /****************************
+     * LICHESS CLIENT: GAME PGN *
+     ****************************/
 
     /** One game as PGN, without clocks or engine evaluations. */
     public function gamePgn(string $gameId): string
     {
         return $this->get('/game/export/' . rawurlencode($gameId) . '?clocks=false&evals=false&literate=false', 'application/x-chess-pgn');
     }
+
+    /**********************************
+     * LICHESS CLIENT: USER GAMES PGN *
+     **********************************/
 
     /** A player's newest games as PGN, at most $count. */
     public function userGamesPgn(string $username, int $count): string
@@ -81,11 +93,19 @@ final class LichessClient
         );
     }
 
+    /*******************************
+     * LICHESS CLIENT: TV CHANNELS *
+     *******************************/
+
     /** The games shown on Lichess TV now, one per channel (JSON text). */
     public function tvChannels(): string
     {
         return $this->get('/api/tv/channels', 'application/json');
     }
+
+    /**********************************
+     * LICHESS CLIENT: TOP BROADCASTS *
+     **********************************/
 
     /** The official broadcasts now and soon (JSON text: active, upcoming, past). */
     public function topBroadcasts(): string
@@ -93,11 +113,19 @@ final class LichessClient
         return $this->get('/api/broadcast/top?page=1', 'application/json');
     }
 
+    /***************************************
+     * LICHESS CLIENT: BROADCAST ROUND PGN *
+     ***************************************/
+
     /** All games of one broadcast round as PGN. */
     public function broadcastRoundPgn(string $roundId): string
     {
         return $this->get('/api/broadcast/round/' . self::checkedId($roundId) . '.pgn', 'application/x-chess-pgn');
     }
+
+    /********************************
+     * LICHESS CLIENT: DAILY PUZZLE *
+     ********************************/
 
     /** Lichess's puzzle of the day (JSON text: game, puzzle). */
     public function dailyPuzzle(): string
@@ -105,11 +133,19 @@ final class LichessClient
         return $this->get('/api/puzzle/daily', 'application/json');
     }
 
+    /*****************************
+     * LICHESS CLIENT: STUDY PGN *
+     *****************************/
+
     /** All chapters of one public study as PGN, without clocks. */
     public function studyPgn(string $studyId): string
     {
         return $this->get('/api/study/' . self::checkedId($studyId) . '.pgn?clocks=false', 'application/x-chess-pgn');
     }
+
+    /****************************************
+     * LICHESS CLIENT: HELPERS OF STUDY PGN *
+     ****************************************/
 
     /** A Lichess id is 8 letters and digits; anything else never reaches the address. */
     private static function checkedId(string $id): string
@@ -121,7 +157,9 @@ final class LichessClient
         return $id;
     }
 
-    // --- The self-test (A80) ---
+    /*****************************
+     * LICHESS CLIENT: SELF TEST *
+     *****************************/
 
     /**
      * Asks Lichess for one small, public reply and stores the outcome. The
@@ -144,13 +182,19 @@ final class LichessClient
         return $passed;
     }
 
+    /****************************************
+     * LICHESS CLIENT: HAS PASSED SELF TEST *
+     ****************************************/
+
     /** True when the last self-test passed. */
     public function hasPassedSelfTest(): bool
     {
         return $this->settings->getInt(self::TEST_PASSED_AT_SETTING) > 0;
     }
 
-    // --- Sending ---
+    /***************************
+     * LICHESS CLIENT: SENDING *
+     ***************************/
 
     /**
      * One GET request to lichess.org. Throws ActionRefused when the switch
@@ -175,7 +219,7 @@ final class LichessClient
     /**
      * Sends one request, one at a time, and keeps the rest rule.
      *
-     * @return array{status: int, body: string}
+     * @return array{status: int, body: string} (PHPStan strict code check)
      */
     private function send(string $path, string $accept): array
     {
@@ -215,8 +259,8 @@ final class LichessClient
      * The real transport: curl, https only, certificate checked, no
      * redirects, a time limit and a size limit.
      *
-     * @param array{address: string, login: string}|null $proxy  the proxy to go through, or null
-     * @return array{status: int, body: string}
+     * @param array{address: string, login: string}|null $proxy  the proxy to go through, or null (PHPStan strict code check)
+     * @return array{status: int, body: string} (PHPStan strict code check)
      */
     private static function curlGet(string $url, string $accept, ?array $proxy = null): array
     {

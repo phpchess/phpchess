@@ -1,11 +1,18 @@
 <?php
+
+/*******************************************************
+ * A TEACHER'S OR CLUB ADMIN'S OWN TASKS AND REMINDERS *
+ *******************************************************/
+
 /**
- * A teacher's or club admin's own tasks and reminders (A175, A176).
- * The admin menu across the top comes with Look-5 (A168); the full teacher
- * work list is backlog Admin-6.
+ * A teacher's or club admin's own tasks and reminders.
+ * The admin menu across the top comes later; the full teacher
+ * work list.
  *
  * Variables: $tasks (list of task arrays), $reminders (list of Reminder),
  * $summaryOff (bool), $basePath, $csrfToken, $t.
+ *
+ * Shown by ContactAdminController.
  */
 ?>
 

@@ -1,18 +1,25 @@
 <?php
+
+/******************************************
+ * LICHESS TV ON OUR OWN BOARD (TEMPLATE) *
+ ******************************************/
+
 /**
- * Lichess TV on our own board (Lichess-1, L-01, A75): no iframe.
+ * Lichess TV on our own board: no iframe.
  *
  * tv.js asks our server for the game now on the chosen channel
  * (GET /learn/tv/now) every few seconds and plays the new moves on the
- * shared replay (partials/replay.php, replay.js; Play-9), so it looks live. Our
+ * shared replay (partials/replay.php, replay.js), so it looks live. Our
  * server asks lichess.org, at most once every 10 seconds for all viewers,
- * and the game's PGN passes the content scanner like every other game (A81).
- * Only shown while "external content" is on (K8).
+ * and the game's PGN passes the content scanner like every other game.
+ * Only shown while "external content" is on.
  *
  * When a game ends, tv.js shows the box "Game ended: White won. Next game?"
  * over the board (Yes: the next game; No: stay on it in replay mode).
  *
  * Variables: $channels (list of string: Lichess's channel keys), $chosenChannel (string), $boardTheme (string), $basePath, $t, $template.
+ *
+ * Shown by LearnController.
  */
 ?>
 

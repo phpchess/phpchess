@@ -1,8 +1,15 @@
 <?php
+
+/***************************
+ * "FORGOT YOUR PASSWORD?" *
+ ***************************/
+
 /**
- * "Forgot your password?": asks for the email address (ID-06).
+ * "Forgot your password?": asks for the email address.
  *
  * Variables: $error (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by AccountController.
  */
 ?>
 <p><?= e($t->text('forgot.explain')) ?></p>

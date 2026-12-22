@@ -1,6 +1,11 @@
 <?php
+
+/******************************************
+ * THE ADMIN'S TOURNAMENT PAGE (TEMPLATE) *
+ ******************************************/
+
 /**
- * The admin's tournament page (ADM-06, A98, A107, A108): open disputes of
+ * The admin's tournament page: open disputes of
  * every tournament first (with the game one tap away), then every
  * tournament with a link to its desk, then who may organise.
  *
@@ -8,6 +13,8 @@
  * $disputes (list of open dispute arrays), $disputeBoards (dispute id => ?Pairing),
  * $names (id => name), $organisers (id => name),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by TournamentsAdminController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

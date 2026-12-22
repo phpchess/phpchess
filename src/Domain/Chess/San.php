@@ -1,18 +1,27 @@
 <?php
 
+/**************************
+ * WRITE MOVES FOR PEOPLE *
+ **************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Chess;
 
 /**
+ * Called when a move is stored, and by the PGN reader, studies and lessons.
  * Standard algebraic notation (SAN): the way moves are written for people
- * and in PGN files, for example "e4", "Nf3", "exd5", "O-O", "e8=Q+" (G-01, G-11).
+ * and in PGN files, for example "e4", "Nf3", "exd5", "O-O", "e8=Q+".
  *
  * Only writing is needed: the server receives moves as UCI text (Move) and
  * stores both the UCI and the SAN of each one.
  */
 final class San
 {
+    /**********************
+     * SAN: A MOVE IN SAN *
+     **********************/
+
     /** The SAN of a legal move in the position, with "+" for check and "#" for mate. */
     public static function of(Position $position, Move $move): string
     {
@@ -25,6 +34,10 @@ final class San
 
         return $text;
     }
+
+    /******************************
+     * SAN: THE PARTS OF THE TEXT *
+     ******************************/
 
     private static function withoutCheckSign(Position $position, Move $move): string
     {

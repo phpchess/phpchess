@@ -1,26 +1,33 @@
 <?php
+
+/******************
+ * THE LEARN PAGE *
+ ******************/
+
 /**
- * The Learn page (Lichess-1, L-01, L-03): the way in to puzzles, study games
+ * The Learn page: the way in to puzzles, study games
  * and Lichess TV.
  *
  * From top to bottom:
  * 1. big tiles: Puzzles, and Lichess TV while "external content" is on;
  * 2. the study themes the admins made (games to replay move by move);
  * 3. my own games: import one by its Lichess link (only while "external
- *    content" is on), or paste one as PGN (when the admin allows it, Lichess-2);
- *    only I see them (A88).
+ *    content" is on), or paste one as PGN (when the admin allows it);
+ *    only I see them.
  *
  * Variables: $themes (list of array{id: int, title: string, section: string, topic: string, games: int}),
  * $sectionOrder (StudyTopics::SECTIONS, for the order of the headings),
  * $ownGames (list of array{id, white, black, event, played_on, result, opening}),
- * $lichessIsOn (bool), $ladderIsOn (bool, Tutor-9), $importsAreOn (bool: Lichess imports on, A96), $pasteIsOpen (bool), $maxOwnGames (int), $maxBytes (int), $ownGameDays (int), $basePath, $csrfToken, $t, $template.
+ * $lichessIsOn (bool), $ladderIsOn (bool), $importsAreOn (bool: Lichess imports on), $pasteIsOpen (bool), $maxOwnGames (int), $maxBytes (int), $ownGameDays (int), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LearnController.
  */
 ?>
 
-<?php // ===== 1. The tiles (A84: icons over text; the name is read out and shown on pointing) ===== ?>
+<?php // ===== 1. The tiles (icons over text; the name is read out and shown on pointing) =====?>
 <div class="play-tiles">
     <?php if ($ladderIsOn) : ?>
-        <?php // The ladder: chapters from 0 to 2000 (Tutor-9, A123). ?>
+        <?php // The ladder: chapters from 0 to 2000.?>
         <a class="play-tile" href="<?= e($basePath) ?>/learn/ladder"
            aria-label="<?= e($t->text('ladder.title')) ?>" title="<?= e($t->text('ladder.title')) ?>">
             <?= $template->render('partials/icon', ['icon' => 'ladder', 'size' => 64]) ?>
@@ -30,13 +37,13 @@
        aria-label="<?= e($t->text('puzzles.title')) ?>" title="<?= e($t->text('puzzles.title')) ?>">
         <?= $template->render('partials/icon', ['icon' => 'puzzle', 'size' => 64]) ?>
     </a>
-    <?php // The study board: own analysis with side lines (Tutor-2, A136). ?>
+    <?php // The study board: own analysis with side lines.?>
     <a class="play-tile play-tile-secondary" href="<?= e($basePath) ?>/learn/boards"
        aria-label="<?= e($t->text('study_board.title')) ?>" title="<?= e($t->text('study_board.title')) ?>">
         <?= $template->render('partials/icon', ['icon' => 'study_board', 'size' => 64]) ?>
     </a>
     <?php if ($lichessIsOn) : ?>
-        <?php // Everything from lichess.org on one page: live games, broadcasts, the daily puzzle (A96). ?>
+        <?php // Everything from lichess.org on one page: live games, broadcasts, the daily puzzle.?>
         <a class="play-tile play-tile-secondary" href="<?= e($basePath) ?>/learn/lichess"
            aria-label="<?= e($t->text('lichess.page_title')) ?>" title="<?= e($t->text('lichess.page_title')) ?>">
             <?= $template->render('partials/icon', ['icon' => 'tv', 'size' => 64]) ?>
@@ -51,7 +58,7 @@
         <p class="muted"><?= e($t->text('study.no_themes')) ?></p>
     <?php else : ?>
         <?php
-        // Grouped by Lichess's sections, in Lichess's order (A95); older themes last.
+        // Grouped by Lichess's sections, in Lichess's order; older themes last.
         $bySection = [];
         foreach ($themes as $theme) {
             $bySection[$theme['section']][] = $theme;

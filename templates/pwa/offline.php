@@ -1,9 +1,16 @@
 <?php
+
+/********************
+ * THE OFFLINE PAGE *
+ ********************/
+
 /**
- * The offline page (UI-08): shown by the service worker when there is no
+ * The offline page: shown by the service worker when there is no
  * connection and the page asked for was never opened on this device.
  *
  * Variables: $basePath, $t.
+ *
+ * Shown by AppController.
  */
 ?>
 <p><?= e($t->text('offline.explain')) ?></p>

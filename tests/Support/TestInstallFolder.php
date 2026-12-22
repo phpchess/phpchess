@@ -1,5 +1,9 @@
 <?php
 
+/**************************************************************
+ * A THROW-AWAY INSTALL FOLDER FOR INSTALLER AND KERNEL TESTS *
+ **************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Support;

@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * HOW EACH MEMBER WANTS TO BE TOLD *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Notify;
@@ -11,7 +15,7 @@ use PhpChess\Infra\Identity\PreferenceRepository;
 use PhpChess\Infra\Notify\PushSubscriptionRepository;
 
 /**
- * How each member wants to be told (N-04): per kind push, email or none,
+ * How each member wants to be told: per kind push, email or none,
  * and quiet hours for push.
  *
  * Notices fall into three groups, each with its own choice:
@@ -21,6 +25,9 @@ use PhpChess\Infra\Notify\PushSubscriptionRepository;
  * The push job and the email job both ask channelFor(). Quiet hours are
  * whole hours in the member's own time zone; "22 to 7" wraps past
  * midnight. During quiet hours push waits; nothing is lost.
+ *
+ * Used by MoveEmails, PushNotifications, NotificationsController, Kernel and
+ * Services.
  */
 final class NotificationChoices
 {
@@ -32,11 +39,15 @@ final class NotificationChoices
     public const array GROUPS = ['games', 'challenges', 'messages'];
 
     public function __construct(
-        private readonly PreferenceRepository $preferences,
-        private readonly PushSubscriptionRepository $subscriptions,
+        private readonly PreferenceRepository $preferences, // each member's preferences (user_preferences table)
+        private readonly PushSubscriptionRepository $subscriptions, // the devices that receive push messages (push_subscriptions table)
         private readonly bool $pushIsOn,
     ) {
     }
+
+    /*************************************
+     * NOTIFICATION CHOICES: WANTS EMAIL *
+     *************************************/
 
     /**
      * True when this notice should go by email: the member chose email, or
@@ -53,11 +64,19 @@ final class NotificationChoices
         return $channel === self::PUSH && !$this->canPush($userId);
     }
 
+    /**********************************
+     * NOTIFICATION CHOICES: CAN PUSH *
+     **********************************/
+
     /** True when push is on for the site and the member has at least one device subscribed. */
     public function canPush(int $userId): bool
     {
         return $this->pushIsOn && $this->subscriptions->listFor($userId) !== [];
     }
+
+    /**********************************
+     * NOTIFICATION CHOICES: GROUP OF *
+     **********************************/
 
     /** The group a notice kind belongs to. */
     public static function groupOf(string $noticeKind): string
@@ -69,6 +88,10 @@ final class NotificationChoices
         };
     }
 
+    /*************************************
+     * NOTIFICATION CHOICES: CHANNEL FOR *
+     *************************************/
+
     /** push, email or none: how this member wants to hear about this kind of notice. */
     public function channelFor(int $userId, string $noticeKind): string
     {
@@ -78,6 +101,10 @@ final class NotificationChoices
         return in_array($channel, self::CHANNELS, true) ? $channel : self::EMAIL;
     }
 
+    /***************************************
+     * NOTIFICATION CHOICES: IS QUIET TIME *
+     ***************************************/
+
     /** True when it is quiet time for this member at $now. */
     public function isQuietTime(int $userId, int $now): bool
     {
@@ -85,6 +112,10 @@ final class NotificationChoices
 
         return self::isQuietHour($choices['quiet_from'], $choices['quiet_until'], $choices['time_zone'], $now);
     }
+
+    /***************************************
+     * NOTIFICATION CHOICES: IS QUIET HOUR *
+     ***************************************/
 
     /** The rule itself, with plain values, so it is easy to test. */
     public static function isQuietHour(?int $from, ?int $until, string $timeZone, int $now): bool

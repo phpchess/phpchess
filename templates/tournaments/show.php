@@ -1,21 +1,28 @@
 <?php
+
+/*****************************
+ * ONE TOURNAMENT (TEMPLATE) *
+ *****************************/
+
 /**
- * One tournament (T-01, T-06 to T-08, A102, A106 to A108): the page for
+ * One tournament: the page for
  * players and watchers.
  *
  * From the top:
- * 1. name, facts and the forfeit rule in plain words (A102: visible rule);
+ * 1. name, facts and the forfeit rule in plain words (visible rule);
  * 2. my buttons: join / leave, my game, "I'll be away", withdraw, manage;
- * 3. tabs (easy views, A107): Overview, Standings, Rounds, Table, Calendar, Log.
+ * 3. tabs (easy views): Overview, Standings, Rounds, Table, Calendar, Log.
  *
- * The calendar (A114) is also shown on the overview while players can
- * join, so they know the dates before joining; check-in (A117) is a big
+ * The calendar is also shown on the overview while players can
+ * join, so they know the dates before joining; check-in is a big
  * button while its window is open.
  *
  * Variables: $tournament (Tournament), $view (string), $data (from
  * TournamentView::of), $viewerId (int), $isManager (bool), $inviteToken
- * (string, on the invitation page), $calendarRounds (A114), $checkIn (array{round: int,
- * closesAt: int, isCheckedIn: bool}|null, A117), $basePath, $csrfToken, $t, $template.
+ * (string, on the invitation page), $calendarRounds, $checkIn (array{round: int,
+ * closesAt: int, isCheckedIn: bool}|null), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by TournamentsController.
  */
 
 use PhpChess\Domain\Tournament\Tournament;

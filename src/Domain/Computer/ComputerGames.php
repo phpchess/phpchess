@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * GAMES AGAINST THE COMPUTER *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Computer;
@@ -15,7 +19,7 @@ use PhpChess\Infra\Play\GameRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Games against the computer (CP-01, CP-06, K1, decisions A50 and A53).
+ * Games against the computer.
  *
  * - Starting: a member picks a computer player and a colour; the game is an
  *   ordinary unrated correspondence game against that player's account
@@ -23,46 +27,54 @@ use PhpChess\Infra\System\SettingsRepository;
  * - The computer's moves: the engine runs in the member's browser
  *   (public/assets/js/engine/), which sends the move it decided here. The
  *   move then goes through the one move function, Games::move(), exactly like
- *   a person's move, so the server checks it (K1). Only the human player of
+ *   a person's move, so the server checks it. Only the human player of
  *   that game may send the computer's move, and only on the computer's turn.
  * - The browser could send any legal move for the computer; that is accepted
- *   because these games are never rated (A4).
- * - Keeping the pace (Look-1 review, A86): in a correspondence game the reply is
+ *   because these games are never rated.
+ * - Keeping the pace: in a correspondence game the reply is
  *   not played at once. It is held (HeldMoveRepository) and played by the job
  *   runner (ComputerMoveJob, cron or pseudo-cron) between a quarter and three
  *   quarters of the days per move after the player's move, even when nobody
  *   is online. Timed games are answered at once, as before.
+ *
+ * Used in many places, among them Tournaments, EngineController and
+ * LadderController.
  */
 final class ComputerGames
 {
     /** Days per move in a game against the computer: the member's own pace (the computer answers at once). */
     public const int DAYS_PER_MOVE = 14;
 
-    // --- The admin's depth cap (A49) ---
+    /*****************************************
+     * COMPUTER GAMES: THE ADMIN'S DEPTH CAP *
+     *****************************************/
+
     public const string DEPTH_CAP_SETTING = 'computer.depth_cap';
     public const int DEFAULT_DEPTH_CAP = 8;
     public const int LOWEST_DEPTH_CAP = 1;
     public const int HIGHEST_DEPTH_CAP = 10;
 
-    /** Where tools/calibrate.mjs writes the latest result (A51). */
+    /** Where tools/calibrate.mjs writes the latest result. */
     public const string CALIBRATION_FILE = __DIR__ . '/calibration-result.json';
 
     public function __construct(
-        private readonly ComputerPlayers $players,
-        private readonly ComputerAccountRepository $accounts,
-        private readonly GameRepository $gameRepository,
-        private readonly Games $games,
-        private readonly PlayLimits $limits,
-        private readonly HeldMoveRepository $heldMoves,
+        private readonly ComputerPlayers $players, // the list of computer players
+        private readonly ComputerAccountRepository $accounts, // which users are computer players (users table)
+        private readonly GameRepository $gameRepository, // the games and their moves (games and moves tables)
+        private readonly Games $games, // starts games and plays moves (games table)
+        private readonly PlayLimits $limits, // the admin's allowed time controls (settings table)
+        private readonly HeldMoveRepository $heldMoves, // computer replies waiting for their time (computer_held_moves table)
     ) {
     }
 
-    // --- The players ---
+    /*******************************
+     * COMPUTER GAMES: ALL PLAYERS *
+     *******************************/
 
     /**
      * Every computer player, weakest first.
      *
-     * @return list<ComputerPlayer>
+     * @return list<ComputerPlayer> (PHPStan strict code check)
      */
     public function allPlayers(): array
     {
@@ -70,7 +82,7 @@ final class ComputerGames
     }
 
     /**
-     * The strength bands of the new game pop-up (Look-1, A70, A83): name =>
+     * The strength bands of the new game pop-up: name =>
      * [lowest rating, highest rating]. Choosing a band starts a game against
      * one computer player of that band, picked at random.
      */
@@ -81,10 +93,14 @@ final class ComputerGames
         'strong' => [1701, 3000],
     ];
 
+    /***********************************
+     * COMPUTER GAMES: PLAYERS IN BAND *
+     ***********************************/
+
     /**
      * The players of one strength band, weakest first (empty for an unknown band).
      *
-     * @return list<ComputerPlayer>
+     * @return list<ComputerPlayer> (PHPStan strict code check)
      */
     public function playersInBand(string $band): array
     {
@@ -102,6 +118,10 @@ final class ComputerGames
         return $inBand;
     }
 
+    /*********************************
+     * COMPUTER GAMES: START IN BAND *
+     *********************************/
+
     /**
      * Starts a game against a computer player of the band, picked at random,
      * and returns the game's id. Refused for an unknown or empty band.
@@ -118,13 +138,21 @@ final class ComputerGames
         return $this->start($memberId, $player->id, $colour, $now, $daysPerMove, $timeControl, $nowMs);
     }
 
+    /*******************************
+     * COMPUTER GAMES: FIND PLAYER *
+     *******************************/
+
     /** One computer player by its id, or null. */
     public function findPlayer(int $computerPlayerId): ?ComputerPlayer
     {
         return $this->players->find($computerPlayerId);
     }
 
-    /** The highest search depth any computer player may use on this site (A49). */
+    /*****************************
+     * COMPUTER GAMES: DEPTH CAP *
+     *****************************/
+
+    /** The highest search depth any computer player may use on this site. */
     public function depthCap(SettingsRepository $settings): int
     {
         $cap = $settings->getInt(self::DEPTH_CAP_SETTING, self::DEFAULT_DEPTH_CAP);
@@ -132,12 +160,16 @@ final class ComputerGames
         return max(self::LOWEST_DEPTH_CAP, min(self::HIGHEST_DEPTH_CAP, $cap));
     }
 
+    /**************************************
+     * COMPUTER GAMES: CALIBRATION RESULT *
+     **************************************/
+
     /**
      * The latest calibration result, or null before the first run:
      * ['date' => '2026-11-25', 'games' => 7860,
      *  'players' => [id => ['elo' => 612, 'low' => 540, 'high' => 690]]].
      *
-     * @return array{date: string, games: int, players: array<int, array{elo: int, low: int, high: int}>}|null
+     * @return array{date: string, games: int, players: array<int, array{elo: int, low: int, high: int}>}|null (PHPStan strict code check)
      */
     public function calibrationResult(): ?array
     {
@@ -166,18 +198,28 @@ final class ComputerGames
         ];
     }
 
+    /*************************************************
+     * COMPUTER GAMES: HELPERS OF CALIBRATION RESULT *
+     *************************************************/
+
     private static function whole(mixed $value): int
     {
         return is_numeric($value) ? (int) $value : 0;
     }
 
-    // --- Accounts ---
+    /*******************************
+     * COMPUTER GAMES: ACCOUNT FOR *
+     *******************************/
 
     /** The user id of a computer player's account, creating the account the first time. */
     public function accountFor(ComputerPlayer $player): int
     {
         return $this->accounts->userIdFor($player->id) ?? $this->accounts->create($player->id, $player->username());
     }
+
+    /*****************************
+     * COMPUTER GAMES: PLAYER OF *
+     *****************************/
 
     /** The computer player behind an account, or null for a person. */
     public function playerOf(int $userId): ?ComputerPlayer
@@ -187,11 +229,15 @@ final class ComputerGames
         return $playerId === null ? null : $this->players->find($playerId);
     }
 
+    /************************************
+     * COMPUTER GAMES: COMPUTER SIDE OF *
+     ************************************/
+
     /**
      * The computer side of a game: ['colour' => 'w' or 'b', 'player' => ...],
      * or null when two people play.
      *
-     * @return array{colour: string, player: ComputerPlayer}|null
+     * @return array{colour: string, player: ComputerPlayer}|null (PHPStan strict code check)
      */
     public function computerSideOf(Game $game): ?array
     {
@@ -205,16 +251,18 @@ final class ComputerGames
         return null;
     }
 
-    // --- Starting a game ---
+    /*************************
+     * COMPUTER GAMES: START *
+     *************************/
 
     /**
      * Starts an unrated game between a member and a computer player and
      * returns its id. $colour is "w", "b" or "random" (decided by the time).
      *
-     * The pace is chosen like for a game between people (Look-1 review, A85):
+     * The pace is chosen like for a game between people:
      * days per move, or a time control ("5+3", empty for none), checked
      * against the admin's list and the live game limits. $startFen is the
-     * start position (the ladder's first final games start from one, A196).
+     * start position (the ladder's first final games start from one).
      */
     public function start(int $memberId, int $computerPlayerId, string $colour, int $now, int $daysPerMove = self::DAYS_PER_MOVE, string $timeControl = '', ?int $nowMs = null, string $startFen = Position::START_FEN): int
     {
@@ -240,14 +288,16 @@ final class ComputerGames
         return $this->games->start($whiteId, $blackId, $daysPerMove, false, $startFen, $now, $control, $nowMs);
     }
 
-    // --- The computer's move (K1) ---
+    /**************************************
+     * COMPUTER GAMES: PLAY COMPUTER MOVE *
+     **************************************/
 
     /**
      * Plays the move the member's browser decided for the computer. Refused
      * unless the sender plays this game against a computer and it is the
      * computer's turn; the move itself is checked by Games::move().
      * $answerAtOnce: a ladder tutor game has no clock but is answered at
-     * once, never held (A197).
+     * once, never held.
      */
     public function playComputerMove(int $gameId, int $senderId, int $expectedPly, string $moveText, int $now, ?int $nowMs = null, bool $answerAtOnce = false): Game
     {
@@ -261,12 +311,12 @@ final class ComputerGames
         }
         $computerId = $computer['colour'] === Position::WHITE ? $game->whiteId : $game->blackId;
 
-        // A correspondence game: keep the reply for later, to the pace (A86).
+        // A correspondence game: keep the reply for later, to the pace.
         if (!$game->isTimed() && !$answerAtOnce) {
             if ($game->ply !== $expectedPly) {
                 throw new PlayRefused('play.board_out_of_date');
             }
-            // Checked now with the same rules as every move (K1), played later.
+            // Checked now with the same rules as every move, played later.
             if (Games::readMove($game->position(), $moveText) === null) {
                 throw new PlayRefused('play.illegal_move');
             }
@@ -278,9 +328,13 @@ final class ComputerGames
         return $this->games->move($gameId, $computerId, $expectedPly, $moveText, $now, $nowMs);
     }
 
+    /*************************************************
+     * COMPUTER GAMES: HELPERS OF PLAY COMPUTER MOVE *
+     *************************************************/
+
     /**
      * When the computer's held reply is played: between a quarter and three
-     * quarters of the days per move after the turn began (A86), but never
+     * quarters of the days per move after the turn began, but never
      * before now. With 1 day per move that is 6 to 18 hours.
      */
     private function replyTime(Game $game, int $now): int
@@ -292,14 +346,22 @@ final class ComputerGames
         return max($now, $turnStartedAt + $wait);
     }
 
+    /*********************************
+     * COMPUTER GAMES: HELD REPLY AT *
+     *********************************/
+
     /** When the computer's held reply in a game is played, or null when none waits. */
     public function heldReplyAt(int $gameId): ?int
     {
         return $this->heldMoves->find($gameId)['play_at'] ?? null;
     }
 
+    /************************************
+     * COMPUTER GAMES: PLAY DUE REPLIES *
+     ************************************/
+
     /**
-     * Plays the held replies whose time has come (ComputerMoveJob, A86).
+     * Plays the held replies whose time has come (ComputerMoveJob).
      * A reply that no longer fits (the game ended, the move was refused) is
      * dropped; the player's page then decides a new one. Returns how many were played.
      */

@@ -1,11 +1,17 @@
+/*****************************************
+ * LIVE MESSAGES IN AN OPEN CONVERSATION *
+ *****************************************/
+
 /**
- * Live messages in an open conversation (C-04, A41).
+ * Live messages in an open conversation.
  *
  * While the page is open and visible, it asks the server every 5 seconds
  * for messages newer than the last one shown (GET /messages/{name}/new?after=ID)
  * and adds them to the list. A hidden tab asks every 30 seconds, to spare
  * the server and the phone's battery. Messages are added with textContent,
  * so a message can never become HTML.
+ *
+ * Loaded by templates/community/conversation.php.
  */
 
 const list = document.getElementById('message-list');

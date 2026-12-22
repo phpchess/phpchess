@@ -1,8 +1,15 @@
 <?php
+
+/**************************************
+ * THE FORM FOR ONE CONTENT ITEM, NEW *
+ **************************************/
+
 /**
- * The form for one content item (ADM-05), new ($item null) or existing.
+ * The form for one content item, new ($item null) or existing.
  *
  * Variables: $item (content item|null), $kind (string), $action (string, full address), $csrfToken, $t.
+ *
+ * Shown by templates/admin/content.php.
  */
 $prefix = 'content-' . ($item === null ? 'new-' . $kind : $item['id']);
 ?>

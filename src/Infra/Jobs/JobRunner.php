@@ -1,5 +1,9 @@
 <?php
 
+/******************
+ * THE JOB RUNNER *
+ ******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
@@ -10,7 +14,7 @@ use PhpChess\Infra\System\SettingsRepository;
 use Throwable;
 
 /**
- * The job runner: runs the background jobs that are due (INS-08, ARCHITECTURE.md §8).
+ * The job runner: runs the background jobs that are due.
  *
  * Two ways in, same code:
  * - **With cron**: a real cron calls public/cron.php every minute (runFromCron).
@@ -20,6 +24,8 @@ use Throwable;
  *
  * A database lock (GET_LOCK) guards every run, so two runners never overlap:
  * a second runner that finds the lock taken returns at once and does nothing.
+ *
+ * Used by Kernel.
  */
 final class JobRunner
 {
@@ -32,22 +38,24 @@ final class JobRunner
     private const int CRON_PRESENT_SECONDS = 300;
 
     /**
-     * @param list<Job> $jobs
+     * @param list<Job> $jobs (PHPStan strict code check)
      */
     public function __construct(
-        private readonly Database $database,
-        private readonly SettingsRepository $settings,
-        private readonly JobRepository $jobRecords,
+        private readonly Database $database, // the database connection
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
+        private readonly JobRepository $jobRecords, // the background jobs and their last runs (jobs table)
         private readonly array $jobs,
     ) {
     }
 
-    // --- The two ways in ---
+    /*****************************
+     * JOB RUNNER: RUN FROM CRON *
+     *****************************/
 
     /**
      * Called by public/cron.php. Runs every due job.
      *
-     * @return list<string> one line per job run, for the cron log
+     * @return list<string> one line per job run, for the cron log (PHPStan strict code check)
      */
     public function runFromCron(int $now): array
     {
@@ -56,11 +64,15 @@ final class JobRunner
         return $this->runDueJobs($now);
     }
 
+    /**********************************
+     * JOB RUNNER: TICK AFTER REQUEST *
+     **********************************/
+
     /**
      * Called by the Kernel after a page was sent. Runs the due jobs when
      * pseudo-cron is switched on, a minute has passed, and no real cron is active.
      *
-     * @return list<string> one line per job run (empty when nothing ran)
+     * @return list<string> one line per job run (empty when nothing ran) (PHPStan strict code check)
      */
     public function tickAfterRequest(int $now): array
     {
@@ -77,13 +89,15 @@ final class JobRunner
         return $this->runDueJobs($now);
     }
 
-    // --- Running the jobs under the lock ---
+    /****************************
+     * JOB RUNNER: RUN DUE JOBS *
+     ****************************/
 
     /**
      * Runs every job whose interval has passed. Returns at once, doing nothing,
      * when another runner holds the lock.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function runDueJobs(int $now): array
     {
@@ -106,6 +120,10 @@ final class JobRunner
             $this->database->releaseLock(self::LOCK_NAME);
         }
     }
+
+    /***********************
+     * JOB RUNNER: HELPERS *
+     ***********************/
 
     private function isDue(Job $job, int $now): bool
     {

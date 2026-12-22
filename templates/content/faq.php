@@ -1,9 +1,16 @@
 <?php
+
+/***********
+ * THE FAQ *
+ ***********/
+
 /**
- * The FAQ (C-09): each question opens to show its answer, so a long FAQ
+ * The FAQ: each question opens to show its answer, so a long FAQ
  * stays short on a phone.
  *
  * Variables: $entries (list of content items: title, body), $t, $template.
+ *
+ * Shown by ContentController.
  */
 ?>
 <?php if ($entries === []) : ?>

@@ -1,5 +1,9 @@
+/********************************
+ * THE EVALUATION BAR'S NUMBERS *
+ ********************************/
+
 /**
- * The evaluation bar's numbers (Tutor-4, A154): White's share and the score text.
+ * The evaluation bar's numbers: White's share and the score text.
  * Run with: node --test "tests/js/*.test.mjs"
  */
 

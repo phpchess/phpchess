@@ -1,5 +1,9 @@
 <?php
 
+/*************************
+ * PROVES THE TOOL CHAIN *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests;

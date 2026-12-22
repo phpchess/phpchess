@@ -1,5 +1,9 @@
 <?php
 
+/***********************************************************************
+ * TESTS THE CLOCK ARITHMETIC AND THE TIME CONTROLS WITHOUT A DATABASE *
+ ***********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -9,8 +13,7 @@ use PhpChess\Domain\Play\TimedClock;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the clock arithmetic and the time controls (G-14, G-15, K12, A12,
- * A46) without a database: delivery decides when a turn starts (capped at
+ * Tests the clock arithmetic and the time controls without a database: delivery decides when a turn starts (capped at
  * 2 s), up to 300 ms per move is given back for the network, and the
  * increment is added after the move.
  */
@@ -65,7 +68,7 @@ final class TimedClockTest extends TestCase
         self::assertSame(self::SAVED + 2000 + 300 + 60_000, TimedClock::latestFlagMs(60_000, self::SAVED));
     }
 
-    // --- Time controls (A12, A46) ---
+    // --- Time controls ---
 
     public function testTimeControlsAreReadAndTheirSpeedFollowsTheLength(): void
     {

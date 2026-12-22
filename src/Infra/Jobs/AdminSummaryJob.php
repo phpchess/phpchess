@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * THE REMINDER AND SUMMARY EMAILS *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
@@ -20,52 +24,69 @@ use PhpChess\Infra\System\ReminderRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * The reminder and summary emails (A167, A174, A176). Runs every hour.
+ * The reminder and summary emails. Runs every hour.
  *
  *   1. Reminders: each reminder (a tournament starting tomorrow, a round
- *      overdue; sessions from Tutor-11) is emailed once to its recipients.
+ *      overdue; sessions later) is emailed once to its recipients.
  *   2. Messages to the admins: at most one email a day saying how many new
- *      messages wait (A174); the messages themselves stay in the site.
+ *      messages wait; the messages themselves stay in the site.
  *   3. Waiting too long: when work-list items wait longer than the summary
  *      days (14 by default), the admins get a summary, at most once a week.
  *      Teachers get one for their own overdue tasks, unless they switched
- *      it off (A167).
+ *      it off.
  *
  * Every part follows the reminder panel (ReminderSwitches).
+ *
+ * Used by Kernel.
  */
 final class AdminSummaryJob implements Job
 {
     private const int DAY = 86400;
 
     /**
-     * @param list<ReminderSource> $reminderSources
+     * @param list<ReminderSource> $reminderSources (PHPStan strict code check)
      * @param \Closure(): WorkList $buildWorkList  made only when needed
      */
     public function __construct(
         private readonly array $reminderSources,
         private readonly \Closure $buildWorkList,
-        private readonly ReminderSwitches $switches,
-        private readonly ReminderRepository $sentReminders,
-        private readonly AdminMessageRepository $messages,
-        private readonly AdminTaskRepository $tasks,
-        private readonly UserRepository $users,
-        private readonly Mailer $mailer,
-        private readonly Translator $translator,
-        private readonly SettingsRepository $settings,
+        private readonly ReminderSwitches $switches, // which reminders are switched on (settings table)
+        private readonly ReminderRepository $sentReminders, // which reminders were already sent (reminders_sent table)
+        private readonly AdminMessageRepository $messages, // messages to the admins (admin_messages table)
+        private readonly AdminTaskRepository $tasks, // the admins' tasks (admin_tasks table)
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly Mailer $mailer, // sends emails
+        private readonly Translator $translator, // texts in the reader's language
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
         private readonly ?int $fixedNow = null,
     ) {
     }
 
+    /***************************
+     * ADMIN SUMMARY JOB: NAME *
+     ***************************/
+
+    /** The job's fixed name in the jobs table. */
     public function name(): string
     {
         return 'admin_summary';
     }
 
+    /***************************************
+     * ADMIN SUMMARY JOB: INTERVAL SECONDS *
+     ***************************************/
+
+    /** The least number of seconds between two runs. */
     public function intervalSeconds(): int
     {
         return 3600;
     }
 
+    /**************************
+     * ADMIN SUMMARY JOB: RUN *
+     **************************/
+
+    /** Does one batch of the work and returns a short result text. */
     public function run(): string
     {
         $now = $this->fixedNow ?? time();
@@ -74,14 +95,16 @@ final class AdminSummaryJob implements Job
             $messageMail = $this->sendMessageSummary($now);
             $summaries = $this->sendWaitingSummaries($now);
         } catch (PDOException) {
-            // A new version is uploaded, but its database updates have not run yet (A54).
+            // A new version is uploaded, but its database updates have not run yet.
             return 'waiting for the database updates';
         }
 
         return "{$reminders} reminders, " . ($messageMail ? 'message summary sent' : 'no message summary') . ", {$summaries} waiting summaries";
     }
 
-    // --- 1. Reminders ---
+    /***********************************
+     * ADMIN SUMMARY JOB: 1. REMINDERS *
+     ***********************************/
 
     private function sendReminders(int $now): int
     {
@@ -108,7 +131,9 @@ final class AdminSummaryJob implements Job
         return $sent;
     }
 
-    // --- 2. Messages to the admins, at most once a day (A174) ---
+    /********************************************************************
+     * ADMIN SUMMARY JOB: 2. MESSAGES TO THE ADMINS, AT MOST ONCE A DAY *
+     ********************************************************************/
 
     private function sendMessageSummary(int $now): bool
     {
@@ -127,7 +152,9 @@ final class AdminSummaryJob implements Job
         return true;
     }
 
-    // --- 3. Items waiting too long (A167) ---
+    /************************************************
+     * ADMIN SUMMARY JOB: 3. ITEMS WAITING TOO LONG *
+     ************************************************/
 
     private function sendWaitingSummaries(int $now): int
     {
@@ -172,7 +199,9 @@ final class AdminSummaryJob implements Job
         return $sent;
     }
 
-    // --- Helpers ---
+    /******************************
+     * ADMIN SUMMARY JOB: HELPERS *
+     ******************************/
 
     /** A work-list line as plain text for an email. */
     private function itemText(WorkItem $item): string

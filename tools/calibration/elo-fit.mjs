@@ -1,26 +1,34 @@
+/***************************************************************
+ * ELO RATINGS FROM GAME RESULTS, WITH A 95 % CONFIDENCE RANGE *
+ ***************************************************************/
+
 /**
  * Elo ratings from game results, with a 95 % confidence range (development
  * only: calibration).
  *
- * Feature CP-05, decision A51. A maximum-likelihood fit in the spirit of
+ * A maximum-likelihood fit in the spirit of
  * BayesElo: it finds the ratings that make the actual results most likely,
  * using the Elo formula  expected score = 1 / (1 + 10^((rb - ra) / 400)).
  * A draw counts as half a win and half a loss. One player's rating is fixed
  * (the anchor); all others are measured from it.
  *
- * Kept simple on purpose (A21): a plain step-by-step improvement until the
+ * Kept simple on purpose: a plain step-by-step improvement until the
  * ratings stop changing, then the confidence range from how sharply the
  * likelihood falls away around each rating.
  */
 
-// --- The Elo formula ---
+/**********************************
+ * ELO FIT SCRIPT: EXPECTED SCORE *
+ **********************************/
 
 /** Expected score of a player rated ra against one rated rb. */
 export function expectedScore(ra, rb) {
     return 1 / (1 + Math.pow(10, (rb - ra) / 400));
 }
 
-// --- The fit ---
+/*******************************
+ * ELO FIT SCRIPT: FIT RATINGS *
+ *******************************/
 
 /**
  * games: [{ white, black, score }] where score is White's result: 1, 0.5 or 0.

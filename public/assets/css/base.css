@@ -1,19 +1,22 @@
+/******************************
+ * BASE STYLES FOR EVERY PAGE *
+ ******************************/
+
 /*
- * Base styles for every page (A18 mobile first, UI-01 skins, UI-04 accessibility,
- * Look-1 design system A66, A72, A82).
+ * Base styles for every page (mobile first, skins, accessibility).
  *
  * Every colour and font is a CSS variable. The skin sets them (/skin/theme.css,
  * made from skins/<name>/skin.json); the values below are only the fallback
  * for the installer, which runs before any skin exists. So a skin never needs
- * CSS of its own: it only names its colours (A25).
+ * CSS of its own: it only names its colours.
  *
- * The design system (Look-1):
+ * The design system:
  * - sizes, spacing and corners are variables too, so the look stays the same everywhere;
- * - every action is a button (A66); text links only inside running text;
- * - pages use the full width of every device with 16 px side margins (A72);
- * - no text is ever smaller than 11 px (A82): the smallest size is --text-small (11 px).
+ * - every action is a button; text links only inside running text;
+ * - pages use the full width of every device with 16 px side margins;
+ * - no text is ever smaller than 11 px: the smallest size is --text-small (11 px).
  *
- * The size policy (A119): every text, heading, button and field size below
+ * The size policy: every text, heading, button and field size below
  * is a named variable, and the other CSS files use only these names, never a
  * number of their own. All sizes are in rem, so they follow the browser's
  * text size and a skin's font. Pick the size by what a thing is:
@@ -47,7 +50,7 @@
     --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-headings: var(--font-text);
 
-    /* Text sizes. Never use a size below --text-small (A82). */
+    /* Text sizes. Never use a size below --text-small. */
     --text-small: 0.6875rem;   /* 11 px */
     --text-compact: 0.75rem;   /* 12 px */
     --text-normal: 0.875rem;  /* 14 px */
@@ -99,7 +102,7 @@ body {
     background: var(--colour-page-background);
 }
 
-/* The page uses all the width there is, on every device (Look-3, A72). */
+/* The page uses all the width there is, on every device. */
 .page {
     width: 100%;
     min-height: 100vh;
@@ -141,7 +144,7 @@ small { font-size: var(--text-small); }
 /* Icons drawn by code (templates/partials/icon.php): they take the text colour. */
 .icon { flex: none; vertical-align: middle; }
 
-/* ===== Keyboard focus is always visible (UI-04) ===== */
+/* ===== Keyboard focus is always visible ===== */
 :focus-visible {
     outline: 3px solid var(--colour-focus);
     outline-offset: 2px;
@@ -171,7 +174,7 @@ small { font-size: var(--text-small); }
 .notice-warning { background: var(--colour-warning-background); color: var(--colour-text); }
 .notice-success { background: var(--colour-success-background); color: var(--colour-success); }
 
-/* ===== Forms and buttons: large touch targets (A18) ===== */
+/* ===== Forms and buttons: large touch targets ===== */
 .form { display: grid; gap: var(--space-3); max-width: 40rem; }
 .form label { display: grid; gap: var(--space-1); font-weight: 600; }
 
@@ -195,7 +198,7 @@ input[type="checkbox"], input[type="radio"] { min-height: auto; width: 1.25rem; 
 .field-short { max-width: var(--field-short); }
 .field-medium { max-width: var(--field-medium); }
 
-/* A button: a link that does something looks exactly like this too (A66). */
+/* A button: a link that does something looks exactly like this too. */
 button,
 .button {
     display: inline-flex;

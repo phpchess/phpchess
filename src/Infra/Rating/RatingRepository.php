@@ -1,5 +1,9 @@
 <?php
 
+/*****************************************
+ * THE RATINGS AND RATING_HISTORY TABLES *
+ *****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Rating;
@@ -7,21 +11,25 @@ namespace PhpChess\Infra\Rating;
 use PhpChess\Infra\Repository;
 
 /**
- * The ratings and rating_history tables (R-01 to R-04, K4).
+ * The ratings and rating_history tables.
  *
  * Owns the tables "ratings" and "rating_history". The unique key
  * (game_id, user_id) of rating_history is what makes a rating impossible to
- * apply twice for one game (K4): addHistory() returns false on a repeat,
+ * apply twice for one game: addHistory() returns false on a repeat,
  * and the Ratings service then changes nothing.
+ *
+ * Used by Ratings and PlayParts.
  */
 final class RatingRepository extends Repository
 {
-    // --- Current ratings ---
+    /***************************
+     * RATING REPOSITORY: FIND *
+     ***************************/
 
     /**
      * The user's rating row at a speed, or null when they have none yet.
      *
-     * @return array{rating: int, games_played: int, wins: int, draws: int, losses: int}|null
+     * @return array{rating: int, games_played: int, wins: int, draws: int, losses: int}|null (PHPStan strict code check)
      */
     public function find(int $userId, string $speed, bool $forUpdate = false): ?array
     {
@@ -43,6 +51,10 @@ final class RatingRepository extends Repository
         ];
     }
 
+    /****************************************
+     * RATING REPOSITORY: CREATE IF MISSING *
+     ****************************************/
+
     /** Creates the rating row with a start value, if the user has none at this speed. */
     public function createIfMissing(int $userId, string $speed, int $startRating): void
     {
@@ -51,6 +63,10 @@ final class RatingRepository extends Repository
             [$userId, $speed, $startRating],
         );
     }
+
+    /**************************************
+     * RATING REPOSITORY: SAVE AFTER GAME *
+     **************************************/
 
     /** Saves a rating after a game and counts the game as a win, draw or loss. */
     public function saveAfterGame(int $userId, string $speed, int $newRating, float $score): void
@@ -63,7 +79,11 @@ final class RatingRepository extends Repository
         );
     }
 
-    /** Sets the start rating again, but only while no game was played at this speed (strength test, Tutor-1). */
+    /*******************************************
+     * RATING REPOSITORY: REPLACE START RATING *
+     *******************************************/
+
+    /** Sets the start rating again, but only while no game was played at this speed (strength test). */
     public function replaceStartRating(int $userId, string $speed, int $startRating): void
     {
         $this->createIfMissing($userId, $speed, $startRating);
@@ -73,9 +93,11 @@ final class RatingRepository extends Repository
         );
     }
 
-    // --- History (R-03) ---
+    /**********************************
+     * RATING REPOSITORY: ADD HISTORY *
+     **********************************/
 
-    /** Adds one history row. Returns false when this game was already rated for the user (K4). */
+    /** Adds one history row. Returns false when this game was already rated for the user. */
     public function addHistory(int $gameId, int $userId, string $speed, int $ratingBefore, int $ratingAfter, int $now): bool
     {
         $statement = $this->database->run(
@@ -87,10 +109,14 @@ final class RatingRepository extends Repository
         return $statement->rowCount() === 1;
     }
 
+    /******************************
+     * RATING REPOSITORY: HISTORY *
+     ******************************/
+
     /**
      * A user's rating history at a speed, oldest first.
      *
-     * @return list<array{game_id: int, rating_before: int, rating_after: int, created_at: string}>
+     * @return list<array{game_id: int, rating_before: int, rating_after: int, created_at: string}> (PHPStan strict code check)
      */
     public function history(int $userId, string $speed): array
     {
@@ -112,18 +138,24 @@ final class RatingRepository extends Repository
         return $history;
     }
 
-    /** How many history rows a game has (tests: a rating is applied once, K4). */
+    /*********************************************
+     * RATING REPOSITORY: COUNT HISTORY FOR GAME *
+     *********************************************/
+
+    /** How many history rows a game has (tests: a rating is applied once). */
     public function countHistoryForGame(int $gameId): int
     {
         return self::intOf($this->database->fetchValue('SELECT COUNT(*) FROM ' . $this->table('rating_history') . ' WHERE game_id = ?', [$gameId]));
     }
 
-    // --- The rating list (R-04) ---
+    /**********************************
+     * RATING REPOSITORY: RATING LIST *
+     **********************************/
 
     /**
      * Rated players at a speed, best first, with at least $minimumGames games.
      *
-     * @return list<array{user_id: int, username: string, rating: int, games_played: int, wins: int, draws: int, losses: int}>
+     * @return list<array{user_id: int, username: string, rating: int, games_played: int, wins: int, draws: int, losses: int}> (PHPStan strict code check)
      */
     public function ratingList(string $speed, int $minimumGames, int $limit = 200): array
     {

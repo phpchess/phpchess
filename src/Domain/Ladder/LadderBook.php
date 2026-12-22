@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************
+ * THE LADDER'S WORK THAT NEEDS MORE THAN ONE TABLE *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Ladder;
@@ -16,15 +20,18 @@ use PhpChess\Infra\Ladder\LadderRepository;
 use PhpChess\Infra\Study\StudyBoardRepository;
 
 /**
- * The ladder's work that needs more than one table (Tutor-9, A186-A189):
+ * The ladder's work that needs more than one table:
  *
  *   1. fillIfEmpty()      the first fill: every chapter's puzzles from the
  *                         bundled set, and the sample lessons of chapter 1;
  *   2. repick()           an admin picks a chapter's puzzles again;
  *   3. importLesson()     an admin puts a PGN lesson into a slot (or the
- *                         piece trainer, setTrainerLesson(), A194);
+ *                         piece trainer, setTrainerLesson());
  *   4. finalOpponent()    the computer player for a chapter's final game;
  *   5. finalResultFor()   how a finished final game went for the player.
+ *
+ * Used by LadderAdminController, LadderController, GameController and
+ * Services.
  */
 final class LadderBook
 {
@@ -32,15 +39,17 @@ final class LadderBook
     public const int SITE_OWNER = 0;
 
     public function __construct(
-        private readonly LadderRepository $ladder,
-        private readonly StudyBoardRepository $boards,
-        private readonly PuzzleSet $puzzleSet,
-        private readonly StudyScanner $scanner,
+        private readonly LadderRepository $ladder, // the Ladder's progress and lessons
+        private readonly StudyBoardRepository $boards, // study boards and their moves (study_boards and study_moves tables)
+        private readonly PuzzleSet $puzzleSet, // the puzzles that come with phpChess
+        private readonly StudyScanner $scanner, // checks study content
         private readonly string $sampleLessonsFile = __DIR__ . '/sample-lessons.pgn',
     ) {
     }
 
-    // ===== 1. The first fill =====
+    /******************************
+     * LADDER BOOK: FILL IF EMPTY *
+     ******************************/
 
     /**
      * Fills every chapter that has no puzzles yet, and adds the sample
@@ -48,7 +57,7 @@ final class LadderBook
      */
     public function fillIfEmpty(): void
     {
-        // Chapters 1-5 have no bundled puzzles (A195), so they are never "missing".
+        // Chapters 1-5 have no bundled puzzles, so they are never "missing".
         $counts = $this->ladder->puzzleCounts();
         for ($chapter = Ladder::LAST_CHAPTER_WITHOUT_PUZZLES + 1; $chapter <= Ladder::CHAPTERS; $chapter++) {
             if (!isset($counts[$chapter])) {
@@ -60,9 +69,11 @@ final class LadderBook
         }
     }
 
-    // ===== 2. Pick a chapter's puzzles again =====
+    /***********************
+     * LADDER BOOK: REPICK *
+     ***********************/
 
-    /** Replaces a chapter's puzzles by a fresh pick from the bundled set (A186). */
+    /** Replaces a chapter's puzzles by a fresh pick from the bundled set. */
     public function repick(int $chapter): void
     {
         $puzzles = [];
@@ -78,12 +89,16 @@ final class LadderBook
         $this->ladder->replacePuzzles($chapter, $puzzles);
     }
 
+    /*********************************
+     * LADDER BOOK: CHECK OWN PUZZLE *
+     *********************************/
+
     /**
-     * An admin's own puzzle (A186), checked with our rules: the FEN must be
+     * An admin's own puzzle, checked with our rules: the FEN must be
      * a position and every move legal in turn. The first move is the
      * opponent's, as in the Lichess database, so at least two are needed.
      *
-     * @return array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}
+     * @return array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} (PHPStan strict code check)
      * @throws ActionRefused when the position or a move is wrong
      */
     public static function checkOwnPuzzle(string $fen, string $movesText, int $rating): array
@@ -108,7 +123,9 @@ final class LadderBook
         return ['fen' => trim($fen), 'moves' => $moves, 'rating' => max(0, min(3000, $rating)), 'themes' => [], 'source' => 'admin'];
     }
 
-    // ===== 3. Lessons =====
+    /******************************
+     * LADDER BOOK: IMPORT LESSON *
+     ******************************/
 
     /**
      * Imports one lesson from PGN into a chapter's slot; the first game of
@@ -135,8 +152,12 @@ final class LadderBook
         return $boardId;
     }
 
+    /***********************************
+     * LADDER BOOK: SET TRAINER LESSON *
+     ***********************************/
+
     /**
-     * Puts the piece trainer for a piece into a chapter's slot (A194).
+     * Puts the piece trainer for a piece into a chapter's slot.
      *
      * @throws ActionRefused for an unknown slot or piece
      */
@@ -149,6 +170,10 @@ final class LadderBook
         $this->ladder->setLesson($chapter, $slot, 0, $piece);
     }
 
+    /******************************
+     * LADDER BOOK: REMOVE LESSON *
+     ******************************/
+
     /** Takes a lesson out of its slot; a study board goes too. */
     public function removeLesson(int $chapter, int $slot): void
     {
@@ -159,8 +184,12 @@ final class LadderBook
         }
     }
 
+    /*****************************************
+     * LADDER BOOK: HELPERS OF REMOVE LESSON *
+     *****************************************/
+
     /**
-     * The sample lessons (A187, A194), the structure's proof until Tutor-12:
+     * The sample lessons, the structure's proof until the full lessons exist:
      * a piece trainer per piece in chapters 1-5, the STOP lessons
      * (sample-lessons.pgn) in chapter 6.
      */
@@ -183,13 +212,15 @@ final class LadderBook
         }
     }
 
-    // ===== 4. and 5. The final game (A189) =====
+    /*******************************
+     * LADDER BOOK: FINAL OPPONENT *
+     *******************************/
 
     /**
      * The computer player whose rating is closest to the chapter's final
      * opponent rating (the chapter's top + 100), or null when there is none.
      *
-     * @param list<ComputerPlayer> $players
+     * @param list<ComputerPlayer> $players (PHPStan strict code check)
      */
     public static function finalOpponent(int $chapter, array $players): ?ComputerPlayer
     {
@@ -204,11 +235,15 @@ final class LadderBook
         return $best;
     }
 
+    /*******************************
+     * LADDER BOOK: CHAPTER PLAYER *
+     *******************************/
+
     /**
-     * The computer player of a chapter's strength (A206): the one nearest
+     * The computer player of a chapter's strength: the one nearest
      * the chapter's middle rating. The tutor plays like it when behind.
      *
-     * @param list<ComputerPlayer> $players
+     * @param list<ComputerPlayer> $players (PHPStan strict code check)
      */
     public static function chapterPlayer(int $chapter, array $players): ?ComputerPlayer
     {
@@ -223,12 +258,16 @@ final class LadderBook
         return $best;
     }
 
+    /*****************************
+     * LADDER BOOK: TUTOR PLAYER *
+     *****************************/
+
     /**
-     * The computer account the tutor plays from (A197, A198): the strongest
+     * The computer account the tutor plays from: the strongest
      * computer player. Its engine settings are not used: the tutor chooses
      * its own moves (public/assets/js/engine/tutor-chooser.js).
      *
-     * @param list<ComputerPlayer> $players
+     * @param list<ComputerPlayer> $players (PHPStan strict code check)
      */
     public static function tutorPlayer(array $players): ?ComputerPlayer
     {
@@ -241,6 +280,10 @@ final class LadderBook
 
         return $best;
     }
+
+    /*********************************
+     * LADDER BOOK: FINAL RESULT FOR *
+     *********************************/
 
     /**
      * How a finished game went for this player: WON, DRAWN or LOST;
@@ -258,9 +301,11 @@ final class LadderBook
         };
     }
 
-    // ===== Helpers =====
+    /************************
+     * LADDER BOOK: HELPERS *
+     ************************/
 
-    /** @param array<string, string> $tags */
+    /** @param array<string, string> $tags (PHPStan strict code check) */
     private static function titleOf(array $tags, int $chapter, int $slot): string
     {
         foreach (['Lesson', 'Event'] as $tag) {

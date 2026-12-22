@@ -1,10 +1,17 @@
 <?php
+
+/*****************
+ * SITE SETTINGS *
+ *****************/
+
 /**
- * Site settings (ADM-02, ID-03): name, language, skin, approval of new accounts.
+ * Site settings: name, language, skin, approval of new accounts.
  *
  * Variables: $siteName (string), $siteLanguage (string), $languages (list of string),
  * $skinName (string), $skins (array: folder => name), $approvalRequired (bool),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by SettingsController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

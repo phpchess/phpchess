@@ -1,5 +1,9 @@
 <?php
 
+/*************
+ * SELF-TEST *
+ *************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Install;
@@ -7,11 +11,11 @@ namespace PhpChess\Install;
 use Closure;
 
 /**
- * Self-test: are the private folders unreachable from the web? (INS-04, installer step 2)
+ * Self-test: are the private folders unreachable from the web? (installer step 2)
  *
  * Only public/ may be served. Every other folder holds a deny .htaccess, and
- * the root .htaccess sends everything to public/ (A17). Some hosts ignore
- * .htaccess files; then config/ (database password) and storage/ (uploads,
+ * the root .htaccess sends everything to public/. Some hosts ignore.
+ * htaccess files; then config/ (database password) and storage/ (uploads,
  * logs) would be open to anyone.
  *
  * The test writes a small file with a random word into storage/ and config/,
@@ -20,6 +24,8 @@ use Closure;
  * The files are removed again afterwards.
  *
  * The HTTP request is passed in as a function, so tests can fake the server.
+ *
+ * Used by InstallerController.
  */
 final class ProtectionSelfTest
 {
@@ -41,13 +47,15 @@ final class ProtectionSelfTest
     ) {
     }
 
-    // --- Running the test ---
+    /*****************************
+     * PROTECTION SELF TEST: RUN *
+     *****************************/
 
     /**
      * Runs the test against the install's address.
      *
      * @param string $installRootUrl  the address of the install folder, such as "https://example.org/chess"
-     * @return array{result: string, exposedUrls: list<string>, testedUrls: list<string>}
+     * @return array{result: string, exposedUrls: list<string>, testedUrls: list<string>} (PHPStan strict code check)
      */
     public function run(string $installRootUrl): array
     {
@@ -89,7 +97,9 @@ final class ProtectionSelfTest
         return ['result' => $result, 'exposedUrls' => $exposedUrls, 'testedUrls' => $testedUrls];
     }
 
-    // --- The real HTTP request ---
+    /*****************************************
+     * PROTECTION SELF TEST: FETCH WITH HTTP *
+     *****************************************/
 
     /**
      * Fetches a URL from this server and returns the body (any status), or null
@@ -125,9 +135,11 @@ final class ProtectionSelfTest
         return is_string($body) ? $body : null;
     }
 
-    // --- Help text ---
+    /***************************************
+     * PROTECTION SELF TEST: NGINX SNIPPET *
+     ***************************************/
 
-    /** The nginx configuration for a VPS, shown when the test fails (INS-04). */
+    /** The nginx configuration for a VPS, shown when the test fails. */
     public static function nginxSnippet(string $installFolder): string
     {
         $root = rtrim($installFolder, '/');

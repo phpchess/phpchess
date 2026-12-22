@@ -1,13 +1,20 @@
 <?php
+
+/*********************************
+ * A CHALLENGE WITH MORE CHOICES *
+ *********************************/
+
 /**
- * A challenge with more choices (G-05, G-06, G-21, A37): to one player, as
+ * A challenge with more choices: to one player, as
  * an invite link (or QR code), or from an own start position. The quick
- * ways to start a game are on the Play page (the new game pop-up, A70);
+ * ways to start a game are on the Play page (the new game pop-up);
  * this page is for the rarer cases that need a name or a position.
  *
  * Variables: $opponents (array of id => name), $playDefaults (array{days_per_move: int, rated: bool}),
  * $maximumDays (int), $isFenAllowed (bool), $timeControls (list of "5+3" texts),
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by ChallengeController.
  */
 
 use PhpChess\Domain\Play\Challenge;

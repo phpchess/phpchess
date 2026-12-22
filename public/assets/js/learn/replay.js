@@ -1,13 +1,16 @@
+/**************************************************************
+ * THE GAME REPLAY, SHARED BY EVERY BOARD THAT REPLAYS A GAME *
+ **************************************************************/
+
 /**
- * The game replay, shared by every board that replays a game (Play-6, Play-7,
- * Play-8, Play-9): study games, own games, broadcast games and Lichess TV.
+ * The game replay, shared by every board that replays a game: study games, own games, broadcast games and Lichess TV.
  *
  * templates/partials/replay.php draws the parts; this module runs them:
  *   - the board (cm-chessboard, pieces can't be moved), with the two
- *     squares of the last move marked (Play-8);
+ *     squares of the last move marked;
  *   - the move table: move number, White, Black; a tap on a move jumps
- *     there, and the current move is marked (Play-6);
- *   - the seven controls (Play-7):
+ *     there, and the current move is marked;
+ *   - the seven controls:
  *       |<<  start         <<  back one move    <  play backwards
  *        =   stop          >   play forward     >>  forward one move
  *       >>|  end (on Lichess TV: back to the live game)
@@ -16,14 +19,17 @@
  * A "position" is what the server sends for every move (LearnController::
  * positionsOf): {fen, san, from, to, comment}. Number 0 is the start.
  *
- * Live games (Lichess TV, Play-9): updateLive() takes the whole game again
+ * Live games (Lichess TV): updateLive() takes the whole game again
  * each time. New moves are not jumped to; they are played one after the
  * other, spread over the time until the next update, so it looks live.
  * Stepping back stops following the live game; >>| follows it again.
  *
  * Comments are only ever put in as text, never as HTML.
  *
- * Library (local, A16): cm-chessboard 8.15.8 in /assets/vendor/.
+ * Library (local): cm-chessboard 8.15.8 in /assets/vendor/.
+ *
+ * Loaded in many places, among them learn/study-game.js, learn/tv.js and
+ * review/review-screen.js.
  */
 
 import {createBoard} from '../board/board-setup.js';
@@ -31,7 +37,11 @@ import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Mar
 import {showPositionFacts} from '../board/position-facts.js';
 
 /** How long one move stays on the board while playing forward or backwards. */
-const AUTO_PLAY_MILLISECONDS = Number(document.body.dataset.moveSpeed || 1000);   // the move speed under Me (A229)
+const AUTO_PLAY_MILLISECONDS = Number(document.body.dataset.moveSpeed || 1000);   // the move speed under Me
+
+/*************************
+ * REPLAY SCRIPT: REPLAY *
+ *************************/
 
 export class Replay {
 
@@ -60,8 +70,7 @@ export class Replay {
     }
 
     /**
-     * The move table starts level with the board and is exactly as tall
-     * (A219): the names above the board would otherwise push the board down
+     * The move table starts level with the board and is exactly as tall: the names above the board would otherwise push the board down
      * and leave the table short. Measured again whenever the board's size
      * changes; play.css uses the two numbers only when the table is beside
      * the board.
@@ -71,7 +80,7 @@ export class Replay {
         const layout = this.root.querySelector('.replay-layout');
         const boardColumn = this.root.querySelector('.replay-board');
         const measure = () => {
-            // From the top of the board's column: a tutor row above the board does not count (A223).
+            // From the top of the board's column: a tutor row above the board does not count.
             const offset = boardElement.getBoundingClientRect().top - boardColumn.getBoundingClientRect().top;
             layout.style.setProperty('--replay-board-offset', Math.max(0, offset) + 'px');
             layout.style.setProperty('--replay-board-height', boardElement.getBoundingClientRect().height + 'px');
@@ -225,7 +234,7 @@ export class Replay {
         }
     }
 
-    // --- Live games (Play-9) ---
+    // --- Live games ---
 
     /**
      * Takes the whole game again, as the server sent it.

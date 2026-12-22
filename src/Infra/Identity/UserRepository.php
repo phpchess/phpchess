@@ -1,5 +1,9 @@
 <?php
 
+/******************************************
+ * THE USERS TABLE OF THE IDENTITY MODULE *
+ ******************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Identity;
@@ -8,19 +12,23 @@ use PhpChess\Domain\Identity\User;
 use PhpChess\Infra\Repository;
 
 /**
- * The users table of the Identity module (ID-01, ID-07, ID-08, ID-09).
+ * The users table of the Identity module.
  *
  * Owns the table "users". Every read returns a User (without the password
  * hash); only passwordHashFor() returns the hash, for the LoginService.
  * Names and emails are compared without regard to case, as the table's
  * collation does.
+ *
+ * Used in many places, among them WorkList, Messages and AccountService.
  */
 final class UserRepository extends Repository
 {
     private const string COLUMNS =
         'id, username, email, role, state, email_verified_at, approved_at, created_at, last_login_at';
 
-    // --- Creating ---
+    /*********************************
+     * USER REPOSITORY: CREATE ADMIN *
+     *********************************/
 
     /**
      * Creates the first admin account (installer) and returns its id: active,
@@ -39,7 +47,11 @@ final class UserRepository extends Repository
         return $this->database->lastInsertId();
     }
 
-    /** Creates an account with the given role and state; returns its id. A null email is an account without one (students, SCH-03). */
+    /***************************
+     * USER REPOSITORY: CREATE *
+     ***************************/
+
+    /** Creates an account with the given role and state; returns its id. A null email is an account without one (students). */
     public function create(string $username, ?string $email, string $passwordHash, string $role, string $state): int
     {
         $this->database->run(
@@ -52,8 +64,11 @@ final class UserRepository extends Repository
         return $this->database->lastInsertId();
     }
 
-    // --- Finding ---
+    /*******************************
+     * USER REPOSITORY: FIND BY ID *
+     *******************************/
 
+    /** The account with this id, or null. */
     public function findById(int $id): ?User
     {
         return $this->toUser($this->database->fetchRow(
@@ -61,6 +76,10 @@ final class UserRepository extends Repository
             [$id],
         ));
     }
+
+    /**********************************************
+     * USER REPOSITORY: FIND BY USERNAME OR EMAIL *
+     **********************************************/
 
     /** Finds an account by user name or by email address (both are unique). */
     public function findByUsernameOrEmail(string $nameOrEmail): ?User
@@ -71,15 +90,29 @@ final class UserRepository extends Repository
         ));
     }
 
+    /************************************
+     * USER REPOSITORY: USERNAME EXISTS *
+     ************************************/
+
+    /** True when the user name is taken. */
     public function usernameExists(string $username): bool
     {
         return $this->database->fetchValue('SELECT id FROM ' . $this->table('users') . ' WHERE username = ?', [$username]) !== null;
     }
 
+    /*********************************
+     * USER REPOSITORY: EMAIL EXISTS *
+     *********************************/
+
+    /** True when an account uses this address. */
     public function emailExists(string $email): bool
     {
         return $this->database->fetchValue('SELECT id FROM ' . $this->table('users') . ' WHERE email = ?', [$email]) !== null;
     }
+
+    /**************************************
+     * USER REPOSITORY: PASSWORD HASH FOR *
+     **************************************/
 
     /** The stored password hash, for checking a password at login. */
     public function passwordHashFor(int $userId): string
@@ -89,12 +122,16 @@ final class UserRepository extends Repository
         return is_string($hash) ? $hash : '';
     }
 
+    /***********************************
+     * USER REPOSITORY: LIST FOR ADMIN *
+     ***********************************/
+
     /**
-     * Lists accounts for the admin, newest first, optionally filtered (ADM-01).
+     * Lists accounts for the admin, newest first, optionally filtered.
      *
      * @param string $search  part of a user name or email, or ""
      * @param string $state   one of User::STATES, or "" for all
-     * @return list<User>
+     * @return list<User> (PHPStan strict code check)
      */
     public function listForAdmin(string $search, string $state, int $limit = 100): array
     {
@@ -129,17 +166,29 @@ final class UserRepository extends Repository
         return $users;
     }
 
+    /*********************************
+     * USER REPOSITORY: COUNT ADMINS *
+     *********************************/
+
     /** How many admin accounts exist. */
     public function countAdmins(): int
     {
         return $this->countWhereRoleAndState(User::ROLE_ADMIN, '');
     }
 
+    /****************************************
+     * USER REPOSITORY: COUNT ACTIVE ADMINS *
+     ****************************************/
+
     /** How many active admins exist (the last one may not be demoted or blocked). */
     public function countActiveAdmins(): int
     {
         return $this->countWhereRoleAndState(User::ROLE_ADMIN, User::STATE_ACTIVE);
     }
+
+    /***************************************************
+     * USER REPOSITORY: HELPERS OF COUNT ACTIVE ADMINS *
+     ***************************************************/
 
     private function countWhereRoleAndState(string $role, string $state): int
     {
@@ -154,29 +203,51 @@ final class UserRepository extends Repository
         return is_numeric($count) ? (int) $count : 0;
     }
 
-    // --- Changing ---
+    /******************************
+     * USER REPOSITORY: SET STATE *
+     ******************************/
 
+    /** Sets the account's state. */
     public function setState(int $userId, string $state): void
     {
         $this->updateColumn($userId, 'state = ?', $state);
     }
 
+    /*****************************
+     * USER REPOSITORY: SET ROLE *
+     *****************************/
+
+    /** Sets the account's role. */
     public function setRole(int $userId, string $role): void
     {
         $this->updateColumn($userId, 'role = ?', $role);
     }
 
-    /** Renames an account; the id, and so all its games, stay the same (ID-09). */
+    /***************************
+     * USER REPOSITORY: RENAME *
+     ***************************/
+
+    /** Renames an account; the id, and so all its games, stay the same. */
     public function rename(int $userId, string $newUsername): void
     {
         $this->updateColumn($userId, 'username = ?', $newUsername);
     }
 
+    /**************************************
+     * USER REPOSITORY: SET PASSWORD HASH *
+     **************************************/
+
+    /** Stores a new password hash. */
     public function setPasswordHash(int $userId, string $passwordHash): void
     {
         $this->updateColumn($userId, 'password_hash = ?', $passwordHash);
     }
 
+    /****************************************
+     * USER REPOSITORY: MARK EMAIL VERIFIED *
+     ****************************************/
+
+    /** Notes that the email address was confirmed. */
     public function markEmailVerified(int $userId): void
     {
         $this->database->run(
@@ -185,6 +256,11 @@ final class UserRepository extends Repository
         );
     }
 
+    /**********************************
+     * USER REPOSITORY: MARK APPROVED *
+     **********************************/
+
+    /** Notes that an admin approved the account. */
     public function markApproved(int $userId): void
     {
         $this->database->run(
@@ -193,6 +269,11 @@ final class UserRepository extends Repository
         );
     }
 
+    /***********************************
+     * USER REPOSITORY: MARK LOGGED IN *
+     ***********************************/
+
+    /** Notes the time of this login. */
     public function markLoggedIn(int $userId): void
     {
         $this->database->run(
@@ -201,10 +282,14 @@ final class UserRepository extends Repository
         );
     }
 
+    /*************************************
+     * USER REPOSITORY: ACTIVE ADMIN IDS *
+     *************************************/
+
     /**
-     * The ids of the active admins, to tell them about abort requests (A33).
+     * The ids of the active admins, to tell them about abort requests.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public function activeAdminIds(): array
     {
@@ -215,7 +300,9 @@ final class UserRepository extends Repository
         return array_map(fn (array $row): int => self::intOf($row['id']), $rows);
     }
 
-    // --- Presence (ID-12) ---
+    /******************************
+     * USER REPOSITORY: MARK SEEN *
+     ******************************/
 
     /**
      * Notes that the user is here now. Written at most once a minute per
@@ -229,10 +316,14 @@ final class UserRepository extends Repository
         );
     }
 
+    /****************************************
+     * USER REPOSITORY: GUEST TOURNAMENT OF *
+     ****************************************/
+
     /**
-     * The tournament a guest login belongs to (A109), or null for a normal
+     * The tournament a guest login belongs to, or null for a normal
      * member. Before migration 12 has run the column does not exist yet;
-     * then nobody is a guest (A54: the site keeps working until the update).
+     * then nobody is a guest (the site keeps working until the update).
      */
     public function guestTournamentOf(int $userId): ?int
     {
@@ -243,16 +334,24 @@ final class UserRepository extends Repository
         }
     }
 
+    /*********************************
+     * USER REPOSITORY: LAST SEEN AT *
+     *********************************/
+
     /** When the user was last seen on the site (Unix seconds), or null when never. */
     public function lastSeenAt(int $userId): ?int
     {
         return self::timestampOrNull($this->database->fetchValue('SELECT last_seen_at FROM ' . $this->table('users') . ' WHERE id = ?', [$userId]));
     }
 
+    /*************************************
+     * USER REPOSITORY: ACTIVE USERNAMES *
+     *************************************/
+
     /**
      * Ids and names of active accounts, by name, for choosing an opponent.
      *
-     * @return array<int, string> id => username
+     * @return array<int, string> id => username (PHPStan strict code check)
      */
     public function activeUsernames(int $limit = 500): array
     {
@@ -267,10 +366,14 @@ final class UserRepository extends Repository
         return $names;
     }
 
+    /*******************************
+     * USER REPOSITORY: SEEN SINCE *
+     *******************************/
+
     /**
-     * Who's online (C-10): active members seen since a time, by name.
+     * Who's online: active members seen since a time, by name.
      *
-     * @return list<array{id: int, username: string, last_seen_at: int|null}>
+     * @return list<array{id: int, username: string, last_seen_at: int|null}> (PHPStan strict code check)
      */
     public function seenSince(int $since, int $limit = 200): array
     {
@@ -287,6 +390,10 @@ final class UserRepository extends Repository
         ], $rows);
     }
 
+    /*************************************
+     * USER REPOSITORY: FIND BY USERNAME *
+     *************************************/
+
     /** Finds an account by its exact user name (profiles, messages). */
     public function findByUsername(string $username): ?User
     {
@@ -296,11 +403,15 @@ final class UserRepository extends Repository
         ));
     }
 
+    /*********************************
+     * USER REPOSITORY: USERNAMES OF *
+     *********************************/
+
     /**
      * The names of some accounts.
      *
-     * @param list<int> $userIds
-     * @return array<int, string> id => username
+     * @param list<int> $userIds (PHPStan strict code check)
+     * @return array<int, string> id => username (PHPStan strict code check)
      */
     public function usernamesOf(array $userIds): array
     {
@@ -321,9 +432,13 @@ final class UserRepository extends Repository
         return $names;
     }
 
+    /********************************************
+     * USER REPOSITORY: HELPERS OF USERNAMES OF *
+     ********************************************/
+
     /**
      * Sets one column. $assignment is a fixed text from this class ("state = ?"),
-     * never from input; the value is a parameter (K5).
+     * never from input; the value is a parameter.
      */
     private function updateColumn(int $userId, string $assignment, string $value): void
     {
@@ -333,10 +448,12 @@ final class UserRepository extends Repository
         );
     }
 
-    // --- Turning a row into a User ---
+    /**********************************************
+     * USER REPOSITORY: TURNING A ROW INTO A USER *
+     **********************************************/
 
     /**
-     * @param array<string, mixed>|null $row
+     * @param array<string, mixed>|null $row (PHPStan strict code check)
      */
     private function toUser(?array $row): ?User
     {

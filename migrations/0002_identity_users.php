@@ -1,10 +1,14 @@
 <?php
 
+/***************
+ * MIGRATION 2 *
+ ***************/
+
 /**
- * Migration 2: the first accounts table of the Identity module (INS-02, ARCHITECTURE.md §3).
+ * Migration 2: the first accounts table of the Identity module.
  *
  * Only what the installer needs to create the admin account (step 4 of §10).
- * Chunk Core-4 (accounts, roles) extends it with its own migrations; it never
+ * Later migrations extend it with its own migrations; it never
  * changes this file.
  */
 

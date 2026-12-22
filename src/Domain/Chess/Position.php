@@ -1,12 +1,17 @@
 <?php
 
+/********************
+ * A CHESS POSITION *
+ ********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Chess;
 
 /**
- * A chess position: where the pieces stand, whose turn it is, castling
- * rights, the en passant square and the move counters (G-01, G-06, K1).
+ * Used by everything that looks at a board. A chess position: where the
+ * pieces stand, whose turn it is, castling rights, the en passant square
+ * and the move counters.
  *
  * A Position never changes; play() returns a new one. It is read from and
  * written to FEN text, the standard one-line description of a position.
@@ -25,9 +30,9 @@ final class Position
     public const string BLACK = 'b';
 
     /**
-     * @param array<int, string> $board  64 squares, each a FEN letter or ''
-     * @param string $castling  the castling rights still open, from "KQkq", or ''
-     * @param int|null $enPassantSquare  the square a pawn just skipped, or null
+     * @param array<int, string> $board  64 squares, each a FEN letter or '' (PHPStan strict code check)
+     * @param string $castling  the castling rights still open, from "KQkq", or '' (PHPStan strict code check)
+     * @param int|null $enPassantSquare  the square a pawn just skipped, or null (PHPStan strict code check)
      */
     public function __construct(
         public readonly array $board,
@@ -39,13 +44,19 @@ final class Position
     ) {
     }
 
-    // --- Reading FEN ---
+    /***********************************
+     * POSITION: THE STARTING POSITION *
+     ***********************************/
 
     /** The normal starting position. */
     public static function start(): self
     {
         return self::fromFen(self::START_FEN);
     }
+
+    /*****************************
+     * POSITION: READ A FEN TEXT *
+     *****************************/
 
     /**
      * Reads a FEN text. Throws InvalidPosition when it is not a well-formed FEN
@@ -97,7 +108,7 @@ final class Position
     /**
      * The 64 squares from the first FEN field, which lists rank 8 first.
      *
-     * @return array<int, string>
+     * @return array<int, string> (PHPStan strict code check)
      */
     private static function readPlacement(string $placement): array
     {
@@ -148,13 +159,19 @@ final class Position
         }
     }
 
-    // --- Writing FEN ---
+    /******************************
+     * POSITION: WRITE A FEN TEXT *
+     ******************************/
 
     /** The position as FEN text. */
     public function toFen(): string
     {
         return $this->placementAndState() . ' ' . $this->halfmoveClock . ' ' . $this->fullmoveNumber;
     }
+
+    /********************************
+     * POSITION: THE REPETITION KEY *
+     ********************************/
 
     /**
      * The first four FEN fields: what makes two positions "the same" for
@@ -210,7 +227,9 @@ final class Position
         return false;
     }
 
-    // --- Pieces ---
+    /******************************
+     * POSITION: A PIECE'S COLOUR *
+     ******************************/
 
     /** The colour of a FEN letter: 'w' for upper case, 'b' for lower case. */
     public static function colourOf(string $piece): string
@@ -218,10 +237,21 @@ final class Position
         return ctype_upper($piece) ? self::WHITE : self::BLACK;
     }
 
+    /******************************
+     * POSITION: THE OTHER COLOUR *
+     ******************************/
+
+    /**
+     * The other side's colour: 'b' for 'w', 'w' for 'b'.
+     */
     public static function opposite(string $colour): string
     {
         return $colour === self::WHITE ? self::BLACK : self::WHITE;
     }
+
+    /***********************************
+     * POSITION: WHERE THE KING STANDS *
+     ***********************************/
 
     /** The square of the given side's king. */
     public function kingSquare(string $colour): int
@@ -232,7 +262,9 @@ final class Position
         return is_int($square) ? $square : -1;
     }
 
-    // --- Playing a move ---
+    /*************************
+     * POSITION: PLAY A MOVE *
+     *************************/
 
     /**
      * The position after the move. The move must be legal (from

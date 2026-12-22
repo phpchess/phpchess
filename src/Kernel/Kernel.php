@@ -1,5 +1,9 @@
 <?php
 
+/**************
+ * THE KERNEL *
+ **************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -53,25 +57,25 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The kernel: turns one request into one response (ARCHITECTURE.md §5).
+ * The kernel: turns one request into one response.
  *
  * Called by public/index.php. In the order it runs:
  *   1. load the config; without a finished install, only the installer answers;
- *   2. find the route (404 / 405 otherwise, K7);
- *   3. a switched-off feature answers 404 (K8);
- *   4. check who may open the route (Access, K14): login page, 403, or the
- *      admin's password confirmation (ID-08);
- *   5. on POST, check the CSRF token (419 otherwise, K7);
- *   6. on the API, count the request against the rate limit (429, API-04);
- *   7. run the controller, which returns a Response (K13);
- *   8. add the cookies, the security headers (K9) and write one log line.
+ *   2. find the route (404 / 405 otherwise);
+ *   3. a switched-off feature answers 404;
+ *   4. check who may open the route (Access): login page, 403, or the
+ *      admin's password confirmation;
+ *   5. on POST, check the CSRF token (419 otherwise);
+ *   6. on the API, count the request against the rate limit (429);
+ *   7. run the controller, which returns a Response;
+ *   8. add the cookies, the security headers and write one log line.
  * Any error on the way is logged and answered with a plain 500 page.
  *
  * After the response has been sent, afterResponse() runs the pseudo-cron (§8).
  */
 final class Kernel
 {
-    /** API requests allowed per client address per minute (API-04). */
+    /** API requests allowed per client address per minute. */
     private const int API_REQUESTS_PER_MINUTE = 300;
 
     private readonly Closure $connectDatabase;
@@ -85,20 +89,20 @@ final class Kernel
 
     /**
      * @param string                           $appRoot          the install folder (above public/)
-     * @param (Closure(Config): Database)|null $connectDatabase  tests pass their own; default Database::connect
-     * @param (Closure(string): ?string)|null  $fetchUrl         for the installer self-test; tests fake it; null = real HTTP
-     * @param int|null                         $now              the time to use; tests fix it
-     * @param Mailer|null                      $mailer           tests pass one that keeps the emails; null = the settings' choice
-     * @param PushSender|null                  $pushSender       tests pass one that only records; null = real Web Push
-     * @param Closure|null                     $lichessTransport tests pass a fake Lichess; null = real requests (A93)
+     * @param (Closure(Config): Database)|null $connectDatabase  tests pass their own; default Database::connect (PHPStan strict code check)
+     * @param (Closure(string): ?string)|null  $fetchUrl         for the installer self-test; tests fake it; null = real HTTP (PHPStan strict code check)
+     * @param int|null                         $now              the time to use; tests fix it (PHPStan strict code check)
+     * @param Mailer|null                      $mailer           tests pass one that keeps the emails; null = the settings' choice (PHPStan strict code check)
+     * @param PushSender|null                  $pushSender       tests pass one that only records; null = real Web Push (PHPStan strict code check)
+     * @param Closure|null                     $lichessTransport tests pass a fake Lichess; null = real requests (PHPStan strict code check)
      */
     public function __construct(
         private readonly string $appRoot,
         ?Closure $connectDatabase = null,
         ?Closure $fetchUrl = null,
         private readonly ?int $now = null,
-        private readonly ?Mailer $mailer = null,
-        private readonly ?PushSender $pushSender = null,
+        private readonly ?Mailer $mailer = null, // sends emails
+        private readonly ?PushSender $pushSender = null, // sends push messages
         private readonly ?Closure $lichessTransport = null,
     ) {
         $this->connectDatabase = $connectDatabase ?? Database::connect(...);
@@ -107,7 +111,9 @@ final class Kernel
         $this->errorHandler = new ErrorHandler($appRoot . '/storage/logs');
     }
 
-    // --- Handling a request ---
+    /******************
+     * KERNEL: HANDLE *
+     ******************/
 
     /** Answers one request. Never throws: errors become a 500 response. */
     public function handle(Request $request, Session $session): Response
@@ -127,6 +133,10 @@ final class Kernel
         return $response;
     }
 
+    /*****************************
+     * KERNEL: HELPERS OF HANDLE *
+     *****************************/
+
     private function route(Request $request, Session $session): Response
     {
         $this->config = Config::load($this->appRoot);
@@ -136,7 +146,7 @@ final class Kernel
 
         // 1. Build the list of addresses for this state of the install.
         $router = new Router();
-        // The installer deletes itself at the end (A23); its addresses exist only while its files do.
+        // The installer deletes itself at the end; its addresses exist only while its files do.
         if ($this->installerIsPresent()) {
             $installer = new InstallerController(
                 $this->appRoot,
@@ -185,12 +195,12 @@ final class Kernel
         }
         $route = $match->route;
 
-        // 3. A switched-off feature does not exist (K8).
+        // 3. A switched-off feature does not exist.
         if ($route->featureSwitch !== null && $services !== null && !$services->switches()->isOn($route->featureSwitch)) {
             return $this->errorResponse($request, 404, 'not_found', 'error.not_found');
         }
 
-        // 4. Who may open it (K14, ID-08).
+        // 4. Who may open it.
         if ($services !== null) {
             $refusal = $this->refuseWithoutAccess($route, $request, $services);
             if ($refusal !== null) {
@@ -198,14 +208,14 @@ final class Kernel
             }
         }
 
-        // 5. Every change needs this session's CSRF token (K7).
-        //    An app with an API token (ID-10) sends no cookies, so it needs none.
+        // 5. Every change needs this session's CSRF token.
+        //    An app with an API token sends no cookies, so it needs none.
         $usesApiToken = $services !== null && $request->isApi() && $services->authentication()->usedApiToken();
         if ($route->method === 'POST' && !$usesApiToken && !$csrf->isValidRequest($request)) {
             return $this->errorResponse($request, 419, 'csrf_failed', 'error.csrf_failed');
         }
 
-        // 6. API rate limit (API-04).
+        // 6. API rate limit.
         if ($services !== null && $request->isApi()) {
             $now = $this->currentTime();
             if (!$services->rateLimiter()->hit('api:ip:' . $request->clientIp, self::API_REQUESTS_PER_MINUTE, 60, $now)) {
@@ -214,15 +224,15 @@ final class Kernel
             }
         }
 
-        // 7. Presence (ID-12) and the site address for emails sent by jobs.
+        // 7. Presence and the site address for emails sent by jobs.
         if ($services !== null) {
             $this->notePresenceAndAddress($request, $services);
         }
 
-        // 8. The controller answers (K13: its Response is the end of the request).
+        // 8. The controller answers (its Response is the end of the request).
         $response = ($route->handler)($request, $match->pathParts);
 
-        // 9. Cookies the login set or rotated (remember-me, ID-05).
+        // 9. Cookies the login set or rotated (remember-me).
         return $services === null ? $response : $this->withAuthenticationCookies($response, $services);
     }
 
@@ -253,7 +263,7 @@ final class Kernel
         }
 
         if ($route->access === Access::PLAYERS) {
-            // The technical admin runs the site and does not play, unless switched on (A166).
+            // The technical admin runs the site and does not play, unless switched on.
             if ($user->role !== User::ROLE_ADMIN || WorkList::mayPlay($services->settings())) {
                 return null;
             }
@@ -283,7 +293,7 @@ final class Kernel
     }
 
     /**
-     * Notes that the logged-in user is here (presence, ID-12; written at most
+     * Notes that the logged-in user is here (presence; written at most
      * once a minute), and remembers the site's address (setting
      * site.base_url) so the background jobs can put links in emails.
      */
@@ -307,7 +317,9 @@ final class Kernel
         return $response;
     }
 
-    // --- After the response (pseudo-cron, ARCHITECTURE.md §8) ---
+    /**************************
+     * KERNEL: AFTER RESPONSE *
+     **************************/
 
     /**
      * Runs the due background jobs when pseudo-cron is on. Called by
@@ -325,6 +337,10 @@ final class Kernel
             $this->errorHandler->log($error);
         }
     }
+
+    /**********************
+     * KERNEL: JOB RUNNER *
+     **********************/
 
     /** The job runner with every job, for pseudo-cron and for public/cron.php. */
     public function jobRunner(): JobRunner
@@ -391,7 +407,11 @@ final class Kernel
         );
     }
 
-    /** The members' notification choices, for the email and push jobs (N-04). */
+    /*********************************
+     * KERNEL: HELPERS OF JOB RUNNER *
+     *********************************/
+
+    /** The members' notification choices, for the email and push jobs. */
     private function notificationChoices(Database $database, SettingsRepository $settings): NotificationChoices
     {
         return new NotificationChoices(
@@ -401,17 +421,23 @@ final class Kernel
         );
     }
 
+    /**********************************
+     * KERNEL: REGISTER ERROR HANDLER *
+     **********************************/
+
     /** Switches error display off and logs instead (called by the entry points). */
     public function registerErrorHandler(): void
     {
         $this->errorHandler->register();
     }
 
-    // --- Helpers ---
+    /*******************
+     * KERNEL: HELPERS *
+     *******************/
 
     /**
      * True while the installer's files are still there. It deletes them when it
-     * finishes (A23), and from then on /install does not exist at all.
+     * finishes, and from then on /install does not exist at all.
      * class_exists() is safe here: the release's autoloader checks that a
      * class file exists before loading it (built without a class map).
      */
@@ -440,9 +466,9 @@ final class Kernel
     }
 
     /**
-     * An error answer: the API error format for the API (API-04), a plain page otherwise.
+     * An error answer: the API error format for the API, a plain page otherwise.
      *
-     * $messageKey names the message in lang/en.php (error.*, A231).
+     * $messageKey names the message in lang/en.php (error.*).
      */
     private function errorResponse(Request $request, int $status, string $code, string $messageKey): Response
     {

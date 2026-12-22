@@ -1,7 +1,11 @@
 <?php
 
+/************************************************
+ * THE JOB RUNNER'S ENTRY POINT FOR A REAL CRON *
+ ************************************************/
+
 /**
- * The job runner's entry point for a real cron (INS-08, ARCHITECTURE.md §8).
+ * The job runner's entry point for a real cron.
  *
  * Runs from the command line only, for example in the hosting panel's cron
  * settings, every minute:

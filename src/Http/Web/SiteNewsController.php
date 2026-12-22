@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * THE SITE-WIDE NEWS POLL *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -11,7 +15,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The site-wide news poll (Play-4, A63): one small question from every page.
+ * The site-wide news poll: one small question from every page.
  *
  * Address (Routes.php), members only:
  *   GET /news   answers {challenge, new_game_id, unread_messages, next_poll_ms}
@@ -25,23 +29,31 @@ use PhpChess\Kernel\Services;
  *                    challenge): the page goes there;
  *   unread_messages  for the badge on Messages.
  * Asking also counts as "online" for the member's open timed lobby
- * challenges, as the Play page did before (Play-2).
- * A direct challenge also sends a push through the notices (N-03), so an
+ * challenges, as the Play page did before.
+ * A direct challenge also sends a push through the notices, so an
  * app in the background learns about it too.
+ *
+ * Called by the router.
  */
 final class SiteNewsController
 {
     public const int DEFAULT_POLL_SECONDS = 15;
 
-    /** The admin's choice is kept between these (Admin-5 will suggest safe values). */
+    /** The admin's choice is kept between these. */
     public const int MIN_POLL_SECONDS = 5;
 
     public const int MAX_POLL_SECONDS = 120;
 
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
+    /******************************
+     * SITE NEWS CONTROLLER: NEWS *
+     ******************************/
+
+    /** Answers GET /news. */
     public function news(Request $request): Response
     {
         $user = $this->services->authentication()->currentUser();
@@ -60,6 +72,10 @@ final class SiteNewsController
         ])->withHeader('Cache-Control', 'no-store');
     }
 
+    /**************************************
+     * SITE NEWS CONTROLLER: POLL SECONDS *
+     **************************************/
+
     /** The admin's poll interval in seconds, kept within the limits. */
     public static function pollSeconds(Services $services): int
     {
@@ -68,11 +84,15 @@ final class SiteNewsController
         return max(self::MIN_POLL_SECONDS, min(self::MAX_POLL_SECONDS, $seconds));
     }
 
+    /*********************************
+     * SITE NEWS CONTROLLER: HELPERS *
+     *********************************/
+
     /**
      * The newest waiting timed challenge sent directly to this member, as
      * the pop-up needs it, or null.
      *
-     * @return array{id: int, from: string, time_control: string, colour: string, rated: bool}|null
+     * @return array{id: int, from: string, time_control: string, colour: string, rated: bool}|null (PHPStan strict code check)
      */
     private function newestTimedChallengeFor(int $userId, int $now): ?array
     {

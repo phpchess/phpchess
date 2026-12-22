@@ -1,5 +1,9 @@
 <?php
 
+/**********************************
+ * THE STRENGTH TEST (CONTROLLER) *
+ **********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -13,7 +17,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The strength test (Tutor-1, A59, A60): 10 puzzles that suggest a strength band.
+ * The strength test: 10 puzzles that suggest a strength band.
  *
  * Addresses (Routes.php), members only:
  *   GET  /strength-test          the page: start, or the last result and when a new test is possible
@@ -25,6 +29,8 @@ use PhpChess\Kernel\Services;
  * is a self-assessment, so there is nothing to win by cheating.
  * At the end the band is stored and becomes the start rating at every
  * speed the player has not played yet (Ratings::setStartFromTest).
+ *
+ * Called by the router.
  */
 final class StrengthTestController
 {
@@ -33,12 +39,16 @@ final class StrengthTestController
 
     private const string CURRENT_KEY = 'strength_test.current';
 
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
-    // --- The page ---
+    /**********************************
+     * STRENGTH TEST CONTROLLER: SHOW *
+     **********************************/
 
+    /** Answers GET /strength-test. */
     public function show(Request $request): Response
     {
         $user = $this->currentUser();
@@ -51,8 +61,11 @@ final class StrengthTestController
         ]);
     }
 
-    // --- Taking the test ---
+    /***********************************
+     * STRENGTH TEST CONTROLLER: START *
+     ***********************************/
 
+    /** Answers POST /strength-test/start. */
     public function start(Request $request): Response
     {
         $user = $this->currentUser();
@@ -66,6 +79,11 @@ final class StrengthTestController
         return $this->showNext([]);
     }
 
+    /************************************
+     * STRENGTH TEST CONTROLLER: ANSWER *
+     ************************************/
+
+    /** Answers POST /strength-test/answer. */
     public function answer(Request $request): Response
     {
         $user = $this->currentUser();
@@ -100,9 +118,13 @@ final class StrengthTestController
         ]);
     }
 
+    /******************************************
+     * STRENGTH TEST CONTROLLER: SHOULD OFFER *
+     ******************************************/
+
     /**
      * Whether to offer the test next to a member's own rating: until their
-     * strength is known, that is never tested and still a newbie (A60).
+     * strength is known, that is never tested and still a newbie.
      */
     public static function shouldOffer(Services $services, int $userId): bool
     {
@@ -113,9 +135,11 @@ final class StrengthTestController
         return $services->play()->ratings()->shownRating($userId, Game::SPEED_CORRESPONDENCE)['is_newbie'];
     }
 
-    // --- Helpers ---
+    /*************************************
+     * STRENGTH TEST CONTROLLER: HELPERS *
+     *************************************/
 
-    /** @param list<array{id: string, solved: bool}> $answers */
+    /** @param list<array{id: string, solved: bool}> $answers (PHPStan strict code check) */
     private function showNext(array $answers): Response
     {
         $puzzle = (new StrengthTest())->nextPuzzle($answers);
@@ -131,7 +155,7 @@ final class StrengthTestController
         ]);
     }
 
-    /** @return list<array{id: string, solved: bool}> */
+    /** @return list<array{id: string, solved: bool}> (PHPStan strict code check) */
     private function answersSoFar(): array
     {
         $stored = $this->services->session->get(self::ANSWERS_KEY);
@@ -167,7 +191,7 @@ final class StrengthTestController
         return $user;
     }
 
-    /** @param array<string, string|int> $values */
+    /** @param array<string, string|int> $values (PHPStan strict code check) */
     private function text(string $key, array $values = []): string
     {
         return $this->services->translator()->text($key, $values);

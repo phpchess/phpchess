@@ -1,5 +1,9 @@
 <?php
 
+/***********************
+ * RUNS THE MIGRATIONS *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Migration;
@@ -9,7 +13,7 @@ use PhpChess\Infra\Database;
 use RuntimeException;
 
 /**
- * Runs the migrations: numbered, resumable, prefixed (INS-05, contract K11).
+ * Runs the migrations: numbered, resumable, prefixed.
  *
  * Used by the installer (step 5) and, in later versions, by the upgrade page.
  * The runner keeps a list of finished steps in the table "schema_migrations".
@@ -17,7 +21,7 @@ use RuntimeException;
  * shared host's time limit can't leave the schema half done: the installer
  * simply calls again until nothing is pending.
  *
- * K11 is checked here, before any statement runs:
+ * The rule that updates never lose data is checked here, before any statement runs:
  * - every table a statement names must be written "{name}", so it gets the
  *   install's prefix and can never be someone else's table;
  * - DROP TABLE is allowed only for a table that a phpChess migration creates;
@@ -38,20 +42,22 @@ final class MigrationRunner
         . 'INSERT\s+(IGNORE\s+)?+INTO|(?<!ON )(?<!KEY )UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?+|REFERENCES|RENAME\s+TABLE)\s+(?!\{)/i';
 
     /**
-     * @param list<Migration> $migrations  all known migrations, any order
+     * @param list<Migration> $migrations  all known migrations, any order (PHPStan strict code check)
      */
     public function __construct(
-        private readonly Database $database,
+        private readonly Database $database, // the database connection
         private readonly array $migrations,
     ) {
     }
 
-    // --- Loading the migration files ---
+    /*********************************
+     * MIGRATION RUNNER: LOAD FOLDER *
+     *********************************/
 
     /**
      * Reads every migrations/NNNN_name.php file. Each returns one Migration.
      *
-     * @return list<Migration>
+     * @return list<Migration> (PHPStan strict code check)
      */
     public static function loadFolder(string $folder): array
     {
@@ -73,7 +79,9 @@ final class MigrationRunner
         return $migrations;
     }
 
-    // --- What is still to do ---
+    /****************************************
+     * MIGRATION RUNNER: PENDING STEP COUNT *
+     ****************************************/
 
     /** How many steps have not run yet. */
     public function pendingStepCount(): int
@@ -93,14 +101,16 @@ final class MigrationRunner
         return $pending;
     }
 
-    // --- Running ---
+    /*********************************
+     * MIGRATION RUNNER: RUN PENDING *
+     *********************************/
 
     /**
      * Runs pending steps in order, at most $maximumSteps of them.
      * Returns the names of the steps run. A failing step throws; the steps
      * before it stay recorded, so the next call resumes at the failed step.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function runPending(int $maximumSteps = PHP_INT_MAX): array
     {
@@ -117,8 +127,12 @@ final class MigrationRunner
         }
     }
 
+    /********************************************
+     * MIGRATION RUNNER: HELPERS OF RUN PENDING *
+     ********************************************/
+
     /**
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function runPendingWhileLocked(int $maximumSteps): array
     {
@@ -164,9 +178,11 @@ final class MigrationRunner
         }
     }
 
-    // --- Checking a step (K11) and filling in table names ---
+    /*********************************
+     * MIGRATION RUNNER: PREPARE SQL *
+     *********************************/
 
-    /** Checks the step against K11 and returns its SQL with prefixed table names. */
+    /** Checks the step against the rule that updates never lose data, and returns its SQL with prefixed table names. */
     public function prepareSql(MigrationStep $step): string
     {
         $sql = $step->sql;
@@ -200,10 +216,14 @@ final class MigrationRunner
         );
     }
 
+    /********************************************
+     * MIGRATION RUNNER: HELPERS OF PREPARE SQL *
+     ********************************************/
+
     /**
      * The names (without prefix) of every table a known migration creates.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function tablesCreatedByMigrations(): array
     {
@@ -221,7 +241,9 @@ final class MigrationRunner
         return $tables;
     }
 
-    // --- The record of finished steps ---
+    /**************************************************
+     * MIGRATION RUNNER: THE RECORD OF FINISHED STEPS *
+     **************************************************/
 
     private function createTrackingTable(): void
     {
@@ -238,7 +260,7 @@ final class MigrationRunner
     }
 
     /**
-     * @return array<string, true> "number.step" => true for every finished step
+     * @return array<string, true> "number.step" => true for every finished step (PHPStan strict code check)
      */
     private function finishedSteps(): array
     {
@@ -271,7 +293,7 @@ final class MigrationRunner
     }
 
     /**
-     * @return list<Migration>
+     * @return list<Migration> (PHPStan strict code check)
      */
     private function sortedMigrations(): array
     {

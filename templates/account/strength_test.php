@@ -1,6 +1,11 @@
 <?php
+
+/**************************
+ * THE STRENGTH TEST PAGE *
+ **************************/
+
 /**
- * The strength test page (Tutor-1, A60): 10 puzzles on a board.
+ * The strength test page: 10 puzzles on a board.
  *
  * Without a test running it shows the explanation and the Start button,
  * or the last result and when a new test is possible.
@@ -11,6 +16,8 @@
  * Variables: $band (string|null, the band of the last test),
  * $nextTestDate (string|null, "2026-12-25" when a new test is not possible yet),
  * $boardTheme (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by StrengthTestController.
  */
 ?>
 

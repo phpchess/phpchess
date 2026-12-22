@@ -1,16 +1,20 @@
 <?php
 
+/***************
+ * MIGRATION 3 *
+ ***************/
+
 /**
- * Migration 3: accounts of the Identity module (ID-01 to ID-09, ID-13).
+ * Migration 3: accounts of the Identity module.
  *
  * - users:            gains verification, approval and login times
  * - user_tokens:      one-time tokens (email verification, password reset)
  *                     and remember-me tokens; only their hashes are stored
- * - login_attempts:   every login try, for the admin and for throttling (ID-04)
- * - user_preferences: language, colour scheme, board and pieces (ID-13)
+ * - login_attempts:   every login try, for the admin and for throttling
+ * - user_preferences: language, colour scheme, board and pieces
  *
- * Account states are one field, users.state (ID-07): pending, active,
- * disabled, archived. Roles are users.role (ID-08): admin, teacher, student, player.
+ * Account states are one field, users.state: pending, active,
+ * disabled, archived. Roles are users.role: admin, teacher, student, player.
  *
  * Foreign key names are written in braces like table names, so they get the
  * table prefix too: MySQL wants them unique in the whole database, and two

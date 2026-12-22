@@ -1,9 +1,16 @@
 <?php
+
+/********************
+ * INSTALLER STEP 4 *
+ ********************/
+
 /**
- * Installer step 4: the first admin account (INS-02).
+ * Installer step 4: the first admin account.
  *
  * Variables: $error (string), $username (string), $email (string), $basePath, $csrfToken.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p><?= e($t->text('install.admin.intro')) ?></p>

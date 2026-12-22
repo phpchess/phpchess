@@ -1,6 +1,11 @@
 <?php
+
+/********************
+ * INSTALLER STEP 3 *
+ ********************/
+
 /**
- * Installer step 3: database details (INS-02, INS-03, A23).
+ * Installer step 3: database details.
  *
  * Only the three things every hosting panel shows are needed: the database
  * server, a user name and a password. phpChess finds or creates the database
@@ -9,7 +14,9 @@
  * Variables: $fields (array of the form's values, never the password),
  * $error (string), $checks (list of CheckResult, empty unless the database
  * checks failed), $basePath, $csrfToken, $template.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p><?= e($t->text('install.database.intro')) ?></p>

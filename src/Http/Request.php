@@ -1,28 +1,35 @@
 <?php
 
+/*****************************
+ * ONE INCOMING HTTP REQUEST *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
 
 /**
- * One incoming HTTP request (ARCHITECTURE.md §5).
+ * One incoming HTTP request.
  *
  * Built once by public/index.php from PHP's globals, then passed to the kernel,
  * the router and the controllers. Code never reads $_GET, $_POST or $_SERVER
  * directly; it asks this object, so tests can build any request they need.
  *
  * The "base path" is the part of the URL where phpChess is installed, for
- * example "/chess" for an install in a subfolder, or "" in the web root (INS-02).
+ * example "/chess" for an install in a subfolder, or "" in the web root.
  * The "path" is the rest, always starting with "/": "/api/v1/status".
+ *
+ * Used in many places, among them index, GamesController and
+ * MembersController.
  */
 final class Request
 {
     /**
-     * @param array<string, string> $query      the URL parameters (?a=b)
-     * @param array<string, string> $form       the posted form fields
-     * @param array<string, string> $headers    request headers, names in lower case
-     * @param array<string, string> $cookies    the cookies sent
-     * @param array<string, UploadedFile> $files  uploaded files, by form field name
+     * @param array<string, string> $query      the URL parameters (?a=b) (PHPStan strict code check)
+     * @param array<string, string> $form       the posted form fields (PHPStan strict code check)
+     * @param array<string, string> $headers    request headers, names in lower case (PHPStan strict code check)
+     * @param array<string, string> $cookies    the cookies sent (PHPStan strict code check)
+     * @param array<string, UploadedFile> $files  uploaded files, by form field name (PHPStan strict code check)
      */
     public function __construct(
         public readonly string $method,
@@ -39,7 +46,9 @@ final class Request
     ) {
     }
 
-    // --- Building the request from PHP's globals ---
+    /*************************
+     * REQUEST: FROM GLOBALS *
+     *************************/
 
     /** Reads the current request from $_SERVER, $_GET, $_POST and $_COOKIE. */
     public static function fromGlobals(): self
@@ -82,12 +91,16 @@ final class Request
         );
     }
 
+    /************************************
+     * REQUEST: HELPERS OF FROM GLOBALS *
+     ************************************/
+
     /**
      * The uploaded files from $_FILES, one per form field (only single files,
      * not "name[]" lists, which phpChess does not use).
      *
-     * @param array<mixed> $globalFiles
-     * @return array<string, UploadedFile>
+     * @param array<mixed> $globalFiles (PHPStan strict code check)
+     * @return array<string, UploadedFile> (PHPStan strict code check)
      */
     private static function uploadedFiles(array $globalFiles): array
     {
@@ -106,6 +119,10 @@ final class Request
 
         return $files;
     }
+
+    /***************************
+     * REQUEST: FIND BASE PATH *
+     ***************************/
 
     /**
      * Works out where phpChess is installed from the URL and the script name.
@@ -130,7 +147,9 @@ final class Request
         return '';
     }
 
-    // --- Reading values ---
+    /************************
+     * REQUEST: QUERY VALUE *
+     ************************/
 
     /** One URL parameter, or the default when it is missing. */
     public function queryValue(string $name, string $default = ''): string
@@ -138,11 +157,19 @@ final class Request
         return $this->query[$name] ?? $default;
     }
 
+    /***********************
+     * REQUEST: FORM VALUE *
+     ***********************/
+
     /** One posted form field, or the default when it is missing. */
     public function formValue(string $name, string $default = ''): string
     {
         return $this->form[$name] ?? $default;
     }
+
+    /*****************
+     * REQUEST: FILE *
+     *****************/
 
     /** One uploaded file, or null when none was sent in that field. */
     public function file(string $name): ?UploadedFile
@@ -150,17 +177,29 @@ final class Request
         return $this->files[$name] ?? null;
     }
 
+    /*******************
+     * REQUEST: HEADER *
+     *******************/
+
     /** One header (name in any case), or the default when it is missing. */
     public function header(string $name, string $default = ''): string
     {
         return $this->headers[strtolower($name)] ?? $default;
     }
 
-    /** True for requests to the JSON API under /api/v1/ (API-01). */
+    /*******************
+     * REQUEST: IS API *
+     *******************/
+
+    /** True for requests to the JSON API under /api/v1/. */
     public function isApi(): bool
     {
         return str_starts_with($this->path, '/api/');
     }
+
+    /*********************
+     * REQUEST: BASE URL *
+     *********************/
 
     /** The full address of the install, such as "https://example.org/chess". */
     public function baseUrl(): string
@@ -170,7 +209,9 @@ final class Request
         return $scheme . '://' . $this->host . $this->basePath;
     }
 
-    // --- Helpers for the untyped globals ---
+    /********************************************
+     * REQUEST: HELPERS FOR THE UNTYPED GLOBALS *
+     ********************************************/
 
     private static function stringValue(mixed $value): string
     {
@@ -181,8 +222,8 @@ final class Request
      * Keeps only plain string values; arrays such as "a[]=1" are dropped,
      * because no phpChess form uses them.
      *
-     * @param array<mixed> $values
-     * @return array<string, string>
+     * @param array<mixed> $values (PHPStan strict code check)
+     * @return array<string, string> (PHPStan strict code check)
      */
     private static function stringArray(array $values): array
     {

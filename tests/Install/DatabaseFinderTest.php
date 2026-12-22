@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************************************
+ * TESTS HOW THE INSTALLER FINDS THE DATABASE WITHOUT DATABASE SKILLS *
+ **********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Install;
@@ -10,7 +14,7 @@ use PhpChess\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests how the installer finds the database without database skills (A23).
+ * Tests how the installer finds the database without database skills.
  */
 final class DatabaseFinderTest extends TestCase
 {

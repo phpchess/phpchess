@@ -1,5 +1,9 @@
 <?php
 
+/*************************
+ * THE MEMBER'S OWN DATA *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Identity;
@@ -13,7 +17,7 @@ use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Play\GameRepository;
 
 /**
- * The member's own data (ID-11): a full export, and deleting the account.
+ * The member's own data: a full export, and deleting the account.
  *
  * The export is one JSON file with every row stored about the member
  * (OwnDataRepository lists the tables); secrets such as password hashes
@@ -22,17 +26,23 @@ use PhpChess\Infra\Play\GameRepository;
  * every personal row, and turns the account into "deleted-<id>" with no
  * email, so the finished games stay for the opponents without a name.
  * The last active admin can't delete their account.
+ *
+ * Used by Services.
  */
 final class OwnData
 {
     public function __construct(
-        private readonly OwnDataRepository $ownData,
-        private readonly UserRepository $users,
-        private readonly GameRepository $gameRepository,
-        private readonly GameEndings $endings,
-        private readonly Avatars $avatars,
+        private readonly OwnDataRepository $ownData, // a member's own data, for export and deletion
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly GameRepository $gameRepository, // the games and their moves (games and moves tables)
+        private readonly GameEndings $endings, // ends a game and writes its result (games, ratings, notices and tournament_pairings tables)
+        private readonly Avatars $avatars, // the profile pictures
     ) {
     }
+
+    /*************************
+     * OWN DATA: EXPORT JSON *
+     *************************/
 
     /** Everything stored about the member, as pretty JSON. */
     public function exportJson(int $userId, int $now): string
@@ -41,6 +51,10 @@ final class OwnData
 
         return (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
+
+    /****************************
+     * OWN DATA: DELETE ACCOUNT *
+     ****************************/
 
     /** Deletes the account after checking the password; throws ActionRefused otherwise. */
     public function deleteAccount(User $user, string $password, int $now): void

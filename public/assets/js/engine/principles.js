@@ -1,12 +1,16 @@
+/***************************************
+ * THE PRINCIPLES THE TUTOR ASKS ABOUT *
+ ***************************************/
+
 /**
- * The principles the tutor asks about (Tutor-10, A214, A215).
+ * The principles the tutor asks about.
  *
- * Each chapter band adds principles to the ones before (A214). A principle
+ * Each chapter band adds principles to the ones before. A principle
  * is asked about only where a simple check proves that it explains the
- * better move (A122): every check below compares the best move with the
+ * better move: every check below compares the best move with the
  * move the student played and answers yes only when the board shows it.
  * Principles without a check (outposts, Lucena, ...) are left out until
- * their lessons come (Tutor-12).
+ * their lessons come.
  *
  * Plain script, no modules: tutor.worker.js loads it with importScripts,
  * the game page as a classic script, the tests in Node. It needs
@@ -14,14 +18,19 @@
  * patternKindsOf, attackersOf, squaresAttackedBy, PIECE_VALUES).
  *
  * A check answers null (no) or { drawings, values }:
- *   drawings: what to show on the board (A213), each one of
+ *   drawings: what to show on the board, each one of
  *       { type: "arrow", from: "e2", to: "e4", kind: "good" | "threat" | "idea" | "alternative" }
  *       { type: "ring", square: "f3", kind: "good" | "threat" | "note" }
  *       { type: "area", squares: ["a1", ...] }   (the pawn's square, shaded)
  *   values: names for the text ({square}, {piece}, ...).
+ *
+ * Loaded by engine/tutor-opponent.js, engine/tutor.worker.js,
+ * src/Http/Web/Play/GameController.php and templates/play/game.php.
  */
 
-// ===== Which principles each band of chapters asks about (A214) =====
+/************************************************************************
+ * PRINCIPLES SCRIPT: WHICH PRINCIPLES EACH BAND OF CHAPTERS ASKS ABOUT *
+ ************************************************************************/
 
 /** Bands: from this chapter on, these principles join the ones before. */
 const PRINCIPLE_BANDS = [
@@ -42,7 +51,9 @@ function principlesForChapter(chapter) {
     return found;
 }
 
-// ===== When the tutor asks (A215) =====
+/******************************************
+ * PRINCIPLES SCRIPT: WHEN THE TUTOR ASKS *
+ ******************************************/
 
 /** A move this much worse than the best one is a clear swing (1.5 pawns). */
 const QUESTION_LEAST_LOSS = 150;
@@ -69,7 +80,9 @@ function isQuestionMoment(scores, playedMove) {
     return clearSwing && onlyGood;
 }
 
-// ===== Small board helpers =====
+/******************************************
+ * PRINCIPLES SCRIPT: SMALL BOARD HELPERS *
+ ******************************************/
 
 function squareName(square) {
     return "abcdefgh"[square % 8] + (Math.floor(square / 8) + 1);
@@ -187,7 +200,10 @@ function arrowOf(uci, kind) {
     return { type: "arrow", from: uci.slice(0, 2), to: uci.slice(2, 4), kind: kind };
 }
 
-// ===== The checks, one per principle =====
+/****************************************************
+ * PRINCIPLES SCRIPT: THE CHECKS, ONE PER PRINCIPLE *
+ ****************************************************/
+
 //
 // ctx: { board, side, best, played, afterBest, afterPlayed, ply }
 //   board: the student's position before the move (64 letters), side: the student's colour,
@@ -429,7 +445,9 @@ const PRINCIPLE_CHECKS = {
     },
 };
 
-// ===== Finding the principle and the question =====
+/*************************************************************
+ * PRINCIPLES SCRIPT: FINDING THE PRINCIPLE AND THE QUESTION *
+ *************************************************************/
 
 /**
  * The principle that explains why the best move was better than the move
@@ -476,7 +494,7 @@ function principleChoices(rightId, chapter, seed) {
     return choices;
 }
 
-/** The STOP letter a principle belongs to (A212). */
+/** The STOP letter a principle belongs to. */
 function principleLetter(id) {
     return { protect: "S", threat: "T", tactic: "O" }[id] || "P";
 }

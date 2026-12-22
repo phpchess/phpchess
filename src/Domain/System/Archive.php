@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************
+ * KEEPING THE DATABASE FAST WITHOUT LOSING HISTORY *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
@@ -9,7 +13,7 @@ use PhpChess\Infra\System\ArchiveRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Keeping the database fast without losing history (SCH-07, A42, A43).
+ * Keeping the database fast without losing history.
  *
  * Nothing is ever deleted because of its age. Instead:
  *   1. Every day the server times a few typical reads (check()). When the
@@ -25,6 +29,9 @@ use PhpChess\Infra\System\SettingsRepository;
  *
  * The file's first line says what it is: {"phpchess_archive":1,"before":"..."}.
  * Each other line is {"t":"<table>","r":{<row>}}.
+ *
+ * Used by WorkList, CommunityAdminController, PerformanceCheckJob, Kernel
+ * and Services.
  */
 final class Archive
 {
@@ -32,18 +39,20 @@ final class Archive
     public const int FORMAT_VERSION = 1;
 
     public function __construct(
-        private readonly ArchiveRepository $archive,
-        private readonly SettingsRepository $settings,
+        private readonly ArchiveRepository $archive, // the archived games
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
         private readonly string $archiveFolder,
     ) {
     }
 
-    // --- 1. Measuring ---
+    /******************
+     * ARCHIVE: CHECK *
+     ******************/
 
     /**
      * Times the typical reads, remembers the result and says whether they are too slow.
      *
-     * @return array{times: array<string, int>, slowest_ms: int, cutoff_ms: int, too_slow: bool}
+     * @return array{times: array<string, int>, slowest_ms: int, cutoff_ms: int, too_slow: bool} (PHPStan strict code check)
      */
     public function check(int $now): array
     {
@@ -57,10 +66,22 @@ final class Archive
         return ['times' => $times, 'slowest_ms' => $slowest, 'cutoff_ms' => $cutoff, 'too_slow' => $slowest > $cutoff];
     }
 
+    /**********************
+     * ARCHIVE: CUTOFF MS *
+     **********************/
+
+    /**
+     * How slow the database may get, in milliseconds, before archiving is
+     * suggested; at least 50.
+     */
     public function cutoffMs(): int
     {
         return max(50, $this->settings->getInt('archive.cutoff_ms', self::DEFAULT_CUTOFF_MS));
     }
+
+    /*************************
+     * ARCHIVE: IS SUGGESTED *
+     *************************/
 
     /** True when the last check found the database too slow (shown on the admin dashboard). */
     public function isSuggested(): bool
@@ -68,22 +89,28 @@ final class Archive
         return $this->settings->getBool('archive.too_slow');
     }
 
+    /********************
+     * ARCHIVE: PREVIEW *
+     ********************/
+
     /**
      * How many rows an archive before this date would hold, per table.
      *
-     * @return array<string, int>
+     * @return array<string, int> (PHPStan strict code check)
      */
     public function preview(string $beforeDate): array
     {
         return $this->archive->countOlderThan(self::checkedDate($beforeDate) . ' 00:00:00');
     }
 
-    // --- 2. Writing the file ---
+    /******************
+     * ARCHIVE: WRITE *
+     ******************/
 
     /**
      * Writes the archive file for rows older than the date; returns its path and row count.
      *
-     * @return array{path: string, rows: int}
+     * @return array{path: string, rows: int} (PHPStan strict code check)
      */
     public function write(string $beforeDate, int $now): array
     {
@@ -106,6 +133,10 @@ final class Archive
         return ['path' => $path, 'rows' => $rows];
     }
 
+    /**************************
+     * ARCHIVE: EXISTING FILE *
+     **************************/
+
     /** The archive file for a date, or '' when it hasn't been written. */
     public function existingFile(string $beforeDate): string
     {
@@ -114,7 +145,9 @@ final class Archive
         return is_file($path) ? $path : '';
     }
 
-    // --- 3. Removing the archived rows ---
+    /*******************
+     * ARCHIVE: REMOVE *
+     *******************/
 
     /** Removes the rows older than the date; refuses unless their archive file was written first. */
     public function remove(string $beforeDate): int
@@ -129,12 +162,14 @@ final class Archive
         return $removed;
     }
 
-    // --- 4. Reading a file back in ---
+    /********************
+     * ARCHIVE: RESTORE *
+     ********************/
 
     /**
      * Reads an archive file back into the database.
      *
-     * @return array{restored: int, skipped: int}
+     * @return array{restored: int, skipped: int} (PHPStan strict code check)
      */
     public function restore(string $path): array
     {
@@ -156,7 +191,7 @@ final class Archive
                 $skipped++;
                 continue;
             }
-            /** @var array<string, mixed> $row */
+            /** @var array<string, mixed> $row (PHPStan strict code check) */
             $row = $entry['r'];
             if ($this->archive->restoreRow($entry['t'], $row)) {
                 $restored++;
@@ -169,12 +204,18 @@ final class Archive
         return ['restored' => $restored, 'skipped' => $skipped];
     }
 
-    // --- Helpers ---
+    /************************
+     * ARCHIVE: HELPERS (2) *
+     ************************/
 
     private function fileFor(string $date): string
     {
         return $this->archiveFolder . '/archive-before-' . $date . '.jsonl.gz';
     }
+
+    /*************************
+     * ARCHIVE: CHECKED DATE *
+     *************************/
 
     /** A date as YYYY-MM-DD, or ActionRefused. */
     public static function checkedDate(string $date): string
@@ -186,10 +227,14 @@ final class Archive
         return $date;
     }
 
+    /********************
+     * ARCHIVE: HELPERS *
+     ********************/
+
     /**
      * One compact line of JSON.
      *
-     * @param array<string, mixed> $data
+     * @param array<string, mixed> $data (PHPStan strict code check)
      */
     private static function line(array $data): string
     {

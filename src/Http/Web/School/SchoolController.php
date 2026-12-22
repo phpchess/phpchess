@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************************
+ * SCHOOL MODE FOR TEACHERS, BEHIND THE SWITCH "SCHOOL MODE" *
+ *************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\School;
@@ -14,7 +18,7 @@ use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
- * School mode for teachers (SCH-02 to SCH-06), behind the switch "school mode" (K8).
+ * School mode for teachers, behind the switch "school mode".
  *
  * Addresses (Routes.php), teachers and admins:
  *   GET  /school                                my classes (admins: all), and a form for a new one
@@ -23,22 +27,29 @@ use PhpChess\Kernel\Services;
  *   POST /school/classes/{id}/students          create student accounts from a list of names
  *   POST /school/classes/{id}/members           add an existing account
  *   POST /school/classes/{id}/members/{user}/remove
- *   POST /school/classes/{id}/limit             "limit to the class" on or off (SCH-05)
+ *   POST /school/classes/{id}/limit             "limit to the class" on or off
  *   POST /school/classes/{id}/cards             print login cards (all students, or one)
  *   POST /school/classes/{id}/members/{user}/revoke-card
  *   POST /school/classes/{id}/members/{user}/password
- *   GET  /school/students/{user}/games          a student's games (SCH-06)
+ *   GET  /school/students/{user}/games          a student's games
  * And for everyone, so a student can scan a card (a short address, to fit a QR code):
  *   GET  /c/{token}, POST /c/{token}
+ *
+ * Called by the router.
  */
 final class SchoolController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
+    /******************************
+     * SCHOOL CONTROLLER: CLASSES *
+     ******************************/
+
+    /** Answers GET /school. */
     public function classes(Request $request): Response
     {
         $teacher = $this->pages->user();
@@ -48,6 +59,11 @@ final class SchoolController
         ]);
     }
 
+    /***********************************
+     * SCHOOL CONTROLLER: CREATE CLASS *
+     ***********************************/
+
+    /** Answers POST /school/classes. */
     public function createClass(Request $request): Response
     {
         try {
@@ -59,8 +75,14 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.class_created');
     }
 
+    /*********************************
+     * SCHOOL CONTROLLER: SHOW CLASS *
+     *********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers GET /school/classes/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function showClass(Request $request, array $parts): Response
     {
@@ -85,8 +107,14 @@ final class SchoolController
         ]);
     }
 
+    /***********************************
+     * SCHOOL CONTROLLER: ADD STUDENTS *
+     ***********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /school/classes/{id}/students.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addStudents(Request $request, array $parts): Response
     {
@@ -100,8 +128,14 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.students_created', ['count' => count($created)]);
     }
 
+    /*********************************
+     * SCHOOL CONTROLLER: ADD MEMBER *
+     *********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /school/classes/{id}/members.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addMember(Request $request, array $parts): Response
     {
@@ -115,8 +149,14 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.member_added');
     }
 
+    /************************************
+     * SCHOOL CONTROLLER: REMOVE MEMBER *
+     ************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /school/classes/{id}/members/{user}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function removeMember(Request $request, array $parts): Response
     {
@@ -130,8 +170,14 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.member_removed');
     }
 
+    /********************************
+     * SCHOOL CONTROLLER: SET LIMIT *
+     ********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /school/classes/{id}/limit.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function setLimit(Request $request, array $parts): Response
     {
@@ -145,11 +191,15 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.saved');
     }
 
+    /**********************************
+     * SCHOOL CONTROLLER: PRINT CARDS *
+     **********************************/
+
     /**
      * Makes new login cards and shows them ready to print. The cards exist
      * only on this page (only their hashes are stored), like any one-time link.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function printCards(Request $request, array $parts): Response
     {
@@ -189,8 +239,14 @@ final class SchoolController
         ]);
     }
 
+    /**********************************
+     * SCHOOL CONTROLLER: REVOKE CARD *
+     **********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /school/classes/{id}/members/{user}/revoke-card.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function revokeCard(Request $request, array $parts): Response
     {
@@ -204,8 +260,14 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.card_revoked');
     }
 
+    /***********************************
+     * SCHOOL CONTROLLER: SET PASSWORD *
+     ***********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /school/classes/{id}/members/{user}/password.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function setPassword(Request $request, array $parts): Response
     {
@@ -219,10 +281,14 @@ final class SchoolController
         return $this->pages->done($request, '/school/classes/' . $classId, 'school.password_set');
     }
 
+    /************************************
+     * SCHOOL CONTROLLER: STUDENT GAMES *
+     ************************************/
+
     /**
-     * A student's games, for their teacher (SCH-06).
+     * A student's games, for their teacher.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function studentGames(Request $request, array $parts): Response
     {
@@ -248,10 +314,14 @@ final class SchoolController
         ]);
     }
 
-    // --- Logging in with a card (SCH-04) ---
+    /**************************************
+     * SCHOOL CONTROLLER: SHOW CARD LOGIN *
+     **************************************/
 
     /**
-     * @param array<string, string> $parts
+     * Answers GET /c/{token}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function showCardLogin(Request $request, array $parts): Response
     {
@@ -262,8 +332,14 @@ final class SchoolController
         ]);
     }
 
+    /*********************************
+     * SCHOOL CONTROLLER: CARD LOGIN *
+     *********************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /c/{token}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function cardLogin(Request $request, array $parts): Response
     {

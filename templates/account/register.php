@@ -1,9 +1,16 @@
 <?php
+
+/*********************
+ * REGISTRATION FORM *
+ *********************/
+
 /**
- * Registration form (ID-01).
+ * Registration form.
  *
  * Variables: $username, $email (string, what was typed), $error (string),
  * $basePath, $csrfToken, $t.
+ *
+ * Shown by AccountController.
  */
 ?>
 

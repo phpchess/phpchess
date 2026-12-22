@@ -1,22 +1,28 @@
 <?php
 
+/************************************************
+ * ONE ACCOUNT, AS THE REST OF PHPCHESS SEES IT *
+ ************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Identity;
 
 /**
- * One account, as the rest of phpChess sees it (ID-07, ID-08).
+ * One account, as the rest of phpChess sees it.
  *
  * Built by the UserRepository from a row of the users table. The password
  * hash is not part of it: only the LoginService ever looks at passwords.
  *
- * States (ID-07), one field:
+ * States, one field:
  * - pending:  registered, waiting for email verification and/or admin approval
  * - active:   may log in
  * - disabled: blocked by an admin; may not log in
  * - archived: kept for its games and history; may not log in
  *
- * Roles (ID-08): admin, teacher, student, player.
+ * Roles: admin, teacher, student, player.
+ *
+ * Used in many places, among them WorkList, AccountService and LoginService.
  */
 final class User
 {
@@ -24,9 +30,9 @@ final class User
     public const string STATE_ACTIVE = 'active';
     public const string STATE_DISABLED = 'disabled';
     public const string STATE_ARCHIVED = 'archived';
-    /** Deleted by the member (ID-11): anonymised, never active again; not offered in admin lists. */
+    /** Deleted by the member: anonymised, never active again; not offered in admin lists. */
     public const string STATE_DELETED = 'deleted';
-    /** A computer player's account (CP-03, A53): never logs in, never listed; not offered in admin lists. */
+    /** A computer player's account: never logs in, never listed; not offered in admin lists. */
     public const string STATE_COMPUTER = 'computer';
 
     public const array STATES = [self::STATE_PENDING, self::STATE_ACTIVE, self::STATE_DISABLED, self::STATE_ARCHIVED];
@@ -51,11 +57,21 @@ final class User
     ) {
     }
 
+    /******************
+     * USER: IS ADMIN *
+     ******************/
+
+    /** True for an admin. */
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
     }
 
+    /*******************
+     * USER: IS ACTIVE *
+     *******************/
+
+    /** True when the account may be used. */
     public function isActive(): bool
     {
         return $this->state === self::STATE_ACTIVE;

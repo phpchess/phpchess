@@ -1,18 +1,22 @@
+/*****************************
+ * TUNING THE LADDER'S TUTOR *
+ *****************************/
+
 /**
- * Tuning the ladder's tutor (development only; Tutor-10, A198-A204).
+ * Tuning the ladder's tutor (development only).
  *
  * Plays tutor games in Node against computer players of the chapter's
  * strength, with the very files the phones run (GarboChess, our engine
  * helpers, the review's detectors, tutor-chooser.js), and prints per chapter
  * what the tutor did:
- *   - results from the student's side (A203: the gentle games should be won);
+ *   - results from the student's side (the gentle games should be won);
  *   - how level the game stayed (average and largest |score| after the
- *     tutor's moves; A199 aims at about one pawn);
+ *     tutor's moves; the aim is about one pawn);
  *   - deliberate moves per game, and how often the student found the reply;
- *   - resignations and draw offers (A204);
- *   - the time per tutor move (A198: the phone budget);
- *   - game length in moves: average, longest, how many past move 60 (A205);
- *   - how the tutor chose: level, chapter level (A206), blatant (A207), deliberate.
+ *   - resignations and draw offers;
+ *   - the time per tutor move (the phone budget);
+ *   - game length in moves: average, longest, how many past move 60;
+ *   - how the tutor chose: level, chapter level, blatant, deliberate.
  *
  * Any number in tutor-chooser.js can be tried without editing it:
  *   --set=TUTOR_OFFER_MOST_LOSS=400 --set=TUTOR_RESIGN_SCORE=-700
@@ -40,7 +44,9 @@ import { PLAYERS_FILE } from "./build-player-settings.mjs";
 
 const projectFolder = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-// ===== Command-line options =====
+/*******************************************
+ * TUNE TUTOR SCRIPT: COMMAND-LINE OPTIONS *
+ *******************************************/
 
 function option(name, fallback) {
     const found = process.argv.find((argument) => argument.startsWith("--" + name + "="));
@@ -48,14 +54,16 @@ function option(name, fallback) {
 }
 const chapters = option("chapters", "1,6,10,15,20").split(",").map(Number);
 const gamesPerChapter = Number(option("games", "6"));
-const depth = Math.min(5, Number(option("depth", "4")));   // never deeper than the phones (A198)
+const depth = Math.min(5, Number(option("depth", "4")));   // never deeper than the phones
 const jsonFile = option("json", "");
 const overrides = process.argv.filter((argument) => argument.startsWith("--set=")).map((argument) => argument.slice(6).split("="));
 
 // A game this long is stopped and counted as a draw.
 const MAX_PLIES = 200;
 
-// ===== The ladder's rules (copied from Ladder.php) =====
+/******************************************************************
+ * TUNE TUTOR SCRIPT: THE LADDER'S RULES (COPIED FROM LADDER.PHP) *
+ ******************************************************************/
 
 const NORMAL_START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const TUTOR_START_FENS = {
@@ -82,7 +90,9 @@ function isGentle(chapter, slot) {
     return chapter <= 10 && slot <= 3;
 }
 
-// ===== The engine with the tutor, numbers overridden =====
+/********************************************************************
+ * TUNE TUTOR SCRIPT: THE ENGINE WITH THE TUTOR, NUMBERS OVERRIDDEN *
+ ********************************************************************/
 
 /** tutor-chooser.js with "const NAME = value;" replaced for each --set. */
 function tutorCode() {
@@ -118,7 +128,9 @@ function loadTutorEngine() {
 
 const engine = loadTutorEngine();
 
-// ===== The student =====
+/**********************************
+ * TUNE TUTOR SCRIPT: THE STUDENT *
+ **********************************/
 
 const players = JSON.parse(readFileSync(PLAYERS_FILE, "utf8"));
 
@@ -128,7 +140,9 @@ function studentFor(chapter) {
     return players.reduce((best, player) => (Math.abs(player.elo - middle) < Math.abs(best.elo - middle) ? player : best));
 }
 
-// ===== One tutor game =====
+/*************************************
+ * TUNE TUTOR SCRIPT: ONE TUTOR GAME *
+ *************************************/
 
 function playTutorGame(chapter, slot) {
     const gameId = "tune-" + chapter + "-" + slot;
@@ -179,7 +193,7 @@ function playTutorGame(chapter, slot) {
             }
             const deliberateTurn = engine.isDeliberateTurn(gameId, tutorMoves, ply);
             const offers = deliberateTurn ? engine.findTeachingOffers(fen, scores, tutorThemes(chapter), depth) : [];
-            // When behind, the tutor plays like the chapter's computer player (A206),
+            // When behind, the tutor plays like the chapter's computer player,
             // here the same player as the student, capped at the tuning depth.
             const chapterMove = engine.tutorValue(scores[0]) <= 0 ? engine.decideMove(fen, tutorChapterSettings, gameId, ply, null).move : "";
             const blatant = engine.findBlatantMove(fen);
@@ -213,7 +227,9 @@ function playTutorGame(chapter, slot) {
     return facts;
 }
 
-// ===== The report =====
+/*********************************
+ * TUNE TUTOR SCRIPT: THE REPORT *
+ *********************************/
 
 function average(numbers) {
     return numbers.length === 0 ? 0 : numbers.reduce((sum, number) => sum + number, 0) / numbers.length;

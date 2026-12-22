@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************************
+ * THE PLAY PAGES THROUGH THE KERNEL, AS A BROWSER USES THEM *
+ *************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -13,8 +17,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The play pages through the Kernel, as a browser uses them (G-02 to G-22,
- * N-01, N-02, API-02, ADM-04): challenges, invite links, the board, moves,
+ * The play pages through the Kernel, as a browser uses them: challenges, invite links, the board, moves,
  * the stored notices and emails, the API and the admin's games page.
  */
 final class PlayPagesTest extends TestCase
@@ -38,7 +41,7 @@ final class PlayPagesTest extends TestCase
         }
     }
 
-    // --- Challenges (G-05, G-20) ---
+    // --- Challenges ---
 
     public function testAnOpenChallengeCanBeAcceptedOnlyOnce(): void
     {
@@ -75,18 +78,18 @@ final class PlayPagesTest extends TestCase
         $anna = $this->site->loggedInBrowser('anna');
         $anna->submit('/play', '/challenges', ['kind' => 'direct', 'opponent' => 'ben', 'colour' => 'random', 'days_per_move' => '3']);
 
-        // Players see it on the start page (A44); the notice is stored for push, email and admins.
+        // Players see it on the start page; the notice is stored for push, email and admins.
         $ben = $this->site->loggedInBrowser('ben');
         $home = $ben->get('/')->body;
         self::assertStringContainsString('Challenges for you', $home);
-        // A tile (A84): a micro board, the name, icons; random colours, so just the name.
+        // A tile: a micro board, the name, icons; random colours, so just the name.
         self::assertStringContainsString('<span class="tile-name">anna</span>', $home);
         self::assertStringContainsString('class="micro-board"', $home);
         $benId = (int) $this->site->users()->findByUsernameOrEmail('ben')?->id;
         self::assertSame(1, $this->play->noticeRepository()->countUnread($benId));
     }
 
-    // --- Invite links (G-21) ---
+    // --- Invite links ---
 
     public function testAnInviteLinkWorksOnceWithAQrCode(): void
     {
@@ -106,7 +109,7 @@ final class PlayPagesTest extends TestCase
         self::assertSame(404, $cleo->get($invitePath)->status);
     }
 
-    // --- The board and moves (G-02, G-04, G-10, K2) ---
+    // --- The board and moves ---
 
     public function testAGameIsPlayedThroughTheBoardPage(): void
     {
@@ -137,7 +140,7 @@ final class PlayPagesTest extends TestCase
         self::assertStringContainsString('/games/' . $gameId, $annaHome);
         self::assertStringContainsString('class="mini-board"', $annaHome);
 
-        // Ben waits for Anna: the game is under "My games (opponent to move)", not "Your move" (A44).
+        // Ben waits for Anna: the game is under "My games (opponent to move)", not "Your move".
         $benHome = $this->site->loggedInBrowser('ben')->get('/')->body;
         self::assertStringContainsString('No game is waiting for your move.', $benHome);
         self::assertStringContainsString('/games/' . $gameId, $benHome);
@@ -189,7 +192,7 @@ final class PlayPagesTest extends TestCase
         self::assertSame(404, $cleo->get('/games/watch')->status);
     }
 
-    // --- Notices and emails (G-10, N-01, N-02, A34) ---
+    // --- Notices and emails ---
 
     public function testAMoveWhileTheOpponentWatchesLiveMakesNoNotice(): void
     {
@@ -219,7 +222,7 @@ final class PlayPagesTest extends TestCase
         self::assertStringContainsString('/games/' . $gameId, array_values($emailsToBen)[0]->text);
     }
 
-    // --- API (API-02) ---
+    // --- API ---
 
     public function testTheGamesListUsesAnEtag(): void
     {
@@ -240,7 +243,7 @@ final class PlayPagesTest extends TestCase
         self::assertSame([['ply' => 1, 'uci' => 'd2d4', 'san' => 'd4']], $state['moves']);
     }
 
-    // --- Admin (ADM-04, A37) ---
+    // --- Admin ---
 
     public function testAnAdminAdjudicatesWithAReasonInTheAuditLog(): void
     {

@@ -1,6 +1,11 @@
 <?php
+
+/***********************************************
+ * THE SETTINGS OF A TOURNAMENT AS FORM FIELDS *
+ ***********************************************/
+
 /**
- * The settings of a tournament as form fields (T-01, A107), shared by the
+ * The settings of a tournament as form fields, shared by the
  * create page and the organiser's settings view.
  *
  * Easy first: name, format, pace and who may join are big buttons; every
@@ -10,6 +15,9 @@
  * or [] for a new tournament), $timeControls (list of string), $maximumDays (int),
  * $lockFormat (bool: true once players are paired), $calendarRounds (optional:
  * the planned rounds, TournamentCalendar::plan), $t, $template.
+ *
+ * Shown by templates/tournaments/create.php and
+ * templates/tournaments/manage.php.
  */
 
 use PhpChess\Domain\Tournament\TieBreaks;
@@ -73,9 +81,9 @@ $formatIcons = [
 
 <fieldset class="calendar-fields">
     <legend><?= $template->render('partials/icon', ['icon' => 'calendar']) ?><?= e($t->text('tournament.calendar')) ?></legend>
-    <?php // The calendar (A114, A115): a planned start, round days and break, rest days. ?>
+    <?php // The calendar: a planned start, round days and break, rest days.?>
     <?php
-    // The planned start: a date and a time in quarter hours (A120). Leaving the date empty means "no planned start".
+    // The planned start: a date and a time in quarter hours. Leaving the date empty means "no planned start".
     [$startDate, $startTime] = array_pad(explode('T', (string) $value('starts_at', '')), 2, '18:00');
     ?>
     <div class="form-row">
@@ -155,7 +163,7 @@ $formatIcons = [
         <input type="text" name="time_control" maxlength="20" value="<?= e((string) $value('time_control', '')) ?>" placeholder="10+5">
     </label>
     <h3><?= e($t->text('tournament.field.rules')) ?></h3>
-    <?php // Rule options (A113): the defaults are the A110 rules. A hidden "no" goes first, so an unticked box is saved as no. ?>
+    <?php // Rule options: the defaults are the usual rules. A hidden "no" goes first, so an unticked box is saved as no.?>
     <?php foreach (['forfeits_rated' => false, 'armageddon_higher_black' => true, 'withdrawal_removes' => true] as $field => $default) : ?>
         <input type="hidden" name="<?= e($field) ?>" value="no">
         <label class="checkbox"><input type="checkbox" name="<?= e($field) ?>" value="yes"<?= ((bool) $value($field, $default)) ? ' checked' : '' ?>> <?= e($t->text('tournament.field.' . $field)) ?></label>

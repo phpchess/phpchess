@@ -1,6 +1,11 @@
 <?php
+
+/**************************
+ * THE RULES OF THIS SITE *
+ **************************/
+
 /**
- * The rules of this site (A46), written from the admin's settings, so
+ * The rules of this site, written from the admin's settings, so
  * players always read the rules that apply now. The admin reaches the same
  * page from the play settings, to check what players will read.
  *
@@ -8,6 +13,8 @@
  * $maxLiveGamesPerPlayer, $maximumDays, $vacationDays, $openDays,
  * $directDays, $inviteDays, $deliveryWaitMs, $lagAllowanceMs,
  * $onlineSeconds (int), $abortRule (string), $basePath, $t.
+ *
+ * Shown by ChallengeController.
  */
 
 ?>

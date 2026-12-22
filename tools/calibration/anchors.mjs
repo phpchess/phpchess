@@ -1,8 +1,12 @@
+/**************************
+ * THE CALIBRATION LADDER *
+ **************************/
+
 /**
  * The calibration ladder: fixed reference players the characters are measured
  * against (development only).
  *
- * Feature CP-05, decision A51. The ladder runs from a random mover (fixed at
+ * The ladder runs from a random mover (fixed at
  * Elo 0, a common convention) up to GarboChess at full strength. Each rung is
  * an ordinary player-settings object, the same kind the characters use, so the
  * calibration plays exactly the code the phones run.
@@ -14,7 +18,9 @@
  * half-moves; without that, two exact players would repeat the same game.
  */
 
-// --- Shared pieces ---
+/*********************************
+ * ANCHORS SCRIPT: SHARED PIECES *
+ *********************************/
 
 const VARIED_BOOK = { maxPly: 8, variety: 1 };
 
@@ -48,7 +54,9 @@ function loose(depth, margin, guessElo) {
     };
 }
 
-// --- The ladder, weakest first ---
+/***************************
+ * ANCHORS SCRIPT: ANCHORS *
+ ***************************/
 
 export const ANCHORS = [
     // Elo 0 by definition: any legal move.
@@ -76,8 +84,16 @@ export const ANCHORS = [
     fullStrength(7, 2100),
 ];
 
+/********************************
+ * ANCHORS SCRIPT: FIXED ANCHOR *
+ ********************************/
+
 /** The anchor whose Elo is fixed; every other rating is measured from it. */
 export const FIXED_ANCHOR = { name: "random", elo: 0 };
+
+/***********************************
+ * ANCHORS SCRIPT: ANCHOR PAIRINGS *
+ ***********************************/
 
 /**
  * The pairings to play: each anchor against the next two up the ladder, so

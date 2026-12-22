@@ -1,5 +1,9 @@
 <?php
 
+/**************************************************
+ * THE PAIRING TABLES OF ROUND ROBIN AND KNOCKOUT *
+ **************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Tournament;
@@ -10,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The pairing tables of Round Robin and knockout (T-02, T-04, A100): the
+ * The pairing tables of Round Robin and knockout: the
  * Berger tables match FIDE's published tables, everyone meets everyone
  * exactly once (twice in a double round), odd numbers give one bye per
  * player, and the knockout bracket gives the byes to the top seeds.
@@ -43,7 +47,7 @@ final class PairingTablesTest extends TestCase
     }
 
     /**
-     * @return array<string, array{int}>
+     * @return array<string, array{int}> (PHPStan strict code check)
      */
     public static function playerCounts(): array
     {

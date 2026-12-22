@@ -1,5 +1,9 @@
 <?php
 
+/*****************
+ * A MICRO BOARD *
+ *****************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
@@ -7,7 +11,7 @@ namespace PhpChess\Http;
 use PhpChess\Domain\Chess\Position;
 
 /**
- * A micro board: a position as a 64 x 64 pixel icon (Look-1, decision A84).
+ * A micro board: a position as a 64 x 64 pixel icon.
  *
  * Each square is 8 x 8 pixels. A piece is only a 4 x 4 pixel mark in the
  * middle of its square: light for White, dark for Black. That is enough to
@@ -26,6 +30,10 @@ final class MicroBoard
     /** Pixels of a piece mark, and its distance from the square's edge. */
     private const int MARK = 4;
     private const int MARK_OFFSET = 2;
+
+    /********************
+     * MICRO BOARD: SVG *
+     ********************/
 
     /**
      * The SVG of the position, White at the bottom unless $blackAtBottom.

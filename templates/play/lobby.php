@@ -1,6 +1,11 @@
 <?php
+
+/****************************
+ * THE PLAY PAGE (TEMPLATE) *
+ ****************************/
+
 /**
- * The Play page (Look-1: A69, A70; G-05, G-16, G-20).
+ * The Play page.
  *
  * From top to bottom:
  * 1. three big tiles: Computer, Live, Correspondence. Each opens the new
@@ -22,9 +27,14 @@
  *   $timeControls (list of "5+3" texts), $correspondenceDays (list of int),
  *   $computerBands (array of name => [lowest, highest]), $ratingRanges (list of int),
  *   $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by ChallengeController.
  */
 
-// ===== Which choices the pop-up starts with =====
+/*************************************************************
+ * TEMPLATE PLAY LOBBY: WHICH CHOICES THE POP-UP STARTS WITH *
+ *************************************************************/
+
 $startsWithPerson = in_array($openPopUp, ['live', 'correspondence'], true);
 $startsLive = $openPopUp === 'live' && $timeControls !== [];
 $defaultDays = in_array($playDefaults['days_per_move'], $correspondenceDays, true)
@@ -84,7 +94,7 @@ if ($timeControls === []) {
         </div>
     </section>
 <?php endif; ?>
-<?php /* Statistics (later, Look-1 A70): a box here, like the news box above. */ ?>
+<?php /* Statistics (later): a box here, like the news box above. */ ?>
 
 <!-- ===== The new game pop-up ===== -->
 <dialog class="pop-up pop-up-large" id="new-game" aria-labelledby="new-game-title"<?= $openPopUp !== '' ? ' open' : '' ?>>

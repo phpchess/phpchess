@@ -1,12 +1,16 @@
 <?php
 
+/****************
+ * MIGRATION 22 *
+ ****************/
+
 /**
- * Migration 22: where the review's tutor sits (A223).
+ * Migration 22: where the review's tutor sits.
  *
  * user_preferences:
  * - review_tutor: above (the default) or below the board.
  *
- * Only adds a column, so every page keeps working before it runs (A54).
+ * Only adds a column, so every page keeps working before it runs.
  */
 
 declare(strict_types=1);

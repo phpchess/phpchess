@@ -1,5 +1,9 @@
 <?php
 
+/***********************
+ * THE LADDER'S TABLES *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Ladder;
@@ -8,7 +12,7 @@ use PhpChess\Domain\Ladder\ChapterProgress;
 use PhpChess\Infra\Repository;
 
 /**
- * The ladder's tables (Tutor-9, migration 17, A186, A187).
+ * The ladder's tables (migration 17).
  *
  * ladder_puzzles   the puzzles of each chapter, in order
  * ladder_lessons   which study board fills which lesson slot
@@ -16,15 +20,19 @@ use PhpChess\Infra\Repository;
  *
  * A puzzle row is returned as an array:
  * {id, chapter, position, fen, moves (list of UCI), rating, themes (list), source}.
+ *
+ * Used by LadderBook and Services.
  */
 final class LadderRepository extends Repository
 {
-    // ===== Puzzles =====
+    /******************************
+     * LADDER REPOSITORY: PUZZLES *
+     ******************************/
 
     /**
      * A chapter's puzzles in order.
      *
-     * @return list<array{id: int, chapter: int, position: int, fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}>
+     * @return list<array{id: int, chapter: int, position: int, fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}> (PHPStan strict code check)
      */
     public function puzzles(int $chapter): array
     {
@@ -36,10 +44,14 @@ final class LadderRepository extends Repository
         return array_map(self::puzzleOf(...), $rows);
     }
 
+    /*****************************
+     * LADDER REPOSITORY: PUZZLE *
+     *****************************/
+
     /**
      * One puzzle of a chapter by its position, or null.
      *
-     * @return array{id: int, chapter: int, position: int, fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}|null
+     * @return array{id: int, chapter: int, position: int, fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}|null (PHPStan strict code check)
      */
     public function puzzle(int $chapter, int $position): ?array
     {
@@ -51,10 +63,14 @@ final class LadderRepository extends Repository
         return $row === null ? null : self::puzzleOf($row);
     }
 
+    /************************************
+     * LADDER REPOSITORY: PUZZLE COUNTS *
+     ************************************/
+
     /**
      * How many puzzles each chapter has: chapter => count (chapters without any are left out).
      *
-     * @return array<int, int>
+     * @return array<int, int> (PHPStan strict code check)
      */
     public function puzzleCounts(): array
     {
@@ -66,11 +82,15 @@ final class LadderRepository extends Repository
         return $counts;
     }
 
+    /**************************************
+     * LADDER REPOSITORY: REPLACE PUZZLES *
+     **************************************/
+
     /**
      * Replaces a chapter's puzzles with these, numbered 1, 2, 3 ...
      * (the admin's "pick again", and the first fill).
      *
-     * @param list<array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}> $puzzles
+     * @param list<array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}> $puzzles (PHPStan strict code check)
      */
     public function replacePuzzles(int $chapter, array $puzzles): void
     {
@@ -84,10 +104,14 @@ final class LadderRepository extends Repository
         });
     }
 
+    /*********************************
+     * LADDER REPOSITORY: ADD PUZZLE *
+     *********************************/
+
     /**
-     * Adds one puzzle at the end of a chapter (an admin's own, A186).
+     * Adds one puzzle at the end of a chapter (an admin's own).
      *
-     * @param array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} $puzzle
+     * @param array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} $puzzle (PHPStan strict code check)
      */
     public function addPuzzle(int $chapter, array $puzzle): void
     {
@@ -100,6 +124,10 @@ final class LadderRepository extends Repository
         });
     }
 
+    /************************************
+     * LADDER REPOSITORY: REMOVE PUZZLE *
+     ************************************/
+
     /**
      * Removes one puzzle. The positions after it keep their numbers, so a
      * player's solved puzzles still point at the same puzzles.
@@ -109,14 +137,16 @@ final class LadderRepository extends Repository
         $this->database->run('DELETE FROM ' . $this->table('ladder_puzzles') . ' WHERE chapter = ? AND position = ?', [$chapter, $position]);
     }
 
-    // ===== Lessons =====
+    /******************************
+     * LADDER REPOSITORY: LESSONS *
+     ******************************/
 
     /**
      * A chapter's lessons: slot => the lesson. A lesson is either a study
      * board (board_id, trainer '') or the piece trainer (trainer = the piece,
-     * board_id 0, A194).
+     * board_id 0).
      *
-     * @return array<int, array{board_id: int, trainer: string}>
+     * @return array<int, array{board_id: int, trainer: string}> (PHPStan strict code check)
      */
     public function lessons(int $chapter): array
     {
@@ -128,6 +158,10 @@ final class LadderRepository extends Repository
         return $lessons;
     }
 
+    /*********************************
+     * LADDER REPOSITORY: SET LESSON *
+     *********************************/
+
     /** Puts a lesson into a slot: a study board, or the trainer for a piece (an earlier one there is replaced). */
     public function setLesson(int $chapter, int $slot, int $boardId, string $trainer = ''): void
     {
@@ -138,10 +172,19 @@ final class LadderRepository extends Repository
         );
     }
 
+    /************************************
+     * LADDER REPOSITORY: REMOVE LESSON *
+     ************************************/
+
+    /** Empties one lesson slot of a chapter. */
     public function removeLesson(int $chapter, int $slot): void
     {
         $this->database->run('DELETE FROM ' . $this->table('ladder_lessons') . ' WHERE chapter = ? AND slot = ?', [$chapter, $slot]);
     }
+
+    /*************************************
+     * LADDER REPOSITORY: HAS ANY LESSON *
+     *************************************/
 
     /** True when some chapter has a lesson already (the samples are added only once). */
     public function hasAnyLesson(): bool
@@ -149,12 +192,14 @@ final class LadderRepository extends Repository
         return $this->database->fetchValue('SELECT 1 FROM ' . $this->table('ladder_lessons') . ' LIMIT 1') !== null;
     }
 
-    // ===== Progress =====
+    /**********************************
+     * LADDER REPOSITORY: PROGRESS OF *
+     **********************************/
 
     /**
      * A player's progress in every chapter they started: chapter => progress.
      *
-     * @return array<int, ChapterProgress>
+     * @return array<int, ChapterProgress> (PHPStan strict code check)
      */
     public function progressOf(int $userId): array
     {
@@ -175,11 +220,19 @@ final class LadderRepository extends Repository
         return $progress;
     }
 
+    /***************************************
+     * LADDER REPOSITORY: CHAPTER PROGRESS *
+     ***************************************/
+
     /** A player's progress in one chapter; an empty one when they haven't started it. */
     public function chapterProgress(int $userId, int $chapter): ChapterProgress
     {
         return $this->progressOf($userId)[$chapter] ?? new ChapterProgress($chapter);
     }
+
+    /************************************
+     * LADDER REPOSITORY: SAVE PROGRESS *
+     ************************************/
 
     /** Saves a player's progress in one chapter. */
     public function saveProgress(int $userId, ChapterProgress $progress): void
@@ -199,7 +252,9 @@ final class LadderRepository extends Repository
         );
     }
 
-    // ===== Tutor games (Tutor-10, A197) =====
+    /*************************************
+     * LADDER REPOSITORY: ADD TUTOR GAME *
+     *************************************/
 
     /** Marks a new game as tutor game $slot of a chapter. */
     public function addTutorGame(int $gameId, int $userId, int $chapter, int $slot): void
@@ -210,10 +265,14 @@ final class LadderRepository extends Repository
         );
     }
 
+    /*********************************
+     * LADDER REPOSITORY: TUTOR GAME *
+     *********************************/
+
     /**
      * The tutor-game row of a game, or null when it is not a tutor game.
      *
-     * @return array{game_id: int, user_id: int, chapter: int, slot: int}|null
+     * @return array{game_id: int, user_id: int, chapter: int, slot: int}|null (PHPStan strict code check)
      */
     public function tutorGame(int $gameId): ?array
     {
@@ -225,10 +284,14 @@ final class LadderRepository extends Repository
         return $row === null ? null : self::tutorGameOf($row);
     }
 
+    /*************************************
+     * LADDER REPOSITORY: TUTOR GAMES OF *
+     *************************************/
+
     /**
      * A player's tutor games in one chapter, newest first.
      *
-     * @return list<array{game_id: int, user_id: int, chapter: int, slot: int}>
+     * @return list<array{game_id: int, user_id: int, chapter: int, slot: int}> (PHPStan strict code check)
      */
     public function tutorGamesOf(int $userId, int $chapter): array
     {
@@ -240,9 +303,13 @@ final class LadderRepository extends Repository
         return array_map(self::tutorGameOf(...), $rows);
     }
 
+    /******************************
+     * LADDER REPOSITORY: HELPERS *
+     ******************************/
+
     /**
-     * @param array<string, mixed> $row
-     * @return array{game_id: int, user_id: int, chapter: int, slot: int}
+     * @param array<string, mixed> $row (PHPStan strict code check)
+     * @return array{game_id: int, user_id: int, chapter: int, slot: int} (PHPStan strict code check)
      */
     private static function tutorGameOf(array $row): array
     {
@@ -254,9 +321,11 @@ final class LadderRepository extends Repository
         ];
     }
 
-    // ===== Helpers =====
+    /**********************************
+     * LADDER REPOSITORY: HELPERS (2) *
+     **********************************/
 
-    /** @param array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} $puzzle */
+    /** @param array{fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} $puzzle (PHPStan strict code check) */
     private function insertPuzzle(int $chapter, int $position, array $puzzle): void
     {
         $this->database->run(
@@ -269,8 +338,8 @@ final class LadderRepository extends Repository
     }
 
     /**
-     * @param array<string, mixed> $row
-     * @return array{id: int, chapter: int, position: int, fen: string, moves: list<string>, rating: int, themes: list<string>, source: string}
+     * @param array<string, mixed> $row (PHPStan strict code check)
+     * @return array{id: int, chapter: int, position: int, fen: string, moves: list<string>, rating: int, themes: list<string>, source: string} (PHPStan strict code check)
      */
     private static function puzzleOf(array $row): array
     {
@@ -291,7 +360,7 @@ final class LadderRepository extends Repository
     /**
      * "3,7,12" => [3, 7, 12].
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function numbers(mixed $text): array
     {

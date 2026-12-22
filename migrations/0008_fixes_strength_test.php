@@ -1,17 +1,21 @@
 <?php
 
+/***************
+ * MIGRATION 8 *
+ ***************/
+
 /**
- * Migration 8: fixes chunk Play-3 (Tutor-1 strength test, Engine-2 computer move delay).
+ * Migration 8: fixes (strength test, computer move delay).
  *
  * user_preferences:
  * - strength_band:       the band from the strength test (a key of
  *                        Ratings::STRENGTH_BANDS), NULL until a test is done.
- * - strength_tested_at:  when the last test was finished (one test per 30 days, A60).
+ * - strength_tested_at:  when the last test was finished (one test per 30 days).
  * - strength_test_offered: 1 once the pop-up after the first login was shown.
  * - computer_delay:      how long computer players wait before moving
- *                        (none, short, normal, long; A65).
+ *                        (none, short, normal, long).
  *
- * Only adds columns, so login and the admin pages keep working before it runs (A54).
+ * Only adds columns, so login and the admin pages keep working before it runs.
  */
 
 declare(strict_types=1);

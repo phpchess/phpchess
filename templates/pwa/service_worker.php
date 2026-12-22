@@ -1,28 +1,35 @@
 <?php
+
+/******************************************
+ * THE SERVICE WORKER, SENT BY GET /SW.JS *
+ ******************************************/
+
 /**
- * The service worker (UI-05, UI-08, N-03), sent by GET /sw.js.
+ * The service worker, sent by GET /sw.js.
  *
  * A service worker is a script the browser keeps for the site and runs on
  * its own, even with no page open. phpChess uses it for three things:
  *
- *   1. Offline viewing (UI-08). Pages the member opened (start page, game
+ *   1. Offline viewing. Pages the member opened (start page, game
  *      list, games) are kept in a cache. With no connection, the kept copy
  *      is shown; without one, the offline page. Pages are always asked from
  *      the server first, so a member never sees an old page while online.
  *      Files under /assets/ change only with a new version, so the cache
  *      answers them first.
- *   2. Push (N-03): shows the message the server sent, sets the app badge
+ *   2. Push: shows the message the server sent, sets the app badge
  *      (the number of games waiting for the member's move), and opens the
  *      right page when the member taps the message.
  *   3. Keeping itself up to date: a new version replaces the old caches.
  *
- * Only this site's own addresses are cached or fetched (K9).
+ * Only this site's own addresses are cached or fetched.
  * It is served by a route (not as a file under /assets/), so it may look
  * after every page of the install. It finds the install's base path from
  * its own scope.
  *
  * Variables: $cacheName (string, from AssetVersion: the version and a
- * fingerprint of the asset files, only letters, digits, dots and dashes; Core-5).
+ * fingerprint of the asset files, only letters, digits, dots and dashes).
+ *
+ * Shown by AppController.
  */
 ?>
 'use strict';

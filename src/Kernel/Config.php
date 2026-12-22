@@ -1,5 +1,9 @@
 <?php
 
+/*******************************
+ * THE INSTALL'S CONFIGURATION *
+ *******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -15,7 +19,10 @@ use RuntimeException;
  * database (System module), changed from the admin pages.
  *
  * "installed" is false while the installer is still running and true once it
- * has locked itself (INS-06).
+ * has locked itself.
+ *
+ * Used by UnsafeStateCheck, Database, InstallerController, Kernel and
+ * Services.
  */
 final class Config
 {
@@ -34,13 +41,19 @@ final class Config
         }
     }
 
-    // --- Reading and writing the file ---
+    /*********************
+     * CONFIG: FILE PATH *
+     *********************/
 
     /** The path of the config file inside an install. */
     public static function filePath(string $appRoot): string
     {
         return $appRoot . '/config/config.php';
     }
+
+    /****************
+     * CONFIG: LOAD *
+     ****************/
 
     /** Reads config/config.php, or returns null when the file doesn't exist yet. */
     public static function load(string $appRoot): ?self
@@ -58,10 +71,14 @@ final class Config
         return self::fromArray($values);
     }
 
+    /**********************
+     * CONFIG: FROM ARRAY *
+     **********************/
+
     /**
      * Builds the config from the array in the file; missing values get defaults.
      *
-     * @param array<mixed> $values
+     * @param array<mixed> $values (PHPStan strict code check)
      */
     public static function fromArray(array $values): self
     {
@@ -77,6 +94,10 @@ final class Config
         );
     }
 
+    /******************************
+     * CONFIG: WITH INSTALL STATE *
+     ******************************/
+
     /** Returns a copy with other values for the installer's state. */
     public function withInstallState(bool $installed, string $installerOwnerHash): self
     {
@@ -91,6 +112,10 @@ final class Config
             $installerOwnerHash,
         );
     }
+
+    /****************************
+     * CONFIG: TO FILE CONTENTS *
+     ****************************/
 
     /** The text of config/config.php for these values. */
     public function toFileContents(): string
@@ -114,8 +139,12 @@ final class Config
             . 'return ' . var_export($values, true) . ";\n";
     }
 
+    /*******************
+     * CONFIG: HELPERS *
+     *******************/
+
     /**
-     * @param array<mixed> $values
+     * @param array<mixed> $values (PHPStan strict code check)
      */
     private static function text(array $values, string $name, string $default): string
     {

@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * RATINGS PER SPEED *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Rating;
@@ -10,22 +14,22 @@ use PhpChess\Infra\Rating\RatingRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Ratings per speed (R-01 to R-05, A30, contract K4).
+ * Ratings per speed.
  *
  * Called by GameEndings::finishLocked() inside its transaction, after the result is
  * written. A rating is applied once per game and player: the history row is
  * written first, and when it already exists (rating_history is unique per
- * game and user) nothing changes. Unrated games (R-05) and aborted games
+ * game and user) nothing changes. Unrated games and aborted games
  * never change a rating, whichever way they end.
  *
- * Start value: the admin setting rating.start_value (default 600, A30), or
+ * Start value: the admin setting rating.start_value (default 600), or
  * the strength band the player chose at registration.
  */
 final class Ratings
 {
     public const int DEFAULT_START_VALUE = 600;
 
-    /** The self-rating bands offered at registration (A30), with their start ratings. "unknown" and "newbie" use the admin's start value. */
+    /** The self-rating bands offered at registration, with their start ratings. "unknown" and "newbie" use the admin's start value. */
     public const array STRENGTH_BANDS = [
         'unknown' => 0,
         'newbie' => 0,
@@ -36,14 +40,16 @@ final class Ratings
     ];
 
     public function __construct(
-        private readonly RatingRepository $ratings,
-        private readonly SettingsRepository $settings,
+        private readonly RatingRepository $ratings, // ratings and their history (ratings and rating_history tables)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
     ) {
     }
 
-    // --- After a game ---
+    /******************************
+     * RATINGS: APPLY GAME RESULT *
+     ******************************/
 
-    /** Applies the result of a finished game to both players' ratings, once (K4). */
+    /** Applies the result of a finished game to both players' ratings, once. */
     public function applyGameResult(Game $game, string $result, int $now): void
     {
         if (!$game->isRated || $result === Game::RESULT_ABORTED) {
@@ -81,18 +87,24 @@ final class Ratings
         }
     }
 
-    // --- Start values ---
+    /************************
+     * RATINGS: START VALUE *
+     ************************/
 
-    /** The admin's start value for new players (A30). */
+    /** The admin's start value for new players. */
     public function startValue(): int
     {
         return $this->settings->getInt('rating.start_value', self::DEFAULT_START_VALUE);
     }
 
+    /********************************
+     * RATINGS: SET START FROM BAND *
+     ********************************/
+
     /**
-     * Sets a new player's start rating at every speed from the band chosen at registration (A30).
+     * Sets a new player's start rating at every speed from the band chosen at registration.
      *
-     * @param list<string> $speeds
+     * @param list<string> $speeds (PHPStan strict code check)
      */
     public function setStartFromBand(int $userId, string $band, array $speeds = [Game::SPEED_CORRESPONDENCE]): void
     {
@@ -103,8 +115,12 @@ final class Ratings
         }
     }
 
+    /********************************
+     * RATINGS: SET START FROM TEST *
+     ********************************/
+
     /**
-     * Uses the strength test's band (Tutor-1) as the start rating at every speed
+     * Uses the strength test's band as the start rating at every speed
      * where the player has not played yet; played speeds keep their rating.
      */
     public function setStartFromTest(int $userId, string $band): void
@@ -116,13 +132,15 @@ final class Ratings
         }
     }
 
-    // --- Showing a rating ---
+    /*************************
+     * RATINGS: SHOWN RATING *
+     *************************/
 
     /**
      * What to show for a player's rating at a speed: the number, "provisional"
-     * (shown with a "?"), or nothing for a newbie (fewer than 3 games, A30).
+     * (shown with a "?"), or nothing for a newbie (fewer than 3 games).
      *
-     * @return array{rating: int, games_played: int, is_newbie: bool, is_provisional: bool}
+     * @return array{rating: int, games_played: int, is_newbie: bool, is_provisional: bool} (PHPStan strict code check)
      */
     public function shownRating(int $userId, string $speed): array
     {

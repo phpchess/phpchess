@@ -1,5 +1,9 @@
+/*************************************
+ * THE INSTALLABLE APP ON EVERY PAGE *
+ *************************************/
+
 /**
- * The installable app on every page (UI-05).
+ * The installable app on every page.
  *
  * - Registers the service worker (GET /sw.js), which keeps pages for
  *   offline viewing and shows push messages (templates/pwa/service_worker.php).
@@ -9,15 +13,19 @@
  *   waiting for the member's move (body data-my-move-count), where the
  *   browser supports it.
  * - Fills a time-zone field marked data-fill-time-zone with the browser's
- *   own time zone, when it is still "UTC" (the notification settings, N-04).
+ *   own time zone, when it is still "UTC" (the notification settings).
  *
- * Nothing here talks to any other site (K9).
+ * Nothing here talks to any other site.
+ *
+ * Loaded by templates/layout.php.
  */
 
 const body = document.body;
 const basePath = body.dataset.basePath || '';
 
-// --- The service worker ---
+/**************************************
+ * INSTALL SCRIPT: THE SERVICE WORKER *
+ **************************************/
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(basePath + '/sw.js', {scope: basePath + '/'}).catch(() => {
@@ -25,8 +33,11 @@ if ('serviceWorker' in navigator) {
     });
 }
 
-// --- Nobody logged in: forget the saved pages ---
-// School tablets are shared (Login-8): after a logout, the next pupil must not
+/************************************************************
+ * INSTALL SCRIPT: NOBODY LOGGED IN: FORGET THE SAVED PAGES *
+ ************************************************************/
+
+// School tablets are shared: after a logout, the next pupil must not
 // read the last one's games offline. Assets stay; only kept pages go.
 
 if (body.dataset.member === 'no' && 'caches' in window) {
@@ -35,7 +46,9 @@ if (body.dataset.member === 'no' && 'caches' in window) {
     )).catch(() => undefined);
 }
 
-// --- The app badge ---
+/*********************************
+ * INSTALL SCRIPT: THE APP BADGE *
+ *********************************/
 
 const myMoveCount = parseInt(body.dataset.myMoveCount || '0', 10);
 if ('setAppBadge' in navigator) {
@@ -43,7 +56,9 @@ if ('setAppBadge' in navigator) {
     badge.catch(() => undefined);
 }
 
-// --- The time zone in the notification settings ---
+/**************************************************************
+ * INSTALL SCRIPT: THE TIME ZONE IN THE NOTIFICATION SETTINGS *
+ **************************************************************/
 
 const timeZoneField = document.querySelector('[data-fill-time-zone]');
 if (timeZoneField instanceof HTMLInputElement && timeZoneField.value === 'UTC') {

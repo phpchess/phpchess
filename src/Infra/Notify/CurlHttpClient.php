@@ -1,5 +1,9 @@
 <?php
 
+/********************************************************************
+ * A VERY SMALL HTTP CLIENT ON PHP'S CURL, FOR THE WEB-PUSH LIBRARY *
+ ********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Notify;
@@ -10,18 +14,25 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * A very small HTTP client on PHP's curl, for the web-push library (N-03).
+ * A very small HTTP client on PHP's curl, for the web-push library.
  *
  * web-push hands over a finished request (address, headers, encrypted
  * body); this class sends it with curl and returns the answer. It is the
  * only place in phpChess that opens a connection to another server, and it
- * is only used while the "push notifications" switch is on (K9).
- * Our own class instead of Guzzle keeps the dependencies small (A16).
+ * is only used while the "push notifications" switch is on.
+ * Our own class instead of Guzzle keeps the dependencies small.
+ *
+ * Used by WebPushSender.
  */
 final class CurlHttpClient implements ClientInterface
 {
     private const int TIMEOUT_SECONDS = 10;
 
+    /**********************************
+     * CURL HTTP CLIENT: SEND REQUEST *
+     **********************************/
+
+    /** Sends the request and returns the answer. */
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $headers = [];

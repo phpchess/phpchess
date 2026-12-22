@@ -1,5 +1,9 @@
 <?php
 
+/*************************
+ * THE NEWSLETTER TABLES *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Content;
@@ -7,14 +11,20 @@ namespace PhpChess\Infra\Content;
 use PhpChess\Infra\Repository;
 
 /**
- * The newsletter tables (ADM-07): newsletters and newsletter_recipients.
+ * The newsletter tables: newsletters and newsletter_recipients.
  *
  * Writing a newsletter puts one row per recipient in the queue; the
- * newsletter job sends a few each run (A41) and marks them sent, so a
+ * newsletter job sends a few each run and marks them sent, so a
  * second run never sends the same one again.
+ *
+ * Used by NewsletterJob, Kernel and Services.
  */
 final class NewsletterRepository extends Repository
 {
+    /*******************************************
+     * NEWSLETTER REPOSITORY: CREATE AND QUEUE *
+     *******************************************/
+
     /** Saves a newsletter and queues it for every active member with an email address; returns the number queued. */
     public function createAndQueue(string $subject, string $body, int $adminId, int $now): int
     {
@@ -33,10 +43,14 @@ final class NewsletterRepository extends Repository
         });
     }
 
+    /***************************************
+     * NEWSLETTER REPOSITORY: NEXT TO SEND *
+     ***************************************/
+
     /**
      * The next letters to send: newsletter and recipient address.
      *
-     * @return list<array{newsletter_id: int, user_id: int, email: string, subject: string, body: string}>
+     * @return list<array{newsletter_id: int, user_id: int, email: string, subject: string, body: string}> (PHPStan strict code check)
      */
     public function nextToSend(int $limit): array
     {
@@ -56,6 +70,11 @@ final class NewsletterRepository extends Repository
         ], $rows);
     }
 
+    /************************************
+     * NEWSLETTER REPOSITORY: MARK SENT *
+     ************************************/
+
+    /** Notes that this member got the newsletter. */
     public function markSent(int $newsletterId, int $userId, int $now): void
     {
         $this->database->run(
@@ -64,10 +83,14 @@ final class NewsletterRepository extends Repository
         );
     }
 
+    /***********************************
+     * NEWSLETTER REPOSITORY: LIST ALL *
+     ***********************************/
+
     /**
      * The newsletters, newest first, with how many are sent and waiting.
      *
-     * @return list<array{id: int, subject: string, created_at: string, sent: int, waiting: int}>
+     * @return list<array{id: int, subject: string, created_at: string, sent: int, waiting: int}> (PHPStan strict code check)
      */
     public function listAll(int $limit = 50): array
     {

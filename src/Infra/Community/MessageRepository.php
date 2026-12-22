@@ -1,5 +1,9 @@
 <?php
 
+/**********************
+ * THE MESSAGES TABLE *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Community;
@@ -7,13 +11,20 @@ namespace PhpChess\Infra\Community;
 use PhpChess\Infra\Repository;
 
 /**
- * The messages table: direct messages between two members (C-04).
+ * The messages table: direct messages between two members.
  *
  * A conversation is all messages between the same two members, in order.
  * A message is unread until the recipient opens the conversation.
+ *
+ * Used by Messages and Services.
  */
 final class MessageRepository extends Repository
 {
+    /***************************
+     * MESSAGE REPOSITORY: ADD *
+     ***************************/
+
+    /** Stores a message and returns its id. */
     public function add(int $fromUserId, int $toUserId, string $body, int $now): int
     {
         $this->database->run(
@@ -24,11 +35,15 @@ final class MessageRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /************************************
+     * MESSAGE REPOSITORY: CONVERSATION *
+     ************************************/
+
     /**
      * The messages between two members after a given id, oldest first
      * (at most the newest $limit).
      *
-     * @return list<array{id: int, from_user_id: int, body: string, created_at: string, is_read: bool}>
+     * @return list<array{id: int, from_user_id: int, body: string, created_at: string, is_read: bool}> (PHPStan strict code check)
      */
     public function conversation(int $userId, int $otherUserId, int $afterId = 0, int $limit = 100): array
     {
@@ -50,11 +65,15 @@ final class MessageRepository extends Repository
         return array_reverse($messages);
     }
 
+    /****************************************
+     * MESSAGE REPOSITORY: CONVERSATIONS OF *
+     ****************************************/
+
     /**
      * A member's conversations, newest first: the other member, the last
      * message and how many are unread.
      *
-     * @return list<array{other_id: int, other_username: string, last_body: string, last_at: string, unread: int}>
+     * @return list<array{other_id: int, other_username: string, last_body: string, last_at: string, unread: int}> (PHPStan strict code check)
      */
     public function conversationsOf(int $userId, int $limit = 50): array
     {
@@ -86,6 +105,11 @@ final class MessageRepository extends Repository
         return $conversations;
     }
 
+    /************************************
+     * MESSAGE REPOSITORY: COUNT UNREAD *
+     ************************************/
+
+    /** How many messages this member has not read. */
     public function countUnread(int $userId): int
     {
         return self::intOf($this->database->fetchValue(
@@ -93,6 +117,10 @@ final class MessageRepository extends Repository
             [$userId],
         ));
     }
+
+    /*********************************
+     * MESSAGE REPOSITORY: MARK READ *
+     *********************************/
 
     /** Marks the messages from $otherUserId to $userId as read (the conversation was opened). */
     public function markRead(int $userId, int $otherUserId, int $now): void
@@ -102,6 +130,10 @@ final class MessageRepository extends Repository
             [self::dateTime($now), $userId, $otherUserId],
         );
     }
+
+    /****************************************
+     * MESSAGE REPOSITORY: COUNT SENT SINCE *
+     ****************************************/
 
     /** How many messages a member sent since a time (the sending limit). */
     public function countSentSince(int $userId, int $since): int

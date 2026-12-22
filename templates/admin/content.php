@@ -1,11 +1,18 @@
 <?php
+
+/***********
+ * CONTENT *
+ ***********/
+
 /**
- * Content (ADM-05): news, server messages, tips of the day, FAQ entries
+ * Content: news, server messages, tips of the day, FAQ entries
  * and static pages. Each kind has its list (each item opens to edit) and
  * a form for a new one. The text is plain text; blank lines make paragraphs.
  *
  * Variables: $itemsByKind (array of kind => list of content items), $kinds (list of string),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by CommunityAdminController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

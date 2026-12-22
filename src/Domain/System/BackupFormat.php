@@ -1,11 +1,15 @@
 <?php
 
+/****************************************************
+ * THE TEXT OF A DATABASE BACKUP FILE, LINE BY LINE *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
 
 /**
- * The text of a database backup file, line by line (A170).
+ * The text of a database backup file, line by line.
  *
  * A backup is a plain SQL file that phpMyAdmin can import into an empty
  * database. phpChess writes it in a strict shape, so that it can also read
@@ -28,6 +32,8 @@ namespace PhpChess\Domain\System;
  * are, NULL as NULL, simple text in single quotes, and any text with quotes,
  * backslashes, line breaks or other special characters as a hex number
  * (0x616E6E61 is 'anna'). MySQL and MariaDB read both forms the same way.
+ *
+ * Used by Backup.
  */
 final class BackupFormat
 {
@@ -35,12 +41,14 @@ final class BackupFormat
     public const string FIRST_LINE = '-- phpChess database backup';
     public const string LAST_LINE = '-- end of backup';
 
-    // --- Writing ---
+    /*******************************
+     * BACKUP FORMAT: HEADER LINES *
+     *******************************/
 
     /**
      * The lines at the top of the file.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function headerLines(int $schema, string $prefix, int $now): array
     {
@@ -56,20 +64,28 @@ final class BackupFormat
         ];
     }
 
+    /*******************************
+     * BACKUP FORMAT: FOOTER LINES *
+     *******************************/
+
     /**
      * The lines at the end of the file.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function footerLines(): array
     {
         return ['SET FOREIGN_KEY_CHECKS = 1;', self::LAST_LINE];
     }
 
+    /******************************
+     * BACKUP FORMAT: TABLE LINES *
+     ******************************/
+
     /**
      * The two lines that start a table: remove the old one, create it again.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function tableLines(string $table, string $createStatement): array
     {
@@ -79,10 +95,14 @@ final class BackupFormat
         return ['DROP TABLE IF EXISTS `' . $table . '`;', $oneLine . ';'];
     }
 
+    /******************************
+     * BACKUP FORMAT: INSERT LINE *
+     ******************************/
+
     /**
      * One row as an INSERT line.
      *
-     * @param array<string, mixed> $row  column => value
+     * @param array<string, mixed> $row  column => value (PHPStan strict code check)
      */
     public static function insertLine(string $table, array $row): string
     {
@@ -91,6 +111,10 @@ final class BackupFormat
 
         return 'INSERT INTO `' . $table . '` (' . implode(', ', $columns) . ') VALUES (' . implode(', ', $values) . ');';
     }
+
+    /**************************
+     * BACKUP FORMAT: LITERAL *
+     **************************/
 
     /** One value written as SQL: NULL, a number, 'simple text' or a hex number. */
     public static function literal(mixed $value): string
@@ -116,12 +140,14 @@ final class BackupFormat
         return '0x' . strtoupper(bin2hex($text));
     }
 
-    // --- Reading ---
+    /***********************************
+     * BACKUP FORMAT: READ HEADER LINE *
+     ***********************************/
 
     /**
      * What one header line says, for example ['schema', '16'], or null.
      *
-     * @return array{0: string, 1: string}|null
+     * @return array{0: string, 1: string}|null (PHPStan strict code check)
      */
     public static function readHeaderLine(string $line): ?array
     {
@@ -131,6 +157,10 @@ final class BackupFormat
 
         return [$match[1], $match[2]];
     }
+
+    /***********************************
+     * BACKUP FORMAT: READ TABLE START *
+     ***********************************/
 
     /** The table name of a "DROP TABLE IF EXISTS `x`;" line, or null. */
     public static function readTableStart(string $line): ?string
@@ -142,11 +172,15 @@ final class BackupFormat
         return $match[1];
     }
 
+    /***********************************
+     * BACKUP FORMAT: READ INSERT LINE *
+     ***********************************/
+
     /**
      * An INSERT line read back: the table and the row (column => value), or
      * null when the line is not one of ours.
      *
-     * @return array{table: string, row: array<string, string|int|float|null>}|null
+     * @return array{table: string, row: array<string, string|int|float|null>}|null (PHPStan strict code check)
      */
     public static function readInsertLine(string $line): ?array
     {
@@ -172,10 +206,14 @@ final class BackupFormat
         return ['table' => $match[1], 'row' => array_combine($columns, $values)];
     }
 
+    /**************************
+     * BACKUP FORMAT: HELPERS *
+     **************************/
+
     /**
      * The values of "1, 'text', NULL, 0x41" read one after the other.
      *
-     * @return list<string|int|float|null>|null  null when a value is not in our shape
+     * @return list<string|int|float|null>|null  null when a value is not in our shape (PHPStan strict code check)
      */
     private static function readValues(string $text): ?array
     {

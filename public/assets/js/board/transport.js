@@ -1,5 +1,9 @@
+/********************************
+ * THE TRANSPORT FOR LIVE GAMES *
+ ********************************/
+
 /**
- * The transport for live games (G-10, API-03): how the page learns about
+ * The transport for live games: how the page learns about
  * news from the server.
  *
  * The interface (any transport offers these, so another kind, e.g. one
@@ -11,18 +15,24 @@
  *   transport.stop();     no more questions (the game is over)
  *
  * Optional: hiddenWaitMs, the shortest wait while the tab is hidden
- * (default 30 s; the site-wide news poll uses 60 s, Play-4).
+ * (default 30 s; the site-wide news poll uses 60 s).
  *
- * This one is short polling (A1, A46): plain fetch requests, no WebSocket,
+ * This one is short polling: plain fetch requests, no WebSocket,
  * so it works on any shared host. The server says in each answer how long
  * to wait before the next question ("next_poll_ms"): about a second while
  * the opponent is to move in a timed game, longer otherwise. While the tab
  * is hidden it waits at least HIDDEN_WAIT_MS; when the tab becomes visible
  * again it asks at once.
+ *
+ * Loaded by app/site-news.js, board/game-page.js and play/lobby.js.
  */
 
 const DEFAULT_WAIT_MS = 4000;
 const HIDDEN_WAIT_MS = 30000;
+
+/*************************************
+ * TRANSPORT SCRIPT: START TRANSPORT *
+ *************************************/
 
 export function startTransport({url, onNews, hiddenWaitMs = HIDDEN_WAIT_MS}) {
     let timer = null;

@@ -1,5 +1,9 @@
+/************************************
+ * THE STRENGTH TEST IN THE BROWSER *
+ ************************************/
+
 /**
- * The strength test in the browser (Tutor-1, A60).
+ * The strength test in the browser.
  *
  * templates/account/strength_test.php draws the page; this script runs the test:
  *
@@ -17,7 +21,9 @@
  *
  * There is no clock: the player takes as long as they like.
  *
- * Libraries (local, A16): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
+ * Libraries (local): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
+ *
+ * Loaded by learn/puzzles.js and templates/account/strength_test.php.
  */
 
 import {createBoard} from '../board/board-setup.js';
@@ -26,7 +32,9 @@ import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Mar
 import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 
-// --- Reading what the server put on the page ---
+/*****************************************************************
+ * STRENGTH TEST SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ *****************************************************************/
 
 const page = document.getElementById('strength-test');
 const basePath = page.dataset.basePath;
@@ -41,10 +49,12 @@ const resultLine = document.getElementById('strength-test-result');
 const boardFrame = document.getElementById('strength-test-board');
 
 /** Pauses, in milliseconds, so the player can follow the moves. */
-const PAUSE_BEFORE_OPPONENT_MOVE = Number(document.body.dataset.moveSpeed || 700);   // the move speed under Me (A229)
+const PAUSE_BEFORE_OPPONENT_MOVE = Number(document.body.dataset.moveSpeed || 700);   // the move speed under Me
 const PAUSE_AFTER_ANSWER = 1500;
 
-// --- The state of the current puzzle ---
+/*********************************************************
+ * STRENGTH TEST SCRIPT: THE STATE OF THE CURRENT PUZZLE *
+ *********************************************************/
 
 let board = null;
 let puzzle = null;       // {id, fen, moves}
@@ -60,7 +70,9 @@ if (startButton) {
     });
 }
 
-// --- Talking to the server ---
+/***********************************************
+ * STRENGTH TEST SCRIPT: TALKING TO THE SERVER *
+ ***********************************************/
 
 async function askServer(path, values) {
     const body = new URLSearchParams({_csrf: csrfToken, ...values});
@@ -91,7 +103,9 @@ function sendAnswer(solved) {
     setTimeout(() => askServer('/strength-test/answer', {puzzle_id: puzzle.id, solved: solved ? 'yes' : 'no'}), PAUSE_AFTER_ANSWER);
 }
 
-// --- Showing a puzzle ---
+/******************************************
+ * STRENGTH TEST SCRIPT: SHOWING A PUZZLE *
+ ******************************************/
 
 function showPuzzle(newPuzzle) {
     puzzle = newPuzzle;
@@ -129,7 +143,9 @@ function playOpponentMove() {
     board.enableMoveInput(handleInput, playerColour === 'w' ? COLOR.white : COLOR.black);
 }
 
-// --- The player's move ---
+/*******************************************
+ * STRENGTH TEST SCRIPT: THE PLAYER'S MOVE *
+ *******************************************/
 
 function handleInput(event) {
     switch (event.type) {
@@ -196,7 +212,9 @@ function checkPlayerMove(uci) {
     setTimeout(playOpponentMove, PAUSE_BEFORE_OPPONENT_MOVE);
 }
 
-// --- The end ---
+/*********************************
+ * STRENGTH TEST SCRIPT: THE END *
+ *********************************/
 
 function showResult(answer) {
     runningSection.hidden = true;
@@ -215,7 +233,9 @@ function showError(message) {
     }
 }
 
-// --- Helpers ---
+/*********************************
+ * STRENGTH TEST SCRIPT: HELPERS *
+ *********************************/
 
 /** "e7e8q" → {from: 'e7', to: 'e8', promotion: 'q'} for chess.js. */
 function uciToMove(uci) {

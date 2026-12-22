@@ -1,7 +1,11 @@
 <?php
 
+/*******************************************
+ * PICKS THE PUZZLES FOR THE STRENGTH TEST *
+ *******************************************/
+
 /**
- * Picks the puzzles for the strength test (Tutor-1, A59, A60).
+ * Picks the puzzles for the strength test.
  *
  * Reads the full Lichess puzzle database (CC0, about 5 million lines) from
  * standard input and writes a small, fixed selection to
@@ -24,7 +28,9 @@
 
 declare(strict_types=1);
 
-// --- Settings ---
+/**************************
+ * PICK PUZZLES: SETTINGS *
+ **************************/
 
 $lowestBand = 600;
 $highestBand = 2200;
@@ -43,9 +49,11 @@ $columnPopularity = 5;
 $columnPlays = 6;
 $columnThemes = 7;
 
-// --- Read and pick ---
+/*******************************
+ * PICK PUZZLES: READ AND PICK *
+ *******************************/
 
-/** @var array<int, list<array<int, string>>> $picked  band => rows */
+/** @var array<int, list<array<int, string>>> $picked  band => rows (PHPStan strict code check) */
 $picked = [];
 $neededTotal = (int) (($highestBand - $lowestBand) / $bandWidth + 1) * $puzzlesPerBand;
 $pickedTotal = 0;
@@ -89,7 +97,9 @@ while (($row = fgetcsv($input, null, ',', '"', '')) !== false && $pickedTotal < 
     }
 }
 
-// --- Write ---
+/***********************
+ * PICK PUZZLES: WRITE *
+ ***********************/
 
 ksort($picked);
 $output = fopen($outputFile, 'w');

@@ -1,23 +1,30 @@
 <?php
+
+/***************************************************************
+ * ONE LADDER PUZZLE, ON THE PUZZLE TRAINER'S BOARD AND SCRIPT *
+ ***************************************************************/
+
 /**
- * One ladder puzzle (Tutor-9, A186), on the puzzle trainer's board and script
+ * One ladder puzzle, on the puzzle trainer's board and script
  * (learn/puzzles.js in its ladder mode).
  *
  * The page gives the puzzle itself (data-daily-puzzle, as the daily puzzle
  * does) and two addresses: where to report "solved" (data-solved-url) and
  * the next puzzle (data-next-url). Solving it without "Show me" counts it.
  * "Back" and "Finished" lead to the map; after the tenth puzzle of a dot,
- * so does "next" (A193).
+ * so does "next".
  *
  * Variables: $chapter (int), $position (int), $puzzle (array{id: string, fen: string, moves: list<string>, rating: int}),
  * $isSolved (bool), $solvedCount (int), $nextPosition (int, 0 = this was the last),
  * $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LadderController.
  */
 
 use PhpChess\Domain\Ladder\Ladder;
 
 $chapterPath = $basePath . '/learn/ladder/' . $chapter;
-// Back always leads to the map at this chapter (A193); after the tenth
+// Back always leads to the map at this chapter; after the tenth
 // puzzle of a dot, "next" does too.
 $mapPath = $basePath . '/learn/ladder?chapter=' . $chapter;
 $nextUrl = $nextPosition > 0 ? $chapterPath . '/puzzles/' . $nextPosition : $mapPath;

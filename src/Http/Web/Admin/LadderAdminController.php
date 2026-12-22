@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * THE ADMIN'S LADDER PAGE *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -14,7 +18,7 @@ use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's ladder page (Tutor-9, A186, A187): one chapter at a time.
+ * The admin's ladder page: one chapter at a time.
  *
  * Addresses (Routes.php), admins only:
  *   GET  /admin/ladder?chapter=N                          the chapter's lessons and puzzles
@@ -22,19 +26,26 @@ use PhpChess\Kernel\Services;
  *   POST /admin/ladder/{chapter}/puzzles                   adds an own puzzle (FEN and moves)
  *   POST /admin/ladder/{chapter}/puzzles/{n}/remove        removes one puzzle
  *   POST /admin/ladder/{chapter}/lessons/{n}               puts a PGN lesson into slot n
- *   POST /admin/ladder/{chapter}/lessons/{n}/trainer       puts the piece trainer into slot n (A194)
+ *   POST /admin/ladder/{chapter}/lessons/{n}/trainer       puts the piece trainer into slot n
  *   POST /admin/ladder/{chapter}/lessons/{n}/remove        empties slot n
  *
- * Every change is written to the audit log (ADM-03).
+ * Every change is written to the audit log.
+ *
+ * Called by the router.
  */
 final class LadderAdminController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $pages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /*********************************
+     * LADDER ADMIN CONTROLLER: SHOW *
+     *********************************/
+
+    /** Answers GET /admin/ladder. */
     public function show(Request $request): Response
     {
         $this->services->ladderBook()->fillIfEmpty();
@@ -63,7 +74,15 @@ final class LadderAdminController
         ]);
     }
 
-    /** @param array<string, string> $parts */
+    /***********************************
+     * LADDER ADMIN CONTROLLER: REPICK *
+     ***********************************/
+
+    /**
+     * Answers POST /admin/ladder/{chapter}/repick.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function repick(Request $request, array $parts): Response
     {
         $chapter = $this->chapterFrom($parts);
@@ -73,7 +92,15 @@ final class LadderAdminController
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /***************************************
+     * LADDER ADMIN CONTROLLER: ADD PUZZLE *
+     ***************************************/
+
+    /**
+     * Answers POST /admin/ladder/{chapter}/puzzles.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function addPuzzle(Request $request, array $parts): Response
     {
         $chapter = $this->chapterFrom($parts);
@@ -88,7 +115,15 @@ final class LadderAdminController
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /******************************************
+     * LADDER ADMIN CONTROLLER: REMOVE PUZZLE *
+     ******************************************/
+
+    /**
+     * Answers POST /admin/ladder/{chapter}/puzzles/{n}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function removePuzzle(Request $request, array $parts): Response
     {
         $chapter = $this->chapterFrom($parts);
@@ -99,7 +134,15 @@ final class LadderAdminController
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /***************************************
+     * LADDER ADMIN CONTROLLER: SET LESSON *
+     ***************************************/
+
+    /**
+     * Answers POST /admin/ladder/{chapter}/lessons/{n}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function setLesson(Request $request, array $parts): Response
     {
         $chapter = $this->chapterFrom($parts);
@@ -114,10 +157,14 @@ final class LadderAdminController
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }
 
+    /****************************************
+     * LADDER ADMIN CONTROLLER: SET TRAINER *
+     ****************************************/
+
     /**
-     * Puts the piece trainer for a piece into slot n (A194).
+     * Puts the piece trainer for a piece into slot n.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function setTrainer(Request $request, array $parts): Response
     {
@@ -134,7 +181,15 @@ final class LadderAdminController
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /******************************************
+     * LADDER ADMIN CONTROLLER: REMOVE LESSON *
+     ******************************************/
+
+    /**
+     * Answers POST /admin/ladder/{chapter}/lessons/{n}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function removeLesson(Request $request, array $parts): Response
     {
         $chapter = $this->chapterFrom($parts);
@@ -145,12 +200,14 @@ final class LadderAdminController
         return $this->pages->redirect($request, self::pathOf($chapter), 'success', 'admin.saved');
     }
 
-    // ===== Helpers =====
+    /************************************
+     * LADDER ADMIN CONTROLLER: HELPERS *
+     ************************************/
 
     /**
      * The chapter from the address; an unknown one counts as chapter 1.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     private function chapterFrom(array $parts): int
     {

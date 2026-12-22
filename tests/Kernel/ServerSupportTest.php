@@ -1,5 +1,9 @@
 <?php
 
+/***********************************************
+ * A SERVER WITHOUT GD OR WITHOUT PUSH SUPPORT *
+ ***********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Kernel;

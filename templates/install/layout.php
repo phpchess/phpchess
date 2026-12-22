@@ -1,10 +1,17 @@
 <?php
+
+/******************************
+ * THE INSTALLER'S PAGE FRAME *
+ ******************************/
+
 /**
- * The installer's page frame (INS-02): header, step counter, content.
+ * The installer's page frame: header, step counter, content.
  *
  * Variables: $title (string), $stepNumber (int, 0 = no step shown),
  * $basePath (string), $contentHtml (string, HTML already rendered and escaped).
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <!doctype html>

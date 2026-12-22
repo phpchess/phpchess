@@ -1,5 +1,9 @@
 <?php
 
+/********************************
+ * THE LIST OF COMPUTER PLAYERS *
+ ********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Computer;
@@ -7,25 +11,31 @@ namespace PhpChess\Domain\Computer;
 use RuntimeException;
 
 /**
- * The list of computer players (CP-03, decision A53), read from
+ * The list of computer players, read from
  * computer-players.json next to this file.
  *
  * The file is edited by people (names, bios) and by
  * tools/build-player-settings.mjs (the engine settings); this class only reads it.
+ *
+ * Used by ComputerGames and PlayParts.
  */
 final class ComputerPlayers
 {
-    /** @var array<int, ComputerPlayer>|null  by id, read once */
+    /** @var array<int, ComputerPlayer>|null  by id, read once (PHPStan strict code check) */
     private ?array $players = null;
 
     public function __construct(private readonly string $file = __DIR__ . '/computer-players.json')
     {
     }
 
+    /*************************
+     * COMPUTER PLAYERS: ALL *
+     *************************/
+
     /**
      * Every computer player, weakest first (the Wood Pusher first).
      *
-     * @return list<ComputerPlayer>
+     * @return list<ComputerPlayer> (PHPStan strict code check)
      */
     public function all(): array
     {
@@ -35,16 +45,22 @@ final class ComputerPlayers
         return $players;
     }
 
+    /**************************
+     * COMPUTER PLAYERS: FIND *
+     **************************/
+
     /** One player, or null when there is no player with that id. */
     public function find(int $id): ?ComputerPlayer
     {
         return $this->byId()[$id] ?? null;
     }
 
-    // --- Reading the file ---
+    /**************************************
+     * COMPUTER PLAYERS: READING THE FILE *
+     **************************************/
 
     /**
-     * @return array<int, ComputerPlayer>
+     * @return array<int, ComputerPlayer> (PHPStan strict code check)
      */
     private function byId(): array
     {
@@ -70,14 +86,14 @@ final class ComputerPlayers
     }
 
     /**
-     * @param array<mixed> $row
+     * @param array<mixed> $row (PHPStan strict code check)
      */
     private static function playerFrom(array $row): ComputerPlayer
     {
         $engine = is_array($row['engine'] ?? null) ? $row['engine'] : [];
         $age = $row['age'] ?? null;
 
-        /** @var array<string, mixed> $engine */
+        /** @var array<string, mixed> $engine (PHPStan strict code check) */
         return new ComputerPlayer(
             id: self::number($row['id'] ?? 0),
             name: self::text($row['name'] ?? ''),

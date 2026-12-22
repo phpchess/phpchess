@@ -1,5 +1,9 @@
 <?php
 
+/*****************************
+ * THE ENCRYPTED PROXY LOGIN *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -11,7 +15,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The encrypted proxy login (A94): SecretBox and ProxySettings.
+ * The encrypted proxy login: SecretBox and ProxySettings.
  */
 final class ProxyAndSecretsTest extends TestCase
 {

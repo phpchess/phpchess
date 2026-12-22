@@ -1,9 +1,16 @@
 <?php
+
+/******************************************************
+ * MY CONVERSATIONS, NEWEST FIRST, UNREAD ONES MARKED *
+ ******************************************************/
+
 /**
- * My conversations (C-04), newest first, unread ones marked.
+ * My conversations, newest first, unread ones marked.
  *
  * Variables: $conversations (list of array{other_username, last_body, last_at, unread}),
  * $basePath, $t.
+ *
+ * Shown by MessagesController.
  */
 ?>
 

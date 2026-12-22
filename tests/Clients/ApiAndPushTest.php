@@ -1,5 +1,9 @@
 <?php
 
+/***************
+ * THE CLIENTS *
+ ***************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Clients;
@@ -16,12 +20,12 @@ use PhpChess\Tests\Support\TestBrowser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The clients (Club-1): API v1 with access tokens (API-01, ID-10), Web Push
- * with quiet hours (N-03, N-04) and the installable app (UI-05, UI-08).
+ * The clients: API v1 with access tokens, Web Push
+ * with quiet hours and the installable app.
  *
  * The push tests use a sender that only records (RecordingPushSender):
  * with the switch off, not even that one is called, so the server makes
- * no outgoing connection (K9).
+ * no outgoing connection.
  */
 final class ApiAndPushTest extends TestCase
 {
@@ -45,7 +49,7 @@ final class ApiAndPushTest extends TestCase
         }
     }
 
-    // --- The API token life cycle (ID-10) ---
+    // --- The API token life cycle ---
 
     public function testAnApiTokenWorksUntilItIsRevoked(): void
     {
@@ -106,7 +110,7 @@ final class ApiAndPushTest extends TestCase
         self::assertGreaterThan(0, Values::int(Values::jsonObject($accepted->body)['game_id'] ?? null));
     }
 
-    // --- Web Push (N-03, N-04, K9) ---
+    // --- Web Push ---
 
     public function testWithThePushSwitchOffNothingIsSent(): void
     {
@@ -191,7 +195,7 @@ final class ApiAndPushTest extends TestCase
         self::assertSame(404, $ben->post('/account/push/subscribe', ['endpoint' => self::ENDPOINT, 'p256dh' => 'x', 'auth' => 'y'])->status);
     }
 
-    // --- The installable app (UI-05, UI-08) ---
+    // --- The installable app ---
 
     public function testTheManifestAndServiceWorkerComeFromThisSite(): void
     {
@@ -242,7 +246,7 @@ final class ApiAndPushTest extends TestCase
     }
 
     /**
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function runJobs(int $now): array
     {

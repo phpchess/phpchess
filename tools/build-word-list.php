@@ -1,7 +1,11 @@
 <?php
 
+/****************************************************
+ * BUILDS THE STARTER WORD LIST FOR THE WORD FILTER *
+ ****************************************************/
+
 /**
- * Builds the starter word list for the word filter (Club-3, A89, A91).
+ * Builds the starter word list for the word filter.
  *
  * phpChess ships this list so a new site filters bad words from the first
  * day; the admin can change it on the community settings page. It is made
@@ -13,11 +17,11 @@
  *     https://github.com/coffee-and-fun/google-profanity-words
  *     (Copyright (c) Robert James Gabriel / Coffee & Fun LLC)
  *
- * The server never downloads anything (A16). Run from the project root:
+ * The server never downloads anything. Run from the project root:
  *
  *   php tools/build-word-list.php <folder>/en.json <folder>/google-en.txt
  *
- * What is left out (A91), so that ordinary words and children's names pass:
+ * What is left out, so that ordinary words and children's names pass:
  *   - entries rated "mild" (severity 1) in en.json, such as
  *     "hell", "bloody", "crap";
  *   - entries tagged "religious" in en.json, such as "jesus", "christ", "god damn"
@@ -35,7 +39,9 @@
 
 declare(strict_types=1);
 
-// --- The two input files ---
+/****************************************
+ * BUILD WORD LIST: THE TWO INPUT FILES *
+ ****************************************/
 
 if ($argc !== 3 || !is_file($argv[1]) || !is_file($argv[2])) {
     fwrite(STDERR, "Usage: php tools/build-word-list.php <en.json> <google-en.txt>\n");
@@ -48,7 +54,10 @@ if (!is_array($dsojevicEntries)) {
 }
 $googleLines = preg_split('/\R/', (string) file_get_contents($argv[2])) ?: [];
 
-// --- Words that stay out whatever the lists say (A91) ---
+/***************************************************************
+ * BUILD WORD LIST: WORDS THAT STAY OUT WHATEVER THE LISTS SAY *
+ ***************************************************************/
+
 // Chess words, everyday words, names and surnames, and words of other
 // languages. The admin can still add any of them on the settings page.
 $neverList = [
@@ -62,7 +71,9 @@ $neverList = [
     'negro', 'punta', 'homo', 'pis', 'leso', 'haji', 'ruski', 'gringo', 'mutha', 'muther',
 ];
 
-// --- 1. dsojevic: keep everything but "mild", "religious" and the never-list ---
+/********************************************************************************************
+ * BUILD WORD LIST: 1. DSOJEVIC: KEEP EVERYTHING BUT "MILD", "RELIGIOUS" AND THE NEVER-LIST *
+ ********************************************************************************************/
 
 $kept = [];            // the lines of the new list
 $leftOut = [];         // the spellings left out, so the Google list skips them too
@@ -97,7 +108,9 @@ foreach ($dsojevicEntries as $entry) {
     }
 }
 
-// --- 2. Google list: plain words not seen yet ---
+/*************************************************************
+ * BUILD WORD LIST: 2. GOOGLE LIST: PLAIN WORDS NOT SEEN YET *
+ *************************************************************/
 
 foreach ($googleLines as $line) {
     $word = strtolower(trim($line));
@@ -109,7 +122,9 @@ foreach ($googleLines as $line) {
     $alreadyListed[$word] = true;
 }
 
-// --- 3. Write the list ---
+/**************************************
+ * BUILD WORD LIST: 3. WRITE THE LIST *
+ **************************************/
 
 sort($kept);
 $header = [

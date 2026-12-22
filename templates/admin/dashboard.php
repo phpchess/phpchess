@@ -1,14 +1,21 @@
 <?php
+
+/************************
+ * THE ADMIN START PAGE *
+ ************************/
+
 /**
- * The admin start page: the work list (A160, Admin-1), area by area.
+ * The admin start page: the work list, area by area.
  *
  * Each area has a heading with the number of things waiting, then its
  * lines: what it is, a link to where it is done, and, when there is one,
- * what to do in plain words (Admin-3). Lines that only inform are grey.
+ * what to do in plain words. Lines that only inform are grey.
  *
  * Variables: $workList (array of area => list of WorkItem, or null while
  * database updates wait), $pendingCount (int), $mayPlay (bool),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by DashboardController.
  */
 
 use PhpChess\Domain\Admin\WorkItem;
@@ -18,7 +25,7 @@ use PhpChess\Domain\Admin\WorkItem;
 
 
 <?php if ($workList === null) : ?>
-    <?php // Before the database updates have run, only the old short page shows (A54). ?>
+    <?php // Before the database updates have run, only the old short page shows.?>
     <?php if ($pendingCount > 0) : ?>
         <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/admin/users?state=pending"><?= $template->render('partials/icon', ['icon' => 'players']) ?> <?= e($t->text('admin.dashboard.pending', ['count' => $pendingCount])) ?></a></p>
     <?php else : ?>

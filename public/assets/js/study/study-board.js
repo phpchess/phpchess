@@ -1,5 +1,9 @@
+/**********************************
+ * THE STUDY BOARD IN THE BROWSER *
+ **********************************/
+
 /**
- * The study board in the browser (Tutor-2, A129-A136).
+ * The study board in the browser.
  *
  * templates/study/board.php draws the parts; this module runs them:
  *   - the board (cm-chessboard), with the last move framed and the
@@ -18,14 +22,17 @@
  * Node 0 is the start position. The order of the list is the order of
  * the side lines: the first child of a node is its main line.
  *
- * Drawing (A134): tap a colour button, then tap a square (a circle) or two
+ * Drawing: tap a colour button, then tap a square (a circle) or two
  * squares (an arrow). Drawing the same thing again removes it. Tap the
  * colour again to stop drawing and play moves.
  *
  * Comments are only ever put in as text, never as HTML.
  *
- * Libraries (local, A16): cm-chessboard 8.15.8 (with its markers, arrows
+ * Libraries (local): cm-chessboard 8.15.8 (with its markers, arrows
  * and promotion dialog extensions) and chess.js 1.4.0, in /assets/vendor/.
+ *
+ * Loaded by src/Domain/Study/MoveTree.php,
+ * src/Http/Web/StudyBoardController.php and templates/study/board.php.
  */
 
 import {createBoard} from '../board/board-setup.js';
@@ -37,7 +44,10 @@ import {Chess} from '../../vendor/chess.js/chess.js';
 import {showPositionFacts} from '../board/position-facts.js';
 import {showEvaluation, drawEvaluationGraph} from '../board/evaluation.js';
 
-// ===== The colours: drawing letter => arrow type and circle type (A129) =====
+/*********************************************************************************
+ * STUDY BOARD SCRIPT: THE COLOURS: DRAWING LETTER => ARROW TYPE AND CIRCLE TYPE *
+ *********************************************************************************/
+
 const ARROWS = {G: ARROW_TYPE.success, R: ARROW_TYPE.danger, Y: ARROW_TYPE.warning, B: ARROW_TYPE.info};
 const CIRCLES = {
     G: {class: 'marker-circle-success', slice: 'markerCircle'},
@@ -71,7 +81,7 @@ class StudyBoard {
 
         this.board = createBoard(this.boardElement, {position: this.nodes.get(0).f, orientation: root.dataset.orientation, basePath: root.dataset.basePath});
 
-        // An analysed game: the scores per move, for the bar and the graph (Tutor-4, A154).
+        // An analysed game: the scores per move, for the bar and the graph.
         this.evals = root.dataset.evals ? JSON.parse(root.dataset.evals) : null;
         if (this.evals !== null) {
             drawEvaluationGraph(root.querySelector('[data-eval-graph]'), this.nodes.size > 0 ? this.mainLineNumbers() : [], this.evals, (number) => this.show(number));
@@ -86,7 +96,7 @@ class StudyBoard {
         this.show(0);
     }
 
-    // ===== The evaluation (Tutor-4, A154) =====
+    // ===== The evaluation =====
 
     /** The node numbers of the main line, the start (0) first. */
     mainLineNumbers() {
@@ -108,7 +118,7 @@ class StudyBoard {
         while (shown !== 0 && this.evals[shown] === undefined) {
             shown = this.nodes.get(shown).p;
         }
-        // The score before the move: the parent's, for the swing band (Tutor-7).
+        // The score before the move: the parent's, for the swing band.
         const node = this.nodes.get(shown);
         let before = node ? node.p : null;
         while (before !== null && before !== 0 && this.evals[before] === undefined) {
@@ -290,7 +300,7 @@ class StudyBoard {
                 this.save();
                 break;
             case 'delete':
-                // The button has data-confirm: confirm.js has already asked (A233).
+                // The button has data-confirm: confirm.js has already asked.
                 if (this.current !== 0) {
                     const parent = this.nodes.get(this.current).p;
                     this.deleteNode(this.current);
@@ -491,11 +501,14 @@ class StudyBoard {
     }
 }
 
-// ===== Start =====
+/*****************************
+ * STUDY BOARD SCRIPT: START *
+ *****************************/
+
 const root = document.getElementById('study-board');
 if (root) {
     new StudyBoard(root);
 }
 
 // A form that asks before it is sent (removing a board) has data-confirm:
-// confirm.js asks for it, like everywhere else (A233).
+// confirm.js asks for it, like everywhere else.

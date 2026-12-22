@@ -1,10 +1,17 @@
 <?php
+
+/************
+ * VACATION *
+ ************/
+
 /**
- * Vacation (G-08, A29): whole days off that pause the clocks of all my
+ * Vacation: whole days off that pause the clocks of all my
  * correspondence games.
  *
  * Variables: $upcomingDays (list of "YYYY-MM-DD"), $daysLeft (int),
  * $daysPerYear (int), $today (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by VacationController.
  */
 ?>
 <p><?= e($t->text('vacation.explain', ['days' => $daysPerYear])) ?></p>

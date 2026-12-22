@@ -1,5 +1,9 @@
 <?php
 
+/******************************************
+ * EVERY ADDRESS OF THE SITE, IN ONE LIST *
+ ******************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -59,16 +63,22 @@ use PhpChess\Http\Web\Tournament\TournamentsController;
 use PhpChess\Install\InstallerController;
 
 /**
- * Every address of the site, in one list (ARCHITECTURE.md §5).
+ * Every address of the site, in one list.
  *
  * To find the code behind a URL, look it up here: each line names the
- * controller method that answers it, who may open it (Access, K14) and, where
- * it has one, its feature switch (K8). GET routes only read; POST routes
- * change something and need a CSRF token (K7). API routes live under /api/v1/.
+ * controller method that answers it, who may open it (Access) and, where
+ * it has one, its feature switch. GET routes only read; POST routes
+ * change something and need a CSRF token. API routes live under /api/v1/.
+ *
+ * Used by Kernel.
  */
 final class Routes
 {
-    /** The installer's addresses (INS-02 to INS-06). */
+    /*************************
+     * ROUTES: ADD INSTALLER *
+     *************************/
+
+    /** The installer's addresses. */
     public static function addInstaller(Router $router, InstallerController $installer): void
     {
         $router->get('/install', fn (Request $request): Response => $installer->showStep($request));
@@ -79,6 +89,10 @@ final class Routes
         $router->post('/install/migrations', fn (Request $request): Response => $installer->runMigrations($request));
         $router->post('/install/finish', fn (Request $request): Response => $installer->finish($request));
     }
+
+    /***************************
+     * ROUTES: ADD APPLICATION *
+     ***************************/
 
     /** The application's addresses, once installed. Later chunks add theirs here. */
     public static function addApplication(Router $router, Services $services): void
@@ -103,7 +117,7 @@ final class Routes
         $computer = new ComputerController($services, $playPages);
         $adminEngine = new AdminEngineController($services, $adminPages);
 
-        // --- Play the computer (Engine-1: CP-03, CP-06, CP-07) ---
+        // --- Play the computer ---
         $router->get('/play/computer', fn (Request $request): Response => $computer->list($request), Access::MEMBERS);
         $router->post('/play/computer', fn (Request $request): Response => $computer->start($request), Access::MEMBERS);
         $router->post('/games/{id}/computer-move', fn (Request $request, array $parts): Response => $games->computerMove($request, $parts), Access::MEMBERS);
@@ -116,7 +130,7 @@ final class Routes
         $router->get('/skin/theme.css', fn (Request $request): Response => $skin->themeCss($request));
         $router->get('/skin/logo', fn (Request $request): Response => $skin->logo($request));
 
-        // --- Accounts (ID-01 to ID-06) ---
+        // --- Accounts ---
         $registration = FeatureSwitches::PUBLIC_REGISTRATION;
         $router->get('/register', fn (Request $request): Response => $account->showRegistration($request), Access::EVERYONE, $registration);
         $router->post('/register', fn (Request $request): Response => $account->register($request), Access::EVERYONE, $registration);
@@ -131,24 +145,24 @@ final class Routes
         $router->get('/reset-password', fn (Request $request): Response => $account->showPasswordReset($request));
         $router->post('/reset-password', fn (Request $request): Response => $account->resetPassword($request));
 
-        // --- The member's own settings (ID-13) ---
+        // --- The member's own settings ---
         $router->get('/account/preferences', fn (Request $request): Response => $preferences->showPreferences($request), Access::MEMBERS);
         $router->post('/account/preferences', fn (Request $request): Response => $preferences->savePreferences($request), Access::MEMBERS);
         $router->post('/account/tutor', fn (Request $request): Response => $preferences->saveTutor($request), Access::MEMBERS);
         $router->get('/account/password', fn (Request $request): Response => $preferences->showPasswordForm($request), Access::MEMBERS);
         $router->post('/account/password', fn (Request $request): Response => $preferences->changePassword($request), Access::MEMBERS);
 
-        // --- The site-wide news poll (Play-4) ---
+        // --- The site-wide news poll ---
         $router->get('/news', fn (Request $request): Response => $siteNews->news($request), Access::MEMBERS);
 
-        // --- The strength test (Tutor-1) ---
+        // --- The strength test ---
         $router->get('/strength-test', fn (Request $request): Response => $strengthTest->show($request), Access::MEMBERS);
         $router->post('/strength-test/start', fn (Request $request): Response => $strengthTest->start($request), Access::MEMBERS);
         $router->post('/strength-test/answer', fn (Request $request): Response => $strengthTest->answer($request), Access::MEMBERS);
 
-        // --- Learn: puzzles, study games, Lichess TV (Lichess-1: L-01, L-03; A74-A88) ---
+        // --- Learn: puzzles, study games, Lichess TV ---
         // The bundled puzzles and the study themes are local: no switch.
-        // Everything that asks lichess.org needs "external content" (K8, K9).
+        // Everything that asks lichess.org needs "external content".
         $puzzles = new PuzzlesController($services);
         $learn = new LearnController($services, new MemberPages($services));
         $lichessSwitch = FeatureSwitches::EXTERNAL_CONTENT;
@@ -160,7 +174,7 @@ final class Routes
         $router->post('/learn/games/{id}/remove', fn (Request $request, array $parts): Response => $learn->removeOwnGame($request, $parts), Access::MEMBERS);
         $router->post('/learn/games/{id}/keep', fn (Request $request, array $parts): Response => $learn->keepOwnGame($request, $parts), Access::MEMBERS);
         $router->post('/learn/import', fn (Request $request): Response => $learn->import($request), Access::MEMBERS, $lichessSwitch);
-        // The Lichess page (A96); each part also checks the admin's choice.
+        // The Lichess page; each part also checks the admin's choice.
         $lichessPages = new LichessPagesController($services, new MemberPages($services));
         $router->get('/learn/lichess', fn (Request $request): Response => $lichessPages->show($request), Access::MEMBERS, $lichessSwitch);
         $router->get('/learn/lichess/daily', fn (Request $request): Response => $lichessPages->daily($request), Access::MEMBERS, $lichessSwitch);
@@ -170,7 +184,7 @@ final class Routes
         $router->get('/learn/tv', fn (Request $request): Response => $learn->tv($request), Access::MEMBERS, $lichessSwitch);
         $router->get('/learn/tv/now', fn (Request $request): Response => $learn->tvNow($request), Access::MEMBERS, $lichessSwitch);
 
-        // --- Study board: side lines, symbols, drawings (Tutor-2, A121, A129-A136) ---
+        // --- Study board: side lines, symbols, drawings ---
         $boards = new StudyBoardController($services, new MemberPages($services));
         $router->get('/learn/boards', fn (Request $request): Response => $boards->index($request), Access::MEMBERS);
         $router->post('/learn/boards/new', fn (Request $request): Response => $boards->create($request), Access::MEMBERS);
@@ -183,7 +197,7 @@ final class Routes
         $router->post('/learn/boards/{id}/approve', fn (Request $request, array $parts): Response => $boards->approve($request, $parts), Access::ADMINS);
         $router->post('/learn/boards/{id}/remove', fn (Request $request, array $parts): Response => $boards->remove($request, $parts), Access::MEMBERS);
 
-        // --- The ladder: chapters, lessons, puzzles, tutor games, final game (Tutor-9, Tutor-10, A185-A204) ---
+        // --- The ladder: chapters, lessons, puzzles, tutor games, final game ---
         $ladder = new LadderController($services, new MemberPages($services));
         $ladderSwitch = FeatureSwitches::LADDER;
         $router->get('/learn/ladder', fn (Request $request): Response => $ladder->map($request), Access::MEMBERS, $ladderSwitch);
@@ -204,14 +218,14 @@ final class Routes
         $router->post('/admin/ladder/{chapter}/lessons/{n}/trainer', fn (Request $request, array $parts): Response => $adminLadder->setTrainer($request, $parts), Access::ADMINS);
         $router->post('/admin/ladder/{chapter}/lessons/{n}/remove', fn (Request $request, array $parts): Response => $adminLadder->removeLesson($request, $parts), Access::ADMINS);
 
-        // --- Game analysis and review of an own finished game (Tutor-3, A137-A142) ---
+        // --- Game analysis and review of an own finished game ---
         $reviews = new ReviewController($services, new MemberPages($services));
         $router->post('/games/{id}/review/start', fn (Request $request, array $parts): Response => $reviews->start($request, $parts), Access::MEMBERS);
         $router->get('/games/{id}/review', fn (Request $request, array $parts): Response => $reviews->show($request, $parts), Access::MEMBERS);
         $router->get('/games/{id}/review/screen', fn (Request $request, array $parts): Response => $reviews->screen($request, $parts), Access::MEMBERS);
         $router->post('/games/{id}/review/facts', fn (Request $request, array $parts): Response => $reviews->facts($request, $parts), Access::MEMBERS);
 
-        // --- Admin: Lichess connection, study themes and imports (Lichess-1: A80, A81, A87) ---
+        // --- Admin: Lichess connection, study themes and imports ---
         $adminLichess = new AdminLichessController($services, $adminPages);
         $router->get('/admin/lichess', fn (Request $request): Response => $adminLichess->show($request), Access::ADMINS);
         $router->post('/admin/lichess/test', fn (Request $request): Response => $adminLichess->test($request), Access::ADMINS);
@@ -226,7 +240,7 @@ final class Routes
         $router->post('/admin/lichess/import-player', fn (Request $request): Response => $adminLichess->importPlayer($request), Access::ADMINS, $lichessSwitch);
         $router->post('/admin/lichess/import-study', fn (Request $request): Response => $adminLichess->importStudy($request), Access::ADMINS, $lichessSwitch);
 
-        // --- Play: challenges, the Play button and invites (G-05, G-20, G-21) ---
+        // --- Play: challenges, the Play button and invites ---
         $router->get('/play', fn (Request $request): Response => $challenges->lobby($request), Access::MEMBERS);
         $router->get('/play/news', fn (Request $request): Response => $challenges->news($request), Access::MEMBERS);
         $router->get('/play/boxes', fn (Request $request): Response => $challenges->boxes($request), Access::MEMBERS);
@@ -242,7 +256,7 @@ final class Routes
         $router->get('/invite/{token}', fn (Request $request, array $parts): Response => $challenges->showInvite($request, $parts));
         $router->post('/invite/{token}', fn (Request $request, array $parts): Response => $challenges->acceptInvite($request, $parts), Access::PLAYERS);
 
-        // --- Games: board, moves, buttons, archive, watching, PGN (G-02 to G-13, G-22) ---
+        // --- Games: board, moves, buttons, archive, watching, PGN ---
         $router->get('/games', fn (Request $request): Response => $games->myGames($request), Access::MEMBERS);
         $router->get('/games/watch', fn (Request $request): Response => $games->watchList($request), Access::MEMBERS, $playerList);
         $router->get('/games/{id}', fn (Request $request, array $parts): Response => $games->show($request, $parts), Access::MEMBERS);
@@ -264,7 +278,7 @@ final class Routes
         $router->post('/games/{id}/rematch', fn (Request $request, array $parts): Response => $games->rematch($request, $parts), Access::MEMBERS);
         $router->post('/games/{id}/chat', fn (Request $request, array $parts): Response => $games->chat($request, $parts), Access::MEMBERS, FeatureSwitches::GAME_CHAT);
 
-        // --- Ratings (R-03, R-04), vacation (G-08); notices are kept for admins only (A44) ---
+        // --- Ratings, vacation; notices are kept for admins only ---
         $router->get('/ratings', fn (Request $request): Response => $ratings->list($request), Access::MEMBERS, $playerList);
         $router->get('/players/{id}/ratings', fn (Request $request, array $parts): Response => $ratings->history($request, $parts), Access::MEMBERS, $playerList);
         $router->get('/account/vacation', fn (Request $request): Response => $vacation->show($request), Access::MEMBERS);
@@ -274,7 +288,7 @@ final class Routes
         self::addCommunityAndSchool($router, $services);
         self::addTournaments($router, $services);
 
-        // --- Admin (ADM-01 to ADM-03, SCH-01, INS-06); the password is confirmed first (ID-08) ---
+        // --- Admin; the password is confirmed first ---
         $router->get('/admin/confirm', fn (Request $request): Response => $dashboard->showConfirm($request), Access::ADMINS_BEFORE_CONFIRMATION);
         $router->post('/admin/confirm', fn (Request $request): Response => $dashboard->confirm($request), Access::ADMINS_BEFORE_CONFIRMATION);
         $router->get('/admin', fn (Request $request): Response => $dashboard->dashboard($request), Access::ADMINS);
@@ -300,7 +314,7 @@ final class Routes
         $router->get('/admin/play', fn (Request $request): Response => $adminGames->showSettings($request), Access::ADMINS);
         $router->post('/admin/play', fn (Request $request): Response => $adminGames->saveSettings($request), Access::ADMINS);
 
-        // --- Admin: content, community, newsletter, notices (ADM-05, ADM-07, A44), archive (A42) ---
+        // --- Admin: content, community, newsletter, notices, archive ---
         $communityAdmin = new CommunityAdminController($services, $adminPages);
         $archive = new ArchiveController($services, $adminPages);
         $router->get('/admin/content', fn (Request $request): Response => $communityAdmin->content($request), Access::ADMINS);
@@ -319,7 +333,7 @@ final class Routes
         $router->post('/admin/archive/remove', fn (Request $request): Response => $archive->remove($request), Access::ADMINS);
         $router->post('/admin/archive/restore', fn (Request $request): Response => $archive->restore($request), Access::ADMINS);
 
-        // --- The admin work list's pages (Admin-1, A170-A177) ---
+        // --- The admin work list's pages ---
         $backup = new BackupController($services, $adminPages);
         $inbox = new AdminInboxController($services, $adminPages);
         $guide = new GuideController($adminPages);
@@ -340,7 +354,7 @@ final class Routes
         $router->post('/admin/reminders', fn (Request $request): Response => $inbox->saveReminders($request), Access::ADMINS);
         $router->get('/admin/guide/{page}', fn (Request $request, array $parts): Response => $guide->show($request, $parts), Access::ADMINS);
 
-        // Members: write to the admins, a teacher's tasks, archived games (Admin-1)
+        // Members: write to the admins, a teacher's tasks, archived games
         $contactAdmin = new ContactAdminController($services);
         $router->get('/contact-admin', fn (Request $request): Response => $contactAdmin->showForm($request), Access::MEMBERS);
         $router->post('/contact-admin', fn (Request $request): Response => $contactAdmin->send($request), Access::MEMBERS);
@@ -352,17 +366,17 @@ final class Routes
         $router->get('/archived-games', fn (Request $request): Response => $contactAdmin->archivedGames($request), Access::MEMBERS);
         $router->get('/archived-games/{id}', fn (Request $request, array $parts): Response => $contactAdmin->archivedGame($request, $parts), Access::MEMBERS);
 
-        // --- API v1: status (API-01) ---
+        // --- API v1: status ---
         $apiStatus = new StatusController();
         $router->get('/api/v1/status', fn (Request $request): Response => $apiStatus->status($request));
 
-        // --- API v1: games (API-02) ---
+        // --- API v1: games ---
         $apiGames = new ApiGamesController($services);
         $router->get('/api/v1/games', fn (Request $request): Response => $apiGames->list($request), Access::MEMBERS);
         $router->get('/api/v1/games/{id}', fn (Request $request, array $parts): Response => $apiGames->show($request, $parts), Access::MEMBERS);
         $router->post('/api/v1/games/{id}/move', fn (Request $request, array $parts): Response => $apiGames->move($request, $parts), Access::MEMBERS);
 
-        // --- API v1: the member, challenges, messages, players (API-01) ---
+        // --- API v1: the member, challenges, messages, players ---
         $api = new ApiMembersController($services);
         $messagesSwitch = FeatureSwitches::DIRECT_MESSAGES;
         $router->get('/api/v1/me', fn (Request $request): Response => $api->me($request), Access::MEMBERS);
@@ -375,9 +389,13 @@ final class Routes
         $router->get('/api/v1/players/online', fn (Request $request): Response => $api->online($request), Access::MEMBERS, $playerList);
     }
 
-    /** Community, content, own data, devices, notifications, the app and school mode (Club-1). */
+    /** Community, content, own data, devices, notifications, the app and school mode. */
+    /*******************
+     * ROUTES: HELPERS *
+     *******************/
+
     /**
-     * Tournaments (Tour-1: T-01 to T-08, ADM-06). The fixed addresses come
+     * Tournaments. The fixed addresses come
      * before /tournaments/{id}, because the first matching route wins.
      */
     private static function addTournaments(Router $router, Services $services): void
@@ -403,7 +421,7 @@ final class Routes
         $router->post('/tournaments/{id}/withdraw', fn (Request $request, array $parts): Response => $player->withdraw($request, $parts), $members);
         $router->post('/tournaments/{id}/boards/{board}/dispute', fn (Request $request, array $parts): Response => $player->dispute($request, $parts), $members);
 
-        // --- Organisers (the controller answers 404 to everyone else, K14) ---
+        // --- Organisers (the controller answers 404 to everyone else) ---
         $router->get('/tournaments/{id}/manage', fn (Request $request, array $parts): Response => $organiser->show($request, $parts), $members);
         $router->post('/tournaments/{id}/settings', fn (Request $request, array $parts): Response => $organiser->saveSettings($request, $parts), $members);
         $router->post('/tournaments/{id}/players/add', fn (Request $request, array $parts): Response => $organiser->addPlayer($request, $parts), $members);
@@ -433,7 +451,7 @@ final class Routes
         $router->post('/tournaments/{id}/league/divisions/remove', fn (Request $request, array $parts): Response => $organiser->removeDivision($request, $parts), $members);
         $router->post('/tournaments/{id}/next-season', fn (Request $request, array $parts): Response => $organiser->nextSeason($request, $parts), $members);
 
-        // --- Admin (ADM-06) ---
+        // --- Admin ---
         $router->get('/admin/tournaments', fn (Request $request): Response => $admin->show($request), Access::ADMINS);
         $router->post('/admin/tournaments/organisers', fn (Request $request): Response => $admin->addOrganiser($request), Access::ADMINS);
         $router->post('/admin/tournaments/organisers/{user}/remove', fn (Request $request, array $parts): Response => $admin->removeOrganiser($request, $parts), Access::ADMINS);
@@ -456,7 +474,7 @@ final class Routes
         $push = FeatureSwitches::PUSH_NOTIFICATIONS;
         $schoolMode = FeatureSwitches::SCHOOL_MODE;
 
-        // --- Content for everyone (C-06, C-09) and the installable app (UI-05, UI-08) ---
+        // --- Content for everyone and the installable app ---
         $router->get('/faq', fn (Request $request): Response => $content->faq($request));
         $router->get('/about', fn (Request $request): Response => $content->about($request));
         $router->get('/news', fn (Request $request): Response => $content->news($request));
@@ -465,7 +483,7 @@ final class Routes
         $router->get('/sw.js', fn (Request $request): Response => $app->serviceWorker($request));
         $router->get('/offline', fn (Request $request): Response => $app->offline($request));
 
-        // --- Players, profiles, buddies, avatars (C-01 to C-03, C-10) ---
+        // --- Players, profiles, buddies, avatars ---
         $router->get('/players', fn (Request $request): Response => $players->list($request), Access::MEMBERS);
         $router->get('/players/{name}', fn (Request $request, array $parts): Response => $players->profile($request, $parts));
         $router->post('/players/{name}/buddy', fn (Request $request, array $parts): Response => $players->addBuddy($request, $parts), Access::MEMBERS);
@@ -476,13 +494,13 @@ final class Routes
         $router->post('/account/avatar/upload', fn (Request $request): Response => $players->uploadAvatar($request), Access::MEMBERS, $uploads);
         $router->get('/avatars/{id}', fn (Request $request, array $parts): Response => $players->avatarImage($request, $parts));
 
-        // --- Direct messages (C-04) ---
+        // --- Direct messages ---
         $router->get('/messages', fn (Request $request): Response => $messages->inbox($request), Access::MEMBERS, $messagesSwitch);
         $router->get('/messages/{name}', fn (Request $request, array $parts): Response => $messages->conversation($request, $parts), Access::MEMBERS, $messagesSwitch);
         $router->get('/messages/{name}/new', fn (Request $request, array $parts): Response => $messages->newMessages($request, $parts), Access::MEMBERS, $messagesSwitch);
         $router->post('/messages/{name}', fn (Request $request, array $parts): Response => $messages->send($request, $parts), Access::MEMBERS, $messagesSwitch);
 
-        // --- My data, devices and notifications (ID-10, ID-11, N-03, N-04) ---
+        // --- My data, devices and notifications ---
         $router->get('/account/data', fn (Request $request): Response => $ownData->show($request), Access::MEMBERS);
         $router->get('/account/data/export', fn (Request $request): Response => $ownData->export($request), Access::MEMBERS);
         $router->post('/account/delete', fn (Request $request): Response => $ownData->delete($request), Access::MEMBERS);
@@ -494,7 +512,7 @@ final class Routes
         $router->post('/account/push/subscribe', fn (Request $request): Response => $notifications->subscribe($request), Access::MEMBERS, $push);
         $router->post('/account/push/{id}/remove', fn (Request $request, array $parts): Response => $notifications->remove($request, $parts), Access::MEMBERS, $push);
 
-        // --- School mode (SCH-02 to SCH-06); the login cards are for everyone ---
+        // --- School mode; the login cards are for everyone ---
         $router->get('/school', fn (Request $request): Response => $school->classes($request), Access::TEACHERS, $schoolMode);
         $router->post('/school/classes', fn (Request $request): Response => $school->createClass($request), Access::TEACHERS, $schoolMode);
         $router->get('/school/classes/{id}', fn (Request $request, array $parts): Response => $school->showClass($request, $parts), Access::TEACHERS, $schoolMode);

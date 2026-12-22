@@ -1,5 +1,9 @@
 <?php
 
+/**********************************
+ * THE SITE-WIDE NEWS POLL (TEST) *
+ **********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -11,7 +15,7 @@ use PhpChess\Tests\Support\TestBrowser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The site-wide news poll (Play-4, A63): GET /news tells a member about a
+ * The site-wide news poll: GET /news tells a member about a
  * timed challenge for them, an accepted challenge of theirs, and unread
  * messages; the pop-up and the poll show on ordinary pages only.
  */
@@ -76,7 +80,7 @@ final class SiteNewsTest extends TestCase
 
     // --- Helpers ---
 
-    /** @return array<string, mixed> */
+    /** @return array<string, mixed> (PHPStan strict code check) */
     private function news(TestBrowser $browser): array
     {
         $response = $browser->get('/news');
@@ -84,7 +88,7 @@ final class SiteNewsTest extends TestCase
         $answer = json_decode($response->body, true);
         self::assertIsArray($answer);
 
-        /** @var array<string, mixed> $answer */
+        /** @var array<string, mixed> $answer (PHPStan strict code check) */
         return $answer;
     }
 }

@@ -1,9 +1,16 @@
 <?php
+
+/********************
+ * INSTALLER STEP 6 *
+ ********************/
+
 /**
- * Installer step 6: lock the installer (INS-06).
+ * Installer step 6: lock the installer.
  *
  * Variables: $basePath, $csrfToken.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p><?= e($t->text('install.finish.text')) ?></p>

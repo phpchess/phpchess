@@ -1,11 +1,15 @@
 <?php
 
+/*********************
+ * THE STRENGTH TEST *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Strength;
 
 /**
- * The strength test (Tutor-1, A60): 10 short puzzles that suggest a strength band.
+ * The strength test: 10 short puzzles that suggest a strength band.
  *
  * How it works:
  *   1. The first puzzle is near a rating of 1000.
@@ -20,7 +24,9 @@ namespace PhpChess\Domain\Strength;
  *
  * This class holds no state: the answers so far are passed in each time
  * (the controller keeps them in the session). The puzzles come from
- * strength-puzzles.csv next to this file (Lichess, CC0, A59).
+ * strength-puzzles.csv next to this file (Lichess, CC0).
+ *
+ * Used by StrengthTestController.
  */
 final class StrengthTest
 {
@@ -32,24 +38,26 @@ final class StrengthTest
 
     public const int SMALLEST_STEP = 100;
 
-    /** A new test may be taken this many days after the last one (A60). */
+    /** A new test may be taken this many days after the last one. */
     public const int DAYS_BETWEEN_TESTS = 30;
 
-    /** @var list<Puzzle> */
+    /** @var list<Puzzle> (PHPStan strict code check) */
     private array $puzzles;
 
-    /** @param list<Puzzle>|null $puzzles  null: read strength-puzzles.csv */
+    /** @param list<Puzzle>|null $puzzles  null: read strength-puzzles.csv (PHPStan strict code check) */
     public function __construct(?array $puzzles = null)
     {
         $this->puzzles = $puzzles ?? self::readPuzzleFile(__DIR__ . '/strength-puzzles.csv');
     }
 
-    // --- Choosing the next puzzle ---
+    /******************************
+     * STRENGTH TEST: NEXT PUZZLE *
+     ******************************/
 
     /**
      * The next puzzle to show, or null when the test is complete.
      *
-     * @param list<array{id: string, solved: bool}> $answers  the answers so far, in order
+     * @param list<array{id: string, solved: bool}> $answers  the answers so far, in order (PHPStan strict code check)
      */
     public function nextPuzzle(array $answers): ?Puzzle
     {
@@ -73,10 +81,14 @@ final class StrengthTest
         return $best;
     }
 
+    /****************************
+     * STRENGTH TEST: AIM AFTER *
+     ****************************/
+
     /**
      * The rating the next puzzle should have, after these answers.
      *
-     * @param list<array{id: string, solved: bool}> $answers
+     * @param list<array{id: string, solved: bool}> $answers (PHPStan strict code check)
      */
     public function aimAfter(array $answers): int
     {
@@ -90,12 +102,14 @@ final class StrengthTest
         return $aim;
     }
 
-    // --- The result ---
+    /***********************************
+     * STRENGTH TEST: ESTIMATED RATING *
+     ***********************************/
 
     /**
      * The estimated rating after the answers (step 4 above).
      *
-     * @param list<array{id: string, solved: bool}> $answers
+     * @param list<array{id: string, solved: bool}> $answers (PHPStan strict code check)
      */
     public function estimatedRating(array $answers): int
     {
@@ -137,6 +151,10 @@ final class StrengthTest
         return 3000;
     }
 
+    /***************************
+     * STRENGTH TEST: BAND FOR *
+     ***************************/
+
     /** The strength band (a key of Ratings::STRENGTH_BANDS) for an estimated rating. */
     public static function bandFor(int $estimatedRating): string
     {
@@ -149,6 +167,11 @@ final class StrengthTest
         };
     }
 
+    /***********************
+     * STRENGTH TEST: FIND *
+     ***********************/
+
+    /** The puzzle with this id, or null. */
     public function find(string $id): ?Puzzle
     {
         foreach ($this->puzzles as $puzzle) {
@@ -160,9 +183,15 @@ final class StrengthTest
         return null;
     }
 
-    // --- Reading the puzzle file ---
+    /***********************************
+     * STRENGTH TEST: READ PUZZLE FILE *
+     ***********************************/
 
-    /** @return list<Puzzle> */
+    /**
+     * The puzzles in the file; none when it can't be opened.
+     *
+     * @return list<Puzzle> (PHPStan strict code check)
+     */
     public static function readPuzzleFile(string $path): array
     {
         $handle = fopen($path, 'r');

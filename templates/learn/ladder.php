@@ -1,21 +1,28 @@
 <?php
+
+/******************
+ * THE LADDER MAP *
+ ******************/
+
 /**
- * The ladder map (Tutor-9, TU-05, A190-A192).
+ * The ladder map.
  *
  * Two parts side by side:
  *   1. the map: the chosen chapter's 41 dots on a winding line, like a
- *      board game (LadderMap), and never more than one chapter (A191);
+ *      board game (LadderMap), and never more than one chapter;
  *      done dots filled, the next one ringed. A chapter not yet open is
- *      greyed with "not yet open" over it. The icons (A192): the tutor's
+ *      greyed with "not yet open" over it. The icons: the tutor's
  *      face for a lesson, 2x2 squares with "?" for puzzles, 2x2 squares
  *      with a queen for a game; the final game's dot is larger.
  *   2. the chapters on the right: 2000 at the top, "0–100" at the bottom.
  *
- * Progress is the player's own; nothing here compares players (A128).
+ * Progress is the player's own; nothing here compares players.
  *
  * Variables: $chapter (int, the chapter shown), $highestOpen (int), $progress (array<int, ChapterProgress>),
  * $map (array{dots: list<array{kind: string, number: int, state: string, x: int, y: int}>, height: int}),
  * $tutorFace (string, the address of the tutor's face), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LadderController.
  */
 
 use PhpChess\Domain\Ladder\Ladder;
@@ -29,7 +36,7 @@ $chapterPath = $basePath . '/learn/ladder/' . $chapter;
  * Where a dot leads: a lesson, the first unsolved puzzle of its ten, or
  * the chapter page (tutor games and the final game). '' = nowhere yet.
  *
- * @param array{kind: string, number: int, state: string} $dot
+ * @param array{kind: string, number: int, state: string} $dot (PHPStan strict code check)
  */
 $linkOf = static function (array $dot) use ($chapterPath, $solved): string {
     if (in_array($dot['state'], [LadderMap::LOCKED, LadderMap::SOON], true)) {
@@ -67,7 +74,7 @@ $linkOf = static function (array $dot) use ($chapterPath, $solved): string {
         <?php endif; ?>
         <svg viewBox="0 0 <?= e((string) LadderMap::WIDTH) ?> <?= e((string) $map['height']) ?>" role="img" aria-label="<?= e($t->text('ladder.map_label', ['chapter' => $chapter])) ?>">
             <defs>
-                <?php // The 2x2 squares (A192), from -1 to 1, scaled to the dot and cut to its circle. ?>
+                <?php // The 2x2 squares, from -1 to 1, scaled to the dot and cut to its circle.?>
                 <g id="ladder-squares">
                     <rect class="ladder-square-light" x="-1" y="-1" width="2" height="2"/>
                     <rect class="ladder-square-dark" x="-1" y="-1" width="1" height="1"/>

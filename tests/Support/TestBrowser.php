@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************
+ * A PRETEND BROWSER FOR KERNEL AND INSTALLER TESTS *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Support;
@@ -22,7 +26,7 @@ final class TestBrowser
 {
     public Session $session;
 
-    /** @var array<string, string> cookie name => value */
+    /** @var array<string, string> cookie name => value (PHPStan strict code check) */
     public array $cookies = [];
 
     private string $lastCsrfToken = '';
@@ -35,7 +39,7 @@ final class TestBrowser
     /**
      * Opens a page.
      *
-     * @param array<string, string> $query
+     * @param array<string, string> $query (PHPStan strict code check)
      */
     public function get(string $path, array $query = []): Response
     {
@@ -45,7 +49,7 @@ final class TestBrowser
     /**
      * Sends a form, with the CSRF token of the last page unless one is given.
      *
-     * @param array<string, string> $fields
+     * @param array<string, string> $fields (PHPStan strict code check)
      */
     public function post(string $path, array $fields = [], bool $withCsrfToken = true): Response
     {
@@ -59,7 +63,7 @@ final class TestBrowser
     /**
      * Opens a page with extra request headers (names in lower case are added for you).
      *
-     * @param array<string, string> $headers
+     * @param array<string, string> $headers (PHPStan strict code check)
      */
     public function getWithHeaders(string $path, array $headers): Response
     {
@@ -69,7 +73,7 @@ final class TestBrowser
     /**
      * Sends a form as the board script does: asking for a JSON answer.
      *
-     * @param array<string, string> $fields
+     * @param array<string, string> $fields (PHPStan strict code check)
      */
     public function postJson(string $path, array $fields = []): Response
     {
@@ -81,8 +85,8 @@ final class TestBrowser
     /**
      * Sends a form with files, as a browser does with enctype="multipart/form-data".
      *
-     * @param array<string, string>       $fields
-     * @param array<string, UploadedFile> $files
+     * @param array<string, string>       $fields (PHPStan strict code check)
+     * @param array<string, UploadedFile> $files (PHPStan strict code check)
      */
     public function postWithFiles(string $path, array $fields, array $files): Response
     {
@@ -92,9 +96,9 @@ final class TestBrowser
     }
 
     /**
-     * An app on the API: no cookies, no session, only "Authorization: Bearer <token>" (ID-10).
+     * An app on the API: no cookies, no session, only "Authorization: Bearer <token>".
      *
-     * @param array<string, string> $fields
+     * @param array<string, string> $fields (PHPStan strict code check)
      */
     public function apiWithToken(string $method, string $path, string $token, array $fields = []): Response
     {
@@ -104,8 +108,8 @@ final class TestBrowser
     }
 
     /**
-     * @param array<string, string> $headers
-     * @return array<string, string>
+     * @param array<string, string> $headers (PHPStan strict code check)
+     * @return array<string, string> (PHPStan strict code check)
      */
     private static function lowerCaseNames(array $headers): array
     {
@@ -120,7 +124,7 @@ final class TestBrowser
     /**
      * Loads a page first, then sends its form: the usual way a person fills in a form.
      *
-     * @param array<string, string> $fields
+     * @param array<string, string> $fields (PHPStan strict code check)
      */
     public function submit(string $pagePath, string $formPath, array $fields = []): Response
     {

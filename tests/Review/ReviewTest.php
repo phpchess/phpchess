@@ -1,5 +1,9 @@
 <?php
 
+/************************************************************
+ * THE REVIEW'S FACTS, MOMENT CHOICE AND TEXTS, NO DATABASE *
+ ************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Review;
@@ -16,7 +20,7 @@ use PhpChess\Domain\Review\ReviewMoments;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The review's facts, moment choice and texts (Tutor-3, A137-A143), no database:
+ * The review's facts, moment choice and texts, no database:
  * forged facts from the browser, one moment per episode, at most five
  * moments, found before missed, and no grading words in any text.
  *
@@ -31,7 +35,7 @@ final class ReviewTest extends TestCase
     private const string BACK_RANK = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1';
     private const array BACK_RANK_MOVES = ['a1a2', 'g8h8', 'a2a1', 'h8g8', 'a1a2'];
 
-    // ===== Facts from the browser (K1) =====
+    // ===== Facts from the browser =====
 
     public function testForgedFactsAreCleanedOrDropped(): void
     {
@@ -166,7 +170,7 @@ final class ReviewTest extends TestCase
     /**
      * Facts that say nothing: every move was the engine's best.
      *
-     * @return list<PlyFacts>
+     * @return list<PlyFacts> (PHPStan strict code check)
      */
     private function quietFacts(int $plies): array
     {
@@ -185,8 +189,8 @@ final class ReviewTest extends TestCase
     }
 
     /**
-     * @param list<array{ply: int, verdict: string, pattern: string}> $moments
-     * @return list<array{0: string, 1: string, 2: int}>
+     * @param list<array{ply: int, verdict: string, pattern: string}> $moments (PHPStan strict code check)
+     * @return list<array{0: string, 1: string, 2: int}> (PHPStan strict code check)
      */
     private static function summary(array $moments): array
     {

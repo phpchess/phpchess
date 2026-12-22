@@ -1,5 +1,9 @@
 <?php
 
+/*************************
+ * THE USER_TOKENS TABLE *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Identity;
@@ -7,18 +11,25 @@ namespace PhpChess\Infra\Identity;
 use PhpChess\Infra\Repository;
 
 /**
- * The user_tokens table: one-time and remember-me tokens (ID-02, ID-05, ID-06, ARCHITECTURE.md §9).
+ * The user_tokens table: one-time and remember-me tokens.
  *
  * A token is 256 random bits, shown to the user once (in an email link or a
  * cookie). Only its SHA-256 hash is stored, so a copy of the database can't
  * be used to log in. Every token has a type and an expiry, and is used once:
  * useToken() marks it used in the same statement that checks it.
+ *
+ * Used in many places, among them AccountService, LoginService and
+ * PasswordResetService.
  */
 final class TokenRepository extends Repository
 {
     public const string TYPE_VERIFY_EMAIL = 'verify_email';
     public const string TYPE_RESET_PASSWORD = 'reset_password';
     public const string TYPE_REMEMBER_ME = 'remember_me';
+
+    /**********************************
+     * TOKEN REPOSITORY: CREATE TOKEN *
+     **********************************/
 
     /**
      * Creates a token and returns it (the only time it exists in plain form).
@@ -44,6 +55,10 @@ final class TokenRepository extends Repository
 
         return $token;
     }
+
+    /*******************************
+     * TOKEN REPOSITORY: USE TOKEN *
+     *******************************/
 
     /**
      * Uses a token: returns its user id and marks it used, or returns null when
@@ -74,6 +89,10 @@ final class TokenRepository extends Repository
         return $marked === 1 ? (int) $userId : null;
     }
 
+    /******************************
+     * TOKEN REPOSITORY: IS VALID *
+     ******************************/
+
     /** Checks a token without using it (to show the "set a new password" form). */
     public function isValid(string $token, string $type): bool
     {
@@ -88,6 +107,10 @@ final class TokenRepository extends Repository
         ) !== null;
     }
 
+    /****************************************
+     * TOKEN REPOSITORY: DELETE ALL OF TYPE *
+     ****************************************/
+
     /** Removes every token of one type for a user (for example all remember-me tokens at logout). */
     public function deleteAllOfType(int $userId, string $type): void
     {
@@ -97,6 +120,10 @@ final class TokenRepository extends Repository
         );
     }
 
+    /***************************************
+     * TOKEN REPOSITORY: DELETE OLD TOKENS *
+     ***************************************/
+
     /** Removes tokens that expired or were used more than a day ago (CleanupJob). */
     public function deleteOldTokens(): int
     {
@@ -105,6 +132,10 @@ final class TokenRepository extends Repository
             . ' WHERE expires_at < UTC_TIMESTAMP(3) OR used_at < UTC_TIMESTAMP(3) - INTERVAL 1 DAY LIMIT 5000',
         )->rowCount();
     }
+
+    /*****************************
+     * TOKEN REPOSITORY: HELPERS *
+     *****************************/
 
     private static function hash(string $token): string
     {

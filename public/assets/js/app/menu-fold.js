@@ -1,5 +1,9 @@
+/*************************
+ * THE FOLDING SIDE MENU *
+ *************************/
+
 /**
- * The folding side menu (A234): the "<" button on the menu's divider line
+ * The folding side menu: the "<" button on the menu's divider line
  * folds the menu to its icons; folded, it shows ">" and opens it again.
  *
  * The choice is kept on this device (localStorage). This file is a plain
@@ -8,11 +12,15 @@
  *   html[data-menu-folded]   the folded look (icons only, names as hover texts).
  *
  * The button: <button id="menu-fold" data-text-fold="..." data-text-unfold="..."> in layout.php.
+ *
+ * Loaded by templates/layout.php.
  */
 
 'use strict';
 
-// ===== Before the page is drawn: the saved choice =====
+/****************************************************************
+ * MENU FOLD SCRIPT: BEFORE THE PAGE IS DRAWN: THE SAVED CHOICE *
+ ****************************************************************/
 
 const MENU_FOLDED_KEY = 'phpchess.menu-folded';
 
@@ -30,7 +38,9 @@ if (menuIsSavedFolded()) {
     document.documentElement.dataset.menuFolded = 'yes';
 }
 
-// ===== Once the page is there: the button =====
+/********************************************************
+ * MENU FOLD SCRIPT: ONCE THE PAGE IS THERE: THE BUTTON *
+ ********************************************************/
 
 /** Shows the fold state on the button: its hover text and screen-reader state. */
 function showFoldState(button, isFolded) {

@@ -1,6 +1,11 @@
 <?php
+
+/*****************************************
+ * A PLAYER'S NAME, WHEREVER IT IS SHOWN *
+ *****************************************/
+
 /**
- * A player's name, wherever it is shown (A227, A238): above a board, in game
+ * A player's name, wherever it is shown: above a board, in game
  * lists, ratings and profiles. A computer player shows as "name" plus the
  * computer icon, with the word kept for screen readers.
  *
@@ -10,6 +15,10 @@
  * The icon is "computer" in partials/icon.php: one line to change.
  *
  * Variables: $name (string), $t, $template.
+ *
+ * Shown by templates/admin/games.php, templates/community/profile.php,
+ * templates/partials/board_names.php, templates/play/game_card.php and
+ * templates/play/ratings.php.
  */
 $computerEnding = ' (computer)';
 $isComputer = str_ends_with($name, $computerEnding);

@@ -1,25 +1,38 @@
 <?php
 
+/***********************
+ * WRITE A GAME AS PGN *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Chess;
 
 /**
- * Writes a game as PGN, the standard text format chess programs read (G-11).
+ * Called for the PGN download of a game or a tournament, and for a game
+ * read from a PGN file. Writes a game as PGN, the standard text format
+ * chess programs read.
  *
  * The seven required tags come first (Event, Site, Date, Round, White,
  * Black, Result); a game from a custom start position adds SetUp and FEN.
  * Then the moves in SAN with move numbers, wrapped at 80 characters, and
- * the result. Comments (study games, Lichess-3) are written in { } after their
+ * the result. Comments (study games) are written in { } after their
  * move; a comment before the first move comes first.
  */
 final class Pgn
 {
+    /*****************************
+     * PGN: WRITE THE WHOLE GAME *
+     *****************************/
+
     /**
-     * @param array<string, string> $tags  tag name => value, in order; Result is required
-     * @param list<string> $sanMoves  the moves in SAN, from the start position
+     * The game as PGN text: the tags, an empty line, then the moves and the
+     * result.
+     *
+     * @param array<string, string> $tags  tag name => value, in order; Result is required (PHPStan strict code check)
+     * @param list<string> $sanMoves  the moves in SAN, from the start position (PHPStan strict code check)
      * @param array<int, string> $comments  half-moves played => comment (0: before the first move);
-     *                                      the text must hold no { or } (the scanner makes sure)
+     *                                      the text must hold no { or } (the scanner makes sure) (PHPStan strict code check)
      */
     public static function write(array $tags, string $startFen, array $sanMoves, array $comments = []): string
     {
@@ -38,12 +51,16 @@ final class Pgn
         return implode("\n", $lines) . "\n";
     }
 
+    /***************************
+     * PGN: MOVES AND TAG TEXT *
+     ***************************/
+
     /**
      * The moves with numbers: "1. e4 e5 2. Nf3". When Black moves first
      * (a custom position), the first number is written "1...".
      *
-     * @param list<string> $sanMoves
-     * @param array<int, string> $comments
+     * @param list<string> $sanMoves (PHPStan strict code check)
+     * @param array<int, string> $comments (PHPStan strict code check)
      */
     private static function movetext(string $startFen, array $sanMoves, string $result, array $comments = []): string
     {

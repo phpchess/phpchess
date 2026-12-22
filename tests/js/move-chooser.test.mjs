@@ -1,7 +1,11 @@
+/********************************************************
+ * TESTS FOR THE MOVE CHOOSER WITH FIXED ENGINE OUTPUTS *
+ ********************************************************/
+
 /**
- * Tests for the move chooser with fixed engine outputs (BUILD_PLAN Engine-1).
+ * Tests for the move chooser with fixed engine outputs.
  *
- * Feature CP-02, decisions A48, A56 and A57. Run with: node --test tests/js/
+ * Run with: node --test tests/js/
  * No search is needed here: the scored moves are written out by hand, so each
  * test shows exactly which moves may and may not be chosen.
  */
@@ -60,7 +64,7 @@ test("a player that always skips the filter can play the giveaway", () => {
     assert.equal(movesChosen(fixedScores(), settings, 300).has("d1h5"), true);
 });
 
-// --- Human-like play (A56, A57) ---
+// --- Human-like play ---
 
 /** How often each reason comes up over many move numbers. */
 function reasonsChosen(scores, settings, times) {

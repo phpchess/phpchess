@@ -1,7 +1,11 @@
+/*********************************************
+ * BUILDS THE COMPUTER PLAYER'S OPENING BOOK *
+ *********************************************/
+
 /**
  * Builds the computer player's opening book (development only).
  *
- * Feature CP-02, decision A52. Reads the Lichess opening list
+ * Reads the Lichess opening list
  * (public/assets/engine/book/a.tsv to e.tsv, CC0: columns eco, name, pgn),
  * turns every line's moves from "1. e4 c5" into "e2e4 c7c5" with GarboChess,
  * and writes public/assets/engine/book/book.json (format: see
@@ -24,7 +28,9 @@ const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const engine = loadEngine();
 engine.ResetGame();
 
-// --- Turning one line's moves into "e2e4" form ---
+/****************************************************************
+ * BUILD BOOK SCRIPT: TURNING ONE LINE'S MOVES INTO "E2E4" FORM *
+ ****************************************************************/
 
 /** "1. e4 c5 2. Nf3" -> ["e4", "c5", "Nf3"] (move numbers dropped). */
 function sanMoves(pgn) {
@@ -52,7 +58,9 @@ function lineToMoves(pgn) {
     return result;
 }
 
-// --- Building the book ---
+/****************************************
+ * BUILD BOOK SCRIPT: BUILDING THE BOOK *
+ ****************************************/
 
 const lines = {};
 const names = {};

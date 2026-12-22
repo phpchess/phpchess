@@ -1,7 +1,9 @@
+/****************
+ * MOVE CHOOSER *
+ ****************/
+
 /**
  * Move chooser: picks the computer's move from a list of scored moves.
- *
- * Feature CP-02 (FEATURES.md), decisions A48, A49, A56 and A57 (DECISIONS.md).
  *
  * This file knows nothing about any engine. It receives every legal move with
  * its score and decides which one the computer plays, using the character's
@@ -16,12 +18,18 @@
  *   { move: "e2e4", centipawns: 31, mateIn: null,
  *     isCapture: false, givesCheck: false, isGiveaway: false }
  * centipawns are from the computer's point of view (higher is better for it).
- * isGiveaway means: the move hands material over at once, for no gain (A48).
+ * isGiveaway means: the move hands material over at once, for no gain.
+ *
+ * Loaded by engine/computer-player.worker.js, engine/garbochess-engine.js,
+ * engine/opening-book.js, engine/tutor.worker.js and
+ * review/analysis.worker.js.
  */
 
 "use strict";
 
-// --- Seeded random numbers ---
+/**********************************************
+ * MOVE CHOOSER SCRIPT: SEEDED RANDOM NUMBERS *
+ **********************************************/
 
 /**
  * Turns any text (for example "game 42, ply 17") into a 32-bit whole number.
@@ -57,7 +65,9 @@ function randomForMove(gameId, ply) {
     return makeRandom(seedFromText("phpchess game " + gameId + " ply " + ply));
 }
 
-// --- Comparing scores ---
+/*****************************************
+ * MOVE CHOOSER SCRIPT: COMPARING SCORES *
+ *****************************************/
 
 // A forced mate counts as this many centipawns (minus the moves it takes),
 // so "mate in 2" is better than "mate in 5" and better than any material.
@@ -92,14 +102,16 @@ function scoreWithStyle(scoredMove, style) {
     return score;
 }
 
-// --- Human-like play (A56, A57) ---
+/****************************************
+ * MOVE CHOOSER SCRIPT: HUMAN-LIKE PLAY *
+ ****************************************/
 
 // A tactic must win at least this much more than the best quiet move to be
 // one the player can overlook (a blind spot).
 const BLIND_SPOT_GAIN_CENTIPAWNS = 150;
 
 /**
- * True when the move is a tactic a weak player may not see (A57): a mate, or
+ * True when the move is a tactic a weak player may not see: a mate, or
  * a capture or check that wins clearly more than the best quiet move.
  * Taking back a piece that was just taken (isRecapture) is never hidden:
  * people of every rating recapture.
@@ -119,13 +131,15 @@ function isTactic(scoredMove, bestQuietScore) {
  * A random amount between -noise and +noise, more often near 0 than near the
  * ends (the sum of two even draws, a "triangle"). Added to each move's value,
  * it blurs the player's judgement: small positional differences disappear,
- * large material differences stay (A57).
+ * large material differences stay.
  */
 function blur(noise, random) {
     return noise * (random() + random() - 1);
 }
 
-// --- Choosing ---
+/*********************************
+ * MOVE CHOOSER SCRIPT: CHOOSING *
+ *********************************/
 
 /**
  * Chooses the computer's move.
@@ -137,12 +151,12 @@ function blur(noise, random) {
  *                marginCentipawns, giveawaySkipChance, style }
  *   randomMover          true for the wood pusher: any legal move, no checks.
  *   giveawayChance       0 to 1: how often the player gives material away for
- *                        nothing, as people of its rating do (A56).
+ *                        nothing, as people of its rating do.
  *   blindSpotChance      0 to 1: how often the player does not see the
  *                        tactics in the position (mates, winning captures and
- *                        checks; never a recapture) (A57).
+ *                        checks; never a recapture).
  *   noiseCentipawns      how blurred the player's judgement is: each move's
- *                        value moves by up to this much, at random (A57).
+ *                        value moves by up to this much, at random.
  *   marginCentipawns     how far below the best (blurred) value a move may be
  *                        and still be played; 0 = always the best as seen.
  *                        Used by the calibration anchors; players use noise.
@@ -167,7 +181,7 @@ function chooseMove(scoredMoves, settings, random) {
         return { move: scoredMoves[index].move, reason: "random", candidates: scoredMoves.length };
     }
 
-    // 1. Sometimes a sacrifice for nothing, as people of this rating make (A56).
+    // 1. Sometimes a sacrifice for nothing, as people of this rating make.
     const giveaways = scoredMoves.filter((scoredMove) => scoredMove.isGiveaway);
     if (random() < (settings.giveawayChance || 0) && giveaways.length > 0) {
         const picked = giveaways[Math.floor(random() * giveaways.length)];
@@ -186,7 +200,7 @@ function chooseMove(scoredMoves, settings, random) {
         }
     }
 
-    // 3. A blind spot (A57): this time the player does not see the tactics.
+    // 3. A blind spot: this time the player does not see the tactics.
     //    If only tactics are left (rare), it sees them after all.
     let reason = skipFilter ? "filter skipped" : "chosen";
     if (random() < (settings.blindSpotChance || 0)) {
@@ -234,7 +248,9 @@ function chooseMove(scoredMoves, settings, random) {
     return { move: last.move, reason: reason, candidates: candidates.length };
 }
 
-// --- The settings for one game (A53) ---
+/**************************************************
+ * MOVE CHOOSER SCRIPT: THE SETTINGS FOR ONE GAME *
+ **************************************************/
 
 /**
  * Picks a computer player's settings for one game from its "engine" block in

@@ -1,18 +1,22 @@
+/********************
+ * THE SITE'S FRAME *
+ ********************/
+
 /*
  * The site's frame: header, menu, boxes, choice buttons, pop-ups and the
- * admin pages (UI-03 mobile first, UI-04, Look-1: A66 to A72, A82).
+ * admin pages (mobile first).
  *
  * Like base.css, it only uses the skin's CSS variables. The class on <body>
  * names the skin's layout ("layout-top-bar"); new layouts add their rules
  * here under their own class.
  *
- * The menu (A68): on a phone it is a tab bar at the bottom of the screen,
+ * The menu: on a phone it is a tab bar at the bottom of the screen,
  * where the thumb reaches; from 48rem (tablet, laptop) the same menu is a
  * side bar on the left. On admin pages the side bar shrinks to its icons,
- * so the admin page gets the full width (A71).
+ * so the admin page gets the full width.
  */
 
-/* ===== Skip link: the first thing a keyboard user reaches (UI-04) ===== */
+/* ===== Skip link: the first thing a keyboard user reaches ===== */
 .skip-link {
     position: absolute;
     left: -999rem;
@@ -66,12 +70,12 @@
 
 .site-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The move speed slider with its number (A229). */
+/* The move speed slider with its number. */
 .speed-slider { display: flex; align-items: center; gap: var(--space-2); }
 .speed-slider input { flex: 1 1 auto; }
 .speed-slider output { min-width: 3.5rem; font-variant-numeric: tabular-nums; }
 
-/* The page's icon and name in the middle of the top bar (A222, A226),
+/* The page's icon and name in the middle of the top bar,
    on every screen; the site's name stays left, the buttons right. */
 .site-header { position: sticky; }
 .header-title {
@@ -105,7 +109,7 @@
 }
 
 /*
- * Yes, no and close (A233): yes is a green tick, no a red X, close an X in
+ * Yes, no and close: yes is a green tick, no a red X, close an X in
  * the skin's main colour. A button that only asks for a choice keeps words.
  */
 .icon-button.button-yes { color: var(--colour-success); }
@@ -119,7 +123,7 @@
 dialog.confirm-pop-up { inset: 0; margin: auto; height: fit-content; }
 dialog.confirm-pop-up::backdrop { background: rgba(0, 0, 0, 0.4); }
 
-/* ===== The menu: bottom tab bar on a phone (A68) ===== */
+/* ===== The menu: bottom tab bar on a phone ===== */
 .site-nav {
     position: fixed;
     inset: auto 0 0 0;
@@ -155,7 +159,7 @@ dialog.confirm-pop-up::backdrop { background: rgba(0, 0, 0, 0.4); }
 
 .site-nav a[aria-current="page"] { color: var(--colour-accent); }
 
-/* The fold button of the side menu (A234): only on wide screens. */
+/* The fold button of the side menu: only on wide screens. */
 .menu-fold { display: none; }
 
 /* The number of games waiting or messages unread, on the icon. */
@@ -212,9 +216,9 @@ fieldset { border: 1px solid var(--colour-border); border-radius: var(--radius);
 .link-button { margin: 0; }
 
 /*
- * Choice buttons: a group of radio buttons that look like buttons (A70).
+ * Choice buttons: a group of radio buttons that look like buttons.
  * The grid gives every button the same width and never lets two overlap:
- * a long text wraps inside its own button (A82).
+ * a long text wraps inside its own button.
  */
 .choice-group {
     display: grid;
@@ -273,7 +277,7 @@ fieldset { border: 1px solid var(--colour-border); border-radius: var(--radius);
 .choice:has(input:checked) small { color: inherit; }
 .choice:has(input:focus-visible) { outline: 3px solid var(--colour-focus); outline-offset: 2px; }
 
-/* ===== Feature switches and settings: on/off switches (A71) ===== */
+/* ===== Feature switches and settings: on/off switches ===== */
 .switch-row {
     display: flex !important;
     align-items: flex-start;
@@ -325,11 +329,11 @@ fieldset { border: 1px solid var(--colour-border); border-radius: var(--radius);
 .card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 /*
- * ===== Tables: the header stays on screen while scrolling (A71) =====
+ * ===== Tables: the header stays on screen while scrolling =====
  * On the page the header stops below the top bar (--header-height). Inside
  * a box that scrolls by itself (.table-wrap, a move list, a pop-up) it stops
  * at the box's own top: the top bar's height there pushed the header down
- * over the first rows (A119).
+ * over the first rows.
  */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -337,11 +341,11 @@ th, td { padding: var(--space-2); border-bottom: 1px solid var(--colour-border);
 thead th { position: sticky; top: var(--header-height); z-index: 1; background: var(--colour-surface); }
 .table-wrap thead th, .table-scroll thead th, .move-panel thead th, dialog thead th { top: 0; }
 
-/* ===== Admin (A71) ===== */
+/* ===== Admin ===== */
 .admin-banner h2 { margin-top: 0; font-size: var(--heading-card); }
 .copyable { user-select: all; white-space: pre-wrap; word-break: break-all; }
 
-/* The admin work list (Admin-1): one block per area, a count in the heading,
+/* The admin work list: one block per area, a count in the heading,
    waiting lines in bold, lines that only inform in grey (.muted). */
 .work-area { margin-bottom: var(--space-4); }
 .work-area h2 { display: flex; align-items: center; gap: var(--space-2); }
@@ -382,7 +386,7 @@ thead th { position: sticky; top: var(--header-height); z-index: 1; background: 
 .admin-menu a[aria-current="page"] { background: var(--colour-accent); color: var(--colour-accent-text); }
 
 /* ===== Pop-ups ===== */
-/* The small one at the bottom: a challenge arrived, the strength test (Tutor-1, Play-4). */
+/* The small one at the bottom: a challenge arrived, the strength test. */
 dialog.pop-up {
     position: fixed;
     inset: auto var(--side-margin) var(--side-margin) var(--side-margin);
@@ -399,7 +403,7 @@ dialog.pop-up {
 }
 
 /*
- * The large one (the new game pop-up, A70, A82): the whole screen on a phone,
+ * The large one (the new game pop-up): the whole screen on a phone,
  * a wide window on a tablet or laptop. It scrolls inside, so buttons and
  * texts never overlap, however many choices there are.
  */
@@ -448,11 +452,11 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
 @media (min-width: 48rem) {
     .form-row { grid-template-columns: 2fr 1fr auto; align-items: end; }
 
-    /* The menu becomes a side bar on the left (A68). */
+    /* The menu becomes a side bar on the left. */
     body.has-nav { padding-bottom: 0; }
     .site-frame { display: grid; grid-template-columns: 12rem minmax(0, 1fr); align-items: start; }
     body.has-nav .site-frame > main { grid-column: 2; }
-    /* The side bar stays put while the page scrolls (A221): fixed under the
+    /* The side bar stays put while the page scrolls: fixed under the
        header, its own scroll when the menu is longer than the screen; the
        page keeps its column on the right. */
     .site-nav {
@@ -482,7 +486,7 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
 
     /*
      * Admin pages: the main menu keeps its names (bare icons were not
-     * recognised as buttons), the admin menu sits beside the page (A71).
+     * recognised as buttons), the admin menu sits beside the page.
      */
     .is-admin-page .site-frame { grid-template-columns: 10rem minmax(0, 1fr); }
     .is-admin-page .site-nav { width: 10rem; }
@@ -492,7 +496,7 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
     .admin-menu ul { display: grid; }
 
     /*
-     * The fold button (A234): a small triangle tucked inside the menu, against
+     * The fold button: a small triangle tucked inside the menu, against
      * its divider line and right under the top bar. It has the menu's own
      * background and no border; folded, the menu shows only its icons (the
      * names become hover texts) and the triangle points the other way.
@@ -562,7 +566,7 @@ dialog.pop-up-large::backdrop { background: rgba(0, 0, 0, 0.5); }
 }
 .login-other-ways:empty { display: none; }
 
-/* --- The end card (A217): every activity ends on a positive note ---
+/* --- The end card: every activity ends on a positive note ---
  * Laid over the middle of the board (the anchor gets .has-end-card);
  * end-card.js writes it. Never wider than the board. */
 .has-end-card { position: relative; }

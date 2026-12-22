@@ -1,15 +1,19 @@
 <?php
 
+/***************
+ * MIGRATION 1 *
+ ***************/
+
 /**
- * Migration 1: the core tables of the System module (INS-05, ARCHITECTURE.md §3, §6).
+ * Migration 1: the core tables of the System module (§6).
  *
  * - settings:   typed key/value settings; feature switches are settings too
- * - jobs:       one row per background job: when it last ran and how it went (INS-08)
+ * - jobs:       one row per background job: when it last ran and how it went
  * - audit_log:  who did what, for admin actions
- * - rate_limits: hit counters per bucket and time window (API-04)
+ * - rate_limits: hit counters per bucket and time window
  *
  * The table "schema_migrations" is created by the migration runner itself.
- * Table names are in braces; the runner adds the install's prefix (K11).
+ * Table names are in braces; the runner adds the install's prefix.
  */
 
 declare(strict_types=1);

@@ -1,6 +1,11 @@
 <?php
+
+/**************************************
+ * THE PIECE TRAINER, A LADDER LESSON *
+ **************************************/
+
 /**
- * The piece trainer, a ladder lesson (Tutor-9, A194).
+ * The piece trainer, a ladder lesson.
  *
  * One piece on an empty board; every square it can reach is marked.
  * The player moves it by tapping or dragging. The tasks come one after
@@ -10,6 +15,8 @@
  * Variables: $chapter (int), $slot (int), $piece (string, a key of PieceTrainer::PIECES),
  * $tasks (list of array{kind: string, from: string, star: string, moves: int}),
  * $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LadderController.
  */
 
 use PhpChess\Domain\Ladder\PieceTrainer;

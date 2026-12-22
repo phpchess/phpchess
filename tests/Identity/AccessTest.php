@@ -1,5 +1,9 @@
 <?php
 
+/********************************************************************************
+ * TESTS EVERY ROUTE AS EVERY KIND OF VISITOR AND EVERY FEATURE SWITCH WHEN OFF *
+ ********************************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Identity;
@@ -22,8 +26,8 @@ use PhpChess\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests every route as every kind of visitor (K14, ID-08) and every feature
- * switch when off (K8). The list of routes comes from Routes.php itself, so a
+ * Tests every route as every kind of visitor and every feature
+ * switch when off. The list of routes comes from Routes.php itself, so a
  * new admin page is tested without anyone remembering to add it here.
  */
 final class AccessTest extends TestCase
@@ -50,7 +54,7 @@ final class AccessTest extends TestCase
         foreach ($this->routesWith([Access::MEMBERS, Access::TEACHERS, Access::ADMINS, Access::ADMINS_BEFORE_CONFIRMATION]) as $route) {
             $response = $this->open($browser, $route);
             if (!$this->serverCanRun($route)) {
-                // This server lacks what the feature needs (GD, openssl, curl), so it stays off (K8).
+                // This server lacks what the feature needs (GD, openssl, curl), so it stays off.
                 self::assertSame(404, $response->status, "{$route->method} {$route->pattern} without server support");
                 continue;
             }
@@ -129,7 +133,7 @@ final class AccessTest extends TestCase
             self::assertSame(404, $this->open($this->site->browser(), $route)->status, "{$route->method} {$route->pattern} with {$switch} off");
 
             // Switched on, the route answers, unless this server lacks what the
-            // feature needs (GD, openssl, curl): then it rightly stays off (K8).
+            // feature needs (GD, openssl, curl): then it rightly stays off.
             $this->site->settings()->set('switch.' . $switch, true);
             $statusWhenOn = $this->open($this->site->browser(), $route)->status;
             if ($this->serverCanRun($route)) {
@@ -165,8 +169,8 @@ final class AccessTest extends TestCase
     }
 
     /**
-     * @param list<string> $accessLevels
-     * @return list<Route>
+     * @param list<string> $accessLevels (PHPStan strict code check)
+     * @return list<Route> (PHPStan strict code check)
      */
     private function routesWith(array $accessLevels): array
     {
@@ -177,7 +181,7 @@ final class AccessTest extends TestCase
     }
 
     /**
-     * @return list<Route>
+     * @return list<Route> (PHPStan strict code check)
      */
     private function allRoutes(): array
     {
@@ -198,7 +202,7 @@ final class AccessTest extends TestCase
         return $router->allRoutes();
     }
 
-    /** Every switch on, so no route hides behind its switch's 404 (K8). */
+    /** Every switch on, so no route hides behind its switch's 404. */
     private function switchEverythingOn(): void
     {
         $switches = new FeatureSwitches($this->site->settings());

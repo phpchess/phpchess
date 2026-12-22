@@ -1,15 +1,22 @@
 <?php
+
+/***********************
+ * CREATE A TOURNAMENT *
+ ***********************/
+
 /**
- * Create a tournament (T-01, A107): a name and three choices (format, pace,
+ * Create a tournament: a name and three choices (format, pace,
  * who may join) make a working tournament; the rest has defaults behind
  * "More settings". Afterwards the organiser lands on the manage page.
  *
- * "Propose from dates" (A114) sends the form back here with round days and a
+ * "Propose from dates" sends the form back here with round days and a
  * break filled in, the calendar they give and a short message; nothing is saved.
  *
  * Variables: $timeControls (list of string), $maximumDays (int), $values (the form's
  * values, [] for a new form), $calendarRounds (the proposed calendar, or []),
  * $proposalMessage (string), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by TournamentManageController.
  */
 ?>
 <?php if ($proposalMessage !== '') : ?>

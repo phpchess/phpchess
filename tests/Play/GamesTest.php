@@ -1,5 +1,9 @@
 <?php
 
+/*****************************************************
+ * TESTS THE MOVE FUNCTION AND THE GAME-END FUNCTION *
+ *****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -15,8 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the move function and the game-end function (G-02, G-03, G-09,
- * K2, K3, K4, R-05, A33): every way a game ends goes through end() once,
+ * Tests the move function and the game-end function: every way a game ends goes through end() once,
  * a repeated or stale move is harmless, ratings are applied once, and
  * nobody can act in someone else's game (S24).
  */
@@ -47,7 +50,7 @@ final class GamesTest extends TestCase
     // --- Every ending goes through end() exactly once ---
 
     /**
-     * @return array<string, array{string, list<string>, string, string}>
+     * @return array<string, array{string, list<string>, string, string}> (PHPStan strict code check)
      */
     public static function endingsByMoves(): array
     {
@@ -61,7 +64,7 @@ final class GamesTest extends TestCase
     }
 
     /**
-     * @param list<string> $moves
+     * @param list<string> $moves (PHPStan strict code check)
      */
     #[DataProvider('endingsByMoves')]
     public function testAnEndingOnTheBoardEndsTheGameOnce(string $fen, array $moves, string $result, string $reason): void
@@ -169,7 +172,7 @@ final class GamesTest extends TestCase
         $this->assertEndedOnce($gameId, Game::RESULT_WHITE_WON, GameEndings::REASON_ADJUDICATION_PREFIX . 'fair_play');
     }
 
-    // --- The move function (K2) ---
+    // --- The move function ---
 
     public function testADoubleSubmitStoresTheMoveOnce(): void
     {
@@ -213,7 +216,7 @@ final class GamesTest extends TestCase
         self::assertSame('g1f3', $this->play->gameRepository()->moves($gameId)[0]['uci']);
     }
 
-    // --- The outsider tests (S24, K14) ---
+    // --- The outsider tests (S24) ---
 
     public function testAnOutsiderCanNotResignOrMoveInSomeoneElsesGame(): void
     {
@@ -236,7 +239,7 @@ final class GamesTest extends TestCase
         self::assertTrue($this->game($gameId)->isRunning());
     }
 
-    // --- Ratings (K4, R-05) ---
+    // --- Ratings ---
 
     public function testARatingIsNeverAppliedTwice(): void
     {
@@ -261,7 +264,7 @@ final class GamesTest extends TestCase
         self::assertSame(0, $this->play->ratingRepository()->countHistoryForGame($gameId));
     }
 
-    // --- Rematch (G-22) ---
+    // --- Rematch ---
 
     public function testARematchSwapsColours(): void
     {
@@ -283,7 +286,7 @@ final class GamesTest extends TestCase
     }
 
     /**
-     * @param list<string> $moves
+     * @param list<string> $moves (PHPStan strict code check)
      */
     private function playMoves(int $gameId, array $moves): void
     {

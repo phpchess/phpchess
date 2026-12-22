@@ -1,27 +1,34 @@
+/**********************
+ * GARBOCHESS HELPERS *
+ **********************/
+
 /**
  * GarboChess helpers: score every legal move, decide the search depth for a
  * position, and find moves that give material away for nothing.
- *
- * Features CP-01, CP-02, CP-04 (FEATURES.md), decisions A47–A49 (DECISIONS.md).
  *
  * GarboChess (public/assets/vendor/garbochess/, BSD-3-Clause, unchanged) only
  * finds one best move. The computer opponent needs a score for every move, so
  * this file searches each legal move on its own to the same depth.
  *
  * The budget is always a depth, never a time: the same position and settings
- * give the same scores on a fast desktop and a slow phone (CP-04). The depth
- * itself depends on the position (A49): more in exchanges and endgames.
+ * give the same scores on a fast desktop and a slow phone. The depth
+ * itself depends on the position: more in exchanges and endgames.
  *
  * Loaded after garbochess.js with importScripts() in the engine worker and by
  * the Node tests and calibration (tests/js/, tools/calibrate.mjs). It uses
  * GarboChess's own global functions and variables: ResetGame,
  * InitializeFromFen, GetFen, GenerateValidMoves, MakeMove, UnmakeMove,
  * AlphaBeta, QSearch, See, FormatMove, g_board, g_inCheck, g_nodeCount.
+ *
+ * Loaded by engine/computer-player.worker.js, engine/tutor-chooser.js,
+ * engine/tutor.worker.js, review/analysis.worker.js and review/detectors.js.
  */
 
 "use strict";
 
-// --- GarboChess's numbers ---
+/**************************************************
+ * GARBOCHESS ENGINE SCRIPT: GARBOCHESS'S NUMBERS *
+ **************************************************/
 
 // GarboChess counts a pawn as 800; dividing by 8 gives centipawns.
 const GARBOCHESS_UNITS_PER_CENTIPAWN = 8;
@@ -29,7 +36,7 @@ const GARBOCHESS_UNITS_PER_CENTIPAWN = 8;
 // Scores this close to GarboChess's maximum mean a forced mate.
 const MATE_THRESHOLD = maxEval - 1000;
 
-// A move "gives material away" (A48) when it loses at least this much at once
+// A move "gives material away" when it loses at least this much at once
 // and the deeper check finds no gain making up for it (1.5 pawns).
 const GIVEAWAY_CENTIPAWNS = 150;
 
@@ -41,7 +48,9 @@ const GIVEAWAY_CONFIRM_DEPTH = 3;
 const PIECE_PAWN = 1;
 const PIECE_KING = 6;
 
-// --- Setting up a position ---
+/***************************************************
+ * GARBOCHESS ENGINE SCRIPT: SETTING UP A POSITION *
+ ***************************************************/
 
 // GarboChess needs ResetGame() once before its first position.
 let garboChessReady = false;
@@ -74,7 +83,9 @@ function startFreshSearch() {
     g_globalPly++;
 }
 
-// --- Choosing the depth for a position (A49) ---
+/***************************************************************
+ * GARBOCHESS ENGINE SCRIPT: CHOOSING THE DEPTH FOR A POSITION *
+ ***************************************************************/
 
 /**
  * How many pieces other than kings and pawns are on the board, both sides.
@@ -104,7 +115,7 @@ function hasExchangeGoingOn(legalMoves) {
  *   baseDepth       depth in a quiet middlegame position;
  *   exchangeExtra   added while captures or checks are going on;
  *   endgameExtra    added when at most endgamePieces officers are left;
- *   depthCap        the highest depth allowed (the admin's cap, A49).
+ *   depthCap        the highest depth allowed (the admin's cap).
  * Depends only on the position, so it is the same on every device.
  */
 function depthForPosition(fen, depthSettings) {
@@ -122,7 +133,9 @@ function depthForPosition(fen, depthSettings) {
     return Math.max(1, Math.min(depth, cap));
 }
 
-// --- Facts about one move ---
+/**************************************************
+ * GARBOCHESS ENGINE SCRIPT: FACTS ABOUT ONE MOVE *
+ **************************************************/
 
 /** True when the move takes a piece (including en passant). */
 function isCaptureMove(move) {
@@ -148,7 +161,7 @@ function searchAfterMove(move, depth) {
 /**
  * The value of the position right after the move, without looking at any
  * reply (GarboChess's evaluation only). Used when the player does not see the
- * opponent's threats (A58). From the moving side's point of view, in raw
+ * opponent's threats. From the moving side's point of view, in raw
  * GarboChess units.
  */
 function valueWithoutReply(move) {
@@ -174,7 +187,7 @@ function quickValueAfterMove(move) {
  * The quick value if the side to move could "pass": what the opponent could
  * already win right now. A move is only a giveaway if it makes things worse
  * than that, so missing an existing threat is not counted (that is a missed
- * tactic, which A48 allows), but putting a piece en prise is.
+ * tactic, which is allowed), but putting a piece en prise is.
  * Returns null when passing is impossible (the side to move is in check).
  */
 function quickValueIfPassing(fen) {
@@ -190,12 +203,14 @@ function quickValueIfPassing(fen) {
     return value;
 }
 
-// --- Scoring every move ---
+/************************************************
+ * GARBOCHESS ENGINE SCRIPT: SCORING EVERY MOVE *
+ ************************************************/
 
 /**
  * Scores every legal move of the position at the given depth and marks the
  * captures, checks and giveaways. With withoutReplies true, the moves are
- * scored without looking at the opponent's reply (threat blindness, A58);
+ * scored without looking at the opponent's reply (threat blindness);
  * giveaways are still marked with the normal check, so moving a piece onto
  * an attacked square stays a giveaway. Returns the moves sorted best first, each as
  * { move, centipawns, mateIn, isCapture, givesCheck, isGiveaway }
@@ -238,7 +253,7 @@ function scoreAllMoves(fen, depth, withoutReplies = false) {
 }
 
 /**
- * Marks the moves that give material away for nothing (A48): the move loses at
+ * Marks the moves that give material away for nothing: the move loses at
  * least 1.5 pawns at once compared with passing, AND a search at least
  * GIVEAWAY_CONFIRM_DEPTH deep finds it at least 1.5 pawns worse than the best
  * move, so no attack or combination makes up for it.
@@ -282,7 +297,7 @@ function toScoredMove(fact) {
 
 /**
  * The engine's expected line after a move, as UCI texts, the move first
- * (game analysis, Tutor-4, A151): the move is searched at the depth, then the
+ * (game analysis): the move is searched at the depth, then the
  * best replies are read back from GarboChess's hash table, at most maxPlies
  * moves. Call with the position loaded (loadPosition). The position is the
  * same afterwards.
@@ -316,7 +331,7 @@ function lineAfterMove(fen, uci, depth, maxPlies) {
 
 /**
  * How long one search of a fixed middle-game position takes on this device,
- * in milliseconds (the depth probe, A153).
+ * in milliseconds (the depth probe).
  */
 function probeMilliseconds(depth) {
     const started = Date.now();
@@ -326,7 +341,7 @@ function probeMilliseconds(depth) {
 
 /**
  * True when the side NOT to move could give mate in one if it were its turn:
- * a mate threat against the side to move (the game review, Tutor-3, A139).
+ * a mate threat against the side to move (the game review).
  * False when the side to move is in check (then there is no "second move").
  */
 function hasMateThreatAgainstSideToMove(fen) {
@@ -367,7 +382,7 @@ function listLegalMoves(fen) {
 
 /**
  * Marks the captures that take back on the square where the opponent's last
- * move landed (isRecapture). A blind spot never hides those (A57). Without the
+ * move landed (isRecapture). A blind spot never hides those. Without the
  * game's moves (a game from a set position) nothing is marked; the opponent's
  * last move need not have been a capture, which is fine: taking a piece that
  * just arrived is just as obvious.
@@ -380,7 +395,9 @@ function markRecaptures(scores, movesSoFar) {
     }
 }
 
-// --- One full decision ---
+/***********************************************
+ * GARBOCHESS ENGINE SCRIPT: ONE FULL DECISION *
+ ***********************************************/
 
 /**
  * Decides the computer's move in one position.
@@ -409,7 +426,7 @@ function decideMove(fen, player, gameId, ply, movesSoFar) {
         return { move: choice.move, depth: 0, reason: choice.reason, candidates: choice.candidates, nodes: 0, scores: [] };
     }
 
-    // Threat blindness (A58): in some moves the player does not look at what
+    // Threat blindness: in some moves the player does not look at what
     // the opponent can do next. Its own seeded number, so the other random
     // choices stay the same.
     const threatRoll = makeRandom(seedFromText("phpchess game " + gameId + " ply " + ply + " threats"))();

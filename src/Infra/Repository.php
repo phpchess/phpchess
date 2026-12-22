@@ -1,22 +1,34 @@
 <?php
 
+/**************************************
+ * THE BASE CLASS OF EVERY REPOSITORY *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra;
 
 /**
- * The base class of every repository (contract K5).
+ * The base class of every repository.
  *
  * A repository is the one place where a module's tables are read and written.
  * Services call repository methods with plain values ("find the setting
  * called X"); the SQL stays here, always as prepared statements with
- * parameters. Each repository names the tables it owns (ARCHITECTURE.md §3).
+ * parameters. Each repository names the tables it owns.
+ *
+ * Used in many places, among them BuddyRepository, GameChatRepository and
+ * MessageRepository.
  */
 abstract class Repository
 {
-    public function __construct(protected readonly Database $database)
-    {
+    public function __construct(
+        protected readonly Database $database // the database connection
+    ) {
     }
+
+    /***********************
+     * REPOSITORY: HELPERS *
+     ***********************/
 
     /** The full name of one of this module's tables, with the install's prefix. */
     protected function table(string $name): string
@@ -24,13 +36,13 @@ abstract class Repository
         return $this->database->table($name);
     }
 
-    /** The current time in UTC with milliseconds, as the database stores it (K12). */
+    /** The current time in UTC with milliseconds, as the database stores it. */
     protected function now(): string
     {
         return gmdate('Y-m-d H:i:s') . sprintf('.%03d', (int) (microtime(true) * 1000) % 1000);
     }
 
-    /** A Unix time (seconds, UTC) as the database stores it, for times the service decides (K12). */
+    /** A Unix time (seconds, UTC) as the database stores it, for times the service decides. */
     protected static function dateTime(int $timestamp): string
     {
         return gmdate('Y-m-d H:i:s.000', $timestamp);

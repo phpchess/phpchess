@@ -1,5 +1,9 @@
 <?php
 
+/**********************************
+ * THE ACCOUNT PAGES FOR VISITORS *
+ **********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -15,8 +19,7 @@ use PhpChess\Kernel\Services;
 use PDOException;
 
 /**
- * The account pages for visitors: register, verify email, log in and out, reset a password
- * (ID-01 to ID-06).
+ * The account pages for visitors: register, verify email, log in and out, reset a password.
  *
  * Addresses (Routes.php):
  *   GET/POST /register          registration (switch "public registration")
@@ -29,21 +32,32 @@ use PDOException;
  * Every refusal comes from the services as AccountRefused with a language
  * key; this controller shows it on the same form, with what was typed.
  * A link from an email only shows a page (GET); the change happens when the
- * button is pressed (POST), so mail scanners that open links change nothing (K7).
+ * button is pressed (POST), so mail scanners that open links change nothing.
+ *
+ * Called by the router.
  */
 final class AccountController
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
-    // --- Registration (ID-01) ---
+    /*****************************************
+     * ACCOUNT CONTROLLER: SHOW REGISTRATION *
+     *****************************************/
 
+    /** Answers GET /register. */
     public function showRegistration(Request $request): Response
     {
         return $this->registrationForm($request, '', '', '');
     }
 
+    /********************************
+     * ACCOUNT CONTROLLER: REGISTER *
+     ********************************/
+
+    /** Answers POST /register. */
     public function register(Request $request): Response
     {
         $username = trim($request->formValue('username'));
@@ -67,7 +81,7 @@ final class AccountController
             return $this->registrationForm($request, $username, $email, $this->text($refusal->languageKey, $refusal->values), 422);
         }
 
-        // The player's own idea of their strength sets the start rating (A30).
+        // The player's own idea of their strength sets the start rating.
         $this->services->play()->ratings()->setStartFromBand($user->id, $request->formValue('strength', 'unknown'));
 
         $messageKey = match (true) {
@@ -79,6 +93,10 @@ final class AccountController
         return $this->pages()->redirectWithMessage($request, '/login', 'success', $this->text($messageKey));
     }
 
+    /*******************************************
+     * ACCOUNT CONTROLLER: HELPERS OF REGISTER *
+     *******************************************/
+
     private function registrationForm(Request $request, string $username, string $email, string $error, int $status = 200): Response
     {
         return $this->pages()->render($request, 'account/register', $this->text('register.title'), [
@@ -88,8 +106,11 @@ final class AccountController
         ], $status);
     }
 
-    // --- Email verification (ID-02) ---
+    /*****************************************
+     * ACCOUNT CONTROLLER: SHOW VERIFICATION *
+     *****************************************/
 
+    /** Answers GET /verify-email. */
     public function showVerification(Request $request): Response
     {
         return $this->pages()->render($request, 'account/verify', $this->text('verify.title'), [
@@ -97,6 +118,11 @@ final class AccountController
         ]);
     }
 
+    /******************************
+     * ACCOUNT CONTROLLER: VERIFY *
+     ******************************/
+
+    /** Answers POST /verify-email. */
     public function verify(Request $request): Response
     {
         try {
@@ -109,6 +135,10 @@ final class AccountController
 
         return $this->pages()->redirectWithMessage($request, '/login', 'success', $this->text($messageKey));
     }
+
+    /*******************************************
+     * ACCOUNT CONTROLLER: RESEND VERIFICATION *
+     *******************************************/
 
     /** Sends the verification link again. Says the same whether or not the account exists. */
     public function resendVerification(Request $request): Response
@@ -131,8 +161,11 @@ final class AccountController
         return $this->pages()->redirectWithMessage($request, '/login', 'success', $this->text('verify.sent_again'));
     }
 
-    // --- Login and logout (ID-04, ID-05) ---
+    /**********************************
+     * ACCOUNT CONTROLLER: SHOW LOGIN *
+     **********************************/
 
+    /** Answers GET /login. */
     public function showLogin(Request $request): Response
     {
         if ($this->services->authentication()->currentUser() !== null) {
@@ -142,6 +175,11 @@ final class AccountController
         return $this->loginForm($request, '', '', false);
     }
 
+    /******************************
+     * ACCOUNT CONTROLLER: LOG IN *
+     ******************************/
+
+    /** Answers POST /login. */
     public function logIn(Request $request): Response
     {
         $nameOrEmail = trim($request->formValue('name_or_email'));
@@ -172,6 +210,11 @@ final class AccountController
         return Response::redirect($request->basePath . self::safeNextPath($request->formValue('next')));
     }
 
+    /*******************************
+     * ACCOUNT CONTROLLER: LOG OUT *
+     *******************************/
+
+    /** Answers POST /logout. */
     public function logOut(Request $request): Response
     {
         $this->services->authentication()->logOut();
@@ -179,9 +222,13 @@ final class AccountController
         return $this->pages()->redirectWithMessage($request, '/', 'success', $this->text('logout.done'));
     }
 
+    /******************************************
+     * ACCOUNT CONTROLLER: HELPERS OF LOG OUT *
+     ******************************************/
+
     /**
      * The strength test pops up once, after the first login of a player whose
-     * strength is not known yet: never tested and still a newbie (Tutor-1, A60).
+     * strength is not known yet: never tested and still a newbie.
      */
     private function offerStrengthTestOnce(int $userId): void
     {
@@ -189,7 +236,7 @@ final class AccountController
         try {
             $status = $preferences->strengthTest($userId);
         } catch (PDOException) {
-            // Database update 8 has not run yet (A54: login must keep working): no pop-up.
+            // Database update 8 has not run yet (login must keep working): no pop-up.
             return;
         }
         if ($status['offered'] || $status['tested_at'] !== null) {
@@ -205,7 +252,7 @@ final class AccountController
     {
         $next = self::safeNextPath($request->queryValue('next', $request->formValue('next')));
 
-        // The admin login (on the way to /admin) offers no "register" link (Login-2):
+        // The admin login (on the way to /admin) offers no "register" link:
         // admins already have an account, "forgot password" stays.
         $isAdminLogin = str_starts_with($next, '/admin');
 
@@ -217,6 +264,10 @@ final class AccountController
             'registrationIsOpen' => $this->services->switches()->isOn('public_registration') && !$isAdminLogin,
         ], $status);
     }
+
+    /**************************************
+     * ACCOUNT CONTROLLER: SAFE NEXT PATH *
+     **************************************/
 
     /**
      * Where to go after login: only a path on this site ("/account/preferences"),
@@ -232,13 +283,21 @@ final class AccountController
         return $next;
     }
 
-    // --- Password reset (ID-06) ---
+    /********************************************
+     * ACCOUNT CONTROLLER: SHOW FORGOT PASSWORD *
+     ********************************************/
 
+    /** Answers GET /forgot-password. */
     public function showForgotPassword(Request $request): Response
     {
         return $this->pages()->render($request, 'account/forgot_password', $this->text('forgot.title'), ['error' => '']);
     }
 
+    /**********************************************
+     * ACCOUNT CONTROLLER: REQUEST PASSWORD RESET *
+     **********************************************/
+
+    /** Answers POST /forgot-password. */
     public function requestPasswordReset(Request $request): Response
     {
         try {
@@ -261,6 +320,11 @@ final class AccountController
         return $this->pages()->redirectWithMessage($request, '/login', 'success', $this->text('forgot.sent'));
     }
 
+    /*******************************************
+     * ACCOUNT CONTROLLER: SHOW PASSWORD RESET *
+     *******************************************/
+
+    /** Answers GET /reset-password. */
     public function showPasswordReset(Request $request): Response
     {
         $token = $request->queryValue('token');
@@ -271,6 +335,11 @@ final class AccountController
         return $this->pages()->render($request, 'account/reset_password', $this->text('reset.title'), ['token' => $token, 'error' => '']);
     }
 
+    /**************************************
+     * ACCOUNT CONTROLLER: RESET PASSWORD *
+     **************************************/
+
+    /** Answers POST /reset-password. */
     public function resetPassword(Request $request): Response
     {
         $token = $request->formValue('token');
@@ -290,10 +359,12 @@ final class AccountController
         return $this->pages()->redirectWithMessage($request, '/login', 'success', $this->text('reset.done'));
     }
 
-    // --- Helpers ---
+    /*******************************
+     * ACCOUNT CONTROLLER: HELPERS *
+     *******************************/
 
     /**
-     * @param array<string, string|int> $values
+     * @param array<string, string|int> $values (PHPStan strict code check)
      */
     private function text(string $key, array $values = []): string
     {

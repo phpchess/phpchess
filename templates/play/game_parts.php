@@ -1,7 +1,11 @@
 <?php
+
+/*************************************************************************
+ * THE PARTS OF THE GAME PAGE THAT CHANGE WITH OFFERS AND THE GAME'S END *
+ *************************************************************************/
+
 /**
- * The parts of the game page that change with offers and the game's end
- * (Play-5): the status line, the game buttons in the icon bar (draw offer,
+ * The parts of the game page that change with offers and the game's end: the status line, the game buttons in the icon bar (draw offer,
  * abort, resign) and the offers area (draw, pace, abort request, rematch).
  *
  * game.php renders them when the page loads. During a game,
@@ -13,6 +17,8 @@
  * $viewerId (int), $computer (array|null, see game.php), $canAbort (bool),
  * $abortRule (string), $paceChoices (list of string), $currentPace (string),
  * $basePath, $csrfToken, $t, $template (for the icons).
+ *
+ * Shown by GameController and templates/play/game.php.
  */
 
 use PhpChess\Domain\Chess\Position;
@@ -31,7 +37,7 @@ $paceText = fn (string $pace): string => str_ends_with($pace, Game::PACE_DAYS_SU
     ? $t->text('challenge.summary', ['days' => (int) $pace])
     : $t->text('play.pace_timed', ['control' => $pace]);
 
-// Abort only before the first move, and only when the admin lets players do it themselves (A33, A39).
+// Abort only before the first move, and only when the admin lets players do it themselves.
 $showAbortButton = $canAbort && $abortRule !== GameEndings::ABORT_ASK_ADMIN;
 $showAbortRequest = $canAbort && $abortRule === GameEndings::ABORT_ASK_ADMIN;
 ?>
@@ -78,8 +84,8 @@ $showAbortRequest = $canAbort && $abortRule === GameEndings::ABORT_ASK_ADMIN;
             </form>
         </details>
     <?php endif; ?>
-    <?php // After a win or a draw (also right after it ends live, Play-5; not after an abort): study board, analysis, review (Tutor-2, Tutor-3). ?>
-    <?php // An own finished game goes to the study board (Tutor-2, A126, A136). ?>
+    <?php // After a win or a draw (also right after it ends live; not after an abort): study board, analysis, review.?>
+    <?php // An own finished game goes to the study board.?>
     <?php if ($isPlayer && $game->state === 'finished' && $game->result !== 'aborted') : ?>
         <form method="post" action="<?= e($basePath) ?>/learn/boards/new" class="inline-form">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -87,7 +93,7 @@ $showAbortRequest = $canAbort && $abortRule === GameEndings::ABORT_ASK_ADMIN;
             <input type="hidden" name="id" value="<?= e($game->id) ?>">
             <button type="submit" class="icon-button" title="<?= e($t->text('study_board.open')) ?>" aria-label="<?= e($t->text('study_board.open')) ?>"><?= $template->render('partials/icon', ['icon' => 'study_board']) ?></button>
         </form>
-        <?php // Analysis and review of an own finished game (Tutor-3, A137, A142). ?>
+        <?php // Analysis and review of an own finished game.?>
         <?php foreach (['analysis' => 'review.start_analysis', 'review' => 'review.start_review'] as $reviewMode => $reviewKey) : ?>
             <form method="post" action="<?= e($gamePath) ?>/review/start" class="inline-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">

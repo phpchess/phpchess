@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************
+ * REGISTRATION, EMAIL VERIFICATION AND APPROVAL *
+ *************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Identity;
@@ -16,13 +20,13 @@ use PhpChess\Infra\System\RateLimiter;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Registration, email verification and approval (ID-01, ID-02, ID-03, ID-07).
+ * Registration, email verification and approval.
  *
  * Called by the AccountController (visitors) and the admin's UsersController.
  *
  * A new account is "pending" until it has what this server asks for:
- * - a confirmed email address, when the "email requirement" switch is on (ID-02);
- * - an admin's approval, when the setting accounts.approval_required is on (ID-03).
+ * - a confirmed email address, when the "email requirement" switch is on;
+ * - an admin's approval, when the setting accounts.approval_required is on.
  * When both are in place (or not asked for), it becomes "active" (activateIfReady).
  */
 final class AccountService
@@ -34,17 +38,19 @@ final class AccountService
     private const int REGISTRATIONS_PER_HOUR = 5;
 
     public function __construct(
-        private readonly UserRepository $users,
-        private readonly TokenRepository $tokens,
-        private readonly SettingsRepository $settings,
-        private readonly FeatureSwitches $switches,
-        private readonly RateLimiter $rateLimiter,
-        private readonly Mailer $mailer,
-        private readonly Translator $translator,
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly TokenRepository $tokens, // one-time links sent by email (user_tokens table)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
+        private readonly FeatureSwitches $switches, // which features are switched on (settings table)
+        private readonly RateLimiter $rateLimiter, // counts tries within a time window (rate_limits table)
+        private readonly Mailer $mailer, // sends emails
+        private readonly Translator $translator, // texts in the reader's language
     ) {
     }
 
-    // --- Registration (ID-01) ---
+    /*****************************
+     * ACCOUNT SERVICE: REGISTER *
+     *****************************/
 
     /**
      * Creates a player account. Returns the new account. Throws AccountRefused
@@ -57,7 +63,7 @@ final class AccountService
         PasswordRules::checkUsername($username);
         PasswordRules::checkEmail($email);
         PasswordRules::checkNewPassword($password, $passwordAgain, $username);
-        // The admin's word filter (C-05) also keeps such words out of user names.
+        // The admin's word filter also keeps such words out of user names.
         if (WordFilter::fromSettings($this->settings)->blocks($username)) {
             throw new AccountRefused('account.username_blocked');
         }
@@ -93,7 +99,9 @@ final class AccountService
         return $user;
     }
 
-    // --- Email verification (ID-02) ---
+    /********************************************
+     * ACCOUNT SERVICE: SEND VERIFICATION EMAIL *
+     ********************************************/
 
     /** Sends (again) the email with the verification link. */
     public function sendVerificationEmail(int $userId, string $siteUrl): void
@@ -115,6 +123,10 @@ final class AccountService
             ]),
         ));
     }
+
+    /*********************************
+     * ACCOUNT SERVICE: VERIFY EMAIL *
+     *********************************/
 
     /**
      * Confirms an email address with the token from the link. Returns the
@@ -138,7 +150,9 @@ final class AccountService
         return $user;
     }
 
-    // --- Approval (ID-03) ---
+    /*****************************************
+     * ACCOUNT SERVICE: IS APPROVAL REQUIRED *
+     *****************************************/
 
     /** True when new accounts need an admin's approval (setting). */
     public function isApprovalRequired(): bool
@@ -146,12 +160,20 @@ final class AccountService
         return $this->settings->getBool('accounts.approval_required', false);
     }
 
+    /****************************
+     * ACCOUNT SERVICE: APPROVE *
+     ****************************/
+
     /** Approves an account (admin). It becomes active once its email is confirmed, if that is asked for. */
     public function approve(int $userId): void
     {
         $this->users->markApproved($userId);
         $this->activateIfReady($userId);
     }
+
+    /**************************************
+     * ACCOUNT SERVICE: ACTIVATE IF READY *
+     **************************************/
 
     /**
      * Makes a pending account active once it has everything this server asks
@@ -172,6 +194,10 @@ final class AccountService
         }
     }
 
+    /********************************
+     * ACCOUNT SERVICE: WHY PENDING *
+     ********************************/
+
     /** Why a pending account can't log in yet: a language key. */
     public function whyPending(User $user): string
     {
@@ -179,6 +205,10 @@ final class AccountService
 
         return $needsEmail ? 'login.email_not_verified' : 'login.waiting_for_approval';
     }
+
+    /****************************
+     * ACCOUNT SERVICE: HELPERS *
+     ****************************/
 
     private function siteName(): string
     {

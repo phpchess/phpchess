@@ -1,11 +1,15 @@
 <?php
 
+/********************************************************
+ * WHAT THE ADMIN CAN DO ABOUT AN ERROR, IN PLAIN WORDS *
+ ********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
 
 /**
- * What the admin can do about an error, in plain words (Admin-3, A172).
+ * What the admin can do about an error, in plain words.
  *
  * Each rule below looks for words in the error's kind and message. The
  * first rule that matches names the advice text in lang/en.php
@@ -13,6 +17,8 @@ namespace PhpChess\Domain\System;
  * check whether the site works, and report it as a bug if it keeps coming.
  *
  * To add advice: add a line to RULES and the text to lang/en.php.
+ *
+ * Used by AdminInboxController.
  */
 final class ErrorAdvice
 {
@@ -29,6 +35,10 @@ final class ErrorAdvice
         'csrf_or_session' => ['session_start', 'headers already sent'],
     ];
 
+    /**************************
+     * ERROR ADVICE: NAME FOR *
+     **************************/
+
     /** The advice name for one error, for example "folder_rights", or "unknown". */
     public static function nameFor(string $kind, string $message): string
     {
@@ -43,6 +53,10 @@ final class ErrorAdvice
 
         return 'unknown';
     }
+
+    /**********************************
+     * ERROR ADVICE: LANGUAGE KEY FOR *
+     **********************************/
 
     /** The language key of the advice for one error. */
     public static function languageKeyFor(string $kind, string $message): string

@@ -1,5 +1,9 @@
 <?php
 
+/*****************
+ * A TEST MAILER *
+ *****************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Support;
@@ -14,7 +18,7 @@ use PhpChess\Infra\Mail\Mailer;
  */
 final class RecordingMailer implements Mailer
 {
-    /** @var list<Email> */
+    /** @var list<Email> (PHPStan strict code check) */
     public array $sent = [];
 
     public bool $fails = false;

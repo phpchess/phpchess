@@ -1,5 +1,9 @@
+/*****************
+ * THE PLAY PAGE *
+ *****************/
+
 /**
- * The Play page (G-16, A46; Look-1: A69, A70).
+ * The Play page.
  *
  * Two jobs:
  *
@@ -17,6 +21,9 @@
  *      without reloading the page.
  *
  * Uses the same transport as the game page (transport.js).
+ *
+ * Loaded by src/Http/Web/Play/ChallengeController.php,
+ * templates/play/boxes.php and templates/play/lobby.php.
  */
 
 import {startTransport} from '../board/transport.js';
@@ -25,7 +32,9 @@ const script = document.getElementById('lobby-script');
 const basePath = script.dataset.basePath;
 const popUp = document.getElementById('new-game');
 
-// ===== 1. The new game pop-up =====
+/****************************************
+ * LOBBY SCRIPT: 1. THE NEW GAME POP-UP *
+ ****************************************/
 
 /** Ticks the radio button with this name and value, if the pop-up has one. */
 function pick(name, value) {
@@ -77,7 +86,9 @@ if (popUp.hasAttribute('open')) {
     popUp.showModal();
 }
 
-// ===== 2. The live boxes =====
+/***********************************
+ * LOBBY SCRIPT: 2. THE LIVE BOXES *
+ ***********************************/
 
 /** Fetches the boxes again and puts them in place of the old ones. */
 async function refreshBoxes() {

@@ -1,10 +1,17 @@
 <?php
+
+/**********************************************
+ * THE MIDDLE OF THE GAME PAGE'S BOARD HEADER *
+ **********************************************/
+
 /**
  * The middle of the game page's board header (partials/board_names): the
  * time control of a timed game, or the deadline of a correspondence game
  * (with the exact time as a hover text). game-page.js updates it.
  *
  * Variables: $game (Game), $t.
+ *
+ * Shown by templates/play/game.php.
  */
 ?>
 <span class="header-clock" id="game-clock"

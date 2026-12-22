@@ -1,11 +1,17 @@
 <?php
+
+/**********************
+ * COMMUNITY SETTINGS *
+ **********************/
+
 /**
- * Community settings: the word filter (C-05), the kind of game chat
- * (G-12), the newsletter speed (ADM-07) and the archive cut-off (A43).
+ * Community settings: the word filter, the kind of game chat, the newsletter speed and the archive cut-off.
  *
  * Variables: $wordFilter (string), $wordMode (string), $wordModes (list of string), $chatMode (string), $chatModes (list of string),
  * $newsletterPerRun (int), $archiveCutoffMs (int),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by CommunityAdminController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

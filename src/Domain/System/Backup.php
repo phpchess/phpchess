@@ -1,5 +1,9 @@
 <?php
 
+/**************************************************************
+ * THE DATABASE BACKUP, ITS RESTORE AND THE RESTORE SELF-TEST *
+ **************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
@@ -10,7 +14,7 @@ use PhpChess\Infra\System\SettingsRepository;
 use Throwable;
 
 /**
- * The database backup, its restore and the restore self-test (A170, A171, A177).
+ * The database backup, its restore and the restore self-test.
  *
  *   1. writeLines() gives the whole database as lines of a backup file
  *      (BackupFormat). writeGzip() compresses them piece by piece into a
@@ -23,28 +27,32 @@ use Throwable;
  *      It never runs SQL from the file: every row goes in as a prepared
  *      statement, to a table and columns that really exist.
  *   3. selfTest() writes a small test table, backs it up, removes it, reads
- *      it back and compares. Real data is never touched (A177).
+ *      it back and compares. Real data is never touched.
  *
  * Settings: backup.last_at (time of the last download), backup.remind_days
- * (7: warn when older, A171), backup.selftest_result ('passed' / 'failed: ...').
+ * (7: warn when older), backup.selftest_result ('passed' / 'failed: ...').
+ *
+ * Used by WorkList, BackupController, InstallerController and Services.
  */
 final class Backup
 {
     public const int DEFAULT_REMIND_DAYS = 7;
 
     public function __construct(
-        private readonly BackupRepository $repository,
-        private readonly SettingsRepository $settings,
+        private readonly BackupRepository $repository, // reads and writes whole tables for a backup
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
     ) {
     }
 
-    // --- 1. Writing ---
+    /***********************
+     * BACKUP: WRITE LINES *
+     ***********************/
 
     /**
      * Every line of the backup file, one after the other.
      *
-     * @param list<string>|null $onlyTables  full table names; null for all of them
-     * @return \Generator<int, string>
+     * @param list<string>|null $onlyTables  full table names; null for all of them (PHPStan strict code check)
+     * @return \Generator<int, string> (PHPStan strict code check)
      */
     public function writeLines(int $now, ?array $onlyTables = null): \Generator
     {
@@ -65,6 +73,10 @@ final class Backup
         yield from BackupFormat::footerLines();
     }
 
+    /**********************
+     * BACKUP: WRITE GZIP *
+     **********************/
+
     /**
      * Writes the backup gzip-compressed into an open stream, piece by piece.
      * Notes the time, so the work list knows when the last backup was made.
@@ -84,19 +96,25 @@ final class Backup
         $this->settings->set('backup.last_at', $now);
     }
 
+    /*********************
+     * BACKUP: FILE NAME *
+     *********************/
+
     /** The file name for a download made now, for example "phpchess-backup-2026-11-30.sql.gz". */
     public static function fileName(int $now): string
     {
         return 'phpchess-backup-' . gmdate('Y-m-d-His', $now) . '.sql.gz';
     }
 
-    // --- 2. Restoring ---
+    /************************
+     * BACKUP: RESTORE FILE *
+     ************************/
 
     /**
      * Reads a backup file (.sql.gz or .sql) back into the database.
      * Returns how many tables and rows came back.
      *
-     * @return array{tables: int, rows: int}
+     * @return array{tables: int, rows: int} (PHPStan strict code check)
      */
     public function restoreFile(string $path): array
     {
@@ -118,13 +136,17 @@ final class Backup
         return $this->restoreLines($readLines);
     }
 
+    /*************************
+     * BACKUP: RESTORE LINES *
+     *************************/
+
     /**
      * Reads backup lines back in. The function is called twice: once to
      * check the whole file, once to write.
      *
-     * @param callable(): iterable<string> $readLines
-     * @param list<string>|null $onlyTables  full table names allowed; null for all of this install's
-     * @return array{tables: int, rows: int}
+     * @param callable(): iterable<string> $readLines (PHPStan strict code check)
+     * @param list<string>|null $onlyTables  full table names allowed; null for all of this install's (PHPStan strict code check)
+     * @return array{tables: int, rows: int} (PHPStan strict code check)
      */
     public function restoreLines(callable $readLines, ?array $onlyTables = null): array
     {
@@ -173,12 +195,16 @@ final class Backup
         return ['tables' => $tables, 'rows' => $rows];
     }
 
+    /************************************
+     * BACKUP: HELPERS OF RESTORE LINES *
+     ************************************/
+
     /**
      * Reads the whole file once and refuses it unless it is a complete
      * phpChess backup of this database version. Returns the file's prefix.
      *
-     * @param iterable<string> $lines
-     * @param list<string> $allowedTables
+     * @param iterable<string> $lines (PHPStan strict code check)
+     * @param list<string> $allowedTables (PHPStan strict code check)
      */
     private function checkWholeFile(iterable $lines, array $allowedTables): string
     {
@@ -224,7 +250,9 @@ final class Backup
         return $this->ownPrefix() . $shortName;
     }
 
-    // --- 3. The restore self-test (A177) ---
+    /*********************
+     * BACKUP: SELF TEST *
+     *********************/
 
     /**
      * Writes a test table, backs it up, removes its rows, restores them
@@ -267,11 +295,15 @@ final class Backup
         return $problem;
     }
 
+    /********************************
+     * BACKUP: HELPERS OF SELF TEST *
+     ********************************/
+
     /**
      * '' when the restored rows equal the test rows, or the first difference.
      *
-     * @param list<array<string, mixed>> $expected
-     * @param list<array<string, mixed>> $actual
+     * @param list<array<string, mixed>> $expected (PHPStan strict code check)
+     * @param list<array<string, mixed>> $actual (PHPStan strict code check)
      */
     private static function compareRows(array $expected, array $actual): string
     {
@@ -292,7 +324,9 @@ final class Backup
         return '';
     }
 
-    // --- For the work list ---
+    /**************************
+     * BACKUP: LAST BACKUP AT *
+     **************************/
 
     /** When the last backup was downloaded (Unix time), or 0 for never. */
     public function lastBackupAt(): int
@@ -300,11 +334,19 @@ final class Backup
         return $this->settings->getInt('backup.last_at');
     }
 
-    /** After how many days without a backup the work list warns (A171). */
+    /***********************
+     * BACKUP: REMIND DAYS *
+     ***********************/
+
+    /** After how many days without a backup the work list warns. */
     public function remindDays(): int
     {
         return $this->settings->getInt('backup.remind_days', self::DEFAULT_REMIND_DAYS);
     }
+
+    /******************
+     * BACKUP: IS DUE *
+     ******************/
 
     /** True when the last backup is too old (or there is none). */
     public function isDue(int $now): bool
@@ -312,13 +354,19 @@ final class Backup
         return $now - $this->lastBackupAt() > $this->remindDays() * 86400;
     }
 
+    /****************************
+     * BACKUP: SELF TEST RESULT *
+     ****************************/
+
     /** The self-test's last result: 'passed', 'failed: ...', or '' when it never ran. */
     public function selfTestResult(): string
     {
         return $this->settings->getString('backup.selftest_result');
     }
 
-    // --- Helpers ---
+    /*******************
+     * BACKUP: HELPERS *
+     *******************/
 
     /** This install's table prefix, read from a table name the repository gives. */
     private function ownPrefix(): string

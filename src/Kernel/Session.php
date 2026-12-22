@@ -1,11 +1,15 @@
 <?php
 
+/*************************
+ * THE VISITOR'S SESSION *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
 
 /**
- * The visitor's session: small values kept between requests (ARCHITECTURE.md §5).
+ * The visitor's session: small values kept between requests.
  *
  * The cookie is HttpOnly (no JavaScript access), SameSite=Lax (not sent with
  * forms from other sites) and Secure on HTTPS. The cookie is limited to the
@@ -13,19 +17,24 @@ namespace PhpChess\Kernel;
  *
  * Tests create the session with startNative = false: the values are then kept
  * in this object only, and PHP's own session functions are never called.
+ *
+ * Used in many places, among them index, PageRenderer and
+ * InstallerController.
  */
 final class Session
 {
     private const string COOKIE_NAME = 'phpchess_session';
 
-    /** @var array<string, mixed> values when not using PHP's session (tests) */
+    /** @var array<string, mixed> values when not using PHP's session (tests) (PHPStan strict code check) */
     private array $memoryValues = [];
 
     private function __construct(private readonly bool $usesNativeSession)
     {
     }
 
-    // --- Starting ---
+    /******************
+     * SESSION: START *
+     ******************/
 
     /** Starts PHP's session with safe cookie settings. */
     public static function start(string $cookiePath, bool $isHttps): self
@@ -47,13 +56,19 @@ final class Session
         return new self(true);
     }
 
+    /**********************
+     * SESSION: IN MEMORY *
+     **********************/
+
     /** A session that lives in memory only, for tests and for the command line. */
     public static function inMemory(): self
     {
         return new self(false);
     }
 
-    // --- Reading and writing values ---
+    /****************
+     * SESSION: GET *
+     ****************/
 
     /** One value, or null when it is not set. */
     public function get(string $name): mixed
@@ -65,6 +80,10 @@ final class Session
         return $this->memoryValues[$name] ?? null;
     }
 
+    /***********************
+     * SESSION: GET STRING *
+     ***********************/
+
     /** A value that must be a string; "" when missing or of another type. */
     public function getString(string $name): string
     {
@@ -72,6 +91,10 @@ final class Session
 
         return is_string($value) ? $value : '';
     }
+
+    /****************
+     * SESSION: SET *
+     ****************/
 
     /** Stores one value. */
     public function set(string $name, mixed $value): void
@@ -84,6 +107,10 @@ final class Session
         $this->memoryValues[$name] = $value;
     }
 
+    /*******************
+     * SESSION: REMOVE *
+     *******************/
+
     /** Removes one value. */
     public function remove(string $name): void
     {
@@ -94,6 +121,10 @@ final class Session
         }
         unset($this->memoryValues[$name]);
     }
+
+    /*********************
+     * SESSION: RENEW ID *
+     *********************/
 
     /**
      * Gives the session a new id, keeping its values. Called when someone's

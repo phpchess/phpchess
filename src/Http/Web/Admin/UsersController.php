@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * THE ADMIN'S USER ADMINISTRATION *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -12,26 +16,33 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's user administration (ADM-01, ID-03, ID-07, ID-08, ID-09).
+ * The admin's user administration.
  *
  *   GET  /admin/users                     list, search, filter by state
- *   POST /admin/users/{id}/approve        approve a pending registration (ID-03)
- *   POST /admin/users/{id}/state          active, disabled or archived (ID-07)
- *   POST /admin/users/{id}/role           admin, teacher, student or player (ID-08)
- *   POST /admin/users/{id}/rename         a new user name; the id stays (ID-09)
+ *   POST /admin/users/{id}/approve        approve a pending registration
+ *   POST /admin/users/{id}/state          active, disabled or archived
+ *   POST /admin/users/{id}/role           admin, teacher, student or player
+ *   POST /admin/users/{id}/rename         a new user name; the id stays
  *
  * Every change is written to the audit log. Two guards keep the server
  * manageable: an admin can't block or demote themselves, and the last active
  * admin can't be blocked or demoted.
+ *
+ * Called by the router.
  */
 final class UsersController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $adminPages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $adminPages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /**************************
+     * USERS CONTROLLER: LIST *
+     **************************/
+
+    /** The list of accounts. */
     public function list(Request $request): Response
     {
         $search = trim($request->queryValue('search'));
@@ -46,8 +57,14 @@ final class UsersController
         ]);
     }
 
+    /*****************************
+     * USERS CONTROLLER: APPROVE *
+     *****************************/
+
     /**
-     * @param array<string, string> $pathParts
+     * Answers POST /admin/users/{id}/approve.
+     *
+     * @param array<string, string> $pathParts (PHPStan strict code check)
      */
     public function approve(Request $request, array $pathParts): Response
     {
@@ -62,8 +79,14 @@ final class UsersController
         return $this->adminPages->redirect($request, '/admin/users', 'success', 'admin.users.saved');
     }
 
+    /**********************************
+     * USERS CONTROLLER: CHANGE STATE *
+     **********************************/
+
     /**
-     * @param array<string, string> $pathParts
+     * Answers POST /admin/users/{id}/state.
+     *
+     * @param array<string, string> $pathParts (PHPStan strict code check)
      */
     public function changeState(Request $request, array $pathParts): Response
     {
@@ -85,8 +108,14 @@ final class UsersController
         return $this->adminPages->redirect($request, '/admin/users', 'success', 'admin.users.saved');
     }
 
+    /*********************************
+     * USERS CONTROLLER: CHANGE ROLE *
+     *********************************/
+
     /**
-     * @param array<string, string> $pathParts
+     * Answers POST /admin/users/{id}/role.
+     *
+     * @param array<string, string> $pathParts (PHPStan strict code check)
      */
     public function changeRole(Request $request, array $pathParts): Response
     {
@@ -105,8 +134,14 @@ final class UsersController
         return $this->adminPages->redirect($request, '/admin/users', 'success', 'admin.users.saved');
     }
 
+    /****************************
+     * USERS CONTROLLER: RENAME *
+     ****************************/
+
     /**
-     * @param array<string, string> $pathParts
+     * Answers POST /admin/users/{id}/rename.
+     *
+     * @param array<string, string> $pathParts (PHPStan strict code check)
      */
     public function rename(Request $request, array $pathParts): Response
     {
@@ -131,10 +166,12 @@ final class UsersController
         return $this->adminPages->redirect($request, '/admin/users', 'success', 'admin.users.saved');
     }
 
-    // --- Helpers ---
+    /*****************************
+     * USERS CONTROLLER: HELPERS *
+     *****************************/
 
     /**
-     * @param array<string, string> $pathParts
+     * @param array<string, string> $pathParts (PHPStan strict code check)
      */
     private function findUser(array $pathParts): ?User
     {

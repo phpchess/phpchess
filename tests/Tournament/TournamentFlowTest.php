@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************
+ * TOURNAMENTS FROM START TO END ON A REAL DATABASE *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Tournament;
@@ -22,18 +26,17 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tournaments from start to end on a real database (Tour-1: T-01 to T-08,
- * K3, K4, K14, A97 to A109).
+ * Tournaments from start to end on a real database.
  *
  * - One tournament of each format runs to the end with real games; every
- *   board's score comes from its game through GameEndings::end() (K3).
+ *   board's score comes from its game through GameEndings::end().
  * - Each forfeit rule at a round deadline, and a board nobody moved on.
  * - The League editor's placement is checked on the server, and the next
  *   season moves players up and down.
  * - Real life: withdrawal, absence, replacement, disputes, corrections.
- * - Closed tournaments can be watched only by their members (A106);
- *   guest logins play only in their tournament (A109).
- * - The calendar, planned start, rule options and player query (A113 to A116).
+ * - Closed tournaments can be watched only by their members;
+ *   guest logins play only in their tournament.
+ * - The calendar, planned start, rule options and player query.
  */
 final class TournamentFlowTest extends TestCase
 {
@@ -127,7 +130,7 @@ final class TournamentFlowTest extends TestCase
             $this->assertSame(Pairing::STATE_PLAYING, $armageddon->state);
         }
 
-        // The armageddon games are drawn too: Black goes through (draw odds, A100).
+        // The armageddon games are drawn too: Black goes through (draw odds).
         $this->endRunningGames($tournament->id, Game::RESULT_DRAW);
         $this->parts->rounds()->tick($tournament->id, self::NOW);
         $finalBoards = array_values(array_filter($this->parts->repository()->pairings($tournament->id), fn (Pairing $pairing): bool => $pairing->round === 2));
@@ -163,10 +166,10 @@ final class TournamentFlowTest extends TestCase
         $this->assertSame($nextId, $this->parts->league()->createNextSeason($season, $this->organiser, self::NOW), 'made only once');
     }
 
-    // --- The forfeit rules at the deadline (A102) ---
+    // --- The forfeit rules at the deadline ---
 
     /**
-     * @return array<string, array{string, string, int, int}>
+     * @return array<string, array{string, string, int, int}> (PHPStan strict code check)
      */
     public static function forfeitRules(): array
     {
@@ -226,7 +229,7 @@ final class TournamentFlowTest extends TestCase
         $this->assertSame(Tournament::STATUS_FINISHED, $this->tournament($tournament->id)->status);
     }
 
-    // --- The League editor is checked on the server (A103) ---
+    // --- The League editor is checked on the server ---
 
     public function testTheLeaguePlacementIsCheckedOnTheServer(): void
     {
@@ -254,13 +257,13 @@ final class TournamentFlowTest extends TestCase
         $this->assertSame([$ids[2], $ids[0]], array_map(fn (TournamentPlayer $player): int => $player->userId, $placement['divisions'][1]));
         $this->assertSame([$ids[3]], array_map(fn (TournamentPlayer $player): int => $player->userId, $placement['unplaced']));
 
-        // Someone who is not an organiser may not change it (K14).
+        // Someone who is not an organiser may not change it.
         $player = $this->userById($ids[0]);
         $this->expectException(ActionRefused::class);
         $this->parts->league()->save($tournament, $player, [[$ids[0], $ids[1]], [$ids[2], $ids[3]]], [], self::NOW);
     }
 
-    // --- Real life (A108) ---
+    // --- Real life ---
 
     public function testAnEarlyWithdrawalInARoundRobinRemovesAllResults(): void
     {
@@ -335,7 +338,7 @@ final class TournamentFlowTest extends TestCase
         $this->parts->desk()->raiseDispute($this->tournament($tournament->id), $this->userById((int) $stranger), $boards[0]->id, 'Not my game.', self::NOW);
     }
 
-    // --- Watching and guests (A106, A109) ---
+    // --- Watching and guests ---
 
     public function testOnlyMembersWatchAClosedTournament(): void
     {
@@ -386,7 +389,7 @@ final class TournamentFlowTest extends TestCase
         $this->assertSame(TieBreaks::defaultsFor(Tournament::FORMAT_SWISS), $this->tournament($swiss->id)->tieBreaks);
     }
 
-    // --- Calendar, rule options and the player query (A113 to A116) ---
+    // --- Calendar, rule options and the player query ---
 
     public function testWithoutEarlyRoundsTheNextRoundWaitsForItsPlannedStart(): void
     {
@@ -488,7 +491,7 @@ final class TournamentFlowTest extends TestCase
      * Creates a tournament (registration by the organiser unless set) with
      * $count new players.
      *
-     * @param array<string, string> $settings
+     * @param array<string, string> $settings (PHPStan strict code check)
      */
     private function createWithPlayers(string $format, int $count, array $settings = [], string $namePrefix = 'p'): Tournament
     {
@@ -544,7 +547,7 @@ final class TournamentFlowTest extends TestCase
         return $boards[0];
     }
 
-    /** @return list<int> */
+    /** @return list<int> (PHPStan strict code check) */
     private function playerIds(int $tournamentId): array
     {
         return array_map(fn (TournamentPlayer $player): int => $player->userId, $this->parts->repository()->players($tournamentId));

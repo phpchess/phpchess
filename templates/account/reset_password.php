@@ -1,8 +1,15 @@
 <?php
+
+/**********************************************
+ * SETTING A NEW PASSWORD FROM THE RESET LINK *
+ **********************************************/
+
 /**
- * Setting a new password from the reset link (ID-06).
+ * Setting a new password from the reset link.
  *
  * Variables: $token (string), $error (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by AccountController.
  */
 ?>
 

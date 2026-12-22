@@ -1,23 +1,30 @@
 <?php
+
+/*******************
+ * ONE STUDY BOARD *
+ *******************/
+
 /**
- * One study board (Tutor-2, A129-A136): the board, the move tree with side
+ * One study board: the board, the move tree with side
  * lines, and, for its owner, the tools to annotate.
  *
  * study-board.js runs it. From top to bottom:
  * 1. back, title;
- * 2. the board, full width on a phone (A18);
+ * 2. the board, full width on a phone;
  * 3. the move buttons: start, back, forward, end, flip;
  * 4. the moves: the main line, side lines in brackets; a tap jumps there;
  * 5. the comment of the move on the board;
  * 6. owner only: symbols, drawing colours, comment, promote, delete;
  * 7. the PGN download (works without JavaScript), and the owner's settings.
  *
- * Drawing on a phone (A134): tap a colour, then tap a square for a circle,
+ * Drawing on a phone: tap a colour, then tap a square for a circle,
  * or two squares for an arrow; the same drawing again removes it.
  *
  * Variables: $board (array from StudyBoardRepository::find), $tree (MoveTree::toList()),
  * $mayEdit, $isOwner, $isAdmin (bool), $moveSymbols, $positionSymbols, $allSymbols (code => sign),
- * $evals (node number => {cp, mate} from White's side, or null: only analysed games, A154), $colours (letter => meaning), $orientation ('w' or 'b': the owner's side at the bottom when they played Black, Play-10), $maxComment (int), $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ * $evals (node number => {cp, mate} from White's side, or null: only analysed games), $colours (letter => meaning), $orientation ('w' or 'b': the owner's side at the bottom when they played Black), $maxComment (int), $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by StudyBoardController.
  */
 $boardPath = $basePath . '/learn/boards/' . $board['id'];
 $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => 'note'];
@@ -42,10 +49,10 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
      data-text-start="<?= e($t->text('study_board.start')) ?>">
 
     <?php // ===== 2. The board ===== ?>
-    <?php // The names line and the board stay together in the board's column (Play-10). ?>
+    <?php // The names line and the board stay together in the board's column.?>
     <div class="study-board-main">
         <?= $template->render('partials/board_names', ['white' => $board['tags']['White'] ?? '', 'black' => $board['tags']['Black'] ?? '', 'basePath' => $basePath, 't' => $t]) ?>
-        <?php // An analysed game: the evaluation bar beside the board, as tall as it (Tutor-4, A154). ?>
+        <?php // An analysed game: the evaluation bar beside the board, as tall as it.?>
         <div class="study-board-row board-theme-<?= e($boardTheme) ?>">
             <?php if ($evals !== null) : ?>
                 <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
@@ -53,7 +60,7 @@ $colourClasses = ['G' => 'good', 'R' => 'threat', 'Y' => 'alternative', 'B' => '
             <div class="study-board-frame board-theme-<?= e($boardTheme) ?>" data-study-board></div>
         </div>
         <?php if ($evals !== null) : ?>
-            <?php // The scores of the whole game as a graph under the board, so the moves, comment and tools keep the right-hand column on wide screens; a tap jumps to that move (A154). ?>
+            <?php // The scores of the whole game as a graph under the board, so the moves, comment and tools keep the right-hand column on wide screens; a tap jumps to that move.?>
             <svg class="eval-graph needs-script" data-eval-graph viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="<?= e($t->text('review.eval_graph')) ?>"></svg>
         <?php endif; ?>
     </div>

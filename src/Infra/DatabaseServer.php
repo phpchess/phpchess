@@ -1,5 +1,9 @@
 <?php
 
+/****************************************
+ * A CONNECTION TO THE DATABASE *SERVER *
+ ****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra;
@@ -8,17 +12,19 @@ use PDO;
 use PDOException;
 
 /**
- * A connection to the database *server*, before a database is chosen (INS-02, A23).
+ * A connection to the database *server*, before a database is chosen.
  *
  * Used only by the installer's database step, so that nobody needs database
  * skills: it finds which databases the account can see, and creates one when
  * the hosting account is allowed to.
  *
- * Contract K5: database names are never taken from input as they are. A name
+ * Database names are never taken from input as they are. A name
  * is accepted only when it passes isSafeDatabaseName() (letters, digits and
  * "_" only), and is then written in backticks. This is the one place in
  * phpChess where an identifier can come from the visitor, and only during
  * installation.
+ *
+ * Used by DatabaseFinder.
  */
 final class DatabaseServer
 {
@@ -29,7 +35,9 @@ final class DatabaseServer
     {
     }
 
-    // --- Connecting ---
+    /****************************
+     * DATABASE SERVER: CONNECT *
+     ****************************/
 
     /** Connects to the server without choosing a database. Throws PDOException on failure. */
     public static function connect(string $host, int $port, string $user, string $password): self
@@ -43,12 +51,14 @@ final class DatabaseServer
         return new self($pdo);
     }
 
-    // --- Finding and creating databases ---
+    /**************************************
+     * DATABASE SERVER: VISIBLE DATABASES *
+     **************************************/
 
     /**
      * The databases this account can see, without the server's own ones.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function visibleDatabases(): array
     {
@@ -64,6 +74,10 @@ final class DatabaseServer
 
         return $names;
     }
+
+    /****************************************
+     * DATABASE SERVER: TRY CREATE DATABASE *
+     ****************************************/
 
     /**
      * Tries to create a database. Returns true when it exists afterwards,
@@ -86,6 +100,10 @@ final class DatabaseServer
 
         return in_array($name, $this->visibleDatabases(), true);
     }
+
+    /******************************************
+     * DATABASE SERVER: IS SAFE DATABASE NAME *
+     ******************************************/
 
     /** True for names made only of letters, digits and "_", 1 to 64 characters. */
     public static function isSafeDatabaseName(string $name): bool

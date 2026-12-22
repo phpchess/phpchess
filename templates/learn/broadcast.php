@@ -1,10 +1,17 @@
 <?php
+
+/*******************************************************************
+ * THE GAMES OF ONE BROADCAST ROUND, EACH OPENING ON OUR OWN BOARD *
+ *******************************************************************/
+
 /**
- * The games of one broadcast round (A96), each opening on our own board.
+ * The games of one broadcast round, each opening on our own board.
  * Only games that passed the content scanner are listed.
  *
  * Variables: $roundId (string), $games (list of array{white: string, black: string,
  * result: string, event: string}), $basePath, $t, $template.
+ *
+ * Shown by LichessPagesController.
  */
 ?>
 

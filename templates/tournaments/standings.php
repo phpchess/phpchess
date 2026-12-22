@@ -1,11 +1,18 @@
 <?php
+
+/*****************
+ * THE STANDINGS *
+ *****************/
+
 /**
- * The standings (T-06, T-07, A101): rank, player, points and each tie-break
+ * The standings: rank, player, points and each tie-break
  * in the tournament's order; one table per League division. A knockout
  * shows its bracket instead.
  *
  * Variables: $tournament (Tournament), $data (TournamentView::of), $viewerId (int),
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by templates/tournaments/show.php.
  */
 
 use PhpChess\Domain\Tournament\Pairing;

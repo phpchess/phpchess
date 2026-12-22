@@ -1,10 +1,17 @@
 <?php
+
+/******************
+ * STORED NOTICES *
+ ******************/
+
 /**
- * Stored notices (A44): not shown to players any more, kept for admin
+ * Stored notices: not shown to players any more, kept for admin
  * searches ("did Anna get told about her move?").
  *
  * Variables: $notices (list of array{username, kind, game_id, from_username, created_at, read_at, emailed_at, pushed_at}),
  * $username (string, the search), $warnings, $currentAdminPath, $basePath, $t, $template.
+ *
+ * Shown by CommunityAdminController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * RATE LIMITS KEPT IN THE DATABASE *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -7,15 +11,22 @@ namespace PhpChess\Infra\System;
 use PhpChess\Infra\Repository;
 
 /**
- * Rate limits kept in the database (API-04, ARCHITECTURE.md §9).
+ * Rate limits kept in the database.
  *
  * Owns the table "rate_limits". A "bucket" names what is counted, for example
- * "api:ip:203.0.113.5" or, from Core-4, "login:user:42". Time is cut into fixed
+ * "api:ip:203.0.113.5" or "login:user:42". Time is cut into fixed
  * windows (for example whole minutes); each hit adds one to the bucket's
  * counter for the current window. Old counters are removed by the CleanupJob.
+ *
+ * Used by AccountService, LoginService, PasswordResetService, Kernel and
+ * Services.
  */
 final class RateLimiter extends Repository
 {
+    /*********************
+     * RATE LIMITER: HIT *
+     *********************/
+
     /**
      * Counts one hit and says whether it is still within the limit.
      *
@@ -42,6 +53,10 @@ final class RateLimiter extends Repository
 
         return is_numeric($hits) && (int) $hits <= $limit;
     }
+
+    /*******************************************
+     * RATE LIMITER: SECONDS UNTIL NEXT WINDOW *
+     *******************************************/
 
     /** Seconds until the current window ends: the value for a Retry-After header. */
     public static function secondsUntilNextWindow(int $windowSeconds, int $now): int

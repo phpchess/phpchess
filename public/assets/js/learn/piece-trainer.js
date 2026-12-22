@@ -1,5 +1,9 @@
+/************************************
+ * THE PIECE TRAINER IN THE BROWSER *
+ ************************************/
+
 /**
- * The piece trainer in the browser (Tutor-9, A194).
+ * The piece trainer in the browser.
  *
  * templates/learn/ladder_trainer.php draws the page; this script runs it:
  *
@@ -16,7 +20,10 @@
  * board is empty, so no chess library is needed. A pawn goes one square
  * up, or two from its first row.
  *
- * Library (local, A16): cm-chessboard 8.15.8 in /assets/vendor/.
+ * Library (local): cm-chessboard 8.15.8 in /assets/vendor/.
+ *
+ * Loaded by src/Domain/Ladder/PieceTrainer.php and
+ * templates/learn/ladder_trainer.php.
  */
 
 import {createBoard} from '../board/board-setup.js';
@@ -24,7 +31,9 @@ import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard
 import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
 import {showEndCard, endText} from '../end-card.js';
 
-// --- Reading what the server put on the page ---
+/*****************************************************************
+ * PIECE TRAINER SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ *****************************************************************/
 
 const page = document.getElementById('piece-trainer');
 const basePath = page.dataset.basePath;
@@ -39,7 +48,9 @@ const nextButton = document.getElementById('trainer-next');
 /** Pause before the piece goes back after too many moves, in milliseconds. */
 const PAUSE_BEFORE_RESET = 900;
 
-// --- The state ---
+/***********************************
+ * PIECE TRAINER SCRIPT: THE STATE *
+ ***********************************/
 
 let taskIndex = 0;
 let square = '';      // where the piece stands, "e2"
@@ -56,7 +67,9 @@ nextButton.addEventListener('click', () => {
 
 startTask();
 
-// --- One task ---
+/**********************************
+ * PIECE TRAINER SCRIPT: ONE TASK *
+ **********************************/
 
 function startTask() {
     nextButton.hidden = true;
@@ -101,7 +114,7 @@ function pieceMoved(target) {
         taskLine.textContent = page.dataset.textDone;
         nextButton.hidden = false;
         nextButton.focus();
-        // The last task: the whole trainer is done, a positive end (A217).
+        // The last task: the whole trainer is done, a positive end.
         if (taskIndex === tasks.length - 1) {
             nextButton.hidden = true;
             showEndCard(document.getElementById('trainer-board'), {
@@ -141,7 +154,9 @@ function handleInput(event) {
     }
 }
 
-// --- Where a piece can go on an empty board ---
+/****************************************************************
+ * PIECE TRAINER SCRIPT: WHERE A PIECE CAN GO ON AN EMPTY BOARD *
+ ****************************************************************/
 
 /** The squares a white piece on `from` can reach in one move, on an empty board. */
 function reachableSquares(letter, from) {

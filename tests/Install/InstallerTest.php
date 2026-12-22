@@ -1,5 +1,9 @@
 <?php
 
+/********************************************
+ * TESTS THE INSTALLER FROM START TO FINISH *
+ ********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Install;
@@ -15,8 +19,8 @@ use PhpChess\Tests\Support\TestInstallFolder;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the installer from start to finish (INS-02 to INS-06), through the
- * kernel like a browser would, and its refusal when protection fails (INS-04).
+ * Tests the installer from start to finish, through the
+ * kernel like a browser would, and its refusal when protection fails.
  */
 final class InstallerTest extends TestCase
 {
@@ -92,7 +96,7 @@ final class InstallerTest extends TestCase
         self::assertStringContainsString('Step 6', $browser->get('/install')->body);
         $finished = $browser->post('/install/finish');
         self::assertStringContainsString('phpChess is installed', $finished->body);
-        // The Lichess check (A93): the fake Lichess answered, so it says success.
+        // The Lichess check: the fake Lichess answered, so it says success.
         self::assertStringContainsString('Checking connection to lichess.org for content', $finished->body);
         self::assertStringContainsString('success.', $finished->body);
 
@@ -190,7 +194,7 @@ final class InstallerTest extends TestCase
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     private function databaseFields(): array
     {

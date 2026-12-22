@@ -1,6 +1,11 @@
 <?php
+
+/******************
+ * THE START PAGE *
+ ******************/
+
 /**
- * The start page (G-20, A44).
+ * The start page.
  *
  * Visitors: a welcome, log in and register, the tip of the day and the news.
  * Members: the dashboard in two columns (one on a phone, in this order):
@@ -16,6 +21,8 @@
  * (lists of Game), $challengesForMe, $openChallenges (lists of Challenge),
  * $usernames (array of id => name), $page and $pageCount (int);
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by HomeController.
  */
 
 $resultText = function ($game) use ($t): string {

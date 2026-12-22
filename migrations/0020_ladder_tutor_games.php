@@ -1,13 +1,17 @@
 <?php
 
+/****************
+ * MIGRATION 20 *
+ ****************/
+
 /**
- * Migration 20: the ladder's tutor games (Tutor-10, A197-A204).
+ * Migration 20: the ladder's tutor games.
  *
  * - ladder_tutor_games: one row per tutor game ever started. It marks a game
- *   as a tutor game (A197): the game page then shows the teacher panel, the
+ *   as a tutor game: the game page then shows the teacher panel, the
  *   computer answers at once (no clock, no held reply) and the student may
- *   take a move back (A202). chapter and slot say which dot it belongs to;
- *   the dot counts as done once the game is finished and reviewed (A204).
+ *   take a move back. chapter and slot say which dot it belongs to;
+ *   the dot counts as done once the game is finished and reviewed.
  *   Earlier slots' progress is kept in ladder_progress.tutor_games (migration 17).
  */
 

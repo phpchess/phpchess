@@ -1,5 +1,9 @@
 <?php
 
+/**************
+ * THE ROUTER *
+ **************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -9,58 +13,72 @@ use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 
 /**
- * The router: finds the route for a request's method and path (ARCHITECTURE.md §5).
+ * The router: finds the route for a request's method and path.
  *
  * Routes are listed in one place, Routes.php, so every address of the site can
  * be found there by name. The router itself only matches; checking CSRF and
  * turning a miss into an error page is the Kernel's job.
  *
- * Contract K7: only GET and POST are known. A path registered for POST answers
+ * Only GET and POST are known. A path registered for POST answers
  * "405 Method Not Allowed" to GET, so a link or an image tag can never change
  * anything. HEAD is answered like GET (the body is dropped by the web server).
+ *
+ * Used by Kernel.
  */
 final class Router
 {
-    /** @var list<Route> */
+    /** @var list<Route> (PHPStan strict code check) */
     private array $routes = [];
 
-    // --- Registering routes ---
+    /***************
+     * ROUTER: GET *
+     ***************/
 
     /**
      * Adds a route that only reads.
      *
-     * @param Closure(Request, array<string, string>): Response $handler
+     * @param Closure(Request, array<string, string>): Response $handler (PHPStan strict code check)
      * @param string      $access         who may open it (Access)
-     * @param string|null $featureSwitch  the switch it belongs to (K8), or null
+     * @param string|null $featureSwitch  the switch it belongs to, or null (PHPStan strict code check)
      */
     public function get(string $pattern, Closure $handler, string $access = Access::EVERYONE, ?string $featureSwitch = null): void
     {
         $this->routes[] = new Route('GET', $pattern, $handler, $access, $featureSwitch);
     }
 
+    /****************
+     * ROUTER: POST *
+     ****************/
+
     /**
-     * Adds a route that changes something (K7: POST with a CSRF token).
+     * Adds a route that changes something (POST with a CSRF token).
      *
-     * @param Closure(Request, array<string, string>): Response $handler
+     * @param Closure(Request, array<string, string>): Response $handler (PHPStan strict code check)
      * @param string      $access         who may open it (Access)
-     * @param string|null $featureSwitch  the switch it belongs to (K8), or null
+     * @param string|null $featureSwitch  the switch it belongs to, or null (PHPStan strict code check)
      */
     public function post(string $pattern, Closure $handler, string $access = Access::EVERYONE, ?string $featureSwitch = null): void
     {
         $this->routes[] = new Route('POST', $pattern, $handler, $access, $featureSwitch);
     }
 
+    /**********************
+     * ROUTER: ALL ROUTES *
+     **********************/
+
     /**
-     * Every registered route, for checks such as "every admin page refuses outsiders" (K14).
+     * Every registered route, for checks such as "every admin page refuses outsiders".
      *
-     * @return list<Route>
+     * @return list<Route> (PHPStan strict code check)
      */
     public function allRoutes(): array
     {
         return $this->routes;
     }
 
-    // --- Matching a request ---
+    /******************************
+     * ROUTER: MATCHING A REQUEST *
+     ******************************/
 
     /**
      * Finds the route for the request.

@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * RECURRING TASKS WITH A DUE DATE *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -7,21 +11,28 @@ namespace PhpChess\Infra\System;
 use PhpChess\Infra\Repository;
 
 /**
- * Recurring tasks with a due date (table admin_tasks, A167, A175).
+ * Recurring tasks with a due date (table admin_tasks).
  *
  * A task belongs to a role ('admin' or 'teacher'), and either to everyone
  * with that role (owner_id NULL) or to one person. Ticking a task off moves
  * its due date on by its interval, counted from today.
+ *
+ * Used in many places, among them WorkList, AdminInboxController and
+ * ContactAdminController.
  */
 final class AdminTaskRepository extends Repository
 {
     public const string ROLE_ADMIN = 'admin';
     public const string ROLE_TEACHER = 'teacher';
 
+    /***********************************
+     * ADMIN TASK REPOSITORY: LIST FOR *
+     ***********************************/
+
     /**
      * The tasks one person sees for one role, the soonest due first.
      *
-     * @return list<array{id: int, role: string, owner_id: ?int, code: string, title: string, interval_days: int, due_at: int, done_at: ?int}>
+     * @return list<array{id: int, role: string, owner_id: ?int, code: string, title: string, interval_days: int, due_at: int, done_at: ?int}> (PHPStan strict code check)
      */
     public function listFor(string $role, int $userId): array
     {
@@ -42,6 +53,10 @@ final class AdminTaskRepository extends Repository
         ], $rows);
     }
 
+    /*********************************
+     * ADMIN TASK REPOSITORY: CREATE *
+     *********************************/
+
     /** Adds an own task; the first time it is due is $firstDueAt. */
     public function create(string $role, ?int $ownerId, string $title, int $intervalDays, int $firstDueAt): int
     {
@@ -53,10 +68,14 @@ final class AdminTaskRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /*******************************
+     * ADMIN TASK REPOSITORY: FIND *
+     *******************************/
+
     /**
      * One task, or null.
      *
-     * @return array{id: int, role: string, owner_id: ?int, code: string, interval_days: int}|null
+     * @return array{id: int, role: string, owner_id: ?int, code: string, interval_days: int}|null (PHPStan strict code check)
      */
     public function find(int $taskId): ?array
     {
@@ -74,6 +93,10 @@ final class AdminTaskRepository extends Repository
         ];
     }
 
+    /***********************************
+     * ADMIN TASK REPOSITORY: TICK OFF *
+     ***********************************/
+
     /** Ticks a task off: done now, due again after its interval. */
     public function tickOff(int $taskId, int $now, int $intervalDays): void
     {
@@ -83,10 +106,14 @@ final class AdminTaskRepository extends Repository
         );
     }
 
+    /***************************************************
+     * ADMIN TASK REPOSITORY: TEACHER TASKS DUE BEFORE *
+     ***************************************************/
+
     /**
-     * Teachers' own tasks due before a time, for their summary email (A167).
+     * Teachers' own tasks due before a time, for their summary email.
      *
-     * @return list<array{owner_id: int, title: string, due_at: int}>
+     * @return list<array{owner_id: int, title: string, due_at: int}> (PHPStan strict code check)
      */
     public function teacherTasksDueBefore(int $before): array
     {
@@ -102,6 +129,10 @@ final class AdminTaskRepository extends Repository
             'due_at' => self::timestampOrNull($row['due_at']) ?? 0,
         ], $rows);
     }
+
+    /*************************************
+     * ADMIN TASK REPOSITORY: DELETE OWN *
+     *************************************/
 
     /** Removes an own task (built-in tasks have a code and stay). */
     public function deleteOwn(int $taskId): void

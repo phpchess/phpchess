@@ -1,31 +1,38 @@
+/*************
+ * THE TUTOR *
+ *************/
+
 /**
  * The tutor: a Web Worker that decides the tutor's moves in a ladder tutor
- * game and studies the student's position (Tutor-10, A188, A198-A204).
+ * game and studies the student's position.
  *
  * Runs in the player's browser (the server does no chess thinking). Depth
- * comes from the device (a quick timed search, as the review does, A153) and
- * is never more than 5 (A198), nor more than the admin's cap (A49).
+ * comes from the device (a quick timed search, as the review does) and
+ * is never more than 5, nor more than the admin's cap.
  *
  * Files loaded, in order: GarboChess (vendor, BSD-3-Clause, unchanged), our
  * GarboChess helpers, the review's pattern detectors, the tutor's choices,
- * the principles it asks about (A214).
+ * the principles it asks about.
  *
  * Messages in:
  *   { type: "teach", fen, gameId, ply, tutorMoveNumber, themes, gentle, depthCap, chapterEngine, giftOwed }
- *       giftOwed: the student took a deliberate move and leads by it (A209)
+ *       giftOwed: the student took a deliberate move and leads by it
  *       chapterEngine: the engine block of the computer player of the chapter's
- *       strength (computer-players.json), played when the tutor is behind (A206)
+ *       strength (computer-players.json), played when the tutor is behind
  *   { type: "study", fen, depthCap, chapter, ply }     the student's turn: their moves scored, the tutor's idea
  * Messages out:
  *   { type: "taught", move, deliberate, theme, reply, ending, tutorKinds, isLevel, score }
- *       score: the tutor's best score {centipawns, mateIn}, for the balance bar (A210)
- *       isLevel: the tutor is level or ahead again (a gift is paid back, A209)
- *       ending: "resign", "draw" or "" (A204), decided before the move;
+ *       score: the tutor's best score {centipawns, mateIn}, for the balance bar
+ *       isLevel: the tutor is level or ahead again (a gift is paid back)
+ *       ending: "resign", "draw" or "", decided before the move;
  *       tutorKinds: the patterns the tutor's move shows (for the T prompt)
  *   { type: "studied", fen, scores, idea, looseSquares, line, hint }
- *       line: the best line, up to 3 moves ("Show me", A213);
- *       hint: the principle that makes the best move clearly best ({id, drawings, values}) or null (A214)
+ *       line: the best line, up to 3 moves ("Show me");
+ *       hint: the principle that makes the best move clearly best ({id, drawings, values}) or null
  *   { type: "error", message }
+ *
+ * Loaded by engine/principles.js, engine/tutor-chooser.js and
+ * engine/tutor-opponent.js.
  */
 
 "use strict";
@@ -40,7 +47,9 @@ importScripts(
     "principles.js"
 );
 
-// ===== The device's depth (A198) =====
+/*******************************************
+ * TUTOR WORKER SCRIPT: THE DEVICE'S DEPTH *
+ *******************************************/
 
 // The deepest first; the tutor's move and its checks must fit in about 1.5 s a ply.
 const TUTOR_DEPTH_TIERS = [5, 4, 3];
@@ -63,7 +72,9 @@ function depthForDevice(depthCap) {
     return Math.max(1, Math.min(deviceDepth, cap, 5));
 }
 
-// ===== The tutor's move =====
+/*****************************************
+ * TUTOR WORKER SCRIPT: THE TUTOR'S MOVE *
+ *****************************************/
 
 function teach(request) {
     const depth = depthForDevice(request.depthCap);
@@ -95,7 +106,7 @@ function teach(request) {
 }
 
 /**
- * The move of the computer player of the chapter's strength (A206), with
+ * The move of the computer player of the chapter's strength, with
  * its own depth and blind spots, never deeper than the device allows; ""
  * when the page sent no player.
  */
@@ -112,7 +123,9 @@ function chapterMove(request, gameId) {
     return decideMove(request.fen, player, gameId, request.ply, null).move;
 }
 
-// ===== The student's turn =====
+/*******************************************
+ * TUTOR WORKER SCRIPT: THE STUDENT'S TURN *
+ *******************************************/
 
 function study(request) {
     const depth = depthForDevice(request.depthCap);
@@ -145,7 +158,7 @@ function bestLine(fen, scores, depth) {
 
 /**
  * The principle behind the best move, when the best move is clearly the
- * only good one (A215): proven by comparing it with the next best move.
+ * only good one: proven by comparing it with the next best move.
  */
 function planHint(request, scores) {
     if (!request.chapter || scores.length < 2 || tutorValue(scores[0]) - tutorValue(scores[1]) < QUESTION_ONLY_GOOD_GAP) {
@@ -154,7 +167,9 @@ function planHint(request, scores) {
     return findPrinciple(request.fen, scores[0].move, scores[1].move, request.chapter, request.ply || 0);
 }
 
-// ===== Talking to the page =====
+/********************************************
+ * TUTOR WORKER SCRIPT: TALKING TO THE PAGE *
+ ********************************************/
 
 self.onmessage = function (event) {
     const request = event.data;

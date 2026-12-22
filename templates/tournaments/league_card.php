@@ -1,10 +1,17 @@
 <?php
+
+/****************************************
+ * ONE PLAYER CARD IN THE LEAGUE EDITOR *
+ ****************************************/
+
 /**
- * One player card in the League editor (A103): the name, the rating, and
+ * One player card in the League editor: the name, the rating, and
  * four arrow buttons (up, down, to the division above, to the one below)
  * for people who would rather tap than drag.
  *
  * Variables: $player (TournamentPlayer), $isEditable (bool), $t, $template.
+ *
+ * Shown by templates/tournaments/league.php.
  */
 ?>
 <li class="league-card" data-user-id="<?= e($player->userId) ?>">

@@ -1,5 +1,9 @@
 <?php
 
+/************************************************
+ * SITE SETTINGS, MAIL AND THE FEATURE SWITCHES *
+ ************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -14,7 +18,7 @@ use PhpChess\Infra\Mail\MailFailed;
 use PhpChess\Kernel\Services;
 
 /**
- * Site settings, mail and the feature switches (ADM-02, ID-03, SCH-01, K8).
+ * Site settings, mail and the feature switches.
  *
  *   GET/POST /admin/settings     site name, language, skin, approval of new accounts
  *   GET/POST /admin/mail         mail log file or SMTP server
@@ -23,17 +27,22 @@ use PhpChess\Kernel\Services;
  *
  * Settings live in the settings table (SettingsRepository); every change is
  * written to the audit log. The SMTP password is kept when the field is left empty.
+ *
+ * Called by the router.
  */
 final class SettingsController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $adminPages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $adminPages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
-    // --- Site settings ---
+    /**************************************
+     * SETTINGS CONTROLLER: SHOW SETTINGS *
+     **************************************/
 
+    /** Answers GET /admin/settings. */
     public function showSettings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -48,6 +57,11 @@ final class SettingsController
         ]);
     }
 
+    /**************************************
+     * SETTINGS CONTROLLER: SAVE SETTINGS *
+     **************************************/
+
+    /** Answers POST /admin/settings. */
     public function saveSettings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -73,8 +87,11 @@ final class SettingsController
         return $this->adminPages->redirect($request, '/admin/settings', 'success', 'admin.saved');
     }
 
-    // --- Mail (ADM-02) ---
+    /**********************************
+     * SETTINGS CONTROLLER: SHOW MAIL *
+     **********************************/
 
+    /** Answers GET /admin/mail. */
     public function showMail(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -90,6 +107,11 @@ final class SettingsController
         ]);
     }
 
+    /**********************************
+     * SETTINGS CONTROLLER: SAVE MAIL *
+     **********************************/
+
+    /** Answers POST /admin/mail. */
     public function saveMail(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -115,7 +137,11 @@ final class SettingsController
         return $this->adminPages->redirect($request, '/admin/mail', 'success', 'admin.mail.saved_try_test');
     }
 
-    /** Sends a test email to the admin; on success, mail counts as set up (INS-07 banner). */
+    /***************************************
+     * SETTINGS CONTROLLER: SEND TEST MAIL *
+     ***************************************/
+
+    /** Sends a test email to the admin; on success, mail counts as set up (banner). */
     public function sendTestMail(Request $request): Response
     {
         $admin = $this->adminPages->admin();
@@ -139,8 +165,11 @@ final class SettingsController
         return $this->adminPages->redirect($request, '/admin/mail', 'success', $messageKey);
     }
 
-    // --- Feature switches (SCH-01, K8) ---
+    /**************************************
+     * SETTINGS CONTROLLER: SHOW SWITCHES *
+     **************************************/
 
+    /** Answers GET /admin/switches. */
     public function showSwitches(Request $request): Response
     {
         $switches = $this->services->switches();
@@ -153,7 +182,7 @@ final class SettingsController
                 $unavailable[$name] = 'admin.switches.needs.' . ServerSupport::neededBy($name);
             }
         }
-        // "External content" can only be turned on after the Lichess connection test passed (A80).
+        // "External content" can only be turned on after the Lichess connection test passed.
         if (!isset($unavailable[FeatureSwitches::EXTERNAL_CONTENT]) && !$states[FeatureSwitches::EXTERNAL_CONTENT]
             && !$this->services->lichess()->hasPassedSelfTest()) {
             $unavailable[FeatureSwitches::EXTERNAL_CONTENT] = 'admin.switches.needs.lichess_test';
@@ -165,13 +194,18 @@ final class SettingsController
         ]);
     }
 
+    /**************************************
+     * SETTINGS CONTROLLER: SAVE SWITCHES *
+     **************************************/
+
+    /** Answers POST /admin/switches. */
     public function saveSwitches(Request $request): Response
     {
         $switches = $this->services->switches();
         $changes = [];
         foreach (array_keys(FeatureSwitches::ALL) as $name) {
             $isOn = $request->formValue('switch_' . $name) === 'on';
-            // "External content" stays off until the Lichess connection test passed (A80).
+            // "External content" stays off until the Lichess connection test passed.
             if ($name === FeatureSwitches::EXTERNAL_CONTENT && $isOn && !$this->services->lichess()->hasPassedSelfTest()) {
                 $isOn = false;
             }

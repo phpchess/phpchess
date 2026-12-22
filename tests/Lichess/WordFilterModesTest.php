@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************
+ * THE WORD FILTER'S THREE MODES FOR POSTS *
+ *******************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -9,9 +13,9 @@ use PhpChess\Domain\Community\WordFilter;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The word filter's three modes for posts (Club-3, A89): off, stars, refuse.
+ * The word filter's three modes for posts: off, stars, refuse.
  * Names and outside games are refused in every mode (blocks()).
- * And how list lines match (A91): whole words, "|" and "*", the starter list.
+ * And how list lines match: whole words, "|" and "*", the starter list.
  */
 final class WordFilterModesTest extends TestCase
 {

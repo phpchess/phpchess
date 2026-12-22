@@ -1,10 +1,17 @@
 <?php
+
+/**********************
+ * THE TOURNAMENT LOG *
+ **********************/
+
 /**
- * The tournament log (A107, A108): every organiser decision and every
+ * The tournament log: every organiser decision and every
  * automatic step (pairing, deadlines, forfeits), newest first, so players
  * can see why something happened.
  *
  * Variables: $data (TournamentView::of: log, names), $t, plus the shared part variables.
+ *
+ * Shown by templates/tournaments/show.php.
  */
 ?>
 <?php if ($data['log'] === []) : ?>

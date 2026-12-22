@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * THE WEB INSTALLER *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Install;
@@ -24,9 +28,9 @@ use PDOException;
 use Throwable;
 
 /**
- * The web installer: open the site's address and follow the steps (INS-02 to INS-06).
+ * The web installer: open the site's address and follow the steps.
  *
- * The steps (ARCHITECTURE.md §10):
+ * The steps:
  *   1. pre-flight checks             PreflightCheck
  *   2. protection self-test          ProtectionSelfTest (stops when exposed)
  *   3. database details              writes config/config.php, "installed" = false
@@ -41,8 +45,10 @@ use Throwable;
  * session; the config stores only its hash. Another visitor reaching the
  * half-finished installer can't take it over (installer_owner_hash).
  *
- * Every POST is checked for CSRF by the Kernel before it gets here (K7), and
- * every method returns a Response (K13).
+ * Every POST is checked for CSRF by the Kernel before it gets here, and
+ * every method returns a Response.
+ *
+ * Called by the router.
  */
 final class InstallerController
 {
@@ -60,22 +66,24 @@ final class InstallerController
 
     /**
      * @param Closure(Config): Database $connectDatabase  opens a connection (tests pass a test database)
-     * @param (Closure(string): ?string)|null $fetchUrl   HTTP fetch for the self-test; tests fake it, null = real HTTP
+     * @param (Closure(string): ?string)|null $fetchUrl   HTTP fetch for the self-test; tests fake it, null = real HTTP (PHPStan strict code check)
      */
     public function __construct(
         private readonly string $appRoot,
-        private readonly Template $template,
-        private readonly Session $session,
-        private readonly Csrf $csrf,
+        private readonly Template $template, // renders the templates
+        private readonly Session $session, // the visitor's session
+        private readonly Csrf $csrf, // the hidden form token that proves a form came from this site
         private readonly Closure $connectDatabase,
         private readonly ?Closure $fetchUrl,
         private readonly int $now,
-        /** Tests pass a fake Lichess; null: the real check (A93). */
+        /** Tests pass a fake Lichess; null: the real check. */
         private readonly ?Closure $lichessTransport = null,
     ) {
     }
 
-    // --- Showing the current step (GET /install) ---
+    /***********************************
+     * INSTALLER CONTROLLER: SHOW STEP *
+     ***********************************/
 
     /** Shows whichever step comes next. */
     public function showStep(Request $request): Response
@@ -83,7 +91,7 @@ final class InstallerController
         $config = Config::load($this->appRoot);
 
         // After the install the installer stays closed for good; updates run
-        // from the admin pages ("Run updates now", A54).
+        // from the admin pages ("Run updates now").
         if ($config !== null && $config->installed) {
             return $this->page($request, 'install/locked', 'install.title.locked', 0, [], 403);
         }
@@ -131,7 +139,9 @@ final class InstallerController
         return $this->page($request, 'install/finish', 'install.title.finish', 6, []);
     }
 
-    // --- Step 1: pre-flight ---
+    /*******************************************
+     * INSTALLER CONTROLLER: CONFIRM PREFLIGHT *
+     *******************************************/
 
     /** POST /install/preflight: runs the checks again and goes on when they pass. */
     public function confirmPreflight(Request $request): Response
@@ -147,11 +157,13 @@ final class InstallerController
         return Response::redirect($request->basePath . '/install');
     }
 
-    // --- Step 2: protection self-test ---
+    /*********************************************
+     * INSTALLER CONTROLLER: RUN PROTECTION TEST *
+     *********************************************/
 
     /**
      * POST /install/protection: runs the self-test. Exposed folders stop the
-     * install (INS-04). When the server can't reach itself, the visitor
+     * install. When the server can't reach itself, the visitor
      * checks the two links by hand and confirms.
      */
     public function runProtectionTest(Request $request): Response
@@ -178,7 +190,9 @@ final class InstallerController
         ], $status);
     }
 
-    // --- Step 3: database ---
+    /***************************************
+     * INSTALLER CONTROLLER: SAVE DATABASE *
+     ***************************************/
 
     /** POST /install/database: tests the details, checks the server, writes the config. */
     public function saveDatabase(Request $request): Response
@@ -207,7 +221,7 @@ final class InstallerController
             }
         }
 
-        // Find or create the database (A23), so the visitor needs no database skills.
+        // Find or create the database, so the visitor needs no database skills.
         $found = DatabaseFinder::find(
             $fields['database_host'],
             (int) $fields['database_port'],
@@ -268,7 +282,9 @@ final class InstallerController
         return Response::redirect($request->basePath . '/install');
     }
 
-    // --- Step 4: admin account ---
+    /************************************
+     * INSTALLER CONTROLLER: SAVE ADMIN *
+     ************************************/
 
     /** POST /install/admin: checks the account details and keeps them for step 5. */
     public function saveAdmin(Request $request): Response
@@ -298,6 +314,10 @@ final class InstallerController
         return Response::redirect($request->basePath . '/install');
     }
 
+    /*********************************************
+     * INSTALLER CONTROLLER: CHECK ADMIN DETAILS *
+     *********************************************/
+
     /** Returns what is wrong with the admin details, or "" when they are fine. */
     public static function checkAdminDetails(string $username, string $email, string $password, string $passwordAgain, ?Translator $translator = null): string
     {
@@ -318,7 +338,9 @@ final class InstallerController
         return '';
     }
 
-    // --- Step 5: migrations ---
+    /****************************************
+     * INSTALLER CONTROLLER: RUN MIGRATIONS *
+     ****************************************/
 
     /** POST /install/migrations: runs the next batch of migration steps, then creates the admin. */
     public function runMigrations(Request $request): Response
@@ -346,6 +368,10 @@ final class InstallerController
         return Response::redirect($request->basePath . '/install');
     }
 
+    /***************************************************
+     * INSTALLER CONTROLLER: HELPERS OF RUN MIGRATIONS *
+     ***************************************************/
+
     private function createAdminFromSession(Database $database): void
     {
         $details = $this->session->get(self::ADMIN_DETAILS);
@@ -364,9 +390,11 @@ final class InstallerController
         $this->session->remove(self::ADMIN_DETAILS);
     }
 
-    // --- Step 6: lock ---
+    /********************************
+     * INSTALLER CONTROLLER: FINISH *
+     ********************************/
 
-    /** POST /install/finish: marks the install as done, which locks the installer (INS-06). */
+    /** POST /install/finish: marks the install as done, which locks the installer. */
     public function finish(Request $request): Response
     {
         $config = Config::load($this->appRoot);
@@ -385,12 +413,12 @@ final class InstallerController
         $settings->set('install.protection_result', $protectionResult === '' ? 'protected' : $protectionResult);
         $settings->set('install.finished_at', $this->now);
 
-        // Checking the connection to lichess.org for content (A93). One small
+        // Checking the connection to lichess.org for content. One small
         // public request; the result is stored like the admin's Test
         // connection, and "external content" stays off either way.
         $lichessFound = $this->checkLichess($settings);
 
-        // The restore self-test (A177): back up a small test table, read it
+        // The restore self-test: back up a small test table, read it
         // back and compare. Real data is never touched; a failure doesn't
         // stop the install, the admin work list shows it with what to do.
         $backupProblem = (new Backup(new BackupRepository($database), $settings))->selfTest($this->now);
@@ -405,7 +433,7 @@ final class InstallerController
         $this->session->remove(self::PREFLIGHT_PASSED);
         $this->session->remove(self::PROTECTION_PASSED);
 
-        // The installer removes itself (A23): first its code, then, once the
+        // The installer removes itself: first its code, then, once the
         // last page is rendered, its templates. If the host refuses, the lock
         // still keeps it closed, and the admin banner asks to delete it by FTP.
         $codeRemoved = self::deleteFolder($this->appRoot . '/src/Install');
@@ -419,7 +447,11 @@ final class InstallerController
         return $response;
     }
 
-    /** The installer's Lichess check (A93): true when lichess.org answered. */
+    /*******************************************
+     * INSTALLER CONTROLLER: HELPERS OF FINISH *
+     *******************************************/
+
+    /** The installer's Lichess check: true when lichess.org answered. */
     private function checkLichess(SettingsRepository $settings): bool
     {
         $lockFolder = $this->appRoot . '/storage/logs';
@@ -457,7 +489,9 @@ final class InstallerController
         return !is_dir($folder);
     }
 
-    // --- Helpers ---
+    /******************************************
+     * INSTALLER CONTROLLER: INSTALL ROOT URL *
+     ******************************************/
 
     /**
      * The address of the install folder: the base path without a trailing
@@ -469,6 +503,10 @@ final class InstallerController
 
         return str_ends_with($baseUrl, '/public') ? substr($baseUrl, 0, -strlen('/public')) : $baseUrl;
     }
+
+    /*****************************************************
+     * INSTALLER CONTROLLER: HELPERS OF INSTALL ROOT URL *
+     *****************************************************/
 
     private function isOwner(Config $config): bool
     {
@@ -514,8 +552,8 @@ final class InstallerController
     }
 
     /**
-     * @param array<string, string> $fields
-     * @param list<CheckResult>     $checks
+     * @param array<string, string> $fields (PHPStan strict code check)
+     * @param list<CheckResult>     $checks (PHPStan strict code check)
      */
     private function databaseForm(Request $request, array $fields, string $error, array $checks = []): Response
     {
@@ -529,7 +567,9 @@ final class InstallerController
         ], $error === '' && $checks === [] ? 200 : 422);
     }
 
-    // --- Texts (A231) ---
+    /*******************************
+     * INSTALLER CONTROLLER: TEXTS *
+     *******************************/
 
     /** The installer's texts: English, from lang/en.php (there is no site language before the install). */
     private function translator(): Translator
@@ -537,18 +577,26 @@ final class InstallerController
         return $this->translator ??= new Translator($this->appRoot . '/lang', Translator::FALLBACK_LANGUAGE);
     }
 
+    /***************************************
+     * INSTALLER CONTROLLER: ENGLISH TEXTS *
+     ***************************************/
+
     /** The same, for the static checks that tests call on their own. */
     public static function englishTexts(): Translator
     {
         return new Translator(dirname(__DIR__, 2) . '/lang', Translator::FALLBACK_LANGUAGE);
     }
 
+    /**************************************************
+     * INSTALLER CONTROLLER: HELPERS OF ENGLISH TEXTS *
+     **************************************************/
+
     /**
      * Renders an installer page inside the installer layout.
      *
      * $titleKey is the page's name in lang/en.php (install.title.*).
      *
-     * @param array<string, mixed> $variables
+     * @param array<string, mixed> $variables (PHPStan strict code check)
      */
     private function page(Request $request, string $templateName, string $titleKey, int $stepNumber, array $variables, int $status = 200): Response
     {

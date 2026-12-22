@@ -1,8 +1,15 @@
 <?php
+
+/**********************
+ * MY DATA (TEMPLATE) *
+ **********************/
+
 /**
- * My data (ID-11): download all of it, or delete my account.
+ * My data: download all of it, or delete my account.
  *
  * Variables: $basePath, $csrfToken, $t.
+ *
+ * Shown by OwnDataController.
  */
 ?>
 

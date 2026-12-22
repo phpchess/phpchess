@@ -1,15 +1,20 @@
 <?php
+
+/********************************
+ * THE REVIEW SCREEN (TEMPLATE) *
+ ********************************/
+
 /**
- * The review screen (A145, A179): the game on the shared replay, with the
+ * The review screen: the game on the shared replay, with the
  * same seven controls as after a game, and the tutor beside it.
  *
  * From top to bottom (on a phone; on a wide screen the replay's table and
  * the tutor sit beside the board):
- * 1. the name, shown in the top bar (ReviewController passes it, A236);
- * 2. the replay: names, the board with the evaluation bar (Tutor-7), the seven
+ * 1. the name, shown in the top bar (ReviewController passes it);
+ * 2. the replay: names, the board with the evaluation bar, the seven
  *    controls (start, back, play backwards, stop, play forward, forward, end);
  * 3. the tutor in three boxes in a row above the board (or below it, a
- *    preference under Me, A223; review/tutor_box.php): the face left of the
+ *    preference under Me; review/tutor_box.php): the face left of the
  *    board, the comment as wide as the board, the six icon buttons as wide
  *    as the move list.
  *
@@ -18,6 +23,8 @@
  * Variables: $game (Game), $positions (list of positions, see ReviewController::screen()),
  * $tutor (int, 1-4), $orientation ('w' or 'b'), $white, $black (string), $depth (int),
  * $boardTheme (string), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by ReviewController.
  */
 
 use PhpChess\Domain\Review\Tutor;
@@ -46,7 +53,7 @@ foreach (array_keys(Tutor::FACES) as $mood) {
         'replayId' => 'review-replay', 'white' => $white, 'black' => $black, 'orientation' => $orientation,
         'boardTheme' => $boardTheme, 'isLive' => false, 'showComments' => false, 'withEvalBar' => true,
         'basePath' => $basePath, 't' => $t, 'template' => $template,
-        // The tutor's three boxes around the board (A223).
+        // The tutor's three boxes around the board.
         'tutorTemplate' => 'review/tutor_box', 'tutorVariables' => ['faces' => $faces, 't' => $t, 'template' => $template],
     ]) ?>
 

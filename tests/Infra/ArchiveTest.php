@@ -1,5 +1,9 @@
 <?php
 
+/**********************
+ * THE ARCHIVE (TEST) *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Infra;
@@ -15,7 +19,7 @@ use PhpChess\Tests\Support\Values;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The archive (SCH-07, A42, A43): nothing goes because of its age; old rows
+ * The archive: nothing goes because of its age; old rows
  * leave the database only after the admin wrote and kept the archive file,
  * and the file can be read back in. The daily check tells the admins when
  * reads get slower than the cut-off.

@@ -1,6 +1,11 @@
 <?php
+
+/***********************
+ * THE DATABASE BACKUP *
+ ***********************/
+
 /**
- * The database backup (A170, A171, A177).
+ * The database backup.
  *
  *   1. download a backup (.sql.gz), after typing the password again;
  *   2. the restore self-test: does reading a backup back in work here?
@@ -9,6 +14,8 @@
  * Variables: $lastBackupAt (int, 0 = never), $remindDays (int), $isDue (bool),
  * $selfTestResult (string: 'passed', 'failed: ...' or ''), $selfTestAt (int),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by BackupController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

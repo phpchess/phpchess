@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************************
+ * THE TEST DATABASE FOR TESTS THAT NEED MARIADB/MYSQL *
+ *******************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Support;
@@ -9,7 +13,7 @@ use PhpChess\Kernel\Config;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The test database for tests that need MariaDB/MySQL (A22: "phpchess_support").
+ * The test database for tests that need MariaDB/MySQL ("phpchess_support").
  *
  * The connection details come from environment variables, so no password is
  * in the repository:
@@ -20,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Tests use the table prefix "phpc_test_" and start from an empty set of "phpc_test_" tables.
  * They also create a table of "another program" (other_app_users) to prove
- * that phpChess never touches tables that aren't its own (K11).
+ * that phpChess never touches tables that aren't its own.
  */
 final class TestDatabase
 {

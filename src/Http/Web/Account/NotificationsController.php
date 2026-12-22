@@ -1,5 +1,9 @@
 <?php
 
+/*************************
+ * NOTIFICATION SETTINGS *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Account;
@@ -15,7 +19,7 @@ use PhpChess\Infra\Notify\WebPushSender;
 use PhpChess\Kernel\Services;
 
 /**
- * Notification settings (N-03, N-04): per kind push, email or none; quiet
+ * Notification settings: per kind push, email or none; quiet
  * hours; and the devices that receive push.
  *
  * Addresses (Routes.php), members only:
@@ -25,15 +29,22 @@ use PhpChess\Kernel\Services;
  *   POST /account/push/{id}/remove           stop push to one device
  * Push is only ever asked for after a tap on "Turn on push here"
  * (assets/js/app/push.js): browsers refuse to ask by themselves, and it is fair.
+ *
+ * Called by the router.
  */
 final class NotificationsController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
+    /**********************************
+     * NOTIFICATIONS CONTROLLER: SHOW *
+     **********************************/
+
+    /** Answers GET /account/notifications. */
     public function show(Request $request): Response
     {
         $user = $this->pages->user();
@@ -49,6 +60,11 @@ final class NotificationsController
         ]);
     }
 
+    /**********************************
+     * NOTIFICATIONS CONTROLLER: SAVE *
+     **********************************/
+
+    /** Answers POST /account/notifications. */
     public function save(Request $request): Response
     {
         $user = $this->pages->user();
@@ -66,6 +82,10 @@ final class NotificationsController
         return $this->pages->done($request, '/account/notifications', 'notifications.saved');
     }
 
+    /***************************************
+     * NOTIFICATIONS CONTROLLER: SUBSCRIBE *
+     ***************************************/
+
     /** Saves the subscription a browser sends after the member allowed push (JSON answer). */
     public function subscribe(Request $request): Response
     {
@@ -82,8 +102,14 @@ final class NotificationsController
         return Response::json(['ok' => true]);
     }
 
+    /************************************
+     * NOTIFICATIONS CONTROLLER: REMOVE *
+     ************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /account/push/{id}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function remove(Request $request, array $parts): Response
     {
@@ -91,6 +117,10 @@ final class NotificationsController
 
         return $this->pages->done($request, '/account/notifications', 'notifications.device_removed');
     }
+
+    /*************************************
+     * NOTIFICATIONS CONTROLLER: HELPERS *
+     *************************************/
 
     private static function hourOrNull(string $value): ?int
     {

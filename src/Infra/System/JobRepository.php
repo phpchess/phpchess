@@ -1,5 +1,9 @@
 <?php
 
+/******************
+ * THE JOBS TABLE *
+ ******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -7,13 +11,17 @@ namespace PhpChess\Infra\System;
 use PhpChess\Infra\Repository;
 
 /**
- * The jobs table: when each background job last ran, and how it went (INS-08).
+ * The jobs table: when each background job last ran, and how it went.
  *
  * Owns the table "jobs". Used by the JobRunner to decide which jobs are due,
- * and by the unsafe-state check to warn when jobs stopped running (INS-07).
+ * and by the unsafe-state check to warn when jobs stopped running.
  */
 final class JobRepository extends Repository
 {
+    /************************************
+     * JOB REPOSITORY: LAST FINISHED AT *
+     ************************************/
+
     /** Unix time a job last finished, or null when it never ran. */
     public function lastFinishedAt(string $jobName): ?int
     {
@@ -25,6 +33,10 @@ final class JobRepository extends Repository
         return is_numeric($value) ? (int) $value : null;
     }
 
+    /***********************************************
+     * JOB REPOSITORY: LAST FINISHED AT OF ANY JOB *
+     ***********************************************/
+
     /** Unix time any job last finished, or null when none ever ran. */
     public function lastFinishedAtOfAnyJob(): ?int
     {
@@ -35,6 +47,10 @@ final class JobRepository extends Repository
         return is_numeric($value) ? (int) $value : null;
     }
 
+    /********************************
+     * JOB REPOSITORY: RECORD START *
+     ********************************/
+
     /** Records that a job has started. */
     public function recordStart(string $jobName): void
     {
@@ -44,6 +60,10 @@ final class JobRepository extends Repository
             [$jobName],
         );
     }
+
+    /*********************************
+     * JOB REPOSITORY: RECORD FINISH *
+     *********************************/
 
     /** Records that a job has finished, with a short result text. */
     public function recordFinish(string $jobName, string $result, bool $failed): void

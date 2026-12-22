@@ -1,10 +1,18 @@
 <?php
+
+/*********************
+ * A MEMBER'S AVATAR *
+ *********************/
+
 /**
- * A member's avatar (C-02): their uploaded picture, a bundled one, or the
+ * A member's avatar: their uploaded picture, a bundled one, or the
  * first letter of their name in a circle.
  *
  * Variables: $userId (int), $username (string), $avatar (string: '', 'upload' or a bundled name),
  * $size (int: 32, 64 or 128 pixels; community.css has a class for each), $basePath.
+ *
+ * Shown by templates/community/edit_profile.php and
+ * templates/community/profile.php.
  */
 ?>
 <?php if ($avatar === 'upload') : ?>

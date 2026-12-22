@@ -1,5 +1,9 @@
+/**********************************************
+ * THE PRINCIPLES THE TUTOR ASKS ABOUT (TEST) *
+ **********************************************/
+
 /**
- * The principles the tutor asks about (Tutor-10, A214, A215): each check on a
+ * The principles the tutor asks about: each check on a
  * fixed position, the question moment and the three answers.
  * Run with: node --test tests/js/
  */
@@ -26,7 +30,7 @@ function scored(move, centipawns) {
     return { move: move, centipawns: centipawns, mateIn: null };
 }
 
-// ===== When the tutor asks (A215) =====
+// ===== When the tutor asks =====
 
 test("a clear swing with one good move is a question moment", () => {
     const scores = [scored("a", 200), scored("b", 0), scored("c", -10)];
@@ -47,7 +51,7 @@ test("no question for the best move", () => {
     assert.equal(principles.isQuestionMoment([scored("a", 300), scored("b", 0)], "a"), false);
 });
 
-// ===== The bands (A214) =====
+// ===== The bands =====
 
 test("principles grow with the chapters", () => {
     const early = principles.principlesForChapter(1);

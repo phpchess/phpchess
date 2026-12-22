@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************************************
+ * TESTS EVERY ACCOUNT FLOW THROUGH THE SITE, WITH THE ABUSE CASES *
+ *******************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Identity;
@@ -10,7 +14,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests every account flow through the site, with the abuse cases (ID-01 to ID-07):
+ * Tests every account flow through the site, with the abuse cases:
  * wrong token, expired token, reuse, throttling, blocked accounts.
  */
 final class AccountFlowTest extends TestCase
@@ -29,7 +33,7 @@ final class AccountFlowTest extends TestCase
         }
     }
 
-    // --- Registration and verification (ID-01, ID-02, ID-03) ---
+    // --- Registration and verification ---
 
     public function testRegistrationWithEmailVerification(): void
     {
@@ -48,7 +52,7 @@ final class AccountFlowTest extends TestCase
         self::assertStringContainsString('confirm your email address first', $login->body);
         self::assertStringContainsString('/verify-email/send', $login->body);
 
-        // Opening the link only shows a button (K7); the button confirms.
+        // Opening the link only shows a button; the button confirms.
         $token = $this->site->mailer->lastToken();
         self::assertStringContainsString('name="token" value="' . $token . '"', $browser->get('/verify-email', ['token' => $token])->body);
         self::assertSame(User::STATE_PENDING, $this->site->users()->findByUsernameOrEmail('newplayer')?->state);
@@ -142,7 +146,7 @@ final class AccountFlowTest extends TestCase
         self::assertStringContainsString('Too many tries', $response->body);
     }
 
-    // --- Login (ID-04, ID-05, ID-07) ---
+    // --- Login ---
 
     public function testAWrongPasswordAndAnUnknownNameGetTheSameAnswer(): void
     {
@@ -237,7 +241,7 @@ final class AccountFlowTest extends TestCase
         self::assertSame('/chess/', $response->header('Location'));
     }
 
-    // --- Password reset (ID-06) ---
+    // --- Password reset ---
 
     public function testPasswordResetFromStartToFinish(): void
     {
@@ -292,7 +296,7 @@ final class AccountFlowTest extends TestCase
         self::assertSame(303, $this->site->browser()->get('/reset-password', ['token' => $token])->status);
     }
 
-    // --- Preferences (ID-13) ---
+    // --- Preferences ---
 
     public function testPreferencesAreSavedAndOnlyKnownValuesKept(): void
     {
@@ -314,7 +318,7 @@ final class AccountFlowTest extends TestCase
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     private function registrationFields(string $username): array
     {

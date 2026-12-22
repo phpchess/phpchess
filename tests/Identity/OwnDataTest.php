@@ -1,5 +1,9 @@
 <?php
 
+/********************************
+ * THE MEMBER'S OWN DATA (TEST) *
+ ********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Identity;
@@ -14,7 +18,7 @@ use PhpChess\Tests\Support\TestBrowser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The member's own data (ID-11): the export holds all of it, without
+ * The member's own data: the export holds all of it, without
  * secrets, and deleting the account removes it, keeping the opponents'
  * games without a name.
  */

@@ -1,7 +1,11 @@
+/***********************************
+ * TESTS FOR THE CALIBRATION TOOLS *
+ ***********************************/
+
 /**
- * Tests for the calibration tools: the referee and the Elo fit (BUILD_PLAN Engine-1).
+ * Tests for the calibration tools: the referee and the Elo fit.
  *
- * Feature CP-05, decision A51. Run with: node --test "tests/js/*.test.mjs"
+ * Run with: node --test "tests/js/*.test.mjs"
  */
 
 import { test } from "node:test";

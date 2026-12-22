@@ -1,11 +1,18 @@
 <?php
+
+/*************************
+ * A LIST OF STUDY GAMES *
+ *************************/
+
 /**
- * A list of study games (Lichess-1, L-03): players, result, event and date,
+ * A list of study games: players, result, event and date,
  * each a link to the game on a board.
  *
  * Variables: $games (list of array{id: int, white: string, black: string,
  * event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}),
  * $ownGameDays (int|null: set for a player's own list; 0 = never removed), $basePath, $t.
+ *
+ * Shown by templates/learn/hub.php and templates/learn/theme.php.
  */
 $ownGameDays ??= null;
 ?>

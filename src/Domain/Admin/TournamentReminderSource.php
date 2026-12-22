@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************
+ * TOURNAMENT REMINDERS FOR THE PEOPLE WHO RUN THEM *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Admin;
@@ -7,7 +11,7 @@ namespace PhpChess\Domain\Admin;
 use PhpChess\Infra\System\ReminderRepository;
 
 /**
- * Tournament reminders for the people who run them (A176).
+ * Tournament reminders for the people who run them.
  *
  * - "starts tomorrow": a tournament still taking players starts within the
  *   next day; its organisers get a reminder the day before.
@@ -16,18 +20,31 @@ use PhpChess\Infra\System\ReminderRepository;
  *
  * The players' own reminders (round paired, check-in) are in
  * Domain/Tournament/TournamentReminders.php and stay as they are.
+ *
+ * Used by Services.
  */
 final class TournamentReminderSource implements ReminderSource
 {
-    public function __construct(private readonly ReminderRepository $repository)
-    {
+    public function __construct(
+        private readonly ReminderRepository $repository // which reminders were already sent (reminders_sent table)
+    ) {
     }
 
+    /*******************************************
+     * TOURNAMENT REMINDER SOURCE: SWITCH NAME *
+     *******************************************/
+
+    /** The switch that turns these reminders on and off. */
     public function switchName(): string
     {
         return 'tournaments';
     }
 
+    /********************************************
+     * TOURNAMENT REMINDER SOURCE: REMINDERS AT *
+     ********************************************/
+
+    /** The tournament reminders that are due at this time. */
     public function remindersAt(int $now): array
     {
         $reminders = [];

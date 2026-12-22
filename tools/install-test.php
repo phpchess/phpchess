@@ -1,10 +1,13 @@
 <?php
 
+/****************
+ * INSTALL TEST *
+ ****************/
+
 /**
- * Install test: drives the web installer of a running site, like a person would (INS-02).
+ * Install test: drives the web installer of a running site, like a person would.
  *
- * Used by CI on every release zip, once in a web root and once in a subfolder
- * (ARCHITECTURE.md §10). It opens the installer, clicks through all six steps
+ * Used by CI on every release zip, once in a web root and once in a subfolder. It opens the installer, clicks through all six steps
  * over real HTTP, then checks that the site answers, the installer is locked,
  * and the private folders can't be opened. Exit code 1 on any failure.
  *
@@ -16,7 +19,9 @@
 
 declare(strict_types=1);
 
-// --- Settings from the command line ---
+/************************************************
+ * INSTALL TEST: SETTINGS FROM THE COMMAND LINE *
+ ************************************************/
 
 if (count($argv) < 6) {
     fwrite(STDERR, "Usage: php tools/install-test.php <site-url> <db-host> <db-name> <db-user> <db-password> [prefix]\n");
@@ -27,16 +32,22 @@ $tablePrefix = $argv[6] ?? 'phpc_';
 $siteUrl = rtrim($siteUrl, '/');
 $cookieFile = sys_get_temp_dir() . '/phpchess-install-test-' . getmypid() . '.cookies';
 
-// --- A tiny browser: keeps cookies and the last CSRF token ---
+/***********************************************************************
+ * INSTALL TEST: A TINY BROWSER: KEEPS COOKIES AND THE LAST CSRF TOKEN *
+ ***********************************************************************/
 
 $lastCsrfToken = '';
+
+/******************************
+ * INSTALL TEST: SEND REQUEST *
+ ******************************/
 
 /**
  * Sends one request and returns [status, body].
  *
- * @param array<string, string>|null $form        null for GET, the fields for POST
+ * @param array<string, string>|null $form        null for GET, the fields for POST (PHPStan strict code check)
  * @param non-empty-string          $cookieFile  where the cookies are kept between requests
- * @return array{0: int, 1: string}
+ * @return array{0: int, 1: string} (PHPStan strict code check)
  */
 function sendRequest(string $url, ?array $form, string $cookieFile): array
 {
@@ -67,6 +78,11 @@ function sendRequest(string $url, ?array $form, string $cookieFile): array
     return [$status, $body];
 }
 
+/*****************************
+ * INSTALL TEST: EXPECT TEXT *
+ *****************************/
+
+/** Stops with an error when the page does not hold the expected text. */
 function expectText(string $what, string $body, string $expectedText): void
 {
     if (!str_contains($body, $expectedText)) {
@@ -76,7 +92,9 @@ function expectText(string $what, string $body, string $expectedText): void
     echo "ok: {$what}\n";
 }
 
-// --- The six steps ---
+/*******************************
+ * INSTALL TEST: THE SIX STEPS *
+ *******************************/
 
 [, $page] = sendRequest($siteUrl . '/', null, $cookieFile);
 expectText('the site opens the installer', $page, 'Step 1');
@@ -114,7 +132,9 @@ expectText('migrations done', $page, 'Step 6');
 expectText('install finished', $page, 'phpChess is installed');
 expectText('the installer removed itself', $page, 'removed itself');
 
-// --- After the install ---
+/***********************************
+ * INSTALL TEST: AFTER THE INSTALL *
+ ***********************************/
 
 [$status] = sendRequest($siteUrl . '/install', null, $cookieFile);
 if ($status !== 404) {

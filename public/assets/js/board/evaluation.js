@@ -1,5 +1,9 @@
+/****************************************************
+ * THE EVALUATION BAR AND GRAPH OF AN ANALYSED GAME *
+ ****************************************************/
+
 /**
- * The evaluation bar and graph of an analysed game (Tutor-4, A154).
+ * The evaluation bar and graph of an analysed game.
  *
  * The bar stands beside the board and is as tall as it. White's share is
  * the board's light colour, Black's the dark colour (play.css). It is
@@ -12,10 +16,17 @@
  *
  * A score is {cp, mate}: centipawns from White's side, or the moves to mate
  * (positive: White mates). Plain ES module, no library.
+ *
+ * Loaded by engine/tutor-opponent.js, review/review-screen.js and
+ * study/study-board.js.
  */
 
 /** From this many centipawns on, the bar is (almost) full. */
 const FULL_BAR_CENTIPAWNS = 800;
+
+/**********************************
+ * EVALUATION SCRIPT: WHITE SHARE *
+ **********************************/
 
 /** White's share of the bar, 0 to 100 (never quite 0 or 100, so both colours stay visible). */
 export function whiteShare(score) {
@@ -26,6 +37,10 @@ export function whiteShare(score) {
     return Math.max(2, Math.min(98, share));
 }
 
+/*********************************
+ * EVALUATION SCRIPT: SCORE TEXT *
+ *********************************/
+
 /** The score as text from White's side. */
 export function scoreText(score) {
     if (score.mate !== null && score.mate !== undefined) {
@@ -35,8 +50,12 @@ export function scoreText(score) {
     return (score.cp > 0 ? '+' : score.cp < 0 ? '−' : '') + pawns.toFixed(1);
 }
 
+/**************************************
+ * EVALUATION SCRIPT: SHOW EVALUATION *
+ **************************************/
+
 /**
- * Shows a score on the bar, like a thermometer (Tutor-7): White's share fills it
+ * Shows a score on the bar, like a thermometer: White's share fills it
  * from White's side. blackAtBottom turns it with the board.
  *
  * previous: the score before the move, or null. The move's swing, from the
@@ -72,6 +91,10 @@ export function showEvaluation(bar, score, blackAtBottom, previous = null) {
     swing.style.height = Math.abs(before - after) + '%';
     swing.classList.toggle('is-gain-white', after < before);
 }
+
+/********************************************
+ * EVALUATION SCRIPT: DRAW EVALUATION GRAPH *
+ ********************************************/
 
 /**
  * Draws the graph: one point per main-line move, from the start (left) to the end (right).

@@ -1,11 +1,18 @@
 <?php
+
+/******************
+ * THE CROSSTABLE *
+ ******************/
+
 /**
- * The crosstable (T-07): Round Robin and League show who scored what
+ * The crosstable: Round Robin and League show who scored what
  * against whom; Swiss shows each player's rounds ("5w1" = against number 5,
  * with White, won); knockout shows the bracket.
  *
  * Variables: $tournament (Tournament), $data (TournamentView::of), $viewerId (int),
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by templates/tournaments/show.php.
  */
 
 use PhpChess\Domain\Tournament\Pairing;

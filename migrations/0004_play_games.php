@@ -1,25 +1,29 @@
 <?php
 
+/***************
+ * MIGRATION 4 *
+ ***************/
+
 /**
- * Migration 4: chess play (Play-1): games, moves, challenges, vacations,
+ * Migration 4: chess play: games, moves, challenges, vacations,
  * ratings, notices and presence.
  *
- * - games:          one row per game, for every pace (G-07, A19). The row is
- *                   locked for each move (K2); only Games::end() writes the
- *                   result (K3).
+ * - games:          one row per game, for every pace. The row is
+ *                   locked for each move; only Games::end() writes the
+ *                   result.
  * - game_moves:     one row per half-move; (game_id, ply) is unique, a second
- *                   guard against a move being stored twice (K2).
- * - challenges:     open, direct and invite-link challenges (G-05, G-21, A35).
- * - vacation_days:  whole days off from correspondence play (G-08, A29).
- * - ratings:        one rating per user and speed (R-01, R-02, A30).
+ *                   guard against a move being stored twice.
+ * - challenges:     open, direct and invite-link challenges.
+ * - vacation_days:  whole days off from correspondence play.
+ * - ratings:        one rating per user and speed.
  * - rating_history: one row per (game, user); the unique key makes applying a
- *                   rating twice impossible (K4, R-03).
+ *                   rating twice impossible.
  * - notices:        in-app notices with the badge count, and the move-email
- *                   queue through emailed_at (N-01, N-02, A34).
- * - users.last_seen_at: presence, kept apart from the account state (ID-12).
- * - user_preferences: the move-email choice and the remembered "Play" defaults (G-20).
+ *                   queue through emailed_at.
+ * - users.last_seen_at: presence, kept apart from the account state.
+ * - user_preferences: the move-email choice and the remembered "Play" defaults.
  *
- * Times are UTC with milliseconds (K12).
+ * Times are UTC with milliseconds.
  */
 
 declare(strict_types=1);

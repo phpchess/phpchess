@@ -1,5 +1,9 @@
+/*************************************
+ * THE PUZZLE TRAINER IN THE BROWSER *
+ *************************************/
+
 /**
- * The puzzle trainer in the browser (Lichess-1, L-01, A76).
+ * The puzzle trainer in the browser.
  *
  * templates/puzzles/trainer.php draws the page; this script runs it:
  *
@@ -14,17 +18,20 @@
  *      Wrong: the move is taken back and the player may try again.
  *   4. "Show me" plays the rest of the solution, one move at a time.
  *
- * The daily puzzle page (A96) puts one puzzle on the page (data-daily-puzzle):
+ * The daily puzzle page puts one puzzle on the page (data-daily-puzzle):
  * then it starts at once, and the choices and "Next" are hidden.
  *
- * The ladder (Tutor-9, A186) uses the same page in its own way: the puzzle is
+ * The ladder uses the same page in its own way: the puzzle is
  * given like the daily puzzle, and a puzzle solved without "Show me" is
  * reported to data-solved-url, so it counts for the chapter.
  *
  * The same rules as the strength test (account/strength-test.js), without
  * the scoring: a puzzle here is practice.
  *
- * Libraries (local, A16): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
+ * Libraries (local): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
+ *
+ * Loaded by src/Http/Web/PuzzlesController.php,
+ * templates/learn/ladder_puzzle.php and templates/puzzles/trainer.php.
  */
 
 import {createBoard} from '../board/board-setup.js';
@@ -34,7 +41,9 @@ import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/exten
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {showEndCard, closeEndCard, endText} from '../end-card.js';
 
-// --- Reading what the server put on the page ---
+/***********************************************************
+ * PUZZLES SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ ***********************************************************/
 
 const page = document.getElementById('puzzle-trainer');
 const basePath = page.dataset.basePath;
@@ -49,9 +58,11 @@ const statusLine = document.getElementById('puzzle-status');
 const boardFrame = document.getElementById('puzzle-board');
 
 /** Pause before the opponent moves, in milliseconds, so the player can follow. */
-const PAUSE_BEFORE_OPPONENT_MOVE = Number(document.body.dataset.moveSpeed || 700);   // the move speed under Me (A229)
+const PAUSE_BEFORE_OPPONENT_MOVE = Number(document.body.dataset.moveSpeed || 700);   // the move speed under Me
 
-// --- The state of the current puzzle ---
+/***************************************************
+ * PUZZLES SCRIPT: THE STATE OF THE CURRENT PUZZLE *
+ ***************************************************/
 
 let board = null;
 let puzzle = null;       // {id, fen, moves, rating}
@@ -68,7 +79,9 @@ nextButton.addEventListener('click', () => {
 });
 hintButton.addEventListener('click', showSolution);
 
-// --- Talking to the server ---
+/*****************************************
+ * PUZZLES SCRIPT: TALKING TO THE SERVER *
+ *****************************************/
 
 async function askForPuzzle() {
     const motif = page.querySelector('input[name="motif"]:checked').value;
@@ -98,7 +111,9 @@ async function askForPuzzle() {
     nextButton.disabled = false;
 }
 
-// --- Showing a puzzle ---
+/************************************
+ * PUZZLES SCRIPT: SHOWING A PUZZLE *
+ ************************************/
 
 function showPuzzle(newPuzzle) {
     puzzle = newPuzzle;
@@ -144,7 +159,9 @@ function playListedMove() {
     board.addMarker(MARKER_TYPE.square, uci.substring(2, 4));
 }
 
-// --- The player's move ---
+/*************************************
+ * PUZZLES SCRIPT: THE PLAYER'S MOVE *
+ *************************************/
 
 function handleInput(event) {
     switch (event.type) {
@@ -209,7 +226,9 @@ function checkPlayerMove(uci) {
     setTimeout(playOpponentMove, PAUSE_BEFORE_OPPONENT_MOVE);
 }
 
-// --- "Show me" and the end ---
+/*****************************************
+ * PUZZLES SCRIPT: "SHOW ME" AND THE END *
+ *****************************************/
 
 /** Plays the rest of the solution, one move at a time. */
 function showSolution() {
@@ -240,7 +259,7 @@ function finish(message) {
     if (page.dataset.solvedUrl && message !== '' && !usedShowMe) {
         reportSolved();
     }
-    // A positive end either way (A217): solved, or the idea now known.
+    // A positive end either way: solved, or the idea now known.
     const solved = message !== '' && !usedShowMe;
     showEndCard(boardFrame, {
         mood: solved ? 'win' : 'found',
@@ -269,7 +288,9 @@ async function reportSolved() {
     }
 }
 
-// --- Helpers ---
+/***************************
+ * PUZZLES SCRIPT: HELPERS *
+ ***************************/
 
 /** "e7e8q" → {from: 'e7', to: 'e8', promotion: 'q'} for chess.js. */
 function uciToMove(uci) {
@@ -281,7 +302,9 @@ function uciToMove(uci) {
 }
 
 
-// --- The daily puzzle: one puzzle given by the page, started at once (A96) ---
+/***********************************************************************************
+ * PUZZLES SCRIPT: THE DAILY PUZZLE: ONE PUZZLE GIVEN BY THE PAGE, STARTED AT ONCE *
+ ***********************************************************************************/
 
 if (page.dataset.dailyPuzzle) {
     page.querySelectorAll('.choice-group').forEach((group) => { group.hidden = true; });

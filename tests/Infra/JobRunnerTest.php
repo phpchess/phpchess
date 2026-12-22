@@ -1,5 +1,9 @@
 <?php
 
+/************************
+ * TESTS THE JOB RUNNER *
+ ************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Infra;
@@ -16,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * Tests the job runner (INS-08): the database lock, due jobs, pseudo-cron.
+ * Tests the job runner: the database lock, due jobs, pseudo-cron.
  */
 final class JobRunnerTest extends TestCase
 {
@@ -116,7 +120,7 @@ final class JobRunnerTest extends TestCase
     }
 
     /**
-     * @param list<Job> $jobs
+     * @param list<Job> $jobs (PHPStan strict code check)
      */
     private function runner(Database $database, array $jobs): JobRunner
     {

@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * THE DESIGN SYSTEM *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Look;
@@ -8,17 +12,17 @@ use PhpChess\Http\Template;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Look-1 design system (A67, A82): icons drawn by code, and no text
+ * The design system: icons drawn by code, and no text
  * smaller than 11 px in any style sheet.
  */
 final class DesignSystemTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../..';
 
-    /** The smallest text allowed, in pixels (A82). */
+    /** The smallest text allowed, in pixels. */
     private const float SMALLEST_TEXT_PX = 11.0;
 
-    // --- Icons (A67) ---
+    // --- Icons ---
 
     public function testAnIconIsInlineSvgInTheTextColour(): void
     {
@@ -39,7 +43,7 @@ final class DesignSystemTest extends TestCase
         self::assertStringContainsString('width="40"', $html);
     }
 
-    // --- Text sizes (A82) ---
+    // --- Text sizes ---
 
     public function testNoStyleSheetSetsTextBelowElevenPixels(): void
     {

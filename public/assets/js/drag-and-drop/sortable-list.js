@@ -1,5 +1,9 @@
+/******************
+ * SORTABLE LISTS *
+ ******************/
+
 /**
- * Sortable lists (UI-09): lets a person put the items of a list in order by
+ * Sortable lists: lets a person put the items of a list in order by
  * dragging them, with a mouse or a finger.
  *
  * How to use it in a template:
@@ -17,14 +21,18 @@
  * Needs /assets/vendor/sortablejs/Sortable.min.js loaded first.
  */
 
-// --- Finding the lists on the page ---
+/*******************************************************
+ * SORTABLE LIST SCRIPT: FINDING THE LISTS ON THE PAGE *
+ *******************************************************/
 
 function setUpAllSortableLists() {
     const lists = document.querySelectorAll('[data-sortable-list]');
     lists.forEach(setUpSortableList);
 }
 
-// --- Making one list sortable ---
+/**************************************************
+ * SORTABLE LIST SCRIPT: MAKING ONE LIST SORTABLE *
+ **************************************************/
 
 function setUpSortableList(list) {
     const orderField = document.getElementById(list.dataset.orderField);
@@ -39,7 +47,9 @@ function setUpSortableList(list) {
     writeOrderInto(orderField, list);
 }
 
-// --- Telling the form the new order ---
+/********************************************************
+ * SORTABLE LIST SCRIPT: TELLING THE FORM THE NEW ORDER *
+ ********************************************************/
 
 function writeOrderInto(orderField, list) {
     if (orderField === null) {

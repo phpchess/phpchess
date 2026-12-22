@@ -1,5 +1,9 @@
 <?php
 
+/*******************************
+ * THE ADMIN'S TOURNAMENT PAGE *
+ *******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -12,7 +16,7 @@ use PhpChess\Http\Web\Play\PlayPages;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's tournament page (ADM-06, A98, A107, A108).
+ * The admin's tournament page.
  *
  *   GET  /admin/tournaments                      every tournament, the open disputes of all
  *                                                tournaments (with links to the games), and
@@ -22,15 +26,22 @@ use PhpChess\Kernel\Services;
  *
  * An admin manages every tournament through its own desk
  * (/tournaments/{id}/manage): admins count as organisers everywhere.
+ *
+ * Called by the router.
  */
 final class TournamentsAdminController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $adminPages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $adminPages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /**************************************
+     * TOURNAMENTS ADMIN CONTROLLER: SHOW *
+     **************************************/
+
+    /** Answers GET /admin/tournaments. */
     public function show(Request $request): Response
     {
         $repository = $this->services->tournaments()->repository();
@@ -57,6 +68,11 @@ final class TournamentsAdminController
         ]);
     }
 
+    /***********************************************
+     * TOURNAMENTS ADMIN CONTROLLER: ADD ORGANISER *
+     ***********************************************/
+
+    /** Answers POST /admin/tournaments/organisers. */
     public function addOrganiser(Request $request): Response
     {
         $user = $this->services->users()->findByUsername(trim($request->formValue('username')));
@@ -69,8 +85,14 @@ final class TournamentsAdminController
         return $this->adminPages->redirect($request, '/admin/tournaments', 'success', 'admin.saved');
     }
 
+    /**************************************************
+     * TOURNAMENTS ADMIN CONTROLLER: REMOVE ORGANISER *
+     **************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /admin/tournaments/organisers/{user}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function removeOrganiser(Request $request, array $parts): Response
     {

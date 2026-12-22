@@ -1,14 +1,21 @@
 <?php
+
+/*********************
+ * THE PLAY SETTINGS *
+ *********************/
+
 /**
- * The play settings (A28, A30, A33, A34, A35, A37).
+ * The play settings.
  *
  * Variables: $maxDaysPerMove, $ratingStart, $openDays, $directDays,
  * $inviteDays, $emailDelayMinutes (int); $abortRule, $defaultEmailMode, $planningBoardTheme,
  * $adjudicationReasons (string); $fenInDirect (bool);
  * $allowedEmailModes (list of string);
- * timed play (A46): $minTimeControl (string), $maxLiveGames, $maxLiveGamesPerPlayer,
- * $pollFastMs, $pollOwnMs, $pollSlowMs, $sitePollSeconds (int, Play-4);
+ * timed play: $minTimeControl (string), $maxLiveGames, $maxLiveGamesPerPlayer,
+ * $pollFastMs, $pollOwnMs, $pollSlowMs, $sitePollSeconds (int);
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by GamesController.
  */
 
 use PhpChess\Domain\Identity\Preferences;

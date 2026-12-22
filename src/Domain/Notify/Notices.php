@@ -1,5 +1,9 @@
 <?php
 
+/*****************************
+ * WHO IS TOLD WHAT, AND HOW *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Notify;
@@ -8,16 +12,16 @@ use PhpChess\Domain\Play\Game;
 use PhpChess\Infra\Notify\NoticeRepository;
 
 /**
- * Who is told what, and how (G-10, N-01, ID-12): presence-aware delivery.
+ * Who is told what, and how: presence-aware delivery.
  *
  * Called by Games and Challenges when something happens that a player must
  * know about. The rule, in order:
  * 1. The player has the game open right now (the board page asked for news
  *    in the last LIVE_SECONDS): the move appears live, no notice.
- * 2. Otherwise: an in-app notice with the badge count (N-01). An unread
+ * 2. Otherwise: an in-app notice with the badge count. An unread
  *    notice of the same kind for the same game is not repeated.
  * 3. The move-email job (MoveEmailJob) later emails waiting notices to
- *    players who are offline, as each player chose (A34, N-02).
+ *    players who are offline, as each player chose.
  * So a player is never told twice about the same thing.
  */
 final class Notices
@@ -34,11 +38,14 @@ final class Notices
     public const string ABORT_REQUESTED = 'abort_requested';
     public const string MESSAGE_RECEIVED = 'message_received';
 
-    public function __construct(private readonly NoticeRepository $notices)
-    {
+    public function __construct(
+        private readonly NoticeRepository $notices // notices to members (notices table)
+    ) {
     }
 
-    // --- About games ---
+    /****************************
+     * NOTICES: TELL ABOUT GAME *
+     ****************************/
 
     /** Tells a player about something in a game, unless they are watching it live. */
     public function tellAboutGame(Game $game, int $userId, string $kind, ?int $fromUserId, int $now): void
@@ -49,6 +56,10 @@ final class Notices
         $this->notices->add($userId, $kind, $game->id, null, $fromUserId, $now);
     }
 
+    /*****************************
+     * NOTICES: IS WATCHING LIVE *
+     *****************************/
+
     /** True when the player's board page for this game asked for news in the last LIVE_SECONDS. */
     public static function isWatchingLive(Game $game, int $userId, int $now): bool
     {
@@ -57,19 +68,24 @@ final class Notices
         return $seenAt !== null && $now - $seenAt <= self::LIVE_SECONDS;
     }
 
-    // --- About challenges ---
+    /*********************************
+     * NOTICES: TELL ABOUT CHALLENGE *
+     *********************************/
 
+    /** Tells a member what happened to a challenge. */
     public function tellAboutChallenge(int $userId, string $kind, int $challengeId, ?int $gameId, int $fromUserId, int $now): void
     {
         $this->notices->add($userId, $kind, $gameId, $challengeId, $fromUserId, $now);
     }
 
-    // --- To admins ---
+    /************************
+     * NOTICES: TELL ADMINS *
+     ************************/
 
     /**
-     * Tells every admin that a player asks for an abort (A33, "ask an admin").
+     * Tells every admin that a player asks for an abort ("ask an admin").
      *
-     * @param list<int> $adminIds
+     * @param list<int> $adminIds (PHPStan strict code check)
      */
     public function tellAdmins(array $adminIds, Game $game, int $fromUserId, int $now): void
     {

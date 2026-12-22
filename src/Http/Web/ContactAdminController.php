@@ -1,5 +1,9 @@
 <?php
 
+/********************************************
+ * THE MEMBERS' SIDE OF THE ADMIN WORK LIST *
+ ********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -13,29 +17,35 @@ use PhpChess\Infra\System\AdminTaskRepository;
 use PhpChess\Kernel\Services;
 
 /**
- * The members' side of the admin work list (Admin-1).
+ * The members' side of the admin work list.
  *
  * Addresses (Routes.php):
- *   GET  /contact-admin              the form to write to the admins (members, A174)
+ *   GET  /contact-admin              the form to write to the admins (members)
  *   POST /contact-admin              sends it; at most 5 a day per member
- *   GET  /tasks                      a teacher's own tasks and reminders (teachers, A175)
+ *   GET  /tasks                      a teacher's own tasks and reminders (teachers)
  *   POST /tasks                      add an own task
  *   POST /tasks/{id}/done            tick one off
  *   POST /tasks/{id}/delete          remove one
- *   POST /tasks/summary              switch the own summary email on or off (A167)
+ *   POST /tasks/summary              switch the own summary email on or off
  *   GET  /archived-games            my archived games (members, view only)
  *   GET  /archived-games/{id}       one archived game's moves
+ *
+ * Called by the router.
  */
 final class ContactAdminController
 {
     private const int MOST_MESSAGES_PER_DAY = 5;
 
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
-    // --- Writing to the admins (A174) ---
+    /***************************************
+     * CONTACT ADMIN CONTROLLER: SHOW FORM *
+     ***************************************/
 
+    /** Answers GET /contact-admin. */
     public function showForm(Request $request): Response
     {
         return $this->services->pages()->render($request, 'contact_admin', $this->text('contact_admin.title'), [
@@ -45,6 +55,11 @@ final class ContactAdminController
         ]);
     }
 
+    /**********************************
+     * CONTACT ADMIN CONTROLLER: SEND *
+     **********************************/
+
+    /** Answers POST /contact-admin. */
     public function send(Request $request): Response
     {
         $user = $this->currentUser();
@@ -68,8 +83,11 @@ final class ContactAdminController
         return $this->services->pages()->redirectWithMessage($request, '/contact-admin', 'success', $this->text('contact_admin.sent'));
     }
 
-    // --- A teacher's tasks (A175) ---
+    /***********************************
+     * CONTACT ADMIN CONTROLLER: TASKS *
+     ***********************************/
 
+    /** Answers GET /tasks. */
     public function tasks(Request $request): Response
     {
         $user = $this->currentUser();
@@ -93,6 +111,11 @@ final class ContactAdminController
         ]);
     }
 
+    /*****************************************
+     * CONTACT ADMIN CONTROLLER: CREATE TASK *
+     *****************************************/
+
+    /** Answers POST /tasks. */
     public function createTask(Request $request): Response
     {
         $title = trim($request->formValue('title'));
@@ -105,7 +128,15 @@ final class ContactAdminController
         return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('tasks.added'));
     }
 
-    /** @param array<string, string> $parts */
+    /**************************************
+     * CONTACT ADMIN CONTROLLER: TICK OFF *
+     **************************************/
+
+    /**
+     * Answers POST /tasks/{id}/done.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function tickOff(Request $request, array $parts): Response
     {
         $task = $this->ownTask((int) $parts['id']);
@@ -116,7 +147,15 @@ final class ContactAdminController
         return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('tasks.ticked_off'));
     }
 
-    /** @param array<string, string> $parts */
+    /*****************************************
+     * CONTACT ADMIN CONTROLLER: DELETE TASK *
+     *****************************************/
+
+    /**
+     * Answers POST /tasks/{id}/delete.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function deleteTask(Request $request, array $parts): Response
     {
         $task = $this->ownTask((int) $parts['id']);
@@ -127,6 +166,11 @@ final class ContactAdminController
         return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('tasks.deleted'));
     }
 
+    /******************************************
+     * CONTACT ADMIN CONTROLLER: SAVE SUMMARY *
+     ******************************************/
+
+    /** Answers POST /tasks/summary. */
     public function saveSummary(Request $request): Response
     {
         $this->services->reminderSwitches()->setSummaryOffFor($this->currentUser()->id, $request->formValue('summary_off') === '1');
@@ -134,8 +178,11 @@ final class ContactAdminController
         return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('reminders.saved'));
     }
 
-    // --- Archived games, view only (Admin-1 area 8) ---
+    /********************************************
+     * CONTACT ADMIN CONTROLLER: ARCHIVED GAMES *
+     ********************************************/
 
+    /** Answers GET /archived-games. */
     public function archivedGames(Request $request): Response
     {
         $user = $this->currentUser();
@@ -152,7 +199,15 @@ final class ContactAdminController
         ]);
     }
 
-    /** @param array<string, string> $parts */
+    /*******************************************
+     * CONTACT ADMIN CONTROLLER: ARCHIVED GAME *
+     *******************************************/
+
+    /**
+     * Answers GET /archived-games/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function archivedGame(Request $request, array $parts): Response
     {
         $game = $this->archivedGamesReader()->gameFor($this->currentUser()->id, (int) $parts['id']);
@@ -168,14 +223,16 @@ final class ContactAdminController
         ]);
     }
 
-    // --- Helpers ---
+    /*************************************
+     * CONTACT ADMIN CONTROLLER: HELPERS *
+     *************************************/
 
     private function archivedGamesReader(): ArchivedGames
     {
         return new ArchivedGames($this->services->appRoot . '/storage/archives');
     }
 
-    /** @return array{id: int, interval_days: int}|null  the task, when it is this teacher's own */
+    /** @return array{id: int, interval_days: int}|null  the task, when it is this teacher's own (PHPStan strict code check) */
     private function ownTask(int $taskId): ?array
     {
         $task = $this->services->adminTasks()->find($taskId);

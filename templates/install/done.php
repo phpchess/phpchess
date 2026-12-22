@@ -1,11 +1,18 @@
 <?php
+
+/**************************************
+ * SHOWN ONCE THE INSTALL IS FINISHED *
+ **************************************/
+
 /**
- * Shown once the install is finished (INS-06, A23).
+ * Shown once the install is finished.
  *
  * Variables: $installerRemoved (bool: the installer deleted its own files),
- * $lichessFound (bool: lichess.org answered the connection check, A93),
- * $backupProblem (string: '' when the restore self-test passed, A177), $basePath.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * $lichessFound (bool: lichess.org answered the connection check),
+ * $backupProblem (string: '' when the restore self-test passed), $basePath.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p class="notice-success"><?= e($t->text('install.done.installed')) ?></p>

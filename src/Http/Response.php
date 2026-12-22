@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * ONE HTTP RESPONSE *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
@@ -7,25 +11,28 @@ namespace PhpChess\Http;
 use Closure;
 
 /**
- * One HTTP response: status code, headers and body (ARCHITECTURE.md §5).
+ * One HTTP response: status code, headers and body.
  *
- * Contract K13: every controller returns a Response, including redirects and
+ * Every controller returns a Response, including redirects and
  * refusals. Nothing is printed and nothing runs after the decision is made;
  * the kernel sends the returned object once, at the very end.
  *
  * A Response is never changed in place: withHeader() returns a copy, so a
  * response passed around cannot be altered by surprise.
  *
- * A download too big to hold in memory (the database backup, A170) is a
+ * A download too big to hold in memory (the database backup) is a
  * streamed response: instead of a body it carries a function that prints the
  * content piece by piece when the response is sent (see stream()).
+ *
+ * Used in many places, among them GamesController, MembersController and
+ * StatusController.
  */
 final class Response
 {
     /**
-     * @param array<string, string> $headers  header name => value
-     * @param list<Cookie>          $cookies  cookies to set or remove
-     * @param (Closure(): void)|null $streamer prints the body while sending, for streamed downloads
+     * @param array<string, string> $headers  header name => value (PHPStan strict code check)
+     * @param list<Cookie>          $cookies  cookies to set or remove (PHPStan strict code check)
+     * @param (Closure(): void)|null $streamer prints the body while sending, for streamed downloads (PHPStan strict code check)
      */
     public function __construct(
         public readonly int $status = 200,
@@ -36,7 +43,9 @@ final class Response
     ) {
     }
 
-    // --- The kinds of response ---
+    /******************
+     * RESPONSE: HTML *
+     ******************/
 
     /** An HTML page. */
     public static function html(string $body, int $status = 200): self
@@ -44,10 +53,14 @@ final class Response
         return new self($status, $body, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
+    /******************
+     * RESPONSE: JSON *
+     ******************/
+
     /**
-     * A JSON answer, used by the API (API-01).
+     * A JSON answer, used by the API.
      *
-     * @param array<mixed> $data
+     * @param array<mixed> $data (PHPStan strict code check)
      */
     public static function json(array $data, int $status = 200): self
     {
@@ -56,11 +69,19 @@ final class Response
         return new self($status, $body, ['Content-Type' => 'application/json; charset=utf-8']);
     }
 
+    /**********************
+     * RESPONSE: REDIRECT *
+     **********************/
+
     /** A redirect to another address (303: the browser follows with GET). */
     public static function redirect(string $url, int $status = 303): self
     {
         return new self($status, '', ['Location' => $url]);
     }
+
+    /******************
+     * RESPONSE: TEXT *
+     ******************/
 
     /** A plain-text answer, for example from the job runner. */
     public static function text(string $body, int $status = 200): self
@@ -68,8 +89,12 @@ final class Response
         return new self($status, $body, ['Content-Type' => 'text/plain; charset=utf-8']);
     }
 
+    /********************
+     * RESPONSE: STREAM *
+     ********************/
+
     /**
-     * A file download printed piece by piece while it is sent (A170): nothing
+     * A file download printed piece by piece while it is sent: nothing
      * is kept in memory and nothing is written to disk.
      *
      * @param Closure(): void $streamer  prints the file's content with echo
@@ -83,7 +108,9 @@ final class Response
         ], [], $streamer);
     }
 
-    // --- Changing a copy ---
+    /*************************
+     * RESPONSE: WITH HEADER *
+     *************************/
 
     /** Returns a copy with one header added or replaced. */
     public function withHeader(string $name, string $value): self
@@ -94,6 +121,10 @@ final class Response
         return new self($this->status, $this->body, $headers, $this->cookies, $this->streamer);
     }
 
+    /*************************
+     * RESPONSE: WITH COOKIE *
+     *************************/
+
     /** Returns a copy that also sets (or removes) one cookie. */
     public function withCookie(Cookie $cookie): self
     {
@@ -102,6 +133,10 @@ final class Response
 
         return new self($this->status, $this->body, $this->headers, $cookies, $this->streamer);
     }
+
+    /********************
+     * RESPONSE: COOKIE *
+     ********************/
 
     /** The cookie of this name set by this response, or null. */
     public function cookie(string $name): ?Cookie
@@ -115,19 +150,25 @@ final class Response
         return null;
     }
 
+    /********************
+     * RESPONSE: HEADER *
+     ********************/
+
     /** The value of one header, or "" when it is not set. */
     public function header(string $name): string
     {
         return $this->headers[$name] ?? '';
     }
 
-    // --- Sending ---
+    /******************
+     * RESPONSE: SEND *
+     ******************/
 
     /** Sends status, headers and body to the browser. Called once, by public/index.php. */
     public function send(): void
     {
         http_response_code($this->status);
-        // Don't tell strangers which PHP version runs the site (found by the ZAP scan, A27).
+        // Don't tell strangers which PHP version runs the site (found by the ZAP scan).
         header_remove('X-Powered-By');
         foreach ($this->headers as $name => $value) {
             header($name . ': ' . $value);

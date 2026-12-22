@@ -1,5 +1,9 @@
 <?php
 
+/*****************************************
+ * THE LADDER'S RULES WITHOUT A DATABASE *
+ *****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Ladder;
@@ -15,7 +19,7 @@ use PhpChess\Domain\Puzzles\PuzzleSet;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The ladder's rules without a database (Tutor-9, A186-A190): chapters and
+ * The ladder's rules without a database: chapters and
  * ratings, picking puzzles, opening the final game and the next chapter,
  * the starting chapter, own puzzles and the map's dots.
  */
@@ -154,7 +158,7 @@ final class LadderTest extends TestCase
         self::assertSame(LadderMap::OPEN, $map['dots'][4]['state'], 'Lesson 3 is there.');
         self::assertSame(LadderMap::SOON, $map['dots'][5]['state'], 'Lesson 4 is not there yet.');
         self::assertSame(LadderMap::FINAL, $map['dots'][40]['kind']);
-        // Ten in a row; the second row runs back (A191).
+        // Ten in a row; the second row runs back.
         self::assertSame($map['dots'][0]['y'], $map['dots'][9]['y']);
         self::assertSame($map['dots'][9]['x'], $map['dots'][10]['x']);
         self::assertGreaterThan($map['dots'][9]['y'], $map['dots'][10]['y']);
@@ -168,7 +172,7 @@ final class LadderTest extends TestCase
 
     public function testTheTutorGamesRules(): void
     {
-        // Chapters 1-6: small start positions, the student White; then the normal start, colours in turn (A200).
+        // Chapters 1-6: small start positions, the student White; then the normal start, colours in turn.
         self::assertSame(Ladder::TUTOR_START_FENS[3], Ladder::tutorStartFen(3));
         self::assertSame('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', Ladder::tutorStartFen(7));
         self::assertSame('w', Ladder::tutorColour(2, 2));
@@ -178,7 +182,7 @@ final class LadderTest extends TestCase
             Games::checkedStartPosition($fen);
         }
 
-        // Themes (A199) and gentle games (A203).
+        // Themes and gentle games.
         self::assertSame(['wins_hanging'], Ladder::tutorThemes(1));
         self::assertContains('mate', Ladder::tutorThemes(6));
         self::assertContains('fork', Ladder::tutorThemes(12));

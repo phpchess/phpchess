@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * THE CONTENT_ITEMS TABLE *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Content;
@@ -7,11 +11,14 @@ namespace PhpChess\Infra\Content;
 use PhpChess\Infra\Repository;
 
 /**
- * The content_items table (C-06 to C-09, ADM-05): news, server messages,
+ * The content_items table: news, server messages,
  * tips of the day, FAQ entries and static pages, all kept by the admin.
  *
  * The text is plain text: templates escape it and turn blank lines into
- * paragraphs, so content can never carry a script (K6).
+ * paragraphs, so content can never carry a script.
+ *
+ * Used by CommunityAdminController, ContentController, HomeController,
+ * ChallengeController and Services.
  */
 final class ContentRepository extends Repository
 {
@@ -22,6 +29,11 @@ final class ContentRepository extends Repository
     public const string PAGE = 'page';
     public const array KINDS = [self::NEWS, self::SERVER_MESSAGE, self::TIP, self::FAQ, self::PAGE];
 
+    /******************************
+     * CONTENT REPOSITORY: CREATE *
+     ******************************/
+
+    /** Stores a new item and returns its id. */
     public function create(string $kind, string $slug, string $title, string $body, bool $isPublished, int $sortOrder): int
     {
         $now = $this->now();
@@ -34,6 +46,11 @@ final class ContentRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /******************************
+     * CONTENT REPOSITORY: UPDATE *
+     ******************************/
+
+    /** Saves a changed item. */
     public function update(int $id, string $slug, string $title, string $body, bool $isPublished, int $sortOrder): void
     {
         $this->database->run(
@@ -42,13 +59,24 @@ final class ContentRepository extends Repository
         );
     }
 
+    /******************************
+     * CONTENT REPOSITORY: DELETE *
+     ******************************/
+
+    /** Deletes an item. */
     public function delete(int $id): void
     {
         $this->database->run('DELETE FROM ' . $this->table('content_items') . ' WHERE id = ?', [$id]);
     }
 
+    /****************************
+     * CONTENT REPOSITORY: FIND *
+     ****************************/
+
     /**
-     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}|null
+     * The item asked for, or null.
+     *
+     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}|null (PHPStan strict code check)
      */
     public function find(int $id): ?array
     {
@@ -57,10 +85,14 @@ final class ContentRepository extends Repository
         return $row === null ? null : self::itemFromRow($row);
     }
 
+    /*********************************
+     * CONTENT REPOSITORY: FIND PAGE *
+     *********************************/
+
     /**
      * A published page by its address name, such as "rules" for /pages/rules.
      *
-     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}|null
+     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}|null (PHPStan strict code check)
      */
     public function findPage(string $slug): ?array
     {
@@ -72,10 +104,14 @@ final class ContentRepository extends Repository
         return $row === null ? null : self::itemFromRow($row);
     }
 
+    /*********************************
+     * CONTENT REPOSITORY: LIST KIND *
+     *********************************/
+
     /**
      * Items of one kind: news newest first, the others in the admin's order.
      *
-     * @return list<array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}>
+     * @return list<array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}> (PHPStan strict code check)
      */
     public function listKind(string $kind, bool $publishedOnly, int $limit = 100): array
     {
@@ -89,9 +125,13 @@ final class ContentRepository extends Repository
         return array_map(self::itemFromRow(...), $rows);
     }
 
+    /*******************************
+     * CONTENT REPOSITORY: HELPERS *
+     *******************************/
+
     /**
-     * @param array<string, mixed> $row
-     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}
+     * @param array<string, mixed> $row (PHPStan strict code check)
+     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string} (PHPStan strict code check)
      */
     private static function itemFromRow(array $row): array
     {

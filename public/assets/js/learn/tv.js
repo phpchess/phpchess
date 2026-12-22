@@ -1,13 +1,17 @@
+/*******************************
+ * LICHESS TV ON OUR OWN BOARD *
+ *******************************/
+
 /**
- * Lichess TV on our own board (Lichess-1, L-01, A75): no iframe.
+ * Lichess TV on our own board: no iframe.
  *
  * templates/learn/tv.php draws the page; this script asks our own server
  * (GET /learn/tv/now?channel=...) every POLL_SECONDS for the game now on
  * the chosen channel, and shows the players and the game on the shared
- * replay (replay.js, Play-9): the whole game in the move table, and new moves
+ * replay (replay.js): the whole game in the move table, and new moves
  * played one after the other until the next update, so it looks live.
  * Stepping back in the game is allowed; >>| returns to the live game. The browser
- * never talks to lichess.org itself (K9): our server does, and shares one
+ * never talks to lichess.org itself: our server does, and shares one
  * answer between all viewers.
  *
  * When the game ends (it has a result, or the channel moved on to another
@@ -20,13 +24,17 @@
  *
  * The page stops asking while it is hidden (another tab, a locked phone).
  *
- * Library (local, A16): cm-chessboard 8.15.8 in /assets/vendor/.
+ * Library (local): cm-chessboard 8.15.8 in /assets/vendor/.
+ *
+ * Loaded by templates/learn/tv.php and templates/partials/replay.php.
  */
 
 import {FEN} from '../../vendor/cm-chessboard/src/model/Position.js';
 import {Replay} from './replay.js';
 
-// --- Reading what the server put on the page ---
+/******************************************************
+ * TV SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ ******************************************************/
 
 const page = document.getElementById('lichess-tv');
 const basePath = page.dataset.basePath;
@@ -52,7 +60,9 @@ let timer = null;       // the timer that asks again and again
 let watchingId = '';    // the Lichess id of the game on our board
 let hasEnded = false;   // true from the end of a game until the player picks the next one
 
-// --- Asking our server ---
+/********************************
+ * TV SCRIPT: ASKING OUR SERVER *
+ ********************************/
 
 function channel() {
     return page.querySelector('input[name="channel"]:checked').value;
@@ -106,7 +116,9 @@ async function showGameNow() {
     }
 }
 
-// --- The end of a game ---
+/********************************
+ * TV SCRIPT: THE END OF A GAME *
+ ********************************/
 
 /** Plays the game's last moves, then asks "Next game?" in the box over the board. */
 function showEnd(game) {
@@ -148,7 +160,9 @@ endBox.querySelector('[data-answer="no"]').addEventListener('click', () => {
 });
 nextGameButton.addEventListener('click', goToNextGame);
 
-// --- Asking again and again, only while the page is seen ---
+/******************************************************************
+ * TV SCRIPT: ASKING AGAIN AND AGAIN, ONLY WHILE THE PAGE IS SEEN *
+ ******************************************************************/
 
 function startAsking() {
     stopAsking();

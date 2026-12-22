@@ -1,11 +1,15 @@
 <?php
 
+/****************************
+ * THE RULES FOR USER NAMES *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Identity;
 
 /**
- * The rules for user names, email addresses and passwords, in one place (ID-01).
+ * The rules for user names, email addresses and passwords, in one place.
  *
  * Used by registration, the password reset, the installer's admin step and
  * the admin's rename. Each check throws AccountRefused with a language key.
@@ -15,6 +19,10 @@ final class PasswordRules
 {
     public const int MINIMUM_PASSWORD_LENGTH = 10;
 
+    /**********************************
+     * PASSWORD RULES: CHECK USERNAME *
+     **********************************/
+
     /** User names: 3 to 40 letters, digits, ".", "-" or "_". */
     public static function checkUsername(string $username): void
     {
@@ -23,12 +31,21 @@ final class PasswordRules
         }
     }
 
+    /*******************************
+     * PASSWORD RULES: CHECK EMAIL *
+     *******************************/
+
+    /** Refuses an address that is too long or not an email address. */
     public static function checkEmail(string $email): void
     {
         if (strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new AccountRefused('account.email_invalid');
         }
     }
+
+    /**************************************
+     * PASSWORD RULES: CHECK NEW PASSWORD *
+     **************************************/
 
     /** At least 10 characters, typed the same twice, not the user name and not a common password. */
     public static function checkNewPassword(string $password, string $passwordAgain, string $username): void
@@ -46,6 +63,10 @@ final class PasswordRules
             throw new AccountRefused('account.passwords_differ');
         }
     }
+
+    /**************************************
+     * PASSWORD RULES: IS COMMON PASSWORD *
+     **************************************/
 
     /**
      * True when the password is on the local list of common passwords
@@ -66,16 +87,29 @@ final class PasswordRules
         return false;
     }
 
+    /************************
+     * PASSWORD RULES: HASH *
+     ************************/
+
+    /** The hash to store for a password. */
     public static function hash(string $password): string
     {
         return password_hash($password, self::algorithm());
     }
+
+    /********************************
+     * PASSWORD RULES: NEEDS REHASH *
+     ********************************/
 
     /** True when a stored hash was made with older settings and should be redone at the next login. */
     public static function needsRehash(string $hash): bool
     {
         return password_needs_rehash($hash, self::algorithm());
     }
+
+    /***************************
+     * PASSWORD RULES: HELPERS *
+     ***************************/
 
     private static function algorithm(): string
     {

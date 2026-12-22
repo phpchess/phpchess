@@ -1,16 +1,23 @@
+/*********************************************************
+ * "TURN ON PUSH HERE" ON THE NOTIFICATION SETTINGS PAGE *
+ *********************************************************/
+
 /**
- * "Turn on push here" on the notification settings page (N-03).
+ * "Turn on push here" on the notification settings page.
  *
- * After the member taps the button (never before: A18, and browsers insist):
+ * After the member taps the button (never before: browsers insist):
  *   1. the browser asks the member to allow notifications;
  *   2. the service worker subscribes at the browser maker's push service,
  *      with the site's public VAPID key (data-vapid-public-key);
  *   3. the subscription (an address and two keys) is sent to our server,
  *      POST /account/push/subscribe, which stores it.
  * The push service is contacted by the browser itself, not by this page,
- * so the page's own rule "connect only to this site" (K9) still holds.
+ * so the page's own rule "connect only to this site" still holds.
  * On an iPhone this works only in the app installed from Safari's Share
  * menu ("Add to Home Screen"), from iOS 16.4.
+ *
+ * Loaded by src/Http/Web/Account/NotificationsController.php and
+ * templates/account/notifications.php.
  */
 
 const section = document.getElementById('push-section');

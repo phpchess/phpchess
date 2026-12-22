@@ -1,5 +1,9 @@
 <?php
 
+/**************************************
+ * THE STATE OF ONE GAME AS JSON DATA *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
@@ -9,7 +13,7 @@ use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\GameEndings;
 
 /**
- * The state of one game as JSON data (G-04, G-10, G-14, API-02, API-03).
+ * The state of one game as JSON data.
  *
  * The same shape answers the board's polling (/games/{id}/state) and the API
  * (/api/v1/games/{id}), so the board script and an app read the same thing:
@@ -30,13 +34,21 @@ use PhpChess\Domain\Play\GameEndings;
  * - "premove" is shown to its owner only.
  * - "version" changes whenever anything above changes, except the running
  *   clock; a poll that sends it back gets a short "unchanged" answer.
+ *
+ * Used by GamesController, GamePoll and GameController.
  */
 final class GameStateJson
 {
+    /***********************
+     * GAME STATE JSON: OF *
+     ***********************/
+
     /**
-     * @param list<array{ply: int, uci: string, san: string, fen_after: string}> $moves  the moves after "since"
-     * @param array<int, string> $usernames  id => name, for both players
-     * @return array<string, mixed>
+     * The state of a game as the browser and the API receive it.
+     *
+     * @param list<array{ply: int, uci: string, san: string, fen_after: string}> $moves  the moves after "since" (PHPStan strict code check)
+     * @param array<int, string> $usernames  id => name, for both players (PHPStan strict code check)
+     * @return array<string, mixed> (PHPStan strict code check)
      */
     public static function of(Game $game, array $moves, array $usernames, ?int $viewerId, ?int $nowMs = null): array
     {
@@ -72,11 +84,15 @@ final class GameStateJson
         ];
     }
 
+    /**************************
+     * GAME STATE JSON: CLOCK *
+     **************************/
+
     /**
      * Both clocks of a timed game in ms, the running one as it is now; null
      * for correspondence.
      *
-     * @return array{white_ms: int, black_ms: int, running: string|null}|null
+     * @return array{white_ms: int, black_ms: int, running: string|null}|null (PHPStan strict code check)
      */
     public static function clock(Game $game, int $nowMs): ?array
     {
@@ -96,6 +112,10 @@ final class GameStateJson
 
         return ['white_ms' => $white, 'black_ms' => $black, 'running' => $game->isRunning() ? $game->sideToMove() : null];
     }
+
+    /****************************
+     * GAME STATE JSON: VERSION *
+     ****************************/
 
     /** A short fingerprint of everything a poll needs to know about (not the running clock). */
     public static function version(Game $game): string

@@ -1,6 +1,10 @@
+/********************************************************************************
+ * A MATE IS ALWAYS THE BEST MOVE, AND A QUEEN PROMOTION COMES BEFORE THE OTHER *
+ ********************************************************************************/
+
 /**
  * A mate is always the best move, and a queen promotion comes before the
- * other promotions that score the same (A220: g8=Q# was hidden under g8=R#).
+ * other promotions that score the same (g8=Q# was hidden under g8=R#).
  * Run with: node --test tests/js/
  */
 

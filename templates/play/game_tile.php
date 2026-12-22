@@ -1,6 +1,11 @@
 <?php
+
+/******************************
+ * ONE RUNNING GAME AS A TILE *
+ ******************************/
+
 /**
- * One running game as a tile (Look-1, decision A84: icons over text).
+ * One running game as a tile (icons over text).
  *
  * The whole tile is a button to the game: a micro board of the current
  * position (the viewer's pieces at the bottom), the opponent's name ("name vs"
@@ -8,6 +13,8 @@
  * and a "your move" mark when it is the viewer's turn.
  *
  * Variables: $game (Game), $viewerId (int), $usernames (array of id => name), $basePath, $t, $template.
+ *
+ * Shown by templates/play/boxes.php.
  */
 
 use PhpChess\Domain\Chess\Position;

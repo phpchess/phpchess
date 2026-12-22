@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * THE REVIEW'S TUTOR AND LAST WORD *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Review;
@@ -13,7 +17,7 @@ use PhpChess\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The review's tutor and last word (Tutor-5, A180, A182): the face matches
+ * The review's tutor and last word: the face matches
  * the moment, the admin's and the player's choice of tutor, and the warm
  * text after a mate, the same for the same game every time.
  */

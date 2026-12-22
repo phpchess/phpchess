@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * READS AND WRITES STUDY PGN *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
@@ -11,7 +15,7 @@ use PhpChess\Domain\Lichess\UnreadableGame;
 
 /**
  * Reads and writes study PGN: moves with side lines, comments, symbols and
- * drawings (Tutor-2, A129, A131).
+ * drawings.
  *
  * PGN, the standard text format, writes a side line in round brackets
  * right after the move it replaces:
@@ -27,18 +31,22 @@ use PhpChess\Domain\Lichess\UnreadableGame;
  * keeps the drawings and the comment text and drops every other [%...]
  * command (clock times, engine scores). The text checks (word filter,
  * web addresses) are StudyScanner's job, after reading.
+ *
+ * Used by StudyScanner and StudyBoardController.
  */
 final class StudyPgn
 {
     /** The results PGN knows. */
     public const array RESULTS = ['1-0', '0-1', '1/2-1/2', '*'];
 
-    // ===== Reading =====
+    /*******************
+     * STUDY PGN: READ *
+     *******************/
 
     /**
      * Reads one game (tags and move text) into a tree.
      *
-     * @return array{tags: array<string, string>, tree: MoveTree, result: string}
+     * @return array{tags: array<string, string>, tree: MoveTree, result: string} (PHPStan strict code check)
      * @throws UnreadableGame
      */
     public static function read(string $gameText): array
@@ -74,11 +82,15 @@ final class StudyPgn
         return ['tags' => $tags, 'tree' => $tree, 'result' => $result];
     }
 
+    /******************************
+     * STUDY PGN: HELPERS OF READ *
+     ******************************/
+
     /**
      * Plays the words into the tree. A stack remembers, for every open
      * "(", where the line outside it stood.
      *
-     * @param list<string> $tokens
+     * @param list<string> $tokens (PHPStan strict code check)
      */
     private static function readMoves(MoveTree $tree, array $tokens): string
     {
@@ -162,7 +174,7 @@ final class StudyPgn
             return;
         }
         [$text, $drawings] = Drawings::takeFromComment($comment);
-        // Every other command ([%clk 0:05:00], [%eval 0.3]) is dropped (A131).
+        // Every other command ([%clk 0:05:00], [%eval 0.3]) is dropped.
         $text = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/\[%[^\]]*\]/', ' ', $text)));
         try {
             $tree->setComment($number, trim($node->comment . ' ' . $text));
@@ -176,7 +188,7 @@ final class StudyPgn
      * The move text as words: "(", ")", "{comment text", "$1", moves and
      * results. Move numbers and ; comments are left out.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function tokens(string $moveText): array
     {
@@ -227,13 +239,15 @@ final class StudyPgn
         return $clean;
     }
 
-    // ===== Writing =====
+    /********************
+     * STUDY PGN: WRITE *
+     ********************/
 
     /**
      * The board as PGN: tags, then the moves with side lines, symbols,
      * comments and drawings, then the result.
      *
-     * @param array<string, string> $tags  in order; Result is set from $result
+     * @param array<string, string> $tags  in order; Result is set from $result (PHPStan strict code check)
      */
     public static function write(array $tags, MoveTree $tree, string $result = '*'): string
     {
@@ -259,11 +273,15 @@ final class StudyPgn
         return implode("\n", $lines) . "\n\n" . wordwrap(implode(' ', $words), 80, "\n") . "\n";
     }
 
+    /*******************************
+     * STUDY PGN: HELPERS OF WRITE *
+     *******************************/
+
     /**
      * Writes the moves after one node: the main move, its side lines in
      * brackets, then the main line on.
      *
-     * @param array<int, string> $words
+     * @param array<int, string> $words (PHPStan strict code check)
      */
     private static function writeLine(MoveTree $tree, int $parent, bool $needsNumber, array &$words): void
     {
@@ -289,7 +307,7 @@ final class StudyPgn
      * Writes one move: its number when needed, SAN, symbols, comment.
      * Returns true when a comment was written.
      *
-     * @param array<int, string> $words
+     * @param array<int, string> $words (PHPStan strict code check)
      */
     private static function writeMove(MoveTree $tree, int $number, bool $needsNumber, array &$words): bool
     {

@@ -1,5 +1,9 @@
 <?php
 
+/************************************************************
+ * DIRECT MESSAGES, ALL BEHIND THE SWITCH "DIRECT MESSAGES" *
+ ************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Community;
@@ -11,23 +15,30 @@ use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
- * Direct messages (C-04), all behind the switch "direct messages" (K8).
+ * Direct messages, all behind the switch "direct messages".
  *
  * Addresses (Routes.php), members only:
  *   GET  /messages                  my conversations, newest first
  *   GET  /messages/{name}           one conversation, and a form to write
- *   GET  /messages/{name}/new?after=ID  the newer messages as JSON (the page polls it, A41)
+ *   GET  /messages/{name}/new?after=ID  the newer messages as JSON (the page polls it)
  *   POST /messages/{name}           send a message
  * The rules (class limit, length, word filter, sending limit) are in Messages.
+ *
+ * Called by the router.
  */
 final class MessagesController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
+    /******************************
+     * MESSAGES CONTROLLER: INBOX *
+     ******************************/
+
+    /** Answers GET /messages. */
     public function inbox(Request $request): Response
     {
         $user = $this->pages->user();
@@ -42,8 +53,14 @@ final class MessagesController
         ]);
     }
 
+    /*************************************
+     * MESSAGES CONTROLLER: CONVERSATION *
+     *************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers GET /messages/{name}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function conversation(Request $request, array $parts): Response
     {
@@ -63,10 +80,14 @@ final class MessagesController
         ]);
     }
 
+    /*************************************
+     * MESSAGES CONTROLLER: NEW MESSAGES *
+     *************************************/
+
     /**
      * The messages after ?after=ID as JSON, for the page's polling while it is open.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function newMessages(Request $request, array $parts): Response
     {
@@ -86,8 +107,14 @@ final class MessagesController
         ], $messages)])->withHeader('Cache-Control', 'no-store');
     }
 
+    /*****************************
+     * MESSAGES CONTROLLER: SEND *
+     *****************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /messages/{name}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function send(Request $request, array $parts): Response
     {

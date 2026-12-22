@@ -1,5 +1,9 @@
 <?php
 
+/*******************
+ * THE LEARN PAGES *
+ *******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -23,7 +27,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The Learn pages (Lichess-1, L-01, L-03): the way in to puzzles, study games
+ * The Learn pages: the way in to puzzles, study games
  * and Lichess TV.
  *
  * Addresses (Routes.php), members only:
@@ -31,15 +35,17 @@ use PhpChess\Kernel\Services;
  *   GET  /learn/themes/{id}        the games of one study theme
  *   GET  /learn/games/{id}         one study game on a board, move by move
  *   POST /learn/import             a player imports one Lichess game ("external content")
- *   POST /learn/paste              a player pastes one game as PGN (when the admin allows it, Lichess-2)
+ *   POST /learn/paste              a player pastes one game as PGN (when the admin allows it)
  *   POST /learn/games/{id}/remove  a player removes one of their own imports
- *   POST /learn/games/{id}/keep    a player keeps one of their own games, or stops keeping it (Lichess-2)
+ *   POST /learn/games/{id}/keep    a player keeps one of their own games, or stops keeping it
  *   GET  /learn/tv                 Lichess TV on our own board ("external content")
  *   GET  /learn/tv/now             the TV game now: {channel, gameId, white, black, fen, lastMove, positions} ("external content")
  *
  * Study themes and their games are local content (an admin's uploads work
  * offline), so they need no switch. Everything that asks lichess.org does.
- * A player's own imports are seen by that player only (A88).
+ * A player's own imports are seen by that player only.
+ *
+ * Called by the router.
  */
 final class LearnController
 {
@@ -50,13 +56,16 @@ final class LearnController
     public const array TV_CHANNELS = ['best', 'classical', 'rapid', 'blitz', 'bullet'];
 
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
-    // --- The hub ---
+    /*************************
+     * LEARN CONTROLLER: HUB *
+     *************************/
 
+    /** Answers GET /learn. */
     public function hub(Request $request): Response
     {
         $user = $this->pages->user();
@@ -75,9 +84,15 @@ final class LearnController
         ]);
     }
 
-    // --- Study games ---
+    /***************************
+     * LEARN CONTROLLER: THEME *
+     ***************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * Answers GET /learn/themes/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function theme(Request $request, array $parts): Response
     {
         $this->pages->user();
@@ -92,13 +107,21 @@ final class LearnController
         ]);
     }
 
-    /** @param array<string, string> $parts */
+    /**************************
+     * LEARN CONTROLLER: GAME *
+     **************************/
+
+    /**
+     * Answers GET /learn/games/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function game(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
         $game = $this->services->studies()->findGame(MemberPages::idFrom($parts));
 
-        // A player's own import is seen by that player only (A88).
+        // A player's own import is seen by that player only.
         if ($game === null || ($game['theme_id'] === null && $game['owner_id'] !== $user->id)) {
             return $this->pages->notFound($request);
         }
@@ -111,7 +134,7 @@ final class LearnController
             return $this->pages->notFound($request);
         }
 
-        // A move the board can't follow is reported, not skipped quietly (Lichess-4).
+        // A move the board can't follow is reported, not skipped quietly.
         $positions = self::positionsOf($readGame);
 
         return $this->services->pages()->render($request, 'learn/game', $game['white'] . ' – ' . $game['black'], [
@@ -121,13 +144,18 @@ final class LearnController
             'lichessLink' => self::lichessLinkOf($game['source'], $game['source_id']),
             'theme' => $game['theme_id'] === null ? null : $this->services->studies()->findTheme($game['theme_id']),
             'isOwn' => $game['owner_id'] === $user->id,
-            // An own game shows the player's side at the bottom (Play-10, A144).
+            // An own game shows the player's side at the bottom.
             'orientation' => $game['owner_id'] === $user->id && strcasecmp($game['black'], $user->username) === 0 ? 'b' : 'w',
             'ownGameDays' => StudyImport::ownGameDaysIn($this->services->settings()),
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
         ]);
     }
 
+    /****************************
+     * LEARN CONTROLLER: IMPORT *
+     ****************************/
+
+    /** Answers POST /learn/import. */
     public function import(Request $request): Response
     {
         $user = $this->pages->user();
@@ -139,7 +167,11 @@ final class LearnController
         return $this->importOwnGame($request, $user->id, fn (): int => $this->services->studyImport()->importOneGame($link, null, $user->id));
     }
 
-    /** A player pastes one game as PGN text (Lichess-2); a 404 while the admin hasn't allowed it. */
+    /***************************
+     * LEARN CONTROLLER: PASTE *
+     ***************************/
+
+    /** A player pastes one game as PGN text; a 404 while the admin hasn't allowed it. */
     public function paste(Request $request): Response
     {
         $user = $this->pages->user();
@@ -154,7 +186,15 @@ final class LearnController
         return $this->importOwnGame($request, $user->id, fn (): int => $this->services->studyImport()->importPastedGame($pgnText, $user->id));
     }
 
-    /** @param array<string, string> $parts */
+    /*************************************
+     * LEARN CONTROLLER: REMOVE OWN GAME *
+     *************************************/
+
+    /**
+     * Answers POST /learn/games/{id}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function removeOwnGame(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -167,7 +207,15 @@ final class LearnController
         return $this->services->pages()->redirectWithMessage($request, '/learn', 'success', $this->pages->text('study.removed'));
     }
 
-    /** @param array<string, string> $parts */
+    /***********************************
+     * LEARN CONTROLLER: KEEP OWN GAME *
+     ***********************************/
+
+    /**
+     * Answers POST /learn/games/{id}/keep.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function keepOwnGame(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -180,8 +228,11 @@ final class LearnController
         return $this->services->pages()->redirectWithMessage($request, '/learn/games/' . $game['id'], 'success', $this->pages->text($game['is_kept'] ? 'study.not_kept' : 'study.kept'));
     }
 
-    // --- Lichess TV ---
+    /************************
+     * LEARN CONTROLLER: TV *
+     ************************/
 
+    /** Answers GET /learn/tv. */
     public function tv(Request $request): Response
     {
         $user = $this->pages->user();
@@ -195,12 +246,16 @@ final class LearnController
         ]);
     }
 
+    /****************************
+     * LEARN CONTROLLER: TV NOW *
+     ****************************/
+
     /**
      * The game now on one TV channel: {channel, gameId, white, black, fen,
      * lastMove, result, positions}.
      * Many viewers share one answer: Lichess is asked at most once every
      * TV_CACHE_SECONDS. The game's PGN passes the content scanner like
-     * every other game (A81); a game it rejects is not shown.
+     * every other game; a game it rejects is not shown.
      *
      * With ?game=<id>: that one game instead, in the same shape. The page
      * asks for it once when the channel moved on, to show how the game it
@@ -220,7 +275,7 @@ final class LearnController
 
         // --- The shared answer, while it is fresh ---
         $settings = $this->services->settings();
-        // "tv2": answers saved before the move table (Play-9) have no positions.
+        // "tv2": answers saved before the move table have no positions.
         $cacheName = 'lichess.tv2.' . md5($channel);
         $cached = json_decode($settings->getString($cacheName), true);
         if (is_array($cached) && is_int($cached['at'] ?? null) && $cached['at'] > $this->services->now - self::TV_CACHE_SECONDS) {
@@ -247,6 +302,10 @@ final class LearnController
         return Response::json($answer);
     }
 
+    /***************************************
+     * LEARN CONTROLLER: HELPERS OF TV NOW *
+     ***************************************/
+
     /**
      * One TV game that the channel has moved on from, to show how it ended.
      * Shared by all viewers for TV_CACHE_SECONDS, in the file cache.
@@ -269,9 +328,9 @@ final class LearnController
     }
 
     /**
-     * A TV game as the page wants it, after the content scanner (A81).
+     * A TV game as the page wants it, after the content scanner.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> (PHPStan strict code check)
      * @throws ActionRefused when the scanner rejects the game
      */
     private function tvAnswer(string $channel, string $gameId, string $pgn): array
@@ -292,14 +351,16 @@ final class LearnController
             'lastMove' => $positions[count($positions) - 1]['san'],
             // "1-0", "0-1", "1/2-1/2", or "*" while the game goes on.
             'result' => $game->result,
-            // Every position from the start, for the move table and smooth play (Play-9).
+            // Every position from the start, for the move table and smooth play.
             'positions' => $positions,
         ];
     }
 
-    // --- Helpers ---
+    /*****************************
+     * LEARN CONTROLLER: HELPERS *
+     *****************************/
 
-    /** The game's page on lichess.org: a game, or a study (A95); '' for uploads and pastes. */
+    /** The game's page on lichess.org: a game, or a study; '' for uploads and pastes. */
     private static function lichessLinkOf(string $source, string $sourceId): string
     {
         if ($sourceId === '') {
@@ -309,13 +370,13 @@ final class LearnController
         return $source === 'study' ? 'https://lichess.org/study/' . $sourceId : 'https://lichess.org/' . $sourceId;
     }
 
-    /** Which kinds of Lichess content the admin turned on (A96). */
+    /** Which kinds of Lichess content the admin turned on. */
     private function lichessContent(): LichessContent
     {
         return new LichessContent($this->services->switches(), $this->services->settings());
     }
 
-    /** Admins may always paste; players only while the admin allows it (Lichess-2). */
+    /** Admins may always paste; players only while the admin allows it. */
     private function mayPaste(bool $isAdmin): bool
     {
         return $isAdmin || StudyImport::pasteIsOpenIn($this->services->settings());
@@ -342,13 +403,17 @@ final class LearnController
         return $this->services->pages()->redirectWithMessage($request, '/learn/games/' . $gameId, 'success', $this->pages->text('study.imported'));
     }
 
+    /**********************************
+     * LEARN CONTROLLER: POSITIONS OF *
+     **********************************/
+
     /**
      * The start position and the position after each move, with the move
-     * that led there and its comment (Lichess-3), for the game viewer
+     * that led there and its comment, for the game viewer
      * (learn/game, study-game.js). It stops at a move it can't play; the
-     * caller compares the count with the game's moves (Lichess-4).
+     * caller compares the count with the game's moves.
      *
-     * @return list<array{fen: string, san: string, from: string, to: string, comment: string}>
+     * @return list<array{fen: string, san: string, from: string, to: string, comment: string}> (PHPStan strict code check)
      */
     public static function positionsOf(ReadGame $game): array
     {
@@ -362,7 +427,7 @@ final class LearnController
                     $positions[] = [
                         'fen' => $position->toFen(),
                         'san' => $san,
-                        // The two squares of the move, so the board can mark the last move (Play-8).
+                        // The two squares of the move, so the board can mark the last move.
                         'from' => Move::squareName($move->from),
                         'to' => Move::squareName($move->to),
                         'comment' => $game->comments[$index + 1] ?? '',

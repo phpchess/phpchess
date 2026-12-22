@@ -1,5 +1,9 @@
+/*********************
+ * THE REVIEW SCREEN *
+ *********************/
+
 /**
- * The review screen (Tutor-5: A145, A148, A179, A181, A182, Tutor-7).
+ * The review screen.
  *
  * templates/review/screen.php puts the game on the page as a list of
  * positions (data-positions), each with its move, the review's comment,
@@ -8,20 +12,22 @@
  *
  * This script:
  *   1. runs the shared replay (replay.js) with its seven controls;
- *   2. on every position: the evaluation bar with the move's swing (Tutor-7),
- *      the moment's arrows, the comment and the tutor's face (A182);
- *   3. the tutor's six icon buttons (A218, review/tutor_box.php): first,
+ *   2. on every position: the evaluation bar with the move's swing,
+ *      the moment's arrows, the comment and the tutor's face;
+ *   3. the tutor's six icon buttons (review/tutor_box.php): first,
  *      previous, next and last moment;
- *   4. play the line (A181): the best line the comment talks about (or the
+ *   4. play the line: the best line the comment talks about (or the
  *      one Look deeper found) is played on the board move by move; any
  *      other button returns to the game;
- *   5. "Look deeper" (A148, A224): the engine worker searches the position
+ *   5. "Look deeper": the engine worker searches the position
  *      before the move on the board (what could have been played instead)
  *      for about 10 seconds; the board steps back half a move to show it; the best moves show as arrows, a mate
- *      always green (A220), and its line can be played out.
- *   6. moves with a comment are coloured in the move list by the moment's mood (A218).
+ *      always green, and its line can be played out.
+ *   6. moves with a comment are coloured in the move list by the moment's mood.
  *
  * Comments are only ever put in as text, never as HTML.
+ *
+ * Loaded by templates/review/screen.php and templates/review/tutor_box.php.
  */
 
 import {Replay} from '../learn/replay.js';
@@ -35,9 +41,9 @@ const ARROWS = {G: ARROW_TYPE.success, R: ARROW_TYPE.danger, Y: ARROW_TYPE.warni
 
 /** How long Look deeper may think, and one line move's time on the board. */
 const DEEPER_MILLISECONDS = 10000;
-/** One move of a line every this many milliseconds: the player's move speed under Me (A229). */
+/** One move of a line every this many milliseconds: the player's move speed under Me. */
 const LINE_STEP_MILLISECONDS = Number(document.body.dataset.moveSpeed || 1000);
-/** The pause after the board is set back, before the line starts (A228): at least a second. */
+/** The pause after the board is set back, before the line starts: at least a second. */
 const LINE_START_PAUSE = Math.max(1000, LINE_STEP_MILLISECONDS);
 
 const root = document.getElementById('review-screen');
@@ -54,7 +60,9 @@ const deeperStatus = root.querySelector('[data-deeper-status]');
 // The positions that are moments: the tutor's stops.
 const momentIndexes = positions.map((position, index) => (position.mood ? index : -1)).filter((index) => index > 0);
 
-// ===== 1. The replay, with the review's extras on every position =====
+/***********************************************************************************
+ * REVIEW SCREEN SCRIPT: 1. THE REPLAY, WITH THE REVIEW'S EXTRAS ON EVERY POSITION *
+ ***********************************************************************************/
 
 class ReviewReplay extends Replay {
     show(index, animate = true) {
@@ -66,7 +74,9 @@ class ReviewReplay extends Replay {
 let lineTimer = null;   // the timer while a line plays out
 const replay = new ReviewReplay(document.getElementById('review-replay'), positions);
 
-// ===== 2. One position: bar, arrows, comment, face =====
+/*********************************************************************
+ * REVIEW SCREEN SCRIPT: 2. ONE POSITION: BAR, ARROWS, COMMENT, FACE *
+ *********************************************************************/
 
 function showReviewOf(shownReplay) {
     stopLine();
@@ -88,7 +98,9 @@ function showReviewOf(shownReplay) {
     deeperStatus.textContent = '';
 }
 
-// ===== 3. Moments =====
+/************************************
+ * REVIEW SCREEN SCRIPT: 3. MOMENTS *
+ ************************************/
 
 root.querySelector('[data-tutor-button="first"]').addEventListener('click', () => {
     replay.show(momentIndexes.length > 0 ? momentIndexes[0] : 0);
@@ -105,7 +117,7 @@ root.querySelector('[data-tutor-button="next"]').addEventListener('click', () =>
     }
 });
 
-/** After the last moment: a positive end, and on to the next game (A217). */
+/** After the last moment: a positive end, and on to the next game. */
 function showReviewEnd() {
     showEndCard(root.querySelector('[data-replay-board]'), {
         mood: 'found',
@@ -119,7 +131,9 @@ root.querySelector('[data-tutor-button="previous"]').addEventListener('click', (
     replay.show(before.length === 0 ? 0 : before[before.length - 1]);
 });
 
-// ===== 4. Lines played out on the board (A181) =====
+/**********************************************************
+ * REVIEW SCREEN SCRIPT: 4. LINES PLAYED OUT ON THE BOARD *
+ **********************************************************/
 
 const worker = new Worker(root.dataset.workerUrl);
 let nextRequest = 1;
@@ -152,7 +166,7 @@ lineButton.addEventListener('click', () => {
 });
 
 /**
- * Plays a line on the board (A228): first the board goes back to where the
+ * Plays a line on the board: first the board goes back to where the
  * line starts (the move played is taken back), a pause, then the line's
  * moves one by one at the player's move speed.
  */
@@ -186,7 +200,9 @@ function stopLine() {
     }
 }
 
-// ===== 5. Look deeper (A148) =====
+/****************************************
+ * REVIEW SCREEN SCRIPT: 5. LOOK DEEPER *
+ ****************************************/
 
 const deeperButton = root.querySelector('[data-tutor-button="deeper"]');
 let deeperFor = -1;   // the position Look deeper is thinking about
@@ -195,8 +211,8 @@ deeperButton.addEventListener('click', () => {
     deeperFor = replay.current;
     deeperButton.disabled = true;
     deeperStatus.textContent = texts.textThinking;
-    // The position before the move on the board: what else could have been played (A224).
-    // Two plies deeper than this device's analysis (A181).
+    // The position before the move on the board: what else could have been played.
+    // Two plies deeper than this device's analysis.
     worker.postMessage({type: 'deeper', fen: positions[Math.max(0, deeperFor - 1)].fen, depth: Number(root.dataset.depth) + 2, milliseconds: DEEPER_MILLISECONDS});
 });
 
@@ -226,7 +242,7 @@ worker.onmessage = (event) => {
 
 /** The three best moves as arrows, the best one green; its line can be played out. */
 function showDeeper(result) {
-    // Half a move back: the arrows start from the position before the move (A224).
+    // Half a move back: the arrows start from the position before the move.
     replay.board.setPosition(positions[Math.max(0, deeperFor - 1)].fen.split(' ')[0], true);
     replay.board.removeMarkers();
     replay.board.removeArrows();
@@ -240,7 +256,9 @@ function showDeeper(result) {
     }
 }
 
-// ===== 6. Moments coloured in the move list (A218) =====
+/**************************************************************
+ * REVIEW SCREEN SCRIPT: 6. MOMENTS COLOURED IN THE MOVE LIST *
+ **************************************************************/
 
 for (const button of root.querySelectorAll('.replay-move')) {
     const mood = positions[Number(button.dataset.index)].mood;

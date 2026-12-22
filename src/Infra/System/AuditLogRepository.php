@@ -1,5 +1,9 @@
 <?php
 
+/*****************
+ * THE AUDIT LOG *
+ *****************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -7,13 +11,19 @@ namespace PhpChess\Infra\System;
 use PhpChess\Infra\Repository;
 
 /**
- * The audit log: who did what, for every admin action (ADM-03).
+ * The audit log: who did what, for every admin action.
  *
  * Owns the table "audit_log". Rows are only added, never changed; the admin
  * reads them on the audit log page.
+ *
+ * Used by StudyImport and Services.
  */
 final class AuditLogRepository extends Repository
 {
+    /********************************
+     * AUDIT LOG REPOSITORY: RECORD *
+     ********************************/
+
     /**
      * Records one action.
      *
@@ -29,10 +39,14 @@ final class AuditLogRepository extends Repository
         );
     }
 
+    /********************************
+     * AUDIT LOG REPOSITORY: NEWEST *
+     ********************************/
+
     /**
      * The newest entries, with the user name of who did them.
      *
-     * @return list<array{created_at: string, username: string, action: string, details: string, ip_address: string}>
+     * @return list<array{created_at: string, username: string, action: string, details: string, ip_address: string}> (PHPStan strict code check)
      */
     public function newest(int $limit = 200): array
     {
@@ -57,6 +71,10 @@ final class AuditLogRepository extends Repository
 
         return $entries;
     }
+
+    /*********************************
+     * AUDIT LOG REPOSITORY: HELPERS *
+     *********************************/
 
     private static function text(mixed $value): string
     {

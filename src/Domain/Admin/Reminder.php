@@ -1,11 +1,15 @@
 <?php
 
+/****************
+ * ONE REMINDER *
+ ****************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Admin;
 
 /**
- * One reminder: something with a date that someone should act on (A176).
+ * One reminder: something with a date that someone should act on.
  *
  * - code:          what kind of reminder, for example "tournament_starts";
  *                  together with refId it makes sure it is sent only once;
@@ -15,12 +19,14 @@ namespace PhpChess\Domain\Admin;
  * - dueAt:         when it is about (Unix time);
  * - recipientIds:  who gets it by email; the admins see every reminder in
  *                  the work list anyway.
+ *
+ * Used by TournamentReminderSource.
  */
 final readonly class Reminder
 {
     /**
-     * @param array<string, string|int> $values
-     * @param list<int> $recipientIds
+     * @param array<string, string|int> $values (PHPStan strict code check)
+     * @param list<int> $recipientIds (PHPStan strict code check)
      */
     public function __construct(
         public string $code,

@@ -1,8 +1,15 @@
 <?php
+
+/***********************************************
+ * A SHORT MESSAGE PAGE INSIDE THE SITE LAYOUT *
+ ***********************************************/
+
 /**
  * A short message page inside the site layout, for example "This game does not exist" (404).
  *
  * Variables: $title (string), $message (string), $basePath, $t.
+ *
+ * Shown by ContentController, MemberPages and PlayPages.
  */
 ?>
 <p><?= e($message) ?></p>

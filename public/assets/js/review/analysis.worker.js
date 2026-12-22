@@ -1,25 +1,28 @@
+/************************
+ * GAME ANALYSIS WORKER *
+ ************************/
+
 /**
- * Game analysis worker: the engine's facts for one ply of a finished game
- * (Tutor-3, A138, A141). Runs in the player's browser, so the server does no
+ * Game analysis worker: the engine's facts for one ply of a finished game. Runs in the player's browser, so the server does no
  * chess thinking.
  *
  * Files loaded, in order: GarboChess (vendor, BSD-3-Clause, unchanged), the
  * move chooser (garbochess-engine.js needs it), the opening book, our
- * GarboChess helpers and the review detectors. See docs/ENGINE_HOWTO.md.
+ * GarboChess helpers and the review detectors.
  *
  * Messages in:
- *   { type: "probe" }   how fast this device is: the answer picks the depth (A153)
- *   { type: "deeper", fen, depth, milliseconds }   Look deeper (A148, A181): the best
+ *   { type: "probe" }   how fast this device is: the answer picks the depth
+ *   { type: "deeper", fen, depth, milliseconds }   Look deeper: the best
  *     moves of one position, searched deeper and deeper until the time is used up
  *   { type: "positions", id, fen, moves }   a line of UCI moves as positions, to play it
- *     out on the board (A181)
+ *     out on the board
  *   { type: "analyse", ply, fen, played, movesSoFar, depth }
  *     fen: the position before the move; played: the move as UCI ("e2e4");
  *     movesSoFar: the game's moves before it (UCI), or null from a set position.
  * Messages out:
  *   { type: "probe", depth }   the depth tier for this device: 4, 5 or 6
  *   { type: "facts", facts: { ply, depth, book, best, bestCp, bestMate, playedCp, playedMate, good, tags, bestLine, playedLine } }
- *     bestLine / playedLine: the engine's expected line after the best and the played move (A151)
+ *     bestLine / playedLine: the engine's expected line after the best and the played move
  *   { type: "deeper", depth, top: [{ move, cp, mate }], line: [positions] }
  *     top: the three best moves found, for the side to move; line: the best line as positions
  *   { type: "positions", id, positions: [{ fen, san, from, to }] }
@@ -27,7 +30,10 @@
  * The facts' meaning is in src/Domain/Review/AnalysisFacts.php.
  *
  * The depth is fixed and there is no time limit, so every device gives the
- * same facts (A141).
+ * same facts.
+ *
+ * Loaded by review/review-page.js, templates/review/progress.php and
+ * templates/review/screen.php.
  */
 
 "use strict";
@@ -40,15 +46,14 @@ importScripts(
     "detectors.js"
 );
 
-// "Good moves" are at most this far below the best (A138), and at most this many are sent.
+// "Good moves" are at most this far below the best, and at most this many are sent.
 const GOOD_MARGIN = 50;
 const MAX_GOOD = 3;
 
 // The patterns the tags may name (AnalysisFacts::PATTERNS).
 const TAGGED_PATTERNS = ["fork", "pin", "skewer", "wins_hanging"];
 
-// The longest line sent (A151), and the depth tiers with the time one ply may take (A153:
-// about 90 seconds for a game of 60 plies).
+// The longest line sent, and the depth tiers with the time one ply may take (// about 90 seconds for a game of 60 plies).
 const LINE_PLIES = 6;
 const DEPTH_TIERS = [6, 5, 4];
 const MILLISECONDS_PER_PLY = 1500;
@@ -67,7 +72,9 @@ function probeDepth() {
     return 4;
 }
 
-// --- The opening book, read once ---
+/*******************************************************
+ * ANALYSIS WORKER SCRIPT: THE OPENING BOOK, READ ONCE *
+ *******************************************************/
 
 let bookLines = null;
 function bookLinesOnce() {
@@ -96,7 +103,9 @@ function isBookMove(movesSoFar, played) {
     return continuations.some((entry) => entry[0] === played);
 }
 
-// --- One ply ---
+/***********************************
+ * ANALYSIS WORKER SCRIPT: ONE PLY *
+ ***********************************/
 
 function analysePly(message) {
     const facts = {
@@ -146,13 +155,15 @@ function analysePly(message) {
         facts.tags.push("threat:hanging");
     }
 
-    // The expected lines, so a comment can say why (A151).
+    // The expected lines, so a comment can say why.
     facts.bestLine = lineAfterMove(message.fen, best.move, message.depth, LINE_PLIES);
     facts.playedLine = message.played === best.move ? facts.bestLine : lineAfterMove(message.fen, message.played, message.depth, LINE_PLIES);
     return facts;
 }
 
-// --- Look deeper (A148, A181) ---
+/***************************************
+ * ANALYSIS WORKER SCRIPT: LOOK DEEPER *
+ ***************************************/
 
 /** The longest line Look deeper shows. */
 const DEEPER_LINE_PLIES = 8;

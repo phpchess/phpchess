@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * THE DEEPER ANALYSIS, NO DATABASE *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Review;
@@ -17,7 +21,7 @@ use PhpChess\Domain\Review\ReviewMoments;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The deeper analysis (Tutor-4, A150-A157), no database: reading the engine's
+ * The deeper analysis, no database: reading the engine's
  * lines, no praise on a move that loses material, plain move facts, the
  * balance in words, the second pass and the turning points of the review.
  *
@@ -36,7 +40,7 @@ final class AnalysisTest extends TestCase
         return new AnalysisWriter(new Translator(__DIR__ . '/../../lang', 'en'));
     }
 
-    // ===== Lines (A151) =====
+    // ===== Lines =====
 
     public function testALineNamesTheCaptureThatWinsMaterial(): void
     {
@@ -59,7 +63,7 @@ final class AnalysisTest extends TestCase
         self::assertSame('Qxd5', $reading['keySan']);
     }
 
-    // ===== No praise on a losing move (A152) =====
+    // ===== No praise on a losing move =====
 
     public function testTheHangingBishopIsExplainedNotPraised(): void
     {
@@ -88,7 +92,7 @@ final class AnalysisTest extends TestCase
         self::assertStringContainsString('Develops the bishop.', $note['comment']);
     }
 
-    // ===== Plain facts (A155) =====
+    // ===== Plain facts =====
 
     public function testMoveFacts(): void
     {
@@ -124,7 +128,7 @@ final class AnalysisTest extends TestCase
         self::assertSame(['cp' => -150, 'mate' => null], AnalysisWriter::scoreAfter(['playedCp' => 150, 'playedMate' => null], Position::BLACK));
     }
 
-    // ===== The second pass (A153) =====
+    // ===== The second pass =====
 
     public function testTheSecondPassTakesTheBiggestSwingsAndMates(): void
     {
@@ -141,7 +145,7 @@ final class AnalysisTest extends TestCase
         self::assertFalse(GameReviews::isFromBeforeLines($facts));
     }
 
-    // ===== Turning points in the review (A157) =====
+    // ===== Turning points in the review =====
 
     public function testTheBiggestLossIsAReviewMoment(): void
     {
@@ -169,9 +173,9 @@ final class AnalysisTest extends TestCase
     }
 
     /**
-     * @param list<string> $tags
-     * @param list<string> $playedLine
-     * @param list<string> $bestLine
+     * @param list<string> $tags (PHPStan strict code check)
+     * @param list<string> $playedLine (PHPStan strict code check)
+     * @param list<string> $bestLine (PHPStan strict code check)
      * @return PlyFacts
      */
     private function fact(int $ply, string $best, int $bestCp, int $playedCp, array $tags, array $playedLine, array $bestLine): array

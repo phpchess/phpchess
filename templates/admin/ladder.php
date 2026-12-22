@@ -1,6 +1,11 @@
 <?php
+
+/**************************************
+ * THE ADMIN'S LADDER PAGE (TEMPLATE) *
+ **************************************/
+
 /**
- * The admin's ladder page (Tutor-9, A186, A187): one chapter at a time.
+ * The admin's ladder page: one chapter at a time.
  *
  * Steps on the page, in order:
  *   1. choose the chapter (1-20);
@@ -11,8 +16,10 @@
  *      or remove one.
  *
  * Variables: $chapter (int), $puzzles (list of array{position: int, rating: int, themes: list<string>, source: string, fen: string}),
- * $lessons (array<int, array{id: int, title: string}|null>: slot => board), $trainers (array<int, string>: slot => piece, A194), $pieces (list of string), $puzzleBand (array{0: int, 1: int}), $puzzleThemes (list of string),
+ * $lessons (array<int, array{id: int, title: string}|null>: slot => board), $trainers (array<int, string>: slot => piece), $pieces (list of string), $puzzleBand (array{0: int, 1: int}), $puzzleThemes (list of string),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LadderAdminController.
  */
 
 use PhpChess\Domain\Ladder\Ladder;

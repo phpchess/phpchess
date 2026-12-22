@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************
+ * THE ADMIN'S GAMES PAGES AND PLAY SETTINGS *
+ *********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -21,29 +25,33 @@ use PhpChess\Http\Web\SiteNewsController;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's games pages and play settings (ADM-04, A28, A30, A33 to A35, A37).
+ * The admin's games pages and play settings.
  *
  *   GET  /admin/games                   running and recently finished games
- *   POST /admin/games/{id}/adjudicate   set a result with a reason from the list (A37),
- *                                       through the game-end function (K3), audit-logged
+ *   POST /admin/games/{id}/adjudicate   set a result with a reason from the list,
+ *                                       through the game-end function, audit-logged
  *   POST /admin/games/new               set up a game between two players from a FEN
  *   GET/POST /admin/play                the play settings: days per move, rating start
  *                                       value, abort rule, challenge expiry, move emails,
  *                                       start positions, adjudication reasons, and timed
  *                                       play: the floor, live-game limits, poll intervals.
  *                                       The page links to /rules, which players see.
+ *
+ * Used by GamesController.
  */
 final class GamesController
 {
     public const string DEFAULT_ADJUDICATION_REASONS = 'player_left,fair_play,technical_problem,agreed_by_players,other';
 
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $adminPages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $adminPages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
-    // --- Games ---
+    /*********************************
+     * ADMIN GAMES CONTROLLER: GAMES *
+     *********************************/
 
     public function list(Request $request): Response
     {
@@ -66,8 +74,14 @@ final class GamesController
         ]);
     }
 
+    /**************************************
+     * ADMIN GAMES CONTROLLER: ADJUDICATE *
+     **************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /admin/games/{id}/adjudicate.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function adjudicate(Request $request, array $parts): Response
     {
@@ -90,7 +104,11 @@ final class GamesController
         return $this->adminPages->redirect($request, '/admin/games', 'success', 'admin.games.adjudicated');
     }
 
-    /** Starts a game between two players, from a FEN or the normal start (ADM-04). */
+    /**********************************
+     * ADMIN GAMES CONTROLLER: CREATE *
+     **********************************/
+
+    /** Starts a game between two players, from a FEN or the normal start. */
     public function create(Request $request): Response
     {
         $whiteId = (int) $request->formValue('white_id');
@@ -119,8 +137,11 @@ final class GamesController
         return Response::redirect($request->basePath . '/games/' . $gameId);
     }
 
-    // --- Play settings ---
+    /*****************************************
+     * ADMIN GAMES CONTROLLER: SHOW SETTINGS *
+     *****************************************/
 
+    /** Answers GET /admin/play. */
     public function showSettings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -148,6 +169,11 @@ final class GamesController
         ]);
     }
 
+    /*****************************************
+     * ADMIN GAMES CONTROLLER: SAVE SETTINGS *
+     *****************************************/
+
+    /** Answers POST /admin/play. */
     public function saveSettings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -182,7 +208,7 @@ final class GamesController
         }
         $settings->set('adjudication.reasons', implode(',', $reasons === [] ? ['other'] : array_unique($reasons)));
 
-        // --- Timed play (A12, G-18, API-03, A46) ---
+        // --- Timed play ---
         $floor = $request->formValue('min_time_control');
         $settings->set('play.min_time_control', in_array($floor, TimeControl::FLOORS, true) ? $floor : TimeControl::DEFAULT_FLOOR);
         $settings->set('play.max_live_games', max(1, min(10000, (int) $request->formValue('max_live_games', (string) PlayLimits::DEFAULT_MAX_LIVE_GAMES))));
@@ -190,7 +216,7 @@ final class GamesController
         $settings->set('play.poll_fast_ms', max(500, min(10000, (int) $request->formValue('poll_fast_ms', (string) GamePoll::DEFAULT_FAST_MS))));
         $settings->set('play.poll_own_ms', max(500, min(30000, (int) $request->formValue('poll_own_ms', (string) GamePoll::DEFAULT_OWN_MOVE_MS))));
         $settings->set('play.poll_slow_ms', max(2000, min(120000, (int) $request->formValue('poll_slow_ms', (string) GamePoll::DEFAULT_SLOW_MS))));
-        // The site-wide news poll (Play-4): one question per online member every N seconds.
+        // The site-wide news poll: one question per online member every N seconds.
         $settings->set('site_poll.seconds', max(SiteNewsController::MIN_POLL_SECONDS, min(SiteNewsController::MAX_POLL_SECONDS, (int) $request->formValue('site_poll_seconds', (string) SiteNewsController::DEFAULT_POLL_SECONDS))));
 
         $this->adminPages->audit($request, 'settings.play', 'Play settings saved.');
@@ -198,10 +224,14 @@ final class GamesController
         return $this->adminPages->redirect($request, '/admin/play', 'success', 'admin.saved');
     }
 
+    /***********************************
+     * ADMIN GAMES CONTROLLER: HELPERS *
+     ***********************************/
+
     /**
-     * The admin's list of adjudication reasons (A37), as short keys.
+     * The admin's list of adjudication reasons, as short keys.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function adjudicationReasons(): array
     {

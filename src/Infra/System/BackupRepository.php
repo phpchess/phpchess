@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * THE DATABASE SIDE OF THE BACKUP *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -7,27 +11,31 @@ namespace PhpChess\Infra\System;
 use PhpChess\Infra\Repository;
 
 /**
- * The database side of the backup (A170, A177): lists phpChess's tables,
+ * The database side of the backup: lists phpChess's tables,
  * reads their structure and rows in batches, empties a table and puts rows
  * back with prepared statements, and owns the small self-test table.
  *
  * Table and column names never come from a file as they are: the restore
  * checks each one against the tables and columns that really exist first.
+ *
+ * Used by Backup, InstallerController and Services.
  */
 final class BackupRepository extends Repository
 {
     /** Rows read per query, so a big table never fills the memory. */
     public const int BATCH = 500;
 
-    /** The table the restore self-test writes, backs up and reads back (A177). */
+    /** The table the restore self-test writes, backs up and reads back. */
     public const string SELFTEST_TABLE = 'backup_selftest';
 
-    // --- Reading ---
+    /**********************************
+     * BACKUP REPOSITORY: TABLE NAMES *
+     **********************************/
 
     /**
      * The full names of this install's tables (with the prefix), A to Z.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function tableNames(): array
     {
@@ -43,6 +51,10 @@ final class BackupRepository extends Repository
         return $names;
     }
 
+    /***************************************
+     * BACKUP REPOSITORY: CREATE STATEMENT *
+     ***************************************/
+
     /** The CREATE TABLE statement of one table, as the server shows it. */
     public function createStatement(string $fullTableName): string
     {
@@ -51,10 +63,14 @@ final class BackupRepository extends Repository
         return self::textOf($row['Create Table'] ?? '');
     }
 
+    /********************************
+     * BACKUP REPOSITORY: ROW BATCH *
+     ********************************/
+
     /**
      * One batch of rows, in the table's own order.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array<string, mixed>> (PHPStan strict code check)
      */
     public function rowBatch(string $fullTableName, int $offset): array
     {
@@ -63,16 +79,24 @@ final class BackupRepository extends Repository
         );
     }
 
+    /************************************
+     * BACKUP REPOSITORY: SCHEMA NUMBER *
+     ************************************/
+
     /** The newest database update the install has run (the "schema" number). */
     public function schemaNumber(): int
     {
         return self::intOf($this->database->fetchValue('SELECT MAX(migration_number) FROM `' . $this->table('schema_migrations') . '`'));
     }
 
+    /*********************************
+     * BACKUP REPOSITORY: COLUMNS OF *
+     *********************************/
+
     /**
      * The real column names of a table.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function columnsOf(string $fullTableName): array
     {
@@ -81,7 +105,9 @@ final class BackupRepository extends Repository
         return array_map(fn (array $row): string => self::textOf($row['Field']), $rows);
     }
 
-    // --- Writing (restore) ---
+    /*****************************************
+     * BACKUP REPOSITORY: IN ONE TRANSACTION *
+     *****************************************/
 
     /**
      * Runs the whole restore as one transaction: all rows come back, or none.
@@ -92,6 +118,10 @@ final class BackupRepository extends Repository
     {
         $this->database->transaction($work);
     }
+
+    /*********************************************
+     * BACKUP REPOSITORY: SET FOREIGN KEY CHECKS *
+     *********************************************/
 
     /** Switches the foreign key checks off (true) or back on, for the restore. */
     public function setForeignKeyChecks(bool $on): void
@@ -104,16 +134,24 @@ final class BackupRepository extends Repository
         $this->database->run('SET FOREIGN_KEY_CHECKS = 0');
     }
 
+    /**********************************
+     * BACKUP REPOSITORY: EMPTY TABLE *
+     **********************************/
+
     /** Removes every row of a table, before its rows come back from the backup. */
     public function emptyTable(string $fullTableName): void
     {
         $this->database->run('DELETE FROM `' . $this->checkedFullName($fullTableName) . '`');
     }
 
+    /*********************************
+     * BACKUP REPOSITORY: INSERT ROW *
+     *********************************/
+
     /**
      * Puts one row back. Its columns must already be checked by the caller.
      *
-     * @param array<string, string|int|float|null> $row
+     * @param array<string, string|int|float|null> $row (PHPStan strict code check)
      */
     public function insertRow(string $fullTableName, array $row): void
     {
@@ -125,7 +163,9 @@ final class BackupRepository extends Repository
         );
     }
 
-    // --- The self-test table (A177) ---
+    /*********************************************
+     * BACKUP REPOSITORY: CREATE SELF TEST TABLE *
+     *********************************************/
 
     /** Creates the self-test table, empty. */
     public function createSelfTestTable(): void
@@ -142,10 +182,19 @@ final class BackupRepository extends Repository
         );
     }
 
+    /*******************************************
+     * BACKUP REPOSITORY: DROP SELF TEST TABLE *
+     *******************************************/
+
+    /** Removes the table the self-test made. */
     public function dropSelfTestTable(): void
     {
         $this->database->run('DROP TABLE IF EXISTS ' . $this->table(self::SELFTEST_TABLE));
     }
+
+    /*******************************************
+     * BACKUP REPOSITORY: SELF TEST TABLE NAME *
+     *******************************************/
 
     /** The self-test table's full name, with the prefix. */
     public function selfTestTableName(): string
@@ -153,7 +202,9 @@ final class BackupRepository extends Repository
         return $this->table(self::SELFTEST_TABLE);
     }
 
-    // --- Helpers ---
+    /******************************
+     * BACKUP REPOSITORY: HELPERS *
+     ******************************/
 
     /** A full table name, refused unless it is one of this install's table names in form. */
     private function checkedFullName(string $fullTableName): string

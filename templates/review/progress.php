@@ -1,11 +1,16 @@
 <?php
+
+/****************************************************
+ * THE ANALYSIS AND REVIEW PROGRESS PAGE (TEMPLATE) *
+ ****************************************************/
+
 /**
- * The analysis and review progress page (Tutor-3, A137, A141).
+ * The analysis and review progress page.
  *
  * review-page.js runs the engine worker in the player's browser, one ply at
  * a time, and sends the facts in batches. The first batch covers the first
  * ten moves, so the first notes show after a few seconds; the rest follow
- * while the player reads (A141). When the game is done, the page goes to
+ * while the player reads. When the game is done, the page goes to
  * the finished study board. Closing the page keeps what is done; it
  * continues from there next time.
  *
@@ -17,6 +22,8 @@
  *
  * Variables: $game (Game), $mode ('analysis' or 'review'), $startFen (string), $moves (list of UCI),
  * $sans (list of SAN), $fens (the position before each move), $pliesDone (int), $depth (int), $batchPlies (int), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by ReviewController.
  */
 $gamePath = $basePath . '/games/' . $game->id;
 ?>

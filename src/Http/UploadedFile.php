@@ -1,15 +1,21 @@
 <?php
 
+/*****************************
+ * ONE FILE SENT WITH A FORM *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
 
 /**
- * One file sent with a form (C-02 avatars, the archive upload in A42).
+ * One file sent with a form (avatars, an archive upload).
  *
  * "path" is where PHP saved the file for this request. "fromBrowser" is
  * true for a real upload, so the code can check is_uploaded_file(); tests
  * build one from a file of their own and pass false.
+ *
+ * Used by Avatars and Request.
  */
 final class UploadedFile
 {
@@ -21,6 +27,10 @@ final class UploadedFile
     ) {
     }
 
+    /****************************
+     * UPLOADED FILE: IS USABLE *
+     ****************************/
+
     /** True when a file arrived complete and, for a real upload, really came from the browser. */
     public function isUsable(): bool
     {
@@ -30,6 +40,10 @@ final class UploadedFile
 
         return !$this->fromBrowser || is_uploaded_file($this->path);
     }
+
+    /***************************
+     * UPLOADED FILE: CONTENTS *
+     ***************************/
 
     /** The file's bytes, or '' when it can't be read. */
     public function contents(): string

@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * PERFT TESTS FOR THE RULES ENGINE *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Chess;
@@ -10,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Perft tests for the rules engine (G-01, K1).
+ * Perft tests for the rules engine.
  *
  * "Perft" counts every sequence of legal moves to a given depth. The totals
  * for these positions are known from the chess programming community
@@ -21,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 final class PerftTest extends TestCase
 {
     /**
-     * @return array<string, array{string, int, int}>
+     * @return array<string, array{string, int, int}> (PHPStan strict code check)
      */
     public static function knownTotals(): array
     {

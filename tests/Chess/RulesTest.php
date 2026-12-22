@@ -1,5 +1,9 @@
 <?php
 
+/***********************************************
+ * THE RULES SUITE'S POSITIONS FOR EACH ENDING *
+ ***********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Chess;
@@ -14,14 +18,14 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The rules suite's positions for each ending, the SAN writer and the FEN
- * reader (G-01, G-06, K1).
+ * reader.
  */
 final class RulesTest extends TestCase
 {
     // --- Endings on the board ---
 
     /**
-     * @return array<string, array{string, string|null}>
+     * @return array<string, array{string, string|null}> (PHPStan strict code check)
      */
     public static function endingPositions(): array
     {
@@ -89,7 +93,7 @@ final class RulesTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string, string}>
+     * @return array<string, array{string, string, string}> (PHPStan strict code check)
      */
     public static function sanExamples(): array
     {
@@ -125,7 +129,7 @@ final class RulesTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{string}> (PHPStan strict code check)
      */
     public static function impossibleFens(): array
     {

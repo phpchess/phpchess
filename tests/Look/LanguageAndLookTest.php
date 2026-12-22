@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * TESTS THE LANGUAGE FILE *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Look;
@@ -21,14 +25,14 @@ use PhpChess\Domain\Rating\Ratings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the language file (UI-06), the skin format and its contrast (UI-01, UI-04),
- * and the admin's template override (UI-07).
+ * Tests the language file, the skin format and its contrast,
+ * and the admin's template override.
  */
 final class LanguageAndLookTest extends TestCase
 {
     private const string REPOSITORY = __DIR__ . '/../..';
 
-    // --- Language (UI-06) ---
+    // --- Language ---
 
     public function testEveryTextKeyUsedInTheCodeExistsInEnglish(): void
     {
@@ -80,7 +84,7 @@ final class LanguageAndLookTest extends TestCase
             $keys[] = 'language.' . $language;
         }
 
-        // --- Play (Play-1) ---
+        // --- Play ---
         foreach ([Challenge::KIND_OPEN, Challenge::KIND_DIRECT, Challenge::KIND_INVITE] as $kind) {
             $keys[] = 'challenge.yours.' . $kind;
         }
@@ -137,7 +141,7 @@ final class LanguageAndLookTest extends TestCase
         self::assertSame('Log in', $translator->text('login.title'));
     }
 
-    // --- Skin (UI-01, UI-04) ---
+    // --- Skin ---
 
     public function testTheDefaultSkinLoadsAndMakesCssVariables(): void
     {
@@ -152,7 +156,7 @@ final class LanguageAndLookTest extends TestCase
 
     /**
      * Text must stand out from its background: at least 4.5 : 1, the WCAG AA
-     * level for normal text, in both the light and the dark colours (UI-04).
+     * level for normal text, in both the light and the dark colours.
      */
     public function testTheDefaultSkinHasEnoughContrast(): void
     {
@@ -187,7 +191,7 @@ final class LanguageAndLookTest extends TestCase
         }
     }
 
-    // --- Template override (UI-07) ---
+    // --- Template override ---
 
     public function testATemplateInLocalWinsOverTheCoreOne(): void
     {
@@ -227,8 +231,8 @@ final class LanguageAndLookTest extends TestCase
     }
 
     /**
-     * @param list<string> $folders
-     * @return list<string>
+     * @param list<string> $folders (PHPStan strict code check)
+     * @return list<string> (PHPStan strict code check)
      */
     private function filesIn(array $folders): array
     {

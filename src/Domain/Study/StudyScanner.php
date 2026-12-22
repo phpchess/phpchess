@@ -1,5 +1,9 @@
 <?php
 
+/****************************************
+ * THE CONTENT SCANNER FOR STUDY BOARDS *
+ ****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
@@ -9,37 +13,46 @@ use PhpChess\Domain\Lichess\ContentScanner;
 use PhpChess\Domain\Lichess\UnreadableGame;
 
 /**
- * The content scanner for study boards (Tutor-2, A131, built on A81).
+ * The content scanner for study boards (built on the scanner for imported games).
  *
  * Protecting minors comes first. A study keeps more than a plain game
  * (side lines, symbols, drawings, comment text), so it gets its own
  * scanner, with the same spirit as the Lichess one (ContentScanner):
  *
- *   1. Size: at most ContentScanner::MAX_BYTES and MAX_GAMES games (A80).
+ *   1. Size: at most ContentScanner::MAX_BYTES and MAX_GAMES games.
  *   2. Strict reading (StudyPgn): every move in every side line is
  *      replayed with our rules; one bad move rejects the game whole.
  *   3. Only ContentScanner::ALLOWED_TAGS are kept; a tag value with a web
  *      address, an e-mail address or more than 100 characters is dropped.
  *   4. In comments, web and e-mail addresses and control characters are
- *      removed (A131); every [%...] command except the drawings already
+ *      removed; every [%...] command except the drawings already
  *      went in StudyPgn.
  *   5. Every kept text (tags and comments) is checked by the site's word
  *      filter; a hit rejects the game.
  *
  * checkTree() runs steps 4 and 5 on a tree a member edited in the browser.
  * Nothing here talks to the database or the network.
+ *
+ * Used by LadderBook, StudyBoardController and Services.
  */
 final class StudyScanner
 {
     /** The most games one paste or file may hold. */
     public const int MAX_GAMES = 50;
 
-    public function __construct(private readonly WordFilter $wordFilter)
-    {
+    public function __construct(
+        private readonly WordFilter $wordFilter // refuses banned words
+    ) {
     }
 
+    /***********************
+     * STUDY SCANNER: SCAN *
+     ***********************/
+
     /**
-     * @return array{accepted: list<array{tags: array<string, string>, tree: MoveTree, result: string}>, rejected: list<string>}
+     * Checks the content: which games may be kept, and why the others may not.
+     *
+     * @return array{accepted: list<array{tags: array<string, string>, tree: MoveTree, result: string}>, rejected: list<string>} (PHPStan strict code check)
      */
     public function scan(string $pgnText): array
     {
@@ -94,6 +107,10 @@ final class StudyScanner
         return ['accepted' => $accepted, 'rejected' => $rejected];
     }
 
+    /*****************************
+     * STUDY SCANNER: CHECK TREE *
+     *****************************/
+
     /**
      * Cleans every comment in a tree (addresses and control characters
      * out) and checks it with the word filter. False on a blocked word.
@@ -113,7 +130,11 @@ final class StudyScanner
         return true;
     }
 
-    /** A text without web addresses, e-mail addresses and control characters (A131). */
+    /*****************************
+     * STUDY SCANNER: CLEAN TEXT *
+     *****************************/
+
+    /** A text without web addresses, e-mail addresses and control characters. */
     public static function cleanText(string $text): string
     {
         $text = (string) preg_replace('/[\x00-\x1F\x7F]/', ' ', $text);
@@ -125,11 +146,15 @@ final class StudyScanner
         return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
+    /******************************
+     * STUDY SCANNER: SPLIT GAMES *
+     ******************************/
+
     /**
      * Cuts a text into games. A new game starts at a tag line after move
      * text; a line starting "[%" is a drawing inside a comment, not a tag.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function splitGames(string $pgnText): array
     {

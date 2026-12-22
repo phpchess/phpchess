@@ -1,5 +1,9 @@
+/********************************************************
+ * ASKING BEFORE A BUTTON WITH BIGGER CONSEQUENCES ACTS *
+ ********************************************************/
+
 /**
- * Asking before a button with bigger consequences acts (A233): a new game,
+ * Asking before a button with bigger consequences acts: a new game,
  * resigning, deleting, sending to everyone ...
  *
  * A button (or a form) with the attribute data-confirm asks first: a small
@@ -13,9 +17,13 @@
  * Other scripts can ask the same way: await askToConfirm('Delete this move?').
  *
  * The pop-up is <dialog id="confirm-pop-up"> in layout.php.
+ *
+ * Loaded by study/study-board.js and templates/layout.php.
  */
 
-// ===== The pop-up =====
+/**********************************
+ * CONFIRM SCRIPT: ASK TO CONFIRM *
+ **********************************/
 
 /**
  * Shows the question and waits for the answer.
@@ -56,7 +64,9 @@ function iconOf(element) {
     return icon === null ? '' : icon.outerHTML;
 }
 
-// ===== Buttons and forms with data-confirm =====
+/*******************************************************
+ * CONFIRM SCRIPT: BUTTONS AND FORMS WITH DATA-CONFIRM *
+ *******************************************************/
 
 /** Set while a confirmed press goes on, so the second click is not asked again. */
 const confirmed = new WeakSet();

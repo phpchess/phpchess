@@ -1,8 +1,12 @@
+/******************************
+ * WHAT PEOPLE OF A RATING DO *
+ ******************************/
+
 /**
  * What people of a rating do: the targets for the computer players' slips
  * (development only).
  *
- * Feature CP-05, decisions A55 and A56. Reads the people's profile
+ * Reads the people's profile
  * (storage/calibration/profile-people.json, written by
  * tools/human-profile.mjs people) and gives, for any rating, the share of
  * moves that are mistakes, blunders and giveaways, and the average loss.
@@ -13,7 +17,9 @@
  * 600-1000 bands is continued downwards.
  */
 
-// --- The bands used for the downward trend ---
+/***************************************************************
+ * HUMAN TARGETS SCRIPT: THE BANDS USED FOR THE DOWNWARD TREND *
+ ***************************************************************/
 
 const TREND_BANDS = [600, 700, 800, 900, 1000];
 const LOWEST_BAND = 600;
@@ -39,6 +45,10 @@ function trendAt(people, elo, key) {
     return middleY + (together / spread) * (elo - middleX);
 }
 
+/***********************************
+ * HUMAN TARGETS SCRIPT: PEOPLE AT *
+ ***********************************/
+
 /**
  * The people's numbers at a rating: { averageLoss, mistakes, blunders,
  * giveaways }, shares in per cent, as the profile counts them (a blunder is
@@ -56,6 +66,10 @@ export function peopleAt(people, elo) {
     }
     return target;
 }
+
+/************************************
+ * HUMAN TARGETS SCRIPT: PLAYS LIKE *
+ ************************************/
 
 /**
  * The rating whose people lose this much per move on average: "plays like a

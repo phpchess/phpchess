@@ -1,14 +1,21 @@
 <?php
+
+/*********************
+ * PLAY THE COMPUTER *
+ *********************/
+
 /**
- * Play the computer (CP-03, CP-06, decision A53): every computer player as a
+ * Play the computer: every computer player as a
  * card with face, name, rating, personality and bio, and a button to start an
- * unrated game against it. One column on a phone (A18).
+ * unrated game against it. One column on a phone.
  * "Choose" goes back to the new game pop-up with the player chosen, so the
- * pace and colour are picked there (Look-1 review, A85).
+ * pace and colour are picked there.
  *
  * Variables: $players (list of ComputerPlayer, weakest first),
  * $faces (array of player id => face URL, or null when the player has no face yet),
  * $basePath, $csrfToken, $t.
+ *
+ * Shown by ComputerController.
  */
 
 ?>

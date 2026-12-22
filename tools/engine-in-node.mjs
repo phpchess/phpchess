@@ -1,10 +1,14 @@
+/******************************************************
+ * LOADS THE COMPUTER PLAYER'S ENGINE FILES INTO NODE *
+ ******************************************************/
+
 /**
  * Loads the computer player's engine files into Node, exactly as the browser
  * worker loads them (development only: tests and calibration).
  *
- * Features CP-01 to CP-05 (FEATURES.md). Node runs the very same JavaScript
+ * Node runs the very same JavaScript
  * files that phones run, so what the tests and the calibration measure is what
- * players get (A51). Hosting never needs Node (A1).
+ * players get. Hosting never needs Node.
  *
  * How: the files are joined and wrapped in one function, so their global
  * variables become fast local ones (a Node "vm" sandbox made GarboChess about
@@ -50,6 +54,10 @@ const engineCode = ENGINE_FILES.map((file) => readFileSync(join(projectFolder, f
 const exportCode = "\nreturn {\n"
     + FUNCTIONS.map((name) => "    " + name + ": " + name + ",").join("\n") + "\n"
     + VARIABLES.map((name) => "    get " + name + "() { return " + name + "; },").join("\n") + "\n};\n";
+
+/**************************************
+ * ENGINE IN NODE SCRIPT: LOAD ENGINE *
+ **************************************/
 
 /**
  * Returns a new engine with its own board, so several can run side by side.

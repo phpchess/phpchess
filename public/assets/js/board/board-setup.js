@@ -1,5 +1,9 @@
+/****************************
+ * ONE BOARD FOR EVERY PAGE *
+ ****************************/
+
 /**
- * One board for every page (A235): playing, replaying, puzzles, the study
+ * One board for every page: playing, replaying, puzzles, the study
  * board, the strength test and the piece trainer all start their board here,
  * so it looks and behaves the same everywhere; only the tools around it differ.
  *
@@ -12,6 +16,9 @@
  * Use:
  *   import {createBoard} from '../board/board-setup.js';
  *   const board = createBoard(element, {position: fen, orientation: 'b', basePath});
+ *
+ * Loaded in many places, among them account/strength-test.js,
+ * board/game-page.js and learn/piece-trainer.js.
  */
 
 import {Chessboard, COLOR} from '../../vendor/cm-chessboard/src/Chessboard.js';
@@ -22,7 +29,9 @@ import {PromotionDialog} from '../../vendor/cm-chessboard/src/extensions/promoti
 /** How long a piece takes to move across the board, in milliseconds. */
 const ANIMATION_MILLISECONDS = 200;
 
-// ===== Making a board =====
+/************************************
+ * BOARD SETUP SCRIPT: CREATE BOARD *
+ ************************************/
 
 /**
  * Makes a board in the element.
@@ -49,7 +58,9 @@ export function createBoard(element, options) {
     return board;
 }
 
-// ===== Dragging under the site's security rules =====
+/****************************************************************
+ * BOARD SETUP SCRIPT: DRAGGING UNDER THE SITE'S SECURITY RULES *
+ ****************************************************************/
 
 /**
  * cm-chessboard moves the dragged piece by writing a "style" attribute,

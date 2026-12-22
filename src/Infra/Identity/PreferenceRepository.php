@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * THE USER_PREFERENCES TABLE *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Identity;
@@ -8,13 +12,20 @@ use PhpChess\Domain\Identity\Preferences;
 use PhpChess\Infra\Repository;
 
 /**
- * The user_preferences table (ID-13).
+ * The user_preferences table.
  *
  * Owns the table "user_preferences". An account without a row has the
  * defaults (Preferences::defaults()).
+ *
+ * Used by MoveEmails, NotificationChoices, Kernel and Services.
  */
 final class PreferenceRepository extends Repository
 {
+    /****************************************
+     * PREFERENCE REPOSITORY: FIND FOR USER *
+     ****************************************/
+
+    /** The member's preferences; the defaults when nothing is stored. */
     public function findForUser(int $userId): Preferences
     {
         $row = $this->database->fetchRow(
@@ -35,6 +46,11 @@ final class PreferenceRepository extends Repository
         );
     }
 
+    /*******************************
+     * PREFERENCE REPOSITORY: SAVE *
+     *******************************/
+
+    /** Saves language, colours, board, pieces and email notices. */
     public function save(int $userId, Preferences $preferences): void
     {
         $this->database->run(
@@ -55,7 +71,9 @@ final class PreferenceRepository extends Repository
         );
     }
 
-    // --- Move emails (A34) and the "Play" defaults (G-20) ---
+    /*****************************************
+     * PREFERENCE REPOSITORY: MOVE EMAIL FOR *
+     *****************************************/
 
     /** The player's move-email choice; '' means "the site's default". */
     public function moveEmailFor(int $userId): string
@@ -65,17 +83,26 @@ final class PreferenceRepository extends Repository
         return self::text($value);
     }
 
+    /******************************************
+     * PREFERENCE REPOSITORY: SAVE MOVE EMAIL *
+     ******************************************/
+
+    /** Saves when the member wants move emails. */
     public function saveMoveEmail(int $userId, string $mode): void
     {
         $this->ensureRow($userId);
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET move_email = ? WHERE user_id = ?', [$mode, $userId]);
     }
 
+    /***********************************************
+     * PREFERENCE REPOSITORY: NOTIFICATION CHOICES *
+     ***********************************************/
+
     /**
-     * The notification choices (N-04): per kind push, email or none; the
+     * The notification choices: per kind push, email or none; the
      * quiet hours (whole hours, null when none); the time zone they are in.
      *
-     * @return array{games: string, challenges: string, messages: string, quiet_from: int|null, quiet_until: int|null, time_zone: string}
+     * @return array{games: string, challenges: string, messages: string, quiet_from: int|null, quiet_until: int|null, time_zone: string} (PHPStan strict code check)
      */
     public function notificationChoices(int $userId): array
     {
@@ -95,8 +122,14 @@ final class PreferenceRepository extends Repository
         ];
     }
 
+    /****************************************************
+     * PREFERENCE REPOSITORY: SAVE NOTIFICATION CHOICES *
+     ****************************************************/
+
     /**
-     * @param array{games: string, challenges: string, messages: string, quiet_from: int|null, quiet_until: int|null, time_zone: string} $choices
+     * Saves what the member wants to be told about.
+     *
+     * @param array{games: string, challenges: string, messages: string, quiet_from: int|null, quiet_until: int|null, time_zone: string} $choices (PHPStan strict code check)
      */
     public function saveNotificationChoices(int $userId, array $choices): void
     {
@@ -108,16 +141,24 @@ final class PreferenceRepository extends Repository
         );
     }
 
-    /** Removes a member's preferences (account deletion, ID-11). */
+    /******************************************
+     * PREFERENCE REPOSITORY: DELETE FOR USER *
+     ******************************************/
+
+    /** Removes a member's preferences (account deletion). */
     public function deleteForUser(int $userId): void
     {
         $this->database->run('DELETE FROM ' . $this->table('user_preferences') . ' WHERE user_id = ?', [$userId]);
     }
 
+    /****************************************
+     * PREFERENCE REPOSITORY: PLAY DEFAULTS *
+     ****************************************/
+
     /**
      * The remembered settings of the "Play" button.
      *
-     * @return array{days_per_move: int, rated: bool}
+     * @return array{days_per_move: int, rated: bool} (PHPStan strict code check)
      */
     public function playDefaults(int $userId): array
     {
@@ -132,6 +173,11 @@ final class PreferenceRepository extends Repository
         return ['days_per_move' => (int) self::text($row['play_days_per_move']), 'rated' => (int) self::text($row['play_rated']) === 1];
     }
 
+    /*********************************************
+     * PREFERENCE REPOSITORY: SAVE PLAY DEFAULTS *
+     *********************************************/
+
+    /** Saves the choices a new game starts with. */
     public function savePlayDefaults(int $userId, int $daysPerMove, bool $isRated): void
     {
         $this->ensureRow($userId);
@@ -141,13 +187,15 @@ final class PreferenceRepository extends Repository
         );
     }
 
-    // --- Strength test (Tutor-1, A60) and computer move delay (Engine-2, A65) ---
+    /****************************************
+     * PREFERENCE REPOSITORY: STRENGTH TEST *
+     ****************************************/
 
     /**
      * The strength test status: the band found (null before any test), when
      * the last test ended (null: never) and whether the pop-up was shown.
      *
-     * @return array{band: string|null, tested_at: string|null, offered: bool}
+     * @return array{band: string|null, tested_at: string|null, offered: bool} (PHPStan strict code check)
      */
     public function strengthTest(int $userId): array
     {
@@ -163,6 +211,10 @@ final class PreferenceRepository extends Repository
         ];
     }
 
+    /*****************************************************
+     * PREFERENCE REPOSITORY: MARK STRENGTH TEST OFFERED *
+     *****************************************************/
+
     /** Remembers that the first-login pop-up was shown, so it shows only once. */
     public function markStrengthTestOffered(int $userId): void
     {
@@ -170,6 +222,11 @@ final class PreferenceRepository extends Repository
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET strength_test_offered = 1 WHERE user_id = ?', [$userId]);
     }
 
+    /****************************************************
+     * PREFERENCE REPOSITORY: SAVE STRENGTH TEST RESULT *
+     ****************************************************/
+
+    /** Saves the band the strength test found. */
     public function saveStrengthTestResult(int $userId, string $band): void
     {
         $this->ensureRow($userId);
@@ -179,6 +236,10 @@ final class PreferenceRepository extends Repository
         );
     }
 
+    /*****************************************
+     * PREFERENCE REPOSITORY: COMPUTER DELAY *
+     *****************************************/
+
     /** The computer players' move delay the member chose: none, short, normal or long. */
     public function computerDelay(int $userId): string
     {
@@ -187,16 +248,25 @@ final class PreferenceRepository extends Repository
         return $value === '' ? 'normal' : $value;
     }
 
+    /**********************************************
+     * PREFERENCE REPOSITORY: SAVE COMPUTER DELAY *
+     **********************************************/
+
+    /** Saves how long the computer waits before it moves. */
     public function saveComputerDelay(int $userId, string $delay): void
     {
         $this->ensureRow($userId);
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET computer_delay = ? WHERE user_id = ?', [$delay, $userId]);
     }
 
+    /************************************
+     * PREFERENCE REPOSITORY: MOVE LIST *
+     ************************************/
+
     /**
-     * Whether replay pages show the move list (A219): auto, show or hide.
+     * Whether replay pages show the move list: auto, show or hide.
      * "auto" too while migration 21 has not run yet, so every page still
-     * works before the update (A54).
+     * works before the update.
      */
     public function moveList(int $userId): string
     {
@@ -209,15 +279,24 @@ final class PreferenceRepository extends Repository
         return $value === '' ? 'auto' : $value;
     }
 
+    /*****************************************
+     * PREFERENCE REPOSITORY: SAVE MOVE LIST *
+     *****************************************/
+
+    /** Saves how the move list is shown. */
     public function saveMoveList(int $userId, string $moveList): void
     {
         $this->ensureRow($userId);
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET move_list = ? WHERE user_id = ?', [$moveList, $userId]);
     }
 
+    /*********************************************
+     * PREFERENCE REPOSITORY: REVIEW TUTOR PLACE *
+     *********************************************/
+
     /**
-     * Where the review's tutor sits (A223): above or below the board.
-     * "above" too while migration 22 has not run yet (A54).
+     * Where the review's tutor sits: above or below the board.
+     * "above" too while migration 22 has not run yet.
      */
     public function reviewTutorPlace(int $userId): string
     {
@@ -230,15 +309,24 @@ final class PreferenceRepository extends Repository
         return $value === '' ? 'above' : $value;
     }
 
+    /**************************************************
+     * PREFERENCE REPOSITORY: SAVE REVIEW TUTOR PLACE *
+     **************************************************/
+
+    /** Saves where the review shows its tutor. */
     public function saveReviewTutorPlace(int $userId, string $place): void
     {
         $this->ensureRow($userId);
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET review_tutor = ? WHERE user_id = ?', [$place, $userId]);
     }
 
+    /*************************************
+     * PREFERENCE REPOSITORY: MOVE SPEED *
+     *************************************/
+
     /**
-     * The move speed (A229) in tenths of a second, 0 to 30.
-     * The default too while migration 23 has not run yet (A54).
+     * The move speed in tenths of a second, 0 to 30.
+     * The default too while migration 23 has not run yet.
      */
     public function moveSpeed(int $userId): int
     {
@@ -251,11 +339,20 @@ final class PreferenceRepository extends Repository
         return is_numeric($value) ? (int) $value : Preferences::MOVE_SPEED_DEFAULT;
     }
 
+    /******************************************
+     * PREFERENCE REPOSITORY: SAVE MOVE SPEED *
+     ******************************************/
+
+    /** Saves how fast pieces move, in tenths. */
     public function saveMoveSpeed(int $userId, int $tenths): void
     {
         $this->ensureRow($userId);
         $this->database->run('UPDATE ' . $this->table('user_preferences') . ' SET move_speed = ? WHERE user_id = ?', [$tenths, $userId]);
     }
+
+    /**********************************
+     * PREFERENCE REPOSITORY: HELPERS *
+     **********************************/
 
     /** Makes the user's row with the defaults, if there is none yet. */
     private function ensureRow(int $userId): void

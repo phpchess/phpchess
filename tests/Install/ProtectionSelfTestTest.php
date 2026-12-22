@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************************
+ * TESTS THE PROTECTION SELF-TEST WITH A FAKED WEB SERVER *
+ **********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Install;
@@ -9,7 +13,7 @@ use PhpChess\Tests\Support\TestInstallFolder;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the protection self-test (INS-04) with a faked web server.
+ * Tests the protection self-test with a faked web server.
  */
 final class ProtectionSelfTestTest extends TestCase
 {

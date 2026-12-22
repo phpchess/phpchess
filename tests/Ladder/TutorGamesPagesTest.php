@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************
+ * THE LADDER'S TUTOR GAMES THROUGH THE PAGES *
+ **********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Ladder;
@@ -14,7 +18,7 @@ use PhpChess\Tests\Support\TestBrowser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The ladder's tutor games through the pages (Tutor-10, A197-A204): starting
+ * The ladder's tutor games through the pages: starting
  * one, the panel on the game page, the tutor answering at once, the
  * take-back, the tutor resigning, and the dot counting once the game is
  * finished and reviewed.
@@ -76,7 +80,7 @@ final class TutorGamesPagesTest extends TestCase
         self::assertSame(200, $anna->postJson('/games/' . $gameId . '/computer-move', ['ply' => '1', 'move' => 'd7d5'])->status);
         self::assertSame(2, $this->play->gameRepository()->find($gameId)?->ply, 'Played at once, not held (A197).');
 
-        // "Try that move again" (A202).
+        // "Try that move again".
         $anna->postJson('/games/' . $gameId . '/move', ['ply' => '2', 'move' => 'a2a3']);
         self::assertSame(200, $anna->postJson('/games/' . $gameId . '/tutor/take-back', ['ply' => '3'])->status);
         $game = $this->play->gameRepository()->find($gameId);
@@ -96,7 +100,7 @@ final class TutorGamesPagesTest extends TestCase
         $annaId = $this->userId('anna');
         [$anna, $gameId] = $this->startTutorGame(1);
 
-        // The tutor resigns (A204): Anna wins.
+        // The tutor resigns: Anna wins.
         self::assertSame(200, $anna->postJson('/games/' . $gameId . '/tutor/end', ['outcome' => 'resign'])->status);
         $game = $this->play->gameRepository()->find($gameId);
         self::assertSame(Game::RESULT_WHITE_WON, $game?->result);
@@ -118,7 +122,7 @@ final class TutorGamesPagesTest extends TestCase
     /**
      * Anna opens the chapter and starts tutor game 1.
      *
-     * @return array{0: TestBrowser, 1: int}
+     * @return array{0: TestBrowser, 1: int} (PHPStan strict code check)
      */
     private function startTutorGame(int $chapter): array
     {

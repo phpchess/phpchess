@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************************************
+ * WHAT THE REMINDERS LOOK AT, AND WHICH REMINDERS WERE ALREADY SENT *
+ *********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -8,15 +12,21 @@ use PhpChess\Infra\Repository;
 
 /**
  * What the reminders look at, and which reminders were already sent
- * (table reminders_sent, A176).
+ * (table reminders_sent).
  *
  * The tournament questions are here, not in TournamentRepository, because
  * they are asked for the organisers and admins, across all tournaments.
+ *
+ * Used by TournamentReminderSource, WorkList, AdminSummaryJob, Kernel and
+ * Services.
  */
 final class ReminderRepository extends Repository
 {
-    // --- Sent reminders ---
+    /*********************************
+     * REMINDER REPOSITORY: WAS SENT *
+     *********************************/
 
+    /** True when this member already got this reminder. */
     public function wasSent(string $code, int $refId, int $userId): bool
     {
         return $this->database->fetchValue(
@@ -25,6 +35,11 @@ final class ReminderRepository extends Repository
         ) !== null;
     }
 
+    /**********************************
+     * REMINDER REPOSITORY: MARK SENT *
+     **********************************/
+
+    /** Notes that this member got this reminder. */
     public function markSent(string $code, int $refId, int $userId): void
     {
         $this->database->run(
@@ -33,12 +48,14 @@ final class ReminderRepository extends Repository
         );
     }
 
-    // --- Tournaments (A176) ---
+    /*****************************************************
+     * REMINDER REPOSITORY: TOURNAMENTS STARTING BETWEEN *
+     *****************************************************/
 
     /**
      * Tournaments still taking players that start between two times.
      *
-     * @return list<array{id: int, name: string, starts_at: int}>
+     * @return list<array{id: int, name: string, starts_at: int}> (PHPStan strict code check)
      */
     public function tournamentsStartingBetween(int $from, int $to): array
     {
@@ -55,10 +72,14 @@ final class ReminderRepository extends Repository
         ], $rows);
     }
 
+    /***************************************
+     * REMINDER REPOSITORY: OVERDUE ROUNDS *
+     ***************************************/
+
     /**
      * Rounds of running tournaments past their deadline and not closed.
      *
-     * @return list<array{id: int, name: string, round: int, deadline_at: int}>
+     * @return list<array{id: int, name: string, round: int, deadline_at: int}> (PHPStan strict code check)
      */
     public function overdueRounds(int $now): array
     {
@@ -78,7 +99,11 @@ final class ReminderRepository extends Repository
         ], $rows);
     }
 
-    /** How many tournament disputes wait for a decision (adjudication requests, A160). */
+    /********************************************
+     * REMINDER REPOSITORY: COUNT OPEN DISPUTES *
+     ********************************************/
+
+    /** How many tournament disputes wait for a decision (adjudication requests). */
     public function countOpenDisputes(): int
     {
         return self::intOf($this->database->fetchValue(
@@ -86,10 +111,14 @@ final class ReminderRepository extends Repository
         ));
     }
 
+    /**************************************
+     * REMINDER REPOSITORY: ORGANISER IDS *
+     **************************************/
+
     /**
      * The people who run a tournament: its creator and its organisers.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public function organiserIds(int $tournamentId): array
     {

@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * DIRECT MESSAGES BETWEEN MEMBERS *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Community;
@@ -12,14 +16,16 @@ use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Notify\NoticeRepository;
 
 /**
- * Direct messages between members (C-04).
+ * Direct messages between members.
  *
  * Sending checks, in order: the recipient exists and is active, it is not
- * yourself, the school's class rule allows it (SCH-05), the text is not
+ * yourself, the school's class rule allows it, the text is not
  * empty or too long, and the sender stays under the sending limit. The
- * word filter (C-05) cleans the text. The recipient gets one notice
- * ("new messages"), which goes on by push or email like the others (N-03).
- * The "direct messages" switch is checked by the routes (K8).
+ * word filter cleans the text. The recipient gets one notice
+ * ("new messages"), which goes on by push or email like the others.
+ * The "direct messages" switch is checked by the routes.
+ *
+ * Used by Services.
  */
 final class Messages
 {
@@ -29,13 +35,17 @@ final class Messages
     public const int MAX_PER_HOUR = 60;
 
     public function __construct(
-        private readonly MessageRepository $messages,
-        private readonly UserRepository $users,
-        private readonly NoticeRepository $notices,
-        private readonly ClassRules $classRules,
-        private readonly WordFilter $wordFilter,
+        private readonly MessageRepository $messages, // private messages (messages table)
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly NoticeRepository $notices, // notices to members (notices table)
+        private readonly ClassRules $classRules, // a school class's limits
+        private readonly WordFilter $wordFilter, // refuses banned words
     ) {
     }
+
+    /******************
+     * MESSAGES: SEND *
+     ******************/
 
     /** Sends a message and returns its id; throws ActionRefused when it may not be sent. */
     public function send(int $fromUserId, int $toUserId, string $text, int $now): int
@@ -67,10 +77,14 @@ final class Messages
         return $messageId;
     }
 
+    /******************
+     * MESSAGES: OPEN *
+     ******************/
+
     /**
      * Opens a conversation: its messages, and those sent to the reader are now read.
      *
-     * @return list<array{id: int, from_user_id: int, body: string, created_at: string, is_read: bool}>
+     * @return list<array{id: int, from_user_id: int, body: string, created_at: string, is_read: bool}> (PHPStan strict code check)
      */
     public function open(int $userId, int $otherUserId, int $afterId, int $now): array
     {

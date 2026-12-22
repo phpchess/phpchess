@@ -1,32 +1,48 @@
+/***********************************************
+ * PLAYS ONE GAME BETWEEN TWO COMPUTER PLAYERS *
+ ***********************************************/
+
 /**
  * Plays one game between two computer players (development only: calibration).
  *
- * Feature CP-05, decision A51. Both sides use decideMove() from the engine
+ * Both sides use decideMove() from the engine
  * files the phones run (loaded by tools/engine-in-node.mjs). This file is the
  * referee: it applies the moves and ends the game on mate, stalemate,
  * threefold repetition, the 50-move rule, too little material, or a length
  * limit (a long game counts as a draw).
  */
 
-// --- The start position and limits ---
+/***************************
+ * PLAY GAME SCRIPT: START *
+ ***************************/
 
 export const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 // A game this long is stopped and counted as a draw (300 half-moves = 150 moves).
 const MAX_PLIES = 300;
 
-// --- Small helpers about positions ---
+/************************************
+ * PLAY GAME SCRIPT: REPETITION KEY *
+ ************************************/
 
 /** The position part of a FEN that matters for repetition (board, side, castling, en passant). */
 export function repetitionKey(fen) {
     return fen.split(" ").slice(0, 4).join(" ");
 }
 
+/*****************************************
+ * PLAY GAME SCRIPT: TOO LITTLE MATERIAL *
+ *****************************************/
+
 /** True when neither side can ever mate: bare kings, or king and one minor piece against a king. */
 export function tooLittleMaterial(fen) {
     const pieces = fen.split(" ")[0].replace(/[^a-zA-Z]/g, "").replace(/[kK]/g, "");
     return pieces === "" || /^[nNbB]$/.test(pieces);
 }
+
+/********************************
+ * PLAY GAME SCRIPT: APPLY MOVE *
+ ********************************/
 
 /**
  * Plays the move (text like "e2e4" or "e7e8q") in the engine and returns
@@ -45,13 +61,19 @@ export function applyMove(engine, fen, moveText) {
     return { fen: engine.GetFen() + " 0 1", resetsFiftyMoveCount: resetsFiftyMoveCount };
 }
 
+/****************************************
+ * PLAY GAME SCRIPT: SIDE TO MOVE STATE *
+ ****************************************/
+
 /** Whether the side to move has no legal move, and whether it is in check. */
 export function sideToMoveState(engine, fen) {
     engine.loadPosition(fen);
     return { noMoves: engine.GenerateValidMoves().length === 0, inCheck: engine.g_inCheck };
 }
 
-// --- One game ---
+/*******************************
+ * PLAY GAME SCRIPT: PLAY GAME *
+ *******************************/
 
 /**
  * Plays a game. white and black are player settings (see garbochess-engine.js).

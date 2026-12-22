@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************************
+ * THE LICHESS PAGE AND ITS PARTS, WITH A FAKE LICHESS *
+ *******************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -12,7 +16,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Lichess page and its parts (A93–A96), with a fake Lichess: the test
+ * The Lichess page and its parts, with a fake Lichess: the test
  * site answers from $site->lichessReplies and never leaves the machine.
  * The replies have the shapes the real API gave on 2026-11-26.
  */
@@ -93,7 +97,7 @@ final class LichessPagesTest extends TestCase
     {
         $page = $this->site->loggedInBrowser('anna')->get('/learn/lichess/broadcast/fnmEB1kH/1')->body;
 
-        // The seven controls (Play-7) and the move table (Play-6).
+        // The seven controls and the move table.
         foreach (['first', 'back', 'play-back', 'stop', 'play', 'forward', 'last'] as $control) {
             self::assertStringContainsString('data-replay="' . $control . '"', $page);
         }
@@ -101,7 +105,7 @@ final class LichessPagesTest extends TestCase
         // The PGN's comments get their own panel beside the board; TV games have none.
         self::assertStringContainsString('replay-comments', $page);
         self::assertStringNotContainsString('replay-comments', $this->site->loggedInBrowser('anna')->get('/learn/tv')->body);
-        // Each move brings its two squares, for the last-move marks (Play-8): 1. e4 is e2 to e4.
+        // Each move brings its two squares, for the last-move marks: 1. e4 is e2 to e4.
         self::assertStringContainsString('&quot;san&quot;:&quot;e4&quot;,&quot;from&quot;:&quot;e2&quot;,&quot;to&quot;:&quot;e4&quot;', $page);
     }
 
@@ -120,9 +124,9 @@ final class LichessPagesTest extends TestCase
         $json = json_decode($answer->body, true);
         self::assertIsArray($json);
         self::assertIsArray($json['positions'] ?? null);
-        /** @var list<array{san: string, from: string}> $positions */
+        /** @var list<array{san: string, from: string}> $positions (PHPStan strict code check) */
         $positions = $json['positions'];
-        // The start and three moves (Play-9), and the live page shows "back to the live game".
+        // The start and three moves, and the live page shows "back to the live game".
         self::assertSame(['', 'e4', 'e5', 'Nf3'], array_column($positions, 'san'));
         self::assertSame('g1', $positions[3]['from']);
         self::assertStringContainsString('Back to the live game', $this->site->loggedInBrowser('anna')->get('/learn/tv')->body);

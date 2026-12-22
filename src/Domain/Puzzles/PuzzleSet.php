@@ -1,11 +1,15 @@
 <?php
 
+/***********************
+ * THE BUNDLED PUZZLES *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Puzzles;
 
 /**
- * The bundled puzzles (Lichess-1, L-01, A76, A80).
+ * The bundled puzzles.
  *
  * About 3,300 puzzles from the Lichess puzzle database (CC0), picked by
  * tools/build-puzzle-set.php and kept in puzzle-set.csv next to this file.
@@ -14,6 +18,9 @@ namespace PhpChess\Domain\Puzzles;
  *
  * A player picks a motif (fork, pin, mate in 2 ...) and a level; next()
  * gives a random puzzle that fits, avoiding the ones just shown.
+ *
+ * Used by LadderBook, LichessPagesController, PuzzlesController and
+ * Services.
  */
 final class PuzzleSet
 {
@@ -33,19 +40,23 @@ final class PuzzleSet
         'expert' => [2200, 2599],
     ];
 
-    /** @var list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}>|null */
+    /** @var list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}>|null (PHPStan strict code check) */
     private ?array $puzzles = null;
 
     public function __construct(private readonly string $csvFile = __DIR__ . '/puzzle-set.csv')
     {
     }
 
+    /********************
+     * PUZZLE SET: NEXT *
+     ********************/
+
     /**
      * A random puzzle for this motif and level, or null when none fits.
      * Puzzles in $recentIds are skipped while others are left.
      *
-     * @param list<string> $recentIds
-     * @return array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}|null
+     * @param list<string> $recentIds (PHPStan strict code check)
+     * @return array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}|null (PHPStan strict code check)
      */
     public function next(string $motif, string $level, array $recentIds = []): ?array
     {
@@ -67,17 +78,25 @@ final class PuzzleSet
         return $choices[random_int(0, count($choices) - 1)];
     }
 
+    /*********************
+     * PUZZLE SET: COUNT *
+     *********************/
+
     /** How many puzzles the set holds. */
     public function count(): int
     {
         return count($this->all());
     }
 
+    /*******************
+     * PUZZLE SET: ALL *
+     *******************/
+
     /**
      * Every puzzle, read from the file once (the ladder picks its chapters'
-     * puzzles from these, A186).
+     * puzzles from these).
      *
-     * @return list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}>
+     * @return list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}> (PHPStan strict code check)
      */
     public function all(): array
     {

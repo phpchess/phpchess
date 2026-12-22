@@ -1,5 +1,9 @@
+/*************************************************************
+ * THE SITE-WIDE NEWS POLL, LOADED ON EVERY PAGE FOR MEMBERS *
+ *************************************************************/
+
 /**
- * The site-wide news poll (Play-4, A63), loaded on every page for members
+ * The site-wide news poll, loaded on every page for members
  * (except the Play page, games and the strength test, which ask themselves).
  *
  * Every few seconds (the server says how long in "next_poll_ms"; at least
@@ -12,6 +16,8 @@
  *   - the number of unread messages: updates the badge on Messages.
  *
  * It uses the same transport as the game page (board/transport.js).
+ *
+ * Loaded by src/Http/Web/SiteNewsController.php and templates/layout.php.
  */
 
 import {startTransport} from '../board/transport.js';
@@ -37,7 +43,9 @@ startTransport({
     },
 });
 
-// --- The challenge pop-up ---
+/******************************************
+ * SITE NEWS SCRIPT: THE CHALLENGE POP-UP *
+ ******************************************/
 
 function showChallenge(challenge) {
     shownChallengeId = challenge.id;
@@ -57,7 +65,9 @@ function showChallenge(challenge) {
     }
 }
 
-// --- The badge on Messages ---
+/*******************************************
+ * SITE NEWS SCRIPT: THE BADGE ON MESSAGES *
+ *******************************************/
 
 function showUnreadMessages(count) {
     const link = document.querySelector('a[href="' + basePath + '/messages"]');

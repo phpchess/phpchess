@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * THE NOTICES TABLE *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Notify;
@@ -7,15 +11,19 @@ namespace PhpChess\Infra\Notify;
 use PhpChess\Infra\Repository;
 
 /**
- * The notices table: in-app notices and the move-email queue (N-01, N-02, A34).
+ * The notices table: in-app notices and the move-email queue.
  *
  * Owns the table "notices". A notice is unread until read_at is set; the
  * email job picks unread notices whose emailed_at is still NULL, and claims
  * them with one UPDATE before sending, so no email is sent twice.
+ *
+ * Used in many places, among them Messages, MoveEmails and Notices.
  */
 final class NoticeRepository extends Repository
 {
-    // --- Adding ---
+    /**************************
+     * NOTICE REPOSITORY: ADD *
+     **************************/
 
     /**
      * Adds a notice, unless the same unread one is already there (same user,
@@ -39,7 +47,9 @@ final class NoticeRepository extends Repository
         return true;
     }
 
-    // --- Reading ---
+    /***********************************
+     * NOTICE REPOSITORY: COUNT UNREAD *
+     ***********************************/
 
     /** The badge count: unread notices of a user. */
     public function countUnread(int $userId): int
@@ -50,10 +60,14 @@ final class NoticeRepository extends Repository
         ));
     }
 
+    /*********************************
+     * NOTICE REPOSITORY: NEWEST FOR *
+     *********************************/
+
     /**
      * A user's newest notices, with the other player's name.
      *
-     * @return list<array{id: int, kind: string, game_id: int|null, challenge_id: int|null, from_username: string, created_at: string, is_read: bool}>
+     * @return list<array{id: int, kind: string, game_id: int|null, challenge_id: int|null, from_username: string, created_at: string, is_read: bool}> (PHPStan strict code check)
      */
     public function newestFor(int $userId, int $limit = 50): array
     {
@@ -75,7 +89,9 @@ final class NoticeRepository extends Repository
         ], $rows);
     }
 
-    // --- Marking as read ---
+    /*************************************
+     * NOTICE REPOSITORY: MARK GAME READ *
+     *************************************/
 
     /** Marks a user's notices about one game as read (they opened the game). */
     public function markGameRead(int $userId, int $gameId, int $now): void
@@ -86,6 +102,11 @@ final class NoticeRepository extends Repository
         );
     }
 
+    /******************************************
+     * NOTICE REPOSITORY: MARK CHALLENGE READ *
+     ******************************************/
+
+    /** Marks the member's notices about one challenge as read. */
     public function markChallengeRead(int $userId, int $challengeId, int $now): void
     {
         $this->database->run(
@@ -93,6 +114,10 @@ final class NoticeRepository extends Repository
             [self::dateTime($now), $userId, $challengeId],
         );
     }
+
+    /*************************************
+     * NOTICE REPOSITORY: MARK KIND READ *
+     *************************************/
 
     /** Marks a user's notices of one kind as read (they opened their messages, say). */
     public function markKindRead(int $userId, string $kind, int $now): void
@@ -103,6 +128,11 @@ final class NoticeRepository extends Repository
         );
     }
 
+    /************************************
+     * NOTICE REPOSITORY: MARK ALL READ *
+     ************************************/
+
+    /** Marks all of the member's notices as read. */
     public function markAllRead(int $userId, int $now): void
     {
         $this->database->run(
@@ -111,12 +141,14 @@ final class NoticeRepository extends Repository
         );
     }
 
-    // --- The email queue (N-02, A34) ---
+    /***************************************************
+     * NOTICE REPOSITORY: USERS WITH UNEMAILED NOTICES *
+     ***************************************************/
 
     /**
      * Users with unread notices not yet emailed, created before $createdBefore.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public function usersWithUnemailedNotices(int $createdBefore, int $limit = 50): array
     {
@@ -129,12 +161,16 @@ final class NoticeRepository extends Repository
         return array_map(fn (array $row): int => self::intOf($row['user_id']), $rows);
     }
 
+    /**************************************
+     * NOTICE REPOSITORY: CLAIM FOR EMAIL *
+     **************************************/
+
     /**
      * Claims a user's unread, un-emailed notices for one email: marks them
      * emailed and returns them. The job runner holds its lock (JobRunner),
      * so no other run claims the same notices; a second run finds none.
      *
-     * @return list<array{id: int, kind: string, game_id: int|null, challenge_id: int|null, from_username: string, created_at: string, is_read: bool}>
+     * @return list<array{id: int, kind: string, game_id: int|null, challenge_id: int|null, from_username: string, created_at: string, is_read: bool}> (PHPStan strict code check)
      */
     public function claimForEmail(int $userId, int $now): array
     {
@@ -156,6 +192,10 @@ final class NoticeRepository extends Repository
         return $waiting;
     }
 
+    /****************************************
+     * NOTICE REPOSITORY: OLDEST WAITING AT *
+     ****************************************/
+
     /** When the oldest notice still waiting for an email was made, or null when none waits. */
     public function oldestWaitingAt(int $userId): ?int
     {
@@ -164,6 +204,10 @@ final class NoticeRepository extends Repository
             [$userId],
         ));
     }
+
+    /*********************************
+     * NOTICE REPOSITORY: SKIP EMAIL *
+     *********************************/
 
     /** Marks a user's waiting notices as handled without email (move emails off). */
     public function skipEmail(int $userId, int $now): void
@@ -174,13 +218,15 @@ final class NoticeRepository extends Repository
         );
     }
 
-    // --- The push queue (N-03) ---
+    /***************************************
+     * NOTICE REPOSITORY: WAITING FOR PUSH *
+     ***************************************/
 
     /**
      * Unread notices not yet pushed, made after $notBefore (older ones are
      * stale news and are left to email), oldest first.
      *
-     * @return list<array{id: int, user_id: int, kind: string, game_id: int|null, from_username: string}>
+     * @return list<array{id: int, user_id: int, kind: string, game_id: int|null, from_username: string}> (PHPStan strict code check)
      */
     public function waitingForPush(int $notBefore, int $limit = 100): array
     {
@@ -200,17 +246,24 @@ final class NoticeRepository extends Repository
         ], $rows);
     }
 
+    /**********************************
+     * NOTICE REPOSITORY: MARK PUSHED *
+     **********************************/
+
+    /** Notes that the notice went out as a push message. */
     public function markPushed(int $noticeId, int $now): void
     {
         $this->database->run('UPDATE ' . $this->table('notices') . ' SET pushed_at = ? WHERE id = ?', [self::dateTime($now), $noticeId]);
     }
 
-    // --- For admins (A44: notices are kept for searches, not shown to players) ---
+    /***************************************
+     * NOTICE REPOSITORY: SEARCH FOR ADMIN *
+     ***************************************/
 
     /**
      * The newest notices, optionally of one member.
      *
-     * @return list<array{id: int, username: string, kind: string, game_id: int|null, from_username: string, created_at: string, read_at: string, emailed_at: string, pushed_at: string}>
+     * @return list<array{id: int, username: string, kind: string, game_id: int|null, from_username: string, created_at: string, read_at: string, emailed_at: string, pushed_at: string}> (PHPStan strict code check)
      */
     public function searchForAdmin(?int $userId, int $limit = 200): array
     {
@@ -236,6 +289,10 @@ final class NoticeRepository extends Repository
             'pushed_at' => self::textOf($row['pushed_at']),
         ], $rows);
     }
+
+    /**************************************
+     * NOTICE REPOSITORY: LAST EMAILED AT *
+     **************************************/
 
     /** The time of the user's last email of notices, for the daily digest; null when never. */
     public function lastEmailedAt(int $userId): ?int

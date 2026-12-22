@@ -1,15 +1,18 @@
 <?php
 
+/****************
+ * MIGRATION 14 *
+ ****************/
+
 /**
- * Migration 14: study boards, moves with side lines (Tutor-2, A121, A132).
+ * Migration 14: study boards, moves with side lines.
  *
- * study_boards: one study: a member's analysis, and later a game review
- * (Tutor-3), a ladder lesson (Tutor-9) or a lesson game (Tutor-11).
+ * study_boards: one study: a member's analysis, and later a game review, a ladder lesson or a lesson game.
  * - owner_id:      the member who made it;
  * - title:         the name shown in the lists;
  * - kind:          'study', 'review', 'ladder' or 'lesson' (StudyBoards::KINDS);
- * - visibility:    'private', 'class' or 'public' (A133);
- * - is_approved:   1 when an admin approved a public board (A133);
+ * - visibility:    'private', 'class' or 'public';
+ * - is_approved:   1 when an admin approved a public board;
  * - source:        where it came from: '' (new), 'game' (an own game), 'study' (a study game), 'pgn' (a paste);
  * - source_id:     that game's id, or 0;
  * - start_fen:     the start position;
@@ -23,11 +26,11 @@
  * - sibling_order: 0 = the main line at that point, 1, 2 ... = side lines;
  * - san, uci, fen_after: the move and the position after it;
  * - symbols:       the annotation codes, "1,14" ($1 and $14);
- * - comment:       plain text (A131, A135);
- * - drawings:      "Ge2e4,Rd4" ([%cal] and [%csl], A129);
- * - author_id:     who added the move (lesson games: both sides, Tutor-11), or NULL.
+ * - comment:       plain text;
+ * - drawings:      "Ge2e4,Rd4" ([%cal] and [%csl]);
+ * - author_id:     who added the move (lesson games: both sides), or NULL.
  *
- * New tables only, so everything keeps working before it runs (A54).
+ * New tables only, so everything keeps working before it runs.
  */
 
 declare(strict_types=1);

@@ -1,10 +1,17 @@
 <?php
+
+/********************************
+ * ONE ARCHIVED GAME, VIEW ONLY *
+ ********************************/
+
 /**
- * One archived game, view only (Admin-1 area 8): the players, the result and
+ * One archived game, view only: the players, the result and
  * the moves as text. There are no buttons: an archived game cannot change.
  *
  * Variables: $game (array from ArchivedGames::gameFor()), $names (array of
  * user id => name), $basePath, $t.
+ *
+ * Shown by ContactAdminController.
  */
 
 // The moves numbered in pairs: "1. e4 e5 2. Nf3 ..."

@@ -1,5 +1,9 @@
 <?php
 
+/***********************************************
+ * TESTS WHERE THE INSTALL IS FOUND IN THE URL *
+ ***********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Http;
@@ -8,7 +12,7 @@ use PhpChess\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests where the install is found in the URL (INS-02): web root, subfolder,
+ * Tests where the install is found in the URL: web root, subfolder,
  * domain pointed at public/, and public/ opened directly.
  */
 final class RequestTest extends TestCase

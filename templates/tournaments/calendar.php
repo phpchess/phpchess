@@ -1,6 +1,11 @@
 <?php
+
+/********************************
+ * THE CALENDAR OF A TOURNAMENT *
+ ********************************/
+
 /**
- * The calendar of a tournament (A114): one line per round with its start
+ * The calendar of a tournament: one line per round with its start
  * and deadline, and the expected finish. Used by the settings form (the
  * plan), the "Calendar" view and the join page.
  *

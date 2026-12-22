@@ -1,10 +1,14 @@
 <?php
 
+/*****************
+ * ENGLISH TEXTS *
+ *****************/
+
 /**
- * English texts (UI-06, A26). The complete language and the fallback for every other one.
+ * English texts. The complete language and the fallback for every other one.
  *
  * Keys name where a text is used: "page.part". Parts in braces, such as
- * {name}, are filled in by the code. Written fresh for phpChess 6 (A239).
+ * {name}, are filled in by the code. Written fresh for phpChess 6.
  * A new language is a copy of this file with the texts translated, saved as
  * lang/<code>.php (for example lang/fr.php), plus its name under "language."
  * and its translators under "language.credits": the About page lists them.
@@ -13,11 +17,17 @@
 declare(strict_types=1);
 
 return [
-    // --- Languages ---
+    /*****************
+     * EN: LANGUAGES *
+     *****************/
+
     'language.en' => 'English',
     'language.credits' => 'Written by the phpChess team.',
 
-    // --- Error answers (Kernel, templates/error.php, A231) ---
+    /***************************************************
+     * EN: ERROR ANSWERS (KERNEL, TEMPLATES/ERROR.PHP) *
+     ***************************************************/
+
     'error.title' => 'Error {status}',
     'error.page_title' => 'Error {status} - phpChess',
     'error.back' => 'Back to the start page',
@@ -32,7 +42,10 @@ return [
     'error.teachers_only' => 'This page is for teachers only.',
     'error.admins_only' => 'This page is for admins only.',
 
-    // --- The unsafe-state warnings (UnsafeStateCheck, INS-07, A231) ---
+    /****************************************************
+     * EN: THE UNSAFE-STATE WARNINGS (UNSAFESTATECHECK) *
+     ****************************************************/
+
     'admin.warning.folders_reachable' => 'The private folders (config, storage) may be reachable from the web. Check that the .htaccess files were uploaded.',
     'admin.warning.installer_present' => 'The installer files are still on the server. Delete the folders src/Install and templates/install with your FTP program.',
     'admin.warning.config_writable' => 'The file config/config.php can be changed by the web server. Make it read-only (644 or 444).',
@@ -42,7 +55,10 @@ return [
     'admin.warning.jobs_silent' => 'Background jobs have not run for more than 24 hours. Set up a cron job, or keep pseudo-cron switched on.',
     'admin.warning.updates_waiting' => 'A new version is uploaded and its database updates are waiting.',
 
-    // --- Words shared by many buttons (A231, A233): one key each, reused everywhere ---
+    /*********************************************************************
+     * EN: WORDS SHARED BY MANY BUTTONS: ONE KEY EACH, REUSED EVERYWHERE *
+     *********************************************************************/
+
     'common.yes' => 'Yes',
     'common.no' => 'No',
     'common.save' => 'Save',
@@ -51,7 +67,10 @@ return [
     'common.delete' => 'Delete',
     'common.remove' => 'Remove',
 
-    // --- Layout ---
+    /**************
+     * EN: LAYOUT *
+     **************/
+
     'layout.skip_to_content' => 'Skip to the content',
     'layout.menu' => 'Main menu',
     'layout.confirm_question' => '{action}?',
@@ -62,7 +81,10 @@ return [
     'layout.admin' => 'Admin',
     'layout.footer' => 'Powered by phpChess',
 
-    // --- Start page ---
+    /******************
+     * EN: START PAGE *
+     ******************/
+
     'home.title' => 'Welcome',
     'home.heading' => 'Chess, at your own pace',
     'home.welcome_visitor' => 'Play correspondence and timed games with your club, your class or your friends.',
@@ -75,7 +97,10 @@ return [
     'home.page_of' => 'Page {page} of {count}',
     'home.version' => 'phpChess {version}',
 
-    // --- Shared account texts ---
+    /****************************
+     * EN: SHARED ACCOUNT TEXTS *
+     ****************************/
+
     'account.username' => 'User name',
     'account.email' => 'Email',
     'account.password' => 'Password',
@@ -90,7 +115,10 @@ return [
     'account.too_many_tries' => 'Too many tries. Please wait an hour and try again.',
     'account.not_found' => 'This account does not exist.',
 
-    // --- Registration (ID-01) ---
+    /********************
+     * EN: REGISTRATION *
+     ********************/
+
     'register.title' => 'Register',
     'register.button' => 'Create my account',
     'register.have_account' => 'Already have an account? Log in.',
@@ -101,7 +129,10 @@ return [
     'register.done_check_email' => 'Almost done: we sent you an email. Open the link in it to confirm your address.',
     'register.done_wait_for_approval' => 'Thank you. An admin will check your registration; you can log in once it is approved.',
 
-    // --- Email verification (ID-02) ---
+    /**************************
+     * EN: EMAIL VERIFICATION *
+     **************************/
+
     'verify.title' => 'Confirm your email address',
     'verify.explain' => 'Press the button to confirm that this email address is yours.',
     'verify.button' => 'Confirm my email address',
@@ -111,7 +142,10 @@ return [
     'verify.send_again' => 'Send the confirmation link again',
     'verify.sent_again' => 'If the account is waiting for confirmation, a new link is on its way.',
 
-    // --- Login (ID-04, ID-05) ---
+    /*************
+     * EN: LOGIN *
+     *************/
+
     'login.title' => 'Log in',
     'login.name_or_email' => 'User name or email',
     'login.remember_me' => 'Keep me logged in on this device',
@@ -126,7 +160,10 @@ return [
     'login.waiting_for_approval' => 'An admin has not approved your registration yet.',
     'logout.done' => 'You are logged out.',
 
-    // --- Password reset (ID-06) ---
+    /**********************
+     * EN: PASSWORD RESET *
+     **********************/
+
     'forgot.title' => 'Forgot your password?',
     'forgot.explain' => 'Enter the email address of your account. We will send you a link to set a new password.',
     'forgot.button' => 'Send the link',
@@ -136,7 +173,10 @@ return [
     'reset.link_invalid' => 'This link is not valid any more. Please ask for a new one.',
     'reset.done' => 'Your new password is saved. Please log in.',
 
-    // --- Preferences and password (ID-13) ---
+    /********************************
+     * EN: PREFERENCES AND PASSWORD *
+     ********************************/
+
     'preferences.title' => 'My preferences',
     'preferences.language' => 'Language',
     'preferences.colour_scheme' => 'Light or dark',
@@ -159,7 +199,10 @@ return [
     'password.old_wrong' => 'Your old password is wrong. Please try again.',
     'password.changed' => 'Your password is changed. Other devices must log in again.',
 
-    // --- Account states and roles (ID-07, ID-08) ---
+    /********************************
+     * EN: ACCOUNT STATES AND ROLES *
+     ********************************/
+
     'state.pending' => 'Waiting',
     'state.active' => 'Active',
     'state.disabled' => 'Disabled',
@@ -169,7 +212,10 @@ return [
     'role.student' => 'Student',
     'role.player' => 'Player',
 
-    // --- Emails ---
+    /**************
+     * EN: EMAILS *
+     **************/
+
     'email.verify.subject' => 'Confirm your email address for {site}',
     'email.verify.text' => "Hello {name},\n\nplease confirm your email address for {site} by opening this link:\n\n{link}\n\nThe link works for two days. If you did not register, you can ignore this email.",
     'email.reset.subject' => 'A new password for {site}',
@@ -177,14 +223,20 @@ return [
     'email.slow.subject' => '{site}: the database is getting slow',
     'email.slow.text' => "Hello {name},\n\nThe daily check found a typical read taking {slowest} ms; the limit is {cutoff} ms.\nWriting an archive of old games and messages to a file, and keeping it on your computer, will make the site fast again. Nothing is lost: the file can be read back in.\n\nOpen the archive page: {link}\n",
 
-    // --- Admin: shared ---
+    /*********************
+     * EN: ADMIN: SHARED *
+     *********************/
+
     'admin.updates.run' => 'Run updates now',
     'admin.updates.done' => 'The database updates are done.',
     'admin.updates.failed' => 'A database update failed; nothing after it was changed. Press Run updates now again in a minute; if it fails again, the audit log has the details.',
     'admin.saved' => 'Saved.',
     'admin.banner.title' => 'Things to fix',
 
-    // --- Admin: start page and confirmation (ID-08, INS-06) ---
+    /******************************************
+     * EN: ADMIN: START PAGE AND CONFIRMATION *
+     ******************************************/
+
     'admin.dashboard.title' => 'Admin',
     'admin.menu.people' => 'People',
     'admin.menu.play' => 'Play',
@@ -197,7 +249,10 @@ return [
     'admin.confirm.button' => 'Confirm',
     'admin.confirm.wrong' => 'The password is wrong.',
 
-    // --- Admin: users (ADM-01) ---
+    /********************
+     * EN: ADMIN: USERS *
+     ********************/
+
     'admin.users.title' => 'Users',
     'admin.users.search' => 'Name or email',
     'admin.users.state' => 'State',
@@ -214,7 +269,10 @@ return [
     'admin.users.not_found' => 'This account or value does not exist.',
     'admin.users.keep_one_admin' => 'Not possible: you can\'t block or demote yourself, and the last active admin must stay.',
 
-    // --- Admin: settings (ADM-02, ID-03) ---
+    /***********************
+     * EN: ADMIN: SETTINGS *
+     ***********************/
+
     'admin.settings.title' => 'Settings',
     'admin.settings.site_name' => 'Site name',
     'admin.settings.language' => 'Language for visitors',
@@ -222,7 +280,10 @@ return [
     'admin.settings.approval_required' => 'New registrations need my approval',
     'admin.settings.name_rules' => 'The site name needs 1 to 60 characters.',
 
-    // --- Admin: mail (ADM-02) ---
+    /*******************
+     * EN: ADMIN: MAIL *
+     *******************/
+
     'admin.mail.title' => 'Mail',
     'admin.mail.explain' => 'phpChess sends confirmation links and password resets by email. Without a mail server, emails are written to the file storage/logs/mail.log.',
     'admin.mail.transport' => 'How to send',
@@ -247,7 +308,10 @@ return [
     'admin.mail.test_logged' => 'The test email was written to storage/logs/mail.log.',
     'admin.mail.test_failed' => 'The test email could not be sent.',
 
-    // --- Admin: feature switches (SCH-01) ---
+    /*******************************
+     * EN: ADMIN: FEATURE SWITCHES *
+     *******************************/
+
     'admin.switches.title' => 'Feature switches',
     'admin.switches.explain' => 'A switched-off feature disappears completely: its pages and its API answer "not found".',
     'switch.public_registration.label' => 'Public registration',
@@ -273,16 +337,25 @@ return [
     'switch.ladder.label' => 'Ladder',
     'switch.ladder.explain' => 'The learning ladder under Learn: 20 chapters from 0 to 2000 with lessons, puzzles and a final game. On by default.',
 
-    // --- Admin: audit log (ADM-03) ---
+    /************************
+     * EN: ADMIN: AUDIT LOG *
+     ************************/
+
     'admin.audit.title' => 'Audit log',
     'admin.audit.none' => 'No admin actions yet.',
-    // --- Menu (Play-1) ---
+    /************
+     * EN: MENU *
+     ************/
+
     'layout.play' => 'Play',
     'layout.my_games' => 'My games',
     'layout.notices' => 'Notices',
     'layout.unread' => '{count} unread',
 
-    // --- Registration: self-rating (A30) ---
+    /*********************************
+     * EN: REGISTRATION: SELF-RATING *
+     *********************************/
+
     'register.strength' => 'How strong do you play?',
     'register.strength_hint' => 'This sets your first rating. It changes with every rated game.',
     'register.strength.unknown' => 'I don\'t know',
@@ -292,7 +365,7 @@ return [
     'register.strength.strong_club' => 'Strong club player',
     'register.strength.expert' => 'Expert',
 
-    // Strength test (Tutor-1)
+    // Strength test
     'strength_test.title' => 'Find your strength',
     'strength_test.find_strength' => 'Find your strength',
     'strength_test.intro' => '10 short puzzles. Find the best move for the side to move. There is no clock. The result sets your first rating.',
@@ -310,7 +383,10 @@ return [
     'strength_test.too_soon' => 'You can take the test once every 30 days.',
     'strength_test.lost' => 'The test was interrupted. Please start it again.',
 
-    // --- Preferences: move emails (A34) ---
+    /********************************
+     * EN: PREFERENCES: MOVE EMAILS *
+     ********************************/
+
     'preferences.move_email' => 'Emails about moves and challenges',
     'preferences.computer_delay' => 'How long computer players wait before moving',
     'computer_delay.none' => 'Move at once',
@@ -322,7 +398,10 @@ return [
     'move_email.digest' => 'Once a day',
     'move_email.off' => 'Never',
 
-    // --- The Play page (G-05, G-20, G-21) ---
+    /*********************
+     * EN: THE PLAY PAGE *
+     *********************/
+
     'play.title' => 'Play',
     'play.button' => 'Play',
     'play.button_hint' => 'Starts a game with someone who is waiting, or waits for an opponent.',
@@ -332,7 +411,10 @@ return [
     'play.no_games' => 'No games running.',
     'play.challenges' => 'Challenges',
     'play.no_challenges' => 'No challenges waiting.',
-    // --- The Play page and the new game pop-up (Look-1, A69, A70, A83) ---
+    /*********************************************
+     * EN: THE PLAY PAGE AND THE NEW GAME POP-UP *
+     *********************************************/
+
     'play.received_challenges' => 'Challenges for you',
     'tile.name_vs' => '{name} vs',
     'tile.vs_name' => 'vs {name}',
@@ -416,7 +498,10 @@ return [
     'challenge.days_out_of_range' => 'Choose 1 to {max} days per move.',
     'challenge.fen_not_allowed' => 'Own start positions are switched off on this site.',
 
-    // --- Invite links (G-21) ---
+    /********************
+     * EN: INVITE LINKS *
+     ********************/
+
     'invite.title' => 'Invite to a game',
     'invite.explain' => 'Share this link or let someone scan the QR code. The first person to accept plays you. The link works once, until {time}.',
     'invite.link' => 'Link',
@@ -427,7 +512,10 @@ return [
     'invite.own' => 'This is your own invite. Send the link to the person you want to play.',
     'invite.not_valid' => 'This invite link is not valid any more: it was used, it expired, or it was taken back.',
 
-    // --- Games (G-04, G-09 to G-11, G-13, G-22, A36) ---
+    /*************
+     * EN: GAMES *
+     *************/
+
     'games.title' => 'My games',
     'games.running' => 'Running',
     'games.archive' => 'Finished games',
@@ -485,7 +573,10 @@ return [
     'game.go_to_rematch' => 'Go to the rematch',
     'game.download_pgn' => 'Download PGN',
 
-    // --- How games end (G-03) ---
+    /*********************
+     * EN: HOW GAMES END *
+     *********************/
+
     'end_reason.checkmate' => 'checkmate',
     'end_reason.stalemate' => 'stalemate',
     'end_reason.insufficient_material' => 'neither side can mate',
@@ -504,7 +595,10 @@ return [
     'result.draw' => 'Draw',
     'result.aborted' => 'Aborted',
 
-    // --- Refusals (G-02, G-09) ---
+    /****************
+     * EN: REFUSALS *
+     ****************/
+
     'play.game_not_found' => 'This game does not exist.',
     'play.not_your_game' => 'This is not your game.',
     'play.not_your_turn' => 'It is not your turn.',
@@ -524,7 +618,10 @@ return [
     'play.fen_game_over' => 'In this start position the game would already be over.',
     'play.result_invalid' => 'Not a valid result.',
 
-    // --- Timed play (Play-2, A46) ---
+    /******************
+     * EN: TIMED PLAY *
+     ******************/
+
     'play.pace' => 'Pace',
     'play.pace_correspondence' => 'Correspondence (days per move)',
     'play.pace_timed' => '{control} (minutes + seconds per move)',
@@ -546,7 +643,10 @@ return [
     'game.decline_pace' => 'Keep the pace',
     'game.withdraw_pace' => 'Withdraw',
 
-    // --- The rules page (A46) ---
+    /**********************
+     * EN: THE RULES PAGE *
+     **********************/
+
     'rules.link' => 'Rules of this site',
     'rules.title' => 'Rules of this site',
     'rules.intro' => 'These rules come from the settings of this site and change when the admin changes them.',
@@ -572,7 +672,10 @@ return [
     'rules.abort.ask_admin' => 'Only an admin can abort a game; ask before the first move.',
     'rules.automatic_draws' => 'Stalemate, the same position three times, 50 moves without a capture or pawn move, and positions where neither side can mate are drawn automatically: nobody has to claim.',
 
-    // --- Ratings (R-01 to R-04, A30) ---
+    /***************
+     * EN: RATINGS *
+     ***************/
+
     'rating.newbie' => 'new',
     'ratings.title' => 'Ratings',
     'ratings.speed.correspondence' => 'Correspondence',
@@ -589,7 +692,10 @@ return [
     'ratings.game' => 'Game',
     'ratings.no_history' => 'No rated games yet.',
 
-    // --- Notices (N-01, N-02) ---
+    /***************
+     * EN: NOTICES *
+     ***************/
+
     'notices.title' => 'Notices',
     'notices.none' => 'No notices.',
     'notices.mark_all_read' => 'Mark all as read',
@@ -603,7 +709,10 @@ return [
     'email.notices.subject' => '{site}: {count} new',
     'email.notices.text' => "Hello {name},\n\nthis is waiting for you on {site}:\n\n{list}\n\nYou can choose how often these emails come in your preferences:\n{settings}",
 
-    // --- Vacation (G-08, A29) ---
+    /****************
+     * EN: VACATION *
+     ****************/
+
     'vacation.title' => 'Vacation',
     'vacation.explain' => 'On vacation days, the clocks of all your correspondence games stop. You have {days} days a year, taken as whole days.',
     'vacation.days_left' => '{days} vacation days left this year.',
@@ -618,7 +727,10 @@ return [
     'vacation.in_the_past' => 'Vacation can start today at the earliest.',
     'vacation.too_many_days' => 'That is more than {max} vacation days in a year.',
 
-    // --- Admin: games and play settings (ADM-04, A28 to A37) ---
+    /**************************************
+     * EN: ADMIN: GAMES AND PLAY SETTINGS *
+     **************************************/
+
     'admin.games.title' => 'Games',
     'admin.games.result' => 'Result',
     'admin.games.reason' => 'Reason',
@@ -664,11 +776,17 @@ return [
     'admin.play.timed_hint' => 'Each poll is one short request. Faster polling shows moves sooner but costs the server more; see docs/proofs/play-2-load-test.md for the measured cost.',
     'admin.play.rules_link' => 'See the rules page players read',
 
-    // --- Club-1: what the server supports (ServerSupport) ---
+    /************************************************
+     * EN: WHAT THE SERVER SUPPORTS (SERVERSUPPORT) *
+     ************************************************/
+
     'admin.switches.needs.images' => 'Not available on this server: picture uploads need PHP\'s GD extension. Ask your host to switch it on; until then the bundled avatars are offered.',
     'admin.switches.needs.push' => 'Not available on this server: push needs PHP\'s openssl, curl and mbstring extensions. Ask your host; until then members get email.',
 
-    // --- Club-1: start page dashboard (A44) and menu ---
+    /*************************************
+     * EN: START PAGE DASHBOARD AND MENU *
+     *************************************/
+
     'layout.messages' => 'Messages',
     'layout.players' => 'Players',
     'layout.rules' => 'Rules',
@@ -689,7 +807,10 @@ return [
     'game.move_queued' => 'No connection: your move is saved on this device and is sent when the connection returns.',
     'page.not_found' => 'There is nothing at this address.',
 
-    // --- Club-1: content (C-06 to C-09) ---
+    /***************
+     * EN: CONTENT *
+     ***************/
+
     'content.news' => 'News',
     'content.all_news' => 'All news',
     'content.news_empty' => 'No news yet.',
@@ -701,7 +822,10 @@ return [
     'content.tip_of_the_day' => 'Tip of the day',
     'content.server_message' => 'Message from the site',
 
-    // --- Club-1: players, profiles, avatars (C-01 to C-03, C-10) ---
+    /**********************************
+     * EN: PLAYERS, PROFILES, AVATARS *
+     **********************************/
+
     'players.title' => 'Players',
     'players.buddies' => 'My buddies',
     'players.no_buddies' => 'No buddies yet. Open a player\'s profile and tap "Add to my buddies".',
@@ -733,7 +857,10 @@ return [
     'avatar.not_a_picture' => 'This file is not a JPEG, PNG, GIF or WebP picture.',
     'avatar.bad_size' => 'The picture must be at most {max} pixels wide and high.',
 
-    // --- Club-1: messages (C-04) and game chat (G-12) ---
+    /******************************
+     * EN: MESSAGES AND GAME CHAT *
+     ******************************/
+
     'messages.title' => 'Messages',
     'messages.with' => 'Messages with {name}',
     'messages.none' => 'No messages yet.',
@@ -763,7 +890,10 @@ return [
     'chat.phrase.think' => 'Let me think…',
     'chat.phrase.bye' => 'Bye!',
 
-    // --- Club-1: my data, devices, notifications (ID-10, ID-11, N-03, N-04) ---
+    /***************************************
+     * EN: MY DATA, DEVICES, NOTIFICATIONS *
+     ***************************************/
+
     'own_data.title' => 'My data',
     'own_data.export_title' => 'Download my data',
     'own_data.export_explain' => 'One file with everything this site stores about you: your account, settings, profile, games, messages and more.',
@@ -819,7 +949,10 @@ return [
     'offline.explain' => 'You are offline, and this page was not saved on this device. Pages you opened before can still be read.',
     'offline.start_page' => 'Start page',
 
-    // --- Club-1: school mode (SCH-02 to SCH-06) ---
+    /*******************
+     * EN: SCHOOL MODE *
+     *******************/
+
     'school.title' => 'School',
     'school.no_classes' => 'No classes yet.',
     'school.member_count' => '{count} members',
@@ -867,7 +1000,10 @@ return [
     'school.card_login_button' => 'Log in',
     'school.card_not_valid' => 'This login card no longer works. Ask your teacher for a new one.',
 
-    // --- Club-1: admin pages (ADM-05, ADM-07, A42 to A44) ---
+    /*******************
+     * EN: ADMIN PAGES *
+     *******************/
+
     'admin.content.title' => 'Content',
     'admin.content.explain' => 'Plain text; an empty line starts a new paragraph.',
     'admin.content.kind.news' => 'News (start page)',
@@ -956,7 +1092,10 @@ return [
     'archive.write_first' => 'Write and download the archive file for this date first.',
     'archive.not_an_archive' => 'This is not a phpChess archive file.',
 
-    // --- Playing the computer (Engine-1: CP-03, CP-06) ---
+    /****************************
+     * EN: PLAYING THE COMPUTER *
+     ****************************/
+
     'computer.title' => 'Play the computer',
     'computer.intro' => 'Pick an opponent. Games against the computer are never rated and have no clock; the computer thinks on your own device.',
     'computer.link' => 'Play the computer',
@@ -983,7 +1122,10 @@ return [
     'computer.engine_failed' => 'The computer could not decide a move. Reload the page to try again.',
     'computer.no_draws' => 'The computer does not take draw offers or rematches; resign or play on.',
 
-    // --- Admin: the engine page (CP-07) ---
+    /******************************
+     * EN: ADMIN: THE ENGINE PAGE *
+     ******************************/
+
     'admin.engine.title' => 'Computer engine',
     'admin.engine.active' => 'Active engine',
     'admin.engine.name' => 'Name',
@@ -1004,7 +1146,10 @@ return [
     'admin.engine.not_calibrated' => 'Not calibrated yet.',
     'admin.engine.calibration' => 'Calibration of {date}: {games} games.',
 
-    // --- Learn: puzzles, study games, Lichess TV (Lichess-1) ---
+    /***********************************************
+     * EN: LEARN: PUZZLES, STUDY GAMES, LICHESS TV *
+     ***********************************************/
+
     'admin.switches.needs.outside' => 'Not available on this server: Lichess needs PHP\'s curl extension. Ask your host; the bundled puzzles and uploaded study games still work.',
     'admin.switches.needs.lichess_test' => 'Run "Test connection" on the Lichess page first. The switch can be turned on once the test has passed.',
     'layout.learn' => 'Learn',
@@ -1245,7 +1390,10 @@ return [
     'admin.lichess.count' => 'How many games',
     'admin.lichess.imported' => '{added} games added, {rejected} left out by the safety check.',
 
-    // --- Tournaments (Tour-1: T-01 to T-08, ADM-06; A97 to A110) ---
+    /*******************
+     * EN: TOURNAMENTS *
+     *******************/
+
     'layout.tournaments' => 'Tournaments',
     'end_reason.round_deadline' => 'decided at the round deadline',
     'end_reason.round_deadline_no_moves' => 'nobody moved before the round deadline',
@@ -1531,7 +1679,7 @@ return [
     'tournament.log.season_created' => 'New season',
     'tournament.log.next_season' => 'Next season made',
 
-    // Tie-breaks (A101): the long name, and the short column title
+    // Tie-breaks: the long name, and the short column title
     'tie_break.buchholz_cut1' => 'Buchholz without the weakest opponent',
     'tie_break.buchholz' => 'Buchholz: the points of all opponents',
     'tie_break.sonneborn_berger' => 'Sonneborn-Berger: points of beaten opponents, half of drawn ones',
@@ -1545,7 +1693,7 @@ return [
     'tie_break_short.wins' => 'Wins',
     'tie_break_short.koya' => 'Koya',
 
-    // The League (A103)
+    // The League
     'league.editor_title' => 'Divisions',
     'league.editor_title_of' => 'Divisions: {name}',
     'league.division_number' => 'Division {division}',
@@ -1573,7 +1721,7 @@ return [
     'league.one_division_needed' => 'A League needs at least one division.',
     'league.placement_invalid' => 'That placement does not match the players. Please reload the page.',
 
-    // Admin (ADM-06)
+    // Admin
     'admin.tournaments.title' => 'Tournaments',
     'admin.tournaments.disputes' => 'Open disputes',
     'admin.tournaments.all' => 'All tournaments',
@@ -1581,7 +1729,10 @@ return [
     'admin.tournaments.organisers_hint' => 'Admins may always organise. Add members who may create tournaments too.',
     'admin.tournaments.organiser_add' => 'May organise',
 
-    // --- Tournament calendar, rule options, check-in and player query (A113 to A117) ---
+    /********************************************************************
+     * EN: TOURNAMENT CALENDAR, RULE OPTIONS, CHECK-IN AND PLAYER QUERY *
+     ********************************************************************/
+
     'tournament.view.calendar' => 'Calendar',
     'tournament.calendar' => 'Calendar',
     'tournament.round' => 'Round',
@@ -1652,7 +1803,10 @@ return [
     'notice.tournament_starts_soon' => 'One of your tournaments starts in an hour',
     'notice.tournament_round_paired' => 'A new round is paired in one of your tournaments',
     'notice.tournament_deadline_soon' => 'A tournament round ends in 24 hours',
-    // --- Study board (Tutor-2, A129-A136) ---
+    /*******************
+     * EN: STUDY BOARD *
+     *******************/
+
     'study_board.title' => 'Study board',
     'study_board.intro' => 'Analyse games with side lines, symbols, arrows and comments. Your boards are private unless you share them.',
     'study_board.new' => 'New board',
@@ -1737,7 +1891,7 @@ return [
     'admin.lichess.creators_admins' => 'Admins only (teaching mode off)',
     'admin.lichess.review_daily_limit' => 'New game analyses per member per day (0 = no limit)',
 
-    // Game analysis and review (Tutor-3, A137-A143). Facts, never grades (A128).
+    // Game analysis and review. Facts, never grades.
     'review.title' => 'Game review',
     'review.analysis_heading' => 'Game analysis',
     'review.start_review' => 'Review my game',
@@ -1792,7 +1946,7 @@ return [
     'review.pattern.development' => 'development',
     'review.pattern.king_walk' => 'active king',
 
-    // The deeper analysis (Tutor-4, A151-A156): why, plain facts, pressure, the balance.
+    // The deeper analysis: why, plain facts, pressure, the balance.
     'review.why.loses' => 'After {move}, {reply} wins the {piece} ({change}).',
     'review.why.allows_mate' => 'After {move}, the line {line} ends in mate.',
     'review.why.better_mates' => '{move} was possible here, with mate after {line}.',
@@ -1834,7 +1988,10 @@ return [
     'review.balance.white_mates' => 'White can force mate.',
     'review.balance.black_mates' => 'Black can force mate.',
 
-    // --- The admin work list (Admin-1, A170-A177) ---
+    /***************************
+     * EN: THE ADMIN WORK LIST *
+     ***************************/
+
     'worklist.explain' => 'What waits for you, area by area. A number shows how many things wait; grey lines only inform. Click a line to go where it is done.',
     'worklist.nothing' => 'Nothing here.',
     'worklist.area.safety' => 'Is the server safe',
@@ -1879,7 +2036,7 @@ return [
     'admin.guide.faq' => 'FAQ',
     'admin.guide.good_practice' => 'Good practice',
     'admin.guide.manual' => 'Admin manual',
-    // The guide's own text (A173, A231). `x` is code, **x** bold, [label](/path) a link inside the site (partials/rich_text).
+    // The guide's own text. `x` is code, **x** bold, [label](/path) a link inside the site (partials/rich_text).
     'admin.guide.manual.work_list' => 'The work list',
     'admin.guide.manual.work_list.1' => 'The admin start page lists everything that waits for you, by area: safety, backups, errors, messages, tasks, reminders, speed, playing and this guide. A number next to an area tells how many things wait. Grey lines only inform. Click a line to go where the work is done.',
     'admin.guide.manual.backups' => 'Backups and restoring',
@@ -2040,7 +2197,10 @@ return [
     'archived_games.start_position' => 'Started from the position',
     'archived_games.back' => 'Back to the archived games',
 
-    // --- The review screen and the tutor (Tutor-5, A179-A183) ---
+    /***************************************
+     * EN: THE REVIEW SCREEN AND THE TUTOR *
+     ***************************************/
+
     'review.screen_title' => 'Game review',
     'review.tutor' => 'Your tutor',
     'review.moment_first' => 'First moment',
@@ -2073,7 +2233,10 @@ return [
     'tutor.site_default' => 'The site\'s tutor',
     'tutor.save' => 'Save the tutor',
     'tutor.saved' => 'Your tutor is saved.',
-    // --- The ladder (Tutor-9, A185-A190) ---
+    /******************
+     * EN: THE LADDER *
+     ******************/
+
     'ladder.title' => 'Ladder',
     'ladder.intro' => 'Climb from 0 to 2000, one chapter at a time: lessons, puzzles, tutor games and a final game. Your path is your own.',
     'ladder.map_label' => 'The ladder map, chapter {chapter}',
@@ -2119,7 +2282,10 @@ return [
     'ladder.chapter_details' => 'Chapter details: what is done, the final game',
     'ladder.finished' => 'Finished',
 
-    // --- Tutor games (Tutor-10, A188, A197-A204): positive, facts never grades (A128) ---
+    /*************************************************
+     * EN: TUTOR GAMES: POSITIVE, FACTS NEVER GRADES *
+     *************************************************/
+
     'ladder.tutor_intro' => 'Play the tutor. It plays to teach: it keeps the game even, leaves you chances on this chapter\'s theme, and talks you through it. Each game ends with your review.',
     'ladder.tutor_play' => 'Play tutor game {number}',
     'ladder.tutor_counts' => 'A tutor game counts once it is finished and you have read its review.',
@@ -2155,23 +2321,35 @@ return [
     'tutor.question_right' => 'Yes: {principle}.',
     'tutor.question_again' => 'Look again: {hint}',
 
-    // --- The move list preference (A219) ---
+    /********************************
+     * EN: THE MOVE LIST PREFERENCE *
+     ********************************/
+
     'preferences.move_list' => 'Move list beside the board',
     'move_list.auto' => 'On wide screens, not on a phone',
     'move_list.show' => 'Always',
     'move_list.hide' => 'Never',
 
-    // --- Where the review's tutor sits (A223) ---
+    /*************************************
+     * EN: WHERE THE REVIEW'S TUTOR SITS *
+     *************************************/
+
     'preferences.review_tutor' => 'The tutor in a game review',
     'review_tutor.above' => 'Above the board',
     'review_tutor.below' => 'Below the board',
 
-    // --- The move speed (A229) and the computer mark (A227) ---
+    /********************************************
+     * EN: THE MOVE SPEED AND THE COMPUTER MARK *
+     ********************************************/
+
     'preferences.move_speed' => 'Move speed',
     'preferences.move_speed_hint' => 'Time between moves that play by themselves: replays, lines in a review, the reply in puzzles.',
     'game.computer_player' => 'computer',
 
-    // --- The end card (A217): every activity ends on a positive note, facts never grades (A128) ---
+    /********************************************************************************
+     * EN: THE END CARD: EVERY ACTIVITY ENDS ON A POSITIVE NOTE, FACTS NEVER GRADES *
+     ********************************************************************************/
+
     'end.win' => 'You won!',
     'end.win_line' => 'You played {moves} moves and made them count. Let\'s see what decided it.',
     'end.draw' => 'A draw: well held!',
@@ -2196,7 +2374,10 @@ return [
     'end.again' => 'Play a game',
     'end.play_more' => 'Back to the ladder',
 
-    // --- The principles the tutor asks about (A214): a name, a hint (without the answer), why ---
+    /*************************************************************************************
+     * EN: THE PRINCIPLES THE TUTOR ASKS ABOUT: A NAME, A HINT (WITHOUT THE ANSWER), WHY *
+     *************************************************************************************/
+
     'principle.protect' => 'Keep every piece protected',
     'principle.protect.hint' => 'after your move, who guards the piece on {square}?',
     'principle.protect.why' => 'After your move the piece on {square} is loose: the red arrow attacks it. The green arrow keeps everything protected.',
@@ -2294,7 +2475,10 @@ return [
     'admin.ladder.source' => 'Source',
     'admin.ladder.add' => 'Add the puzzle',
 
-    // --- Installer (INS-01 to INS-06, A231). `x` is shown as code, **x** in bold (partials/rich_text). ---
+    /***************************************************************************
+     * EN: INSTALLER. `X` IS SHOWN AS CODE, **X** IN BOLD (PARTIALS/RICH_TEXT) *
+     ***************************************************************************/
+
     'install.page_title' => '{title} - phpChess installer',
     'install.brand' => 'phpChess 6 installer',
     'install.step_counter' => 'Step {step} of 6',

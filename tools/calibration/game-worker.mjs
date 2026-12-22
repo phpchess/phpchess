@@ -1,14 +1,18 @@
+/*********************************
+ * ONE CALIBRATION WORKER THREAD *
+ *********************************/
+
 /**
  * One calibration worker thread: plays the games it is sent and reports each
  * result back (development only).
  *
- * Feature CP-05, decision A51. tools/calibrate.mjs starts one of these per
+ * tools/calibrate.mjs starts one of these per
  * processor core, so many games run at the same time. Each thread has its own
  * engine (its own GarboChess board).
  *
  * Message in:  { white: side, black: side, gameId }, where a side is an anchor
  *              { name, settings } or a computer player { name, engineBlock }
- *              (its settings for this game come from settingsForGame, A53).
+ *              (its settings for this game come from settingsForGame).
  * Message out: { white, black, gameId, result, reason, moves, choices, milliseconds }
  */
 

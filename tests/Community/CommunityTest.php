@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************************
+ * THE COMMUNITY THROUGH THE KERNEL, AS A BROWSER USES IT *
+ **********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Community;
@@ -15,18 +19,17 @@ use PhpChess\Tests\Support\Values;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The community through the Kernel, as a browser uses it (Club-1):
- * profiles, avatars and upload validation (C-01, C-02), buddies (C-03),
- * messages and the word filter (C-04, C-05), game chat (G-12), content
- * (C-06 to C-09, ADM-05), who's online (C-10), the newsletter (ADM-07)
- * and each community switch (K8).
+ * The community through the Kernel, as a browser uses it:
+ * profiles, avatars and upload validation, buddies,
+ * messages and the word filter, game chat, content, who's online, the newsletter
+ * and each community switch.
  */
 final class CommunityTest extends TestCase
 {
     private InstalledSite $site;
     private PlayParts $play;
 
-    /** @var list<string> files made by a test, removed afterwards */
+    /** @var list<string> files made by a test, removed afterwards (PHPStan strict code check) */
     private array $temporaryFiles = [];
 
     protected function setUp(): void
@@ -49,7 +52,7 @@ final class CommunityTest extends TestCase
         }
     }
 
-    // --- Profiles and buddies (C-01, C-03) ---
+    // --- Profiles and buddies ---
 
     public function testAProfileShowsTheTextAndAddsABuddy(): void
     {
@@ -87,7 +90,7 @@ final class CommunityTest extends TestCase
         self::assertStringNotContainsString('Online now', $ben->get('/players')->body);
     }
 
-    // --- Avatars and upload validation (C-02) ---
+    // --- Avatars and upload validation ---
 
     public function testABundledAvatarCanBeChosen(): void
     {
@@ -170,7 +173,7 @@ final class CommunityTest extends TestCase
         self::assertStringNotContainsString('name="picture"', $anna->get('/account/profile')->body);
     }
 
-    // --- Messages and the word filter (C-04, C-05) ---
+    // --- Messages and the word filter ---
 
     public function testAMessageArrivesFilteredAndCountsAsUnread(): void
     {
@@ -216,7 +219,7 @@ final class CommunityTest extends TestCase
         self::assertStringContainsString('This user name is not allowed here.', $response->body);
     }
 
-    // --- Game chat (G-12) ---
+    // --- Game chat ---
 
     public function testGameChatOffersPhrasesByDefaultAndFreeTextWhenChosen(): void
     {
@@ -260,7 +263,7 @@ final class CommunityTest extends TestCase
         self::assertStringNotContainsString('game-chat-title', $anna->get("/games/{$gameId}")->body);
     }
 
-    // --- Content and the newsletter (C-06 to C-09, ADM-05, ADM-07) ---
+    // --- Content and the newsletter ---
 
     public function testContentAppearsWhereItBelongs(): void
     {

@@ -1,5 +1,9 @@
+/********************************
+ * THE GAME PAGE IN THE BROWSER *
+ ********************************/
+
 /**
- * The game page in the browser (G-04, G-10, A36): the drag-and-drop board,
+ * The game page in the browser: the drag-and-drop board,
  * live moves, replay, and the planning board.
  *
  * templates/play/game.php draws the page; this script, loaded as a module,
@@ -8,12 +12,11 @@
  *   play      The real board. Moves by dragging or by tapping two squares,
  *             with the legal targets marked; a pawn reaching the last rank
  *             asks which piece it becomes. chess.js checks the move at once,
- *             then it is sent to POST /games/{id}/move and the server decides
- *             (K1); on a refusal the board goes back to the server's position.
+ *             then it is sent to POST /games/{id}/move and the server decides; on a refusal the board goes back to the server's position.
  *             While the move is on its way the board is dimmed and takes no
  *             input. The opponent's moves come in live (transport.js).
  *             In a timed game, a move made while the opponent is to move
- *             is sent as a premove (G-17): it is played the moment the
+ *             is sent as a premove: it is played the moment the
  *             opponent has moved, at no time on the clock.
  *   replay    The replay bar steps and plays through the game; the moves are
  *             a table (number | White | Black), each move clickable; tapping a
@@ -25,19 +28,22 @@
  *
  * Above the board the clock counts down to the move deadline: days and
  * hours while there is more than a day left, then hours:minutes:seconds.
- * A timed game has a clock next to each player instead (G-14): the server
+ * A timed game has a clock next to each player instead: the server
  * sends both clocks, the page counts the running one down from the moment
  * the answer arrived, and asks the server at once when it reaches zero
- * (the server decides the flag, K12).
+ * (the server decides the flag).
  *
- * No flicker (Play-5): news changes only what differs. The page is never
+ * No flicker: news changes only what differs. The page is never
  * reloaded during a game (except once when the players agree on a new pace);
  * offers and the game's end swap the server-drawn parts (news-plan.js decides,
  * GET /games/{id}/parts draws them); markers and the move input change only
  * when they differ; the board moves only on a new move; clocks change their
  * text only when the shown time changes.
  *
- * Libraries (local, A16): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
+ * Libraries (local): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
+ *
+ * Loaded in many places, among them board/news-plan.js,
+ * engine/computer-opponent.js and engine/tutor-opponent.js.
  */
 
 import {createBoard} from './board-setup.js';
@@ -51,7 +57,9 @@ import {planNews, boardShows} from './news-plan.js';
 import {showPositionFacts} from './position-facts.js';
 import {showEndCard, gameEndCard, endText, postForm} from '../end-card.js';
 
-// --- Reading what the server put on the page ---
+/*************************************************************
+ * GAME PAGE SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ *************************************************************/
 
 const page = document.getElementById('game-page');
 const basePath = page.dataset.basePath;
@@ -76,7 +84,7 @@ const MODE_REPLAY = 'replay';
 const MODE_PLANNING = 'planning';
 
 /** How long one step of replay's "play" takes, normal and fast (milliseconds). */
-const REPLAY_STEP_TIME = Number(document.body.dataset.moveSpeed || 1000);   // the move speed under Me (A229)
+const REPLAY_STEP_TIME = Number(document.body.dataset.moveSpeed || 1000);   // the move speed under Me
 const REPLAY_FAST_STEP_TIME = 300;
 
 // Every position of the game as FEN, index = ply (0 = the start).
@@ -98,14 +106,16 @@ let clockReceivedAt = performance.now();
 let askedAtZero = false;   // the running clock showed zero and the server was asked
 let opponentIdleSeconds = null;
 
-// What the board shows now, so news changes only what differs (Play-5).
+// What the board shows now, so news changes only what differs.
 let shownInput = null;     // the kind of move input: 'real', 'premove', 'planning' or 'none'
 let shownPremove = '';     // the premove whose squares are marked ('' for none)
 
-/** How long the opponent's board may be silent before "opponent disconnected" shows (A46). */
+/** How long the opponent's board may be silent before "opponent disconnected" shows. */
 const OPPONENT_GONE_SECONDS = 10;
 
-// --- Building the board ---
+/****************************************
+ * GAME PAGE SCRIPT: BUILDING THE BOARD *
+ ****************************************/
 
 function setUpBoard() {
     rebuildPositions(serverState.moves);
@@ -131,7 +141,9 @@ function rebuildPositions(moves) {
     }
 }
 
-// --- The three modes ---
+/*************************************
+ * GAME PAGE SCRIPT: THE THREE MODES *
+ *************************************/
 
 /** Shows the parts of the page that belong to a mode and hides the others. */
 function showMode(newMode) {
@@ -166,7 +178,9 @@ function showMode(newMode) {
     updateMoveInput();
 }
 
-// --- Whose turn: switching move input on and off ---
+/*****************************************************************
+ * GAME PAGE SCRIPT: WHOSE TURN: SWITCHING MOVE INPUT ON AND OFF *
+ *****************************************************************/
 
 function isViewersTurn() {
     return serverState.state === 'running'
@@ -174,7 +188,7 @@ function isViewersTurn() {
         && serverState.side_to_move === viewerColour;
 }
 
-/** True while a premove may be made: a timed game, the opponent to move (G-17). */
+/** True while a premove may be made: a timed game, the opponent to move. */
 function mayPremove() {
     return serverState.state === 'running'
         && viewerColour !== ''
@@ -184,7 +198,7 @@ function mayPremove() {
 
 /**
  * Sets the board's move input for the current mode and turn. It changes
- * the board only when the kind of input changes (Play-5): a poll that brings
+ * the board only when the kind of input changes: a poll that brings
  * no new turn leaves the input and the markers alone, so nothing flickers.
  */
 function updateMoveInput() {
@@ -214,7 +228,9 @@ function updateMoveInput() {
     showPremove();
 }
 
-// --- Moving on the board ---
+/*****************************************
+ * GAME PAGE SCRIPT: MOVING ON THE BOARD *
+ *****************************************/
 
 function handleRealInput(event) {
     const game = new Chess(positions[serverState.ply]);
@@ -222,7 +238,7 @@ function handleRealInput(event) {
 }
 
 /**
- * A move while the opponent thinks becomes a premove (G-17). It is not
+ * A move while the opponent thinks becomes a premove. It is not
  * checked here (the position will have changed by then): the server plays
  * it after the opponent's move when it is legal then, and drops it if not.
  * A pawn going to the last rank becomes a queen. The piece stays where it
@@ -266,7 +282,7 @@ async function sendPremove(uci) {
 }
 
 /**
- * Marks the squares of a waiting premove. Only a change is drawn (Play-5):
+ * Marks the squares of a waiting premove. Only a change is drawn:
  * the old premove's squares are cleared, the new one's marked.
  */
 function showPremove() {
@@ -339,7 +355,9 @@ function askForPromotion(event, game, onLegalMove) {
     });
 }
 
-// --- Sending a move to the server (K2: it decides) ---
+/***************************************************************
+ * GAME PAGE SCRIPT: SENDING A MOVE TO THE SERVER (IT DECIDES) *
+ ***************************************************************/
 
 /** Dims the board and blocks input while the server works on the move. */
 function setSending(sending) {
@@ -372,7 +390,7 @@ async function sendMove(uci) {
         applyServerState(answer);
     } catch (error) {
         setSending(false);
-        // No connection (UI-08): the move waits on this device and is sent when the connection returns.
+        // No connection: the move waits on this device and is sent when the connection returns.
         if (!navigator.onLine || error instanceof TypeError) {
             queueMove(uci);
             return;
@@ -382,7 +400,9 @@ async function sendMove(uci) {
     }
 }
 
-// --- Moves made without a connection (UI-08) ---
+/*****************************************************
+ * GAME PAGE SCRIPT: MOVES MADE WITHOUT A CONNECTION *
+ *****************************************************/
 
 const pendingMoveKey = 'phpchess-pending-move-' + serverState.id;
 
@@ -408,7 +428,9 @@ async function sendQueuedMove() {
 
 window.addEventListener('online', sendQueuedMove);
 
-// --- Taking in news from the server ---
+/****************************************************
+ * GAME PAGE SCRIPT: TAKING IN NEWS FROM THE SERVER *
+ ****************************************************/
 
 /** Adds new moves and state from the server (after our move, or from polling). */
 function applyServerState(newState) {
@@ -445,7 +467,7 @@ function applyServerState(newState) {
         drawMoveList();
     }
     // The game buttons, offers and the end of the game are drawn by the
-    // server: swap just those parts, never reload the page (Play-5).
+    // server: swap just those parts, never reload the page.
     if (plan.swapParts) {
         swapGameParts();
     }
@@ -481,7 +503,7 @@ async function swapGameParts() {
 
 /**
  * The end card of a game the viewer played, shown when it ends while the
- * page is open (A217): a win, a draw or a good effort, then the review.
+ * page is open: a win, a draw or a good effort, then the review.
  */
 function showGameEnd() {
     const outcomes = {white_won: viewerColour === 'w' ? 'win' : 'loss', black_won: viewerColour === 'b' ? 'win' : 'loss', draw: 'draw'};
@@ -499,7 +521,7 @@ function showGameEnd() {
 }
 
 /**
- * Tells other scripts on the page the game's current state (Engine-1: the
+ * Tells other scripts on the page the game's current state (the
  * computer opponent, computer-opponent.js, waits for its turn this way).
  */
 function announceState() {
@@ -516,13 +538,15 @@ async function refreshFromServer() {
     }
 }
 
-// --- Status line and move list ---
+/***********************************************
+ * GAME PAGE SCRIPT: STATUS LINE AND MOVE LIST *
+ ***********************************************/
 
 function showStatus(text) {
     setText(document.getElementById('game-status'), text);
 }
 
-/** Changes an element's text only when it is different, so nothing is redrawn for nothing (Play-5). */
+/** Changes an element's text only when it is different, so nothing is redrawn for nothing. */
 function setText(element, text) {
     if (element.textContent !== text) {
         element.textContent = text;
@@ -605,7 +629,9 @@ function moveButton(san, ply) {
     return button;
 }
 
-// --- The timed clocks next to the players (G-14) ---
+/**********************************************************
+ * GAME PAGE SCRIPT: THE TIMED CLOCKS NEXT TO THE PLAYERS *
+ **********************************************************/
 
 /** Keeps the clocks and the opponent's presence from a server answer. */
 function takeInClock(answer) {
@@ -650,7 +676,7 @@ function updatePlayerClocks() {
         setText(playerClocks[colour], formatClock(left));
         playerClocks[colour].classList.toggle('is-running', isRunning);
         playerClocks[colour].classList.toggle('is-short', left < 20000);
-        // At zero the server decides (K12): ask it now, once.
+        // At zero the server decides: ask it now, once.
         if (isRunning && left <= 0 && !askedAtZero && transport) {
             askedAtZero = true;
             transport.askNow();
@@ -658,7 +684,9 @@ function updatePlayerClocks() {
     }
 }
 
-// --- The clock above the board (correspondence) ---
+/****************************************************************
+ * GAME PAGE SCRIPT: THE CLOCK ABOVE THE BOARD (CORRESPONDENCE) *
+ ****************************************************************/
 
 /** Shows the time left until the move deadline, once a second. */
 function updateClock() {
@@ -680,15 +708,19 @@ function updateClock() {
     clock.classList.toggle('is-short', days === 0 && hours < 12);
 }
 
-// --- The board's position and the facts above it ---
+/*****************************************************************
+ * GAME PAGE SCRIPT: THE BOARD'S POSITION AND THE FACTS ABOVE IT *
+ *****************************************************************/
 
-/** Puts a position on the board and shows its material and whose turn it is (Play-10, A144). */
+/** Puts a position on the board and shows its material and whose turn it is. */
 function setBoardPosition(fen) {
     board.setPosition(fen, true);
     showPositionFacts(page, fen);
 }
 
-// --- Replay (A36) ---
+/****************************
+ * GAME PAGE SCRIPT: REPLAY *
+ ****************************/
 
 /** Shows one position of the game, in replay mode. */
 function showPly(ply) {
@@ -720,7 +752,9 @@ function stopReplayTimer() {
     }
 }
 
-// --- The buttons under the board ---
+/*************************************************
+ * GAME PAGE SCRIPT: THE BUTTONS UNDER THE BOARD *
+ *************************************************/
 
 function handleToolButton(action) {
     switch (action) {
@@ -771,14 +805,18 @@ function handleToolButton(action) {
     }
 }
 
-// --- Helpers ---
+/*****************************
+ * GAME PAGE SCRIPT: HELPERS *
+ *****************************/
 
 /** "e7e8q" as the move object chess.js expects. */
 function uciToMove(uci) {
     return {from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.length > 4 ? uci[4] : undefined};
 }
 
-// --- Starting ---
+/******************************
+ * GAME PAGE SCRIPT: STARTING *
+ ******************************/
 
 page.classList.add('has-script');   // shows the buttons that need this script
 setUpBoard();
@@ -821,13 +859,13 @@ if (serverState.state === 'running') {
 
 sendQueuedMove();
 
-// The computer opponent (Engine-1) sends its move itself and hands the server's
+// The computer opponent sends its move itself and hands the server's
 // answer here, so the board shows it like any other news.
 page.addEventListener('game-news', (event) => applyServerState(event.detail));
 
-// The tutor's panel (tutor-opponent.js, Tutor-10, A201) draws on the board and
+// The tutor's panel (tutor-opponent.js) draws on the board and
 // turns it round to show what the tutor sees. An empty list clears them.
-// The tutor's drawings (Tutor-10, A213), in the colours of A129: green good,
+// The tutor's drawings, in their colours: green good,
 // red threat, yellow alternative, blue note or idea. An item without a type
 // is an arrow; a "ring" circles a square; an "area" shades squares (the pawn's square).
 const TUTOR_ARROWS = {idea: ARROW_TYPE.info, good: ARROW_TYPE.success, threat: ARROW_TYPE.danger, alternative: ARROW_TYPE.warning};

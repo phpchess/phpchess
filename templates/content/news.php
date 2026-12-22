@@ -1,8 +1,15 @@
 <?php
+
+/**************************
+ * ALL NEWS, NEWEST FIRST *
+ **************************/
+
 /**
- * All news, newest first (C-06).
+ * All news, newest first.
  *
  * Variables: $news (list of content items: title, body, created_at), $t, $template.
+ *
+ * Shown by ContentController.
  */
 ?>
 <?php if ($news === []) : ?>

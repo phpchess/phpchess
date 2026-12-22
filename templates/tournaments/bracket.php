@@ -1,10 +1,18 @@
 <?php
+
+/***********************************
+ * THE KNOCKOUT BRACKET (TEMPLATE) *
+ ***********************************/
+
 /**
- * The knockout bracket (T-04, A100): one column per round, one box per
+ * The knockout bracket: one column per round, one box per
  * match, the winner in bold. A match still open says what it waits for
  * (a game, the second game, armageddon).
  *
  * Variables: $tournament (Tournament), $data (TournamentView::of), $viewerId (int), $t.
+ *
+ * Shown by templates/tournaments/standings.php and
+ * templates/tournaments/table.php.
  */
 
 $names = $data['names'];

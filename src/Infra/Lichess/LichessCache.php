@@ -1,5 +1,9 @@
 <?php
 
+/***************************************
+ * KEEPS LICHESS'S ANSWERS FOR A WHILE *
+ ***************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Lichess;
@@ -7,7 +11,7 @@ namespace PhpChess\Infra\Lichess;
 use Closure;
 
 /**
- * Keeps Lichess's answers for a while, so many viewers share one request (A96).
+ * Keeps Lichess's answers for a while, so many viewers share one request.
  *
  * Every answer is a file in storage/cache/lichess/, named after what was
  * asked. While the file is younger than the given seconds it is used; after
@@ -16,6 +20,8 @@ use Closure;
  *
  * How long each kind is kept is decided by the caller: live games 10
  * seconds, broadcasts 5 minutes, the daily puzzle 1 hour.
+ *
+ * Used by LearnController and LichessPagesController.
  */
 final class LichessCache
 {
@@ -24,6 +30,10 @@ final class LichessCache
         private readonly int $now,
     ) {
     }
+
+    /***************************
+     * LICHESS CACHE: REMEMBER *
+     ***************************/
 
     /**
      * The answer for $name: from the cache while it is fresh, otherwise

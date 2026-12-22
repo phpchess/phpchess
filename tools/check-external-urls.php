@@ -1,7 +1,11 @@
 <?php
 
+/*************************
+ * OUTSIDE-REQUEST CHECK *
+ *************************/
+
 /**
- * Outside-request check (contract K9, INS-10, A16).
+ * Outside-request check.
  *
  * phpChess loads every script, style, font and image from its own server.
  * This script fails (exit code 1) when a file the browser receives (public/
@@ -17,7 +21,9 @@
 
 declare(strict_types=1);
 
-// --- Settings ---
+/*********************************
+ * CHECK EXTERNAL URLS: SETTINGS *
+ *********************************/
 
 $foldersToCheck = ['public', 'templates'];
 $extensionsToCheck = ['php', 'html', 'js', 'mjs', 'css', 'svg', 'json', 'webmanifest'];
@@ -33,11 +39,15 @@ $requestPatterns = [
     'XMLHttpRequest open'   => '/\.open\s*\(\s*["\'][A-Z]+["\']\s*,\s*["\']\s*(https?:)?\/\//i',
 ];
 
-// --- Finding the files ---
+/***************************************************
+ * CHECK EXTERNAL URLS: LIST FILES WITH EXTENSIONS *
+ ***************************************************/
 
 /**
- * @param list<string> $extensions
- * @return list<string>
+ * Every file with one of these extensions.
+ *
+ * @param list<string> $extensions (PHPStan strict code check)
+ * @return list<string> (PHPStan strict code check)
  */
 function listFilesWithExtensions(string $folder, array $extensions): array
 {
@@ -57,7 +67,9 @@ function listFilesWithExtensions(string $folder, array $extensions): array
     return $files;
 }
 
-// --- Checking ---
+/*********************************
+ * CHECK EXTERNAL URLS: CHECKING *
+ *********************************/
 
 $problems = [];
 foreach ($foldersToCheck as $folder) {
@@ -72,7 +84,9 @@ foreach ($foldersToCheck as $folder) {
     }
 }
 
-// --- Result ---
+/*******************************
+ * CHECK EXTERNAL URLS: RESULT *
+ *******************************/
 
 if ($problems === []) {
     echo "Outside-request check passed: everything the browser loads is local (K9).\n";

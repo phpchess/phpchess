@@ -1,13 +1,17 @@
+/*****************************************************************
+ * HOW PEOPLE AND OUR COMPUTER PLAYERS MAKE MISTAKES, PER RATING *
+ *****************************************************************/
+
 /**
  * How people and our computer players make mistakes, per rating (development only).
  *
- * Feature CP-05, decisions A55 and A56. GarboChess at depth 5 is the one judge for both:
+ * GarboChess at depth 5 is the one judge for both:
  * for every move it measures how much worse the move is than the best move.
  * Per rating band it reports:
  *   - average loss per move (centipawns, each loss capped at 1000);
  *   - mistakes: share of moves losing 100 centipawns (1 pawn) or more;
  *   - blunders: share of moves losing 300 or more;
- *   - giveaways: share of moves that hand material over for nothing (A48).
+ *   - giveaways: share of moves that hand material over for nothing.
  * The strength table (tools/calibration/strength-table.mjs) is then tuned so
  * each computer player's numbers match the people of its rating.
  *
@@ -22,7 +26,7 @@
  *            its listed band.
  * The first 8 half-moves (the opening book) are left out for both.
  *
- * Uses every processor core but two, so the user starts it (A51).
+ * Uses every processor core but two, so the user starts it.
  *
  * Usage:
  *   node tools/human-profile.mjs --estimate          time 2 games, estimate the full run, write nothing
@@ -31,7 +35,7 @@
  *                                                    20 games per pair   -> storage/calibration/tuning-games.jsonl
  *   node tools/human-profile.mjs ours                measure our players -> storage/calibration/profile-ours.json
  *   node tools/human-profile.mjs report              compare both        -> docs/proofs/engine-1-human-profile.md
- * A tuning run (A56, A57) is: node tools/build-player-settings.mjs, then play,
+ * A tuning run is: node tools/build-player-settings.mjs, then play,
  * then ours; ours also prints each strength row's loss next to the people's.
  * play --fresh starts a new run: the earlier games are kept as tuning-games-<time>.jsonl;
  * without it, play continues a stopped run.
@@ -53,7 +57,9 @@ const resultsFolder = join(projectFolder, "storage/calibration");
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const tuningFile = join(resultsFolder, "tuning-games.jsonl");
 
-// --- The judge's rules ---
+/*******************************************
+ * HUMAN PROFILE SCRIPT: THE JUDGE'S RULES *
+ *******************************************/
 
 const JUDGE_DEPTH = 5;
 const BOOK_PLIES = 8;
@@ -139,7 +145,9 @@ function bandOf(rating) {
     return Math.floor(rating / 100) * 100;
 }
 
-// --- Reading the people's games (PGN) ---
+/**********************************************************
+ * HUMAN PROFILE SCRIPT: READING THE PEOPLE'S GAMES (PGN) *
+ **********************************************************/
 
 /** Splits a PGN file into games: { whiteElo, blackElo, sans }. */
 function readPgnGames(file) {
@@ -178,7 +186,9 @@ function peopleJobs(gamesPerBand) {
     return jobs;
 }
 
-// --- Reading our players' games ---
+/****************************************************
+ * HUMAN PROFILE SCRIPT: READING OUR PLAYERS' GAMES *
+ ****************************************************/
 
 /** The computer players, from src/Domain/Computer/computer-players.json. */
 function readPlayers() {
@@ -197,7 +207,7 @@ function gameName(player) {
  * game counts for both); in a calibration game only the computer player (its
  * opponent there is an anchor).
  * Uneven players and the Wood Pusher get no row: an Uneven player's games
- * swing above and below its row (A53), so they stay out of the row check
+ * swing above and below its row, so they stay out of the row check
  * (they are still in the report).
  */
 function ourJobs(gamesPerPlayer) {
@@ -230,7 +240,9 @@ function ourJobs(gamesPerPlayer) {
     return jobs;
 }
 
-// --- The tuning games (A56) ---
+/******************************************
+ * HUMAN PROFILE SCRIPT: THE TUNING GAMES *
+ ******************************************/
 
 /**
  * The tuning games: the computer players (not the Wood Pusher) sorted by
@@ -297,7 +309,9 @@ function playTuningGames(gamesPerPlayer, threadCount) {
     });
 }
 
-// --- Running jobs on several threads ---
+/*********************************************************
+ * HUMAN PROFILE SCRIPT: RUNNING JOBS ON SEVERAL THREADS *
+ *********************************************************/
 
 function judgeAll(jobs, threadCount) {
     return new Promise((resolve) => {
@@ -330,7 +344,9 @@ function judgeAll(jobs, threadCount) {
     });
 }
 
-// --- Summing up per band ---
+/*********************************************
+ * HUMAN PROFILE SCRIPT: SUMMING UP PER BAND *
+ *********************************************/
 
 /**
  * { group: { moves, averageLoss, mistakes, blunders, giveaways } }, shares in
@@ -364,7 +380,9 @@ function profileOf(records, groupOf = (record) => record.band) {
     return profile;
 }
 
-// --- Each strength row against the people (A57) ---
+/**************************************************************
+ * HUMAN PROFILE SCRIPT: EACH STRENGTH ROW AGAINST THE PEOPLE *
+ **************************************************************/
 
 /**
  * Prints, per strength row, our players' average loss per move next to the
@@ -393,7 +411,9 @@ function printRowCheck(records) {
     console.log(lines.join("\n"));
 }
 
-// --- Upsets in the tuning games (for information only) ---
+/***************************************************************************
+ * HUMAN PROFILE SCRIPT: UPSETS IN THE TUNING GAMES (FOR INFORMATION ONLY) *
+ ***************************************************************************/
 
 // A pair is an upset when the lower-rated player scores at least this share.
 const UPSET_SHARE = 0.7;
@@ -401,7 +421,7 @@ const UPSET_SHARE = 0.7;
 /**
  * Report lines listing the tuning pairs in which the lower-rated player scored
  * clearly better (at least 70 %). Information only: nothing is re-paired and
- * no listed rating changes (A53).
+ * no listed rating changes.
  */
 function upsetLines() {
     if (!existsSync(tuningFile)) {
@@ -434,7 +454,9 @@ function upsetLines() {
     return lines;
 }
 
-// --- The report ---
+/************************************
+ * HUMAN PROFILE SCRIPT: THE REPORT *
+ ************************************/
 
 function writeReport() {
     const read = (name) => {
@@ -470,7 +492,9 @@ function writeReport() {
     console.log(lines.join("\n"));
 }
 
-// --- Main ---
+/******************************
+ * HUMAN PROFILE SCRIPT: MAIN *
+ ******************************/
 
 if (isMainThread) {
     const threadCount = Number(option("threads", String(Math.max(1, availableParallelism() - 2))));

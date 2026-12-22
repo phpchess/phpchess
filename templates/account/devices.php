@@ -1,9 +1,16 @@
 <?php
+
+/********************************
+ * API ACCESS TOKENS PER DEVICE *
+ ********************************/
+
 /**
- * API access tokens per device (ID-10). A new token is shown once, at the top.
+ * API access tokens per device. A new token is shown once, at the top.
  *
  * Variables: $tokens (list of array{id, device_name, created_at, last_used_at}), $newToken (string, '' when none),
  * $basePath, $csrfToken, $t.
+ *
+ * Shown by DevicesController.
  */
 ?>
 <p><?= e($t->text('devices.explain')) ?></p>

@@ -1,32 +1,39 @@
 <?php
+
+/*************************************************
+ * THE ADMIN'S LICHESS AND STUDY PAGE (TEMPLATE) *
+ *************************************************/
+
 /**
- * The admin's Lichess and study page (Lichess-1: A74, A78, A80, A81, A87).
+ * The admin's Lichess and study page.
  *
  * Steps on the page, in order:
  *   1. the connection test: "external content" can only be switched on
- *      after it passed (A80);
+ *      after it passed;
  *   2. study themes: make one, see how many games each has, remove one;
  *   3. bring games in: upload a PGN file (works offline), or, while
  *      "external content" is on, one Lichess game or a Lichess player's
- *      newest games. Every game goes through the content scanner (A81);
+ *      newest games. Every game goes through the content scanner;
  *      rejected games are listed in the audit log.
- *   The link to the Lichess database helps find games to stage (A87).
- *   4. players' own games: limits and the paste switch (Lichess-2).
+ *   The link to the Lichess database helps find games to stage.
+ *   4. players' own games: limits and the paste switch.
  *
  * Variables: $themes (list of array{id: int, title: string, section: string, topic: string, games: int}),
  * $sections (array<string, list<string>>, StudyTopics::SECTIONS), $ownNameSections (list of string),
  * $lichessIsOn (bool), $testPassedAt (int, 0 = not passed), $testResult (string),
  * $proxy (ProxySettings), $content (LichessContent), $contentKinds (list of string),
- * $maxGames (int), $maxBytes (int), $maxOwnGames (int), $importsPerHour (int), $pasteIsOpen (bool), $ownGameDays (int), $boardCreators (string, StudyBoards::CREATORS), $reviewDailyLimit (int, A142),
+ * $maxGames (int), $maxBytes (int), $maxOwnGames (int), $importsPerHour (int), $pasteIsOpen (bool), $ownGameDays (int), $boardCreators (string, StudyBoards::CREATORS), $reviewDailyLimit (int),
  * $lichessDatabaseLink (string), $warnings, $currentAdminPath,
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LichessController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>
 
 <p><?= e($t->text('admin.lichess.explain')) ?></p>
 
-<?php // ===== 0. The Internet connection (A94) ===== ?>
+<?php // ===== 0. The Internet connection =====?>
 <section aria-labelledby="proxy-title">
     <h2 id="proxy-title"><?= e($t->text('admin.lichess.proxy_title')) ?></h2>
     <p class="hint"><?= e($t->text('admin.lichess.proxy_explain')) ?></p>
@@ -68,7 +75,7 @@
         <button type="submit" class="icon-button" title="<?= e($t->text('admin.lichess.test_now')) ?>" aria-label="<?= e($t->text('admin.lichess.test_now')) ?>"><?= $template->render('partials/icon', ['icon' => 'test']) ?></button>
     </form>
 
-    <?php // The switch and what it brings, in one place (A96); the switches page shows the same switch. ?>
+    <?php // The switch and what it brings, in one place; the switches page shows the same switch.?>
     <h3><?= e($t->text('admin.lichess.content_title')) ?></h3>
     <form method="post" action="<?= e($basePath) ?>/admin/lichess/content" class="form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -104,7 +111,7 @@
     <?php endif; ?>
     <form method="post" action="<?= e($basePath) ?>/admin/lichess/themes" class="form">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <?php // The Lichess sections and topics (A95); Openings and Famous games take a name. ?>
+        <?php // The Lichess sections and topics; Openings and Famous games take a name.?>
         <label>
             <?= e($t->text('admin.lichess.theme_topic')) ?>
             <select name="topic" required>
@@ -192,7 +199,7 @@
     </section>
 <?php endif; ?>
 
-<?php // ===== 4. Players' own games (Lichess-2) ===== ?>
+<?php // ===== 4. Players' own games =====?>
 <section aria-labelledby="own-settings-title">
     <h2 id="own-settings-title">4. <?= e($t->text('admin.lichess.settings_title')) ?></h2>
     <form method="post" action="<?= e($basePath) ?>/admin/lichess/settings" class="form">
@@ -201,7 +208,7 @@
         <label><?= e($t->text('admin.lichess.imports_per_hour')) ?> <input type="number" name="imports_per_hour" min="1" max="100" value="<?= e($importsPerHour) ?>" required></label>
         <label><?= e($t->text('admin.lichess.own_game_days')) ?> <input type="number" name="own_game_days" min="0" max="3650" value="<?= e($ownGameDays) ?>" required></label>
         <label class="checkbox"><input type="checkbox" name="paste_for_players" value="on"<?= $pasteIsOpen ? ' checked' : '' ?>> <?= e($t->text('admin.lichess.paste_for_players')) ?></label>
-        <?php // Who may make study boards (Tutor-2, A133). ?>
+        <?php // Who may make study boards.?>
         <label><?= e($t->text('admin.lichess.board_creators')) ?>
             <select name="board_creators">
                 <?php foreach (['all' => 'admin.lichess.creators_all', 'teachers' => 'admin.lichess.creators_teachers', 'admins' => 'admin.lichess.creators_admins'] as $creators => $textKey) : ?>
@@ -209,9 +216,9 @@
                 <?php endforeach; ?>
             </select>
         </label>
-        <?php // New game analyses per member per day (Tutor-3, A142). ?>
+        <?php // New game analyses per member per day.?>
         <label><?= e($t->text('admin.lichess.review_daily_limit')) ?> <input type="number" name="review_daily_limit" min="0" max="1000" value="<?= e($reviewDailyLimit) ?>" required></label>
-        <?php // The tutor who presents the review, and whether players may pick their own (A149, A182). ?>
+        <?php // The tutor who presents the review, and whether players may pick their own.?>
         <fieldset class="tutor-choice">
             <legend><?= e($t->text('tutor.site_choice')) ?></legend>
             <?php foreach ([1, 2, 3, 4] as $tutorNumber) : ?>

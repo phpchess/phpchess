@@ -1,5 +1,9 @@
 <?php
 
+/********************************************************************
+ * SCHOOL MODE THROUGH THE KERNEL, AS A TEACHER AND STUDENTS USE IT *
+ ********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\School;
@@ -15,7 +19,7 @@ use PhpChess\Tests\Support\TestBrowser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * School mode (SCH-02 to SCH-06) through the Kernel, as a teacher and
+ * School mode through the Kernel, as a teacher and
  * students use it: the switch, classes, students in bulk, login cards,
  * passwords, the class limit (a limited student can't reach anyone
  * outside the class) and the teacher's view of games. The last test is
@@ -44,7 +48,7 @@ final class SchoolTest extends TestCase
         }
     }
 
-    // --- The switch and who may enter (K8, K14) ---
+    // --- The switch and who may enter ---
 
     public function testSchoolPagesExistOnlyWithSchoolModeOnAndOnlyForTeachers(): void
     {
@@ -58,7 +62,7 @@ final class SchoolTest extends TestCase
         self::assertStringNotContainsString('/school"', $teacher->get('/')->body);
     }
 
-    // --- Classes, students and login cards (SCH-02 to SCH-04) ---
+    // --- Classes, students and login cards ---
 
     public function testATeacherCreatesStudentsWithoutEmailAndPrintsLoginCards(): void
     {
@@ -144,7 +148,7 @@ final class SchoolTest extends TestCase
         self::assertFalse($this->site->users()->usernameExists('Intruder'));
     }
 
-    // --- The class limit (SCH-05) ---
+    // --- The class limit ---
 
     public function testALimitedStudentCannotReachAnyoneOutsideTheClass(): void
     {
@@ -196,7 +200,7 @@ final class SchoolTest extends TestCase
         self::assertCount(1, $this->play->gameRepository()->listAll(Game::STATE_RUNNING));
     }
 
-    // --- Teacher views (SCH-06) ---
+    // --- Teacher views ---
 
     public function testATeacherSeesTheirStudentsGamesEvenWithThePlayerListOff(): void
     {
@@ -264,7 +268,7 @@ final class SchoolTest extends TestCase
     /**
      * A limited class with the students "anna" and "ben" (password PASSWORD).
      *
-     * @return array{0: int, 1: int, 2: int} class id, anna's id, ben's id
+     * @return array{0: int, 1: int, 2: int} class id, anna's id, ben's id (PHPStan strict code check)
      */
     private function classWithTwoStudents(): array
     {

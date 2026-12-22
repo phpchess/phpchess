@@ -1,9 +1,16 @@
 <?php
+
+/************************************************
+ * A PLAIN ERROR PAGE FOR REFUSALS AND FAILURES *
+ ************************************************/
+
 /**
  * A plain error page for refusals and failures (404, 405, 419, 500).
  *
  * Variables: $status (int), $message (string, already in words), $basePath (string),
- * $t (the Translator: English, lang/en.php error.*, A231).
+ * $t (the Translator: English, lang/en.php error.*).
+ *
+ * Shown in many places, among them Skin, ApiError and PageRenderer.
  */
 ?>
 <!doctype html>

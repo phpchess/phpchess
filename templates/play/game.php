@@ -1,6 +1,11 @@
 <?php
+
+/*****************
+ * THE GAME PAGE *
+ *****************/
+
 /**
- * The game page (A36, G-04, G-09, G-10, G-11, G-22), in one column so the
+ * The game page, in one column so the
  * board can be as big as the screen allows:
  *
  *   header      White (with a white queen) left, the clock in the middle,
@@ -10,7 +15,7 @@
  *               (draw offer, abort, resign)
  *   below       offers and requests, then the move list
  *   The status line, the game buttons and the offers come from
- *   play/game_parts.php, so the script can swap them without a reload (Play-5).
+ *   play/game_parts.php, so the script can swap them without a reload.
  *
  * The page has three modes, switched by game-page.js:
  *   - play:     the real board, the icon bar, the move list as a line;
@@ -25,13 +30,13 @@
  * need JavaScript. Without it the board is drawn as a table of pieces, and
  * the game buttons (draw, resign, ...) still work as plain forms.
  *
- * Icons come from partials/icon (A233).
+ * Icons come from partials/icon.
  *
- * Timed games (Play-2, A46): each player's clock stands next to their name
+ * Timed games: each player's clock stands next to their name
  * and the time control in the middle; the script counts the running clock
  * down from what the server said. While the opponent is to move, a move on
- * the board is kept as a premove (G-17). Under the offers, the players can
- * propose a new pace for the game (G-23).
+ * the board is kept as a premove. Under the offers, the players can
+ * propose a new pace for the game.
  *
  * Variables: $game (Game), $moves (list of array{ply, uci, san, fen_after}),
  * $usernames (array of id => name), $viewerId (int), $stateJson (string),
@@ -39,16 +44,18 @@
  * (array{rating: int, games_played: int, is_newbie: bool, is_provisional: bool}),
  * $boardTheme and $planningBoardTheme (string), $paceChoices (list of "5+3" / "3d"),
  * $currentPace (string), $basePath, $csrfToken, $t, $template.
- * $tournamentLine: for a tournament game (Tour-1, Tour-3), array{id, name, round},
+ * $tournamentLine: for a tournament game, array{id, name, round},
  * else null: a line under the status leads back to the tournament, so a
  * finished game stays on the board with its result and the way on.
- * $computer: when the viewer plays the computer (Engine-1), array{colour, name,
+ * $computer: when the viewer plays the computer, array{colour, name,
  * engineJson, depthCap}, else null. Then the engine runs in this page
  * (computer-opponent.js) and there are no draw offers, pace changes or rematches.
- * $tutor: for the student of a ladder tutor game (Tutor-10, A197-A204),
+ * $tutor: for the student of a ladder tutor game,
  * array{json, announce, faceUrl, chapter}, else null. Then tutor-opponent.js runs
  * instead of computer-opponent.js, and the tutor's STOP panel shows under
- * the board (A201).
+ * the board.
+ *
+ * Shown by GameController.
  */
 
 use PhpChess\Domain\Chess\Position;
@@ -67,7 +74,7 @@ $pieceSymbols = [
 /** A clock for the page before the script runs: "4:58". */
 $clockText = fn (?int $milliseconds): string => $milliseconds === null ? '' : intdiv(max(0, $milliseconds), 60000) . ':' . str_pad((string) intdiv(max(0, $milliseconds) % 60000, 1000), 2, '0', STR_PAD_LEFT);
 
-/** The note after a player's name, as A30 says: "(new)" for a newbie, "(1520?)" while provisional. */
+/** The note after a player's name, "(new)" for a newbie, "(1520?)" while provisional. */
 $ratingNote = function (array $rating) use ($t): string {
     if ($rating['is_newbie']) {
         return '(' . $t->text('rating.newbie') . ')';
@@ -76,7 +83,7 @@ $ratingNote = function (array $rating) use ($t): string {
     return '(' . $rating['rating'] . ($rating['is_provisional'] ? '?' : '') . ')';
 };
 
-// The parts that change with offers and the game's end (templates/play/game_parts.php, Play-5).
+// The parts that change with offers and the game's end (templates/play/game_parts.php).
 $partVariables = [
     'game' => $game, 'viewerId' => $viewerId, 'computer' => $computer, 'canAbort' => $canAbort,
     'abortRule' => $abortRule, 'paceChoices' => $paceChoices, 'currentPace' => $currentPace,
@@ -136,12 +143,12 @@ $partVariables = [
         </p>
     <?php endif; ?>
 
-    <?php // ===== The tutor's STOP panel above the board (Tutor-10, A201, A210): filled by tutor-opponent.js ===== ?>
+    <?php // ===== The tutor's STOP panel above the board: filled by tutor-opponent.js =====?>
     <?php if ($tutor !== null) : ?>
         <section class="tutor-panel" id="tutor-panel" aria-live="polite">
             <img class="tutor-face" id="tutor-face" src="<?= e($tutor['faceUrl']) ?>" alt="<?= e($t->text('review.tutor')) ?>" width="64" height="64">
             <div class="tutor-words">
-                <?php // STOP always in sight (A212): the letter the tutor's words are about lights up. ?>
+                <?php // STOP always in sight: the letter the tutor's words are about lights up.?>
                 <p class="stop-strip" aria-hidden="true">
                     <?php foreach (['S', 'T', 'O', 'P'] as $stopLetter) : ?>
                         <span class="stop-letter" data-stop-letter="<?= e($stopLetter) ?>"><?= e($stopLetter) ?></span>
@@ -159,7 +166,7 @@ $partVariables = [
     <!-- ===== The board ===== -->
     <h2 class="planning-title" id="planning-title" hidden></h2>
 
-    <?php // A tutor game: the balance bar left of the board, as tall as it (A210, Tutor-7). ?>
+    <?php // A tutor game: the balance bar left of the board, as tall as it.?>
     <?php if ($tutor !== null) : ?>
         <div class="tutor-board-row">
             <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
@@ -202,7 +209,7 @@ $partVariables = [
             <?= $template->render('partials/icon', ['icon' => 'download']) ?>
         </a>
 
-        <?php /* Swapped by game-page.js when offers change or the game ends (Play-5). */ ?>
+        <?php /* Swapped by game-page.js when offers change or the game ends. */ ?>
         <div class="game-buttons" id="game-buttons">
             <?= $template->render('play/game_parts', ['part' => 'buttons'] + $partVariables) ?>
         </div>

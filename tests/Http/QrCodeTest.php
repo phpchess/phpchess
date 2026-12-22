@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************
+ * TESTS THE QR CODE DRAWER FOR INVITE LINKS *
+ *********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Http;
@@ -8,7 +12,7 @@ use PhpChess\Http\QrCode;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the QR code drawer for invite links (G-21).
+ * Tests the QR code drawer for invite links.
  */
 final class QrCodeTest extends TestCase
 {

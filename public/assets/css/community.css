@@ -1,13 +1,17 @@
+/***********************
+ * THE COMMUNITY PAGES *
+ ***********************/
+
 /*
- * The Club-1 pages: the dashboard (A44), players and profiles, messages,
+ * The community pages: the dashboard, players and profiles, messages,
  * game chat, content, school pages and login cards, the server message.
  *
- * Mobile first (A18): every rule is for a phone; the wider rules come at
+ * Mobile first: every rule is for a phone; the wider rules come at
  * the end, under "min-width". Only the skin's CSS variables are used for
  * colours, so every skin works.
  */
 
-/* --- A wider page for the dashboard (A44) --- */
+/* --- A wider page for the dashboard --- */
 .page.page-wide {
     max-width: 72rem;
 }
@@ -53,7 +57,7 @@
     margin-bottom: 1rem;
 }
 
-/* --- The server message (C-07) on every page --- */
+/* --- The server message on every page --- */
 .server-message {
     display: flex;
     flex-wrap: wrap;
@@ -64,7 +68,7 @@
     background: var(--colour-page-background);
 }
 
-/* --- Tip of the day and news (C-06, C-08) --- */
+/* --- Tip of the day and news --- */
 .tip-of-the-day,
 .news {
     margin-top: 1.5rem;
@@ -85,7 +89,7 @@
     align-items: center;
 }
 
-/* --- Avatars and profiles (C-01, C-02) --- */
+/* --- Avatars and profiles --- */
 .avatar {
     border-radius: 50%;
     vertical-align: middle;
@@ -131,7 +135,7 @@
     background: var(--colour-success);
 }
 
-/* --- Messages (C-04) --- */
+/* --- Messages --- */
 .message-list {
     list-style: none;
     margin: 0 0 1rem;
@@ -169,7 +173,7 @@
     color: var(--colour-muted-text);
 }
 
-/* --- Game chat (G-12) --- */
+/* --- Game chat --- */
 .game-chat {
     margin-top: 1.5rem;
 }
@@ -209,7 +213,7 @@
     overflow-x: auto;
 }
 
-/* --- Login cards (SCH-04), made to be printed and cut out --- */
+/* --- Login cards, made to be printed and cut out --- */
 .login-cards {
     list-style: none;
     padding: 0;

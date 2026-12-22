@@ -1,5 +1,9 @@
 <?php
 
+/************************
+ * TESTS THE CSRF TOKEN *
+ ************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Kernel;
@@ -10,7 +14,7 @@ use PhpChess\Kernel\Session;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the CSRF token (contract K7): accepted from the form or the header,
+ * Tests the CSRF token: accepted from the form or the header,
  * refused when missing, wrong, or from another session.
  */
 final class CsrfTest extends TestCase

@@ -1,5 +1,9 @@
+/*************************************************
+ * WHAT A PIECE OF GAME NEWS CHANGES ON THE PAGE *
+ *************************************************/
+
 /**
- * What a piece of game news changes on the page (Play-5: no flicker).
+ * What a piece of game news changes on the page (no flicker).
  *
  * game-page.js asks this for every answer from the server, and then touches
  * only what the plan says. A poll that brings news but no move (an offer,
@@ -14,10 +18,16 @@
  *                   end changed: fetch GET /games/{id}/parts and swap the
  *                   status line, game buttons and offers
  *     gameEnded     the game was running and is over now: stop polling
- *     reloadPage    the players agreed on a new pace (G-23), which changes
+ *     reloadPage    the players agreed on a new pace, which changes
  *                   the clocks in the header: the one rare case that still
  *                   reloads the page (once, by agreement, not during play)
+ *
+ * Loaded by board/game-page.js.
  */
+
+/*******************************
+ * NEWS PLAN SCRIPT: PLAN NEWS *
+ *******************************/
 
 export function planNews(oldState, newState) {
     if (newState.unchanged) {
@@ -39,6 +49,10 @@ export function planNews(oldState, newState) {
         reloadPage: newState.time_control !== oldState.time_control,
     };
 }
+
+/*********************************
+ * NEWS PLAN SCRIPT: BOARD SHOWS *
+ *********************************/
 
 /**
  * Whether the board already shows this position (our own move, already

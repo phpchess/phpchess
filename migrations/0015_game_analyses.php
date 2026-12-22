@@ -1,17 +1,21 @@
 <?php
 
+/****************
+ * MIGRATION 15 *
+ ****************/
+
 /**
- * Migration 15: game analyses and reviews (Tutor-3, A137-A142).
+ * Migration 15: game analyses and reviews.
  *
- * game_analyses: one row per player and game, made once (A137).
+ * game_analyses: one row per player and game, made once.
  * - user_id, game_id:     the player who asked, and their finished game;
- * - created_at:           when it was asked for (the daily limit counts these, A142);
+ * - created_at:           when it was asked for (the daily limit counts these);
  * - facts:                the browser's checked facts, one per ply, as JSON (AnalysisFacts);
- * - plies_done:           how many plies have facts, so an analysis resumes after the page closes (A141);
+ * - plies_done:           how many plies have facts, so an analysis resumes after the page closes;
  * - analysis_board_id:    the study board with the analysis, once finished, or NULL;
  * - review_board_id:      the study board with the review, once made, or NULL.
  *
- * A new table only, so everything keeps working before it runs (A54).
+ * A new table only, so everything keeps working before it runs.
  */
 
 declare(strict_types=1);

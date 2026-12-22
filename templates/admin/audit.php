@@ -1,9 +1,16 @@
 <?php
+
+/****************************
+ * THE AUDIT LOG (TEMPLATE) *
+ ****************************/
+
 /**
- * The audit log (ADM-03): the newest admin actions.
+ * The audit log: the newest admin actions.
  *
  * Variables: $entries (list of array{created_at, username, action, details, ip_address}),
  * $warnings, $currentAdminPath, $basePath, $t, $template.
+ *
+ * Shown by AuditController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

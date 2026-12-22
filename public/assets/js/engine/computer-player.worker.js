@@ -1,16 +1,18 @@
+/*******************
+ * COMPUTER PLAYER *
+ *******************/
+
 /**
  * Computer player: a Web Worker that decides the computer opponent's move.
  *
- * Features CP-01 to CP-04 (FEATURES.md), decisions A47–A49 (DECISIONS.md).
- *
  * Runs in the player's browser so the server does no chess thinking. The move
  * it decides is then sent to the server like any other move, and the server
- * checks it (K1). The same position, player settings, game and move number
+ * checks it. The same position, player settings, game and move number
  * always give the same move, on every device.
  *
  * Files loaded, in order:
  *   GarboChess (vendor, BSD-3-Clause, unchanged), then our move chooser, opening book and
- *   our GarboChess helpers. To use a different engine, see docs/ENGINE_HOWTO.md.
+ *   our GarboChess helpers. To use a different engine, see the engine guide in docs.
  *
  * Messages in:
  *   { type: "decide", fen, player: {...}, gameId, ply, movesSoFar }   (movesSoFar: null if not from the normal start)
@@ -21,11 +23,15 @@
  *   { type: "decision", fen, move, depth, reason, candidates, nodes, milliseconds }
  *   { type: "scores",   fen, depth, moves: [...], nodes, milliseconds }
  *   { type: "error",    message }
+ *
+ * Loaded by engine/computer-opponent.js.
  */
 
 "use strict";
 
-// --- Loading the engine ---
+/*****************************************************
+ * COMPUTER PLAYER WORKER SCRIPT: LOADING THE ENGINE *
+ *****************************************************/
 
 // GarboChess sets its own onmessage handler when it loads; ours below replaces
 // it, so only this file's protocol is active.
@@ -36,7 +42,7 @@ importScripts(
     "garbochess-engine.js"
 );
 
-// The opening book (A52), read once from the install itself the first time a
+// The opening book, read once from the install itself the first time a
 // move is decided. A missing book only means no book moves.
 let bookLoaded = false;
 function loadBookOnce() {
@@ -58,8 +64,8 @@ function loadBookOnce() {
 
 /**
  * A computer player's settings for this game: from its engine block in
- * computer-players.json (Uneven players vary per game, A53), with the admin's
- * depth cap (A49) applied on top of the player's own.
+ * computer-players.json (Uneven players vary per game), with the admin's
+ * depth cap applied on top of the player's own.
  */
 function playerForGame(engineBlock, gameId, depthCap) {
     const player = JSON.parse(JSON.stringify(settingsForGame(engineBlock, gameId)));
@@ -70,7 +76,9 @@ function playerForGame(engineBlock, gameId, depthCap) {
     return player;
 }
 
-// --- Talking to the page ---
+/******************************************************
+ * COMPUTER PLAYER WORKER SCRIPT: TALKING TO THE PAGE *
+ ******************************************************/
 
 self.onmessage = function (event) {
     const request = event.data;

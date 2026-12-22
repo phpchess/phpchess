@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************
+ * THE CONTENT SCANNER AND THE STRICT PGN READER *
+ *************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -11,7 +15,7 @@ use PhpChess\Domain\Lichess\UnreadableGame;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The content scanner and the strict PGN reader (Lichess-1, L-03, A81).
+ * The content scanner and the strict PGN reader.
  *
  * Protecting minors comes first, so most tests here feed "poisoned" PGN:
  * games with hidden text, web addresses, blocked words, illegal moves,
@@ -69,7 +73,7 @@ final class ContentScannerTest extends TestCase
         self::assertStringNotContainsString('note', $game->toPgn());
     }
 
-    // --- Comments of the main line (Lichess-3, A90: plain text only) ---
+    // --- Comments of the main line (plain text only) ---
 
     public function testMainLineCommentsAreKeptInTheirPlace(): void
     {
@@ -87,7 +91,7 @@ final class ContentScannerTest extends TestCase
         self::assertSame($game->comments, $this->scanner()->scan($written)->accepted[0]->comments);
     }
 
-    /** @return array<string, array{string}> */
+    /** @return array<string, array{string}> (PHPStan strict code check) */
     public static function poisonedComments(): array
     {
         return [

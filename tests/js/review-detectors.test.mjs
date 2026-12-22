@@ -1,5 +1,9 @@
+/********************************************************
+ * THE BROWSER'S REVIEW DETECTORS ON THE SHARED FIXTURE *
+ ********************************************************/
+
 /**
- * The browser's review detectors on the shared fixture (Tutor-3, A143).
+ * The browser's review detectors on the shared fixture.
  *
  * tests/Review/fixtures/patterns.json holds fixed positions, at least two for
  * and two against each pattern. PHP (tests/Review/DetectorsTest.php) and this

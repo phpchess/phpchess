@@ -1,8 +1,15 @@
 <?php
+
+/*******************************************************
+ * THE ADMIN CONFIRMS THEIR PASSWORD BEFORE ADMIN WORK *
+ *******************************************************/
+
 /**
- * The admin confirms their password before admin work (ID-08).
+ * The admin confirms their password before admin work.
  *
  * Variables: $error (string), $next (string, the admin page to go to), $basePath, $csrfToken, $t.
+ *
+ * Shown by DashboardController.
  */
 ?>
 <p><?= e($t->text('admin.confirm.explain')) ?></p>

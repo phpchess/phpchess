@@ -1,11 +1,18 @@
 <?php
+
+/***************************
+ * THE USER ADMINISTRATION *
+ ***************************/
+
 /**
- * The user administration (ADM-01): search, filter, and per account the
+ * The user administration: search, filter, and per account the
  * actions approve, state, role and rename.
  *
  * Variables: $users (list of User), $search (string), $stateFilter (string),
  * $states (list of string), $roles (list of string),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by UsersController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

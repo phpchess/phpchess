@@ -1,5 +1,9 @@
 <?php
 
+/**********************************
+ * THE REVIEW'S PATTERN DETECTORS *
+ **********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Review;
@@ -11,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The review's pattern detectors (Tutor-3, A139, A143): every case of the
+ * The review's pattern detectors: every case of the
  * shared fixture (fixtures/patterns.json), at least two for and two
  * against each pattern. The browser's detectors run the same cases
  * (tests/js/review-detectors.test.mjs). No database.
@@ -21,7 +25,7 @@ final class DetectorsTest extends TestCase
     /**
      * The fixture's cases, each field read as text (expected as true/false).
      *
-     * @return array<string, array{0: array{name: string, fen: string, kind: string, move: string, square: string, colour: string, expected: bool}}>
+     * @return array<string, array{0: array{name: string, fen: string, kind: string, move: string, square: string, colour: string, expected: bool}}> (PHPStan strict code check)
      */
     public static function cases(): array
     {
@@ -43,7 +47,7 @@ final class DetectorsTest extends TestCase
         return $cases;
     }
 
-    /** @param array{name: string, fen: string, kind: string, move: string, square: string, colour: string, expected: bool} $case */
+    /** @param array{name: string, fen: string, kind: string, move: string, square: string, colour: string, expected: bool} $case (PHPStan strict code check) */
     #[DataProvider('cases')]
     public function testFixtureCase(array $case): void
     {

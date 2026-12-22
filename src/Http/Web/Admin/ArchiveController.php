@@ -1,5 +1,9 @@
 <?php
 
+/********************
+ * THE ARCHIVE PAGE *
+ ********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -10,7 +14,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The archive page (A42, A43): measure, write an archive file, download
+ * The archive page: measure, write an archive file, download
  * it, remove the archived rows, and read a file back in.
  *
  * Addresses (Routes.php), admins only:
@@ -20,15 +24,22 @@ use PhpChess\Kernel\Services;
  *   GET  /admin/archive/download?before=DATE  download that file
  *   POST /admin/archive/remove        remove the archived rows (only after writing the file)
  *   POST /admin/archive/restore       read an uploaded archive file back in
+ *
+ * Called by the router.
  */
 final class ArchiveController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $pages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /****************************
+     * ARCHIVE CONTROLLER: SHOW *
+     ****************************/
+
+    /** Answers GET /admin/archive. */
     public function show(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -53,6 +64,11 @@ final class ArchiveController
         ]);
     }
 
+    /*****************************
+     * ARCHIVE CONTROLLER: CHECK *
+     *****************************/
+
+    /** Answers POST /admin/archive/check. */
     public function check(Request $request): Response
     {
         $result = $this->services->archive()->check($this->services->now);
@@ -63,6 +79,11 @@ final class ArchiveController
         ));
     }
 
+    /*****************************
+     * ARCHIVE CONTROLLER: WRITE *
+     *****************************/
+
+    /** Answers POST /admin/archive/write. */
     public function write(Request $request): Response
     {
         $before = $request->formValue('before');
@@ -81,6 +102,11 @@ final class ArchiveController
         );
     }
 
+    /********************************
+     * ARCHIVE CONTROLLER: DOWNLOAD *
+     ********************************/
+
+    /** Answers GET /admin/archive/download. */
     public function download(Request $request): Response
     {
         try {
@@ -100,6 +126,11 @@ final class ArchiveController
         ]);
     }
 
+    /******************************
+     * ARCHIVE CONTROLLER: REMOVE *
+     ******************************/
+
+    /** Answers POST /admin/archive/remove. */
     public function remove(Request $request): Response
     {
         $before = $request->formValue('before');
@@ -121,6 +152,11 @@ final class ArchiveController
         );
     }
 
+    /*******************************
+     * ARCHIVE CONTROLLER: RESTORE *
+     *******************************/
+
+    /** Answers POST /admin/archive/restore. */
     public function restore(Request $request): Response
     {
         $file = $request->file('archive');

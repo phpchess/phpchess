@@ -1,11 +1,15 @@
 <?php
 
+/*******************************************
+ * GIVES EVERY TEXT IN THE USER'S LANGUAGE *
+ *******************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Language;
 
 /**
- * Gives every text in the user's language (UI-06).
+ * Gives every text in the user's language.
  *
  * Texts live in lang/<language>.php, one plain array per language:
  *     'login.title' => 'Log in',
@@ -14,15 +18,18 @@ namespace PhpChess\Domain\Language;
  * in from the values passed to text(). English (lang/en.php) is complete and
  * is the fallback for any key another language doesn't have yet; a key that
  * is missing everywhere is shown as itself, so it is easy to spot.
+ *
+ * Used in many places, among them AccountService, PasswordResetService and
+ * MoveEmails.
  */
 final class Translator
 {
     public const string FALLBACK_LANGUAGE = 'en';
 
-    /** @var array<string, string> */
+    /** @var array<string, string> (PHPStan strict code check) */
     private array $texts;
 
-    /** @var array<string, string> */
+    /** @var array<string, string> (PHPStan strict code check) */
     private array $fallbackTexts;
 
     public function __construct(private readonly string $languageFolder, public readonly string $language)
@@ -31,10 +38,14 @@ final class Translator
         $this->texts = $language === self::FALLBACK_LANGUAGE ? $this->fallbackTexts : self::loadFile($languageFolder, $language);
     }
 
+    /********************
+     * TRANSLATOR: TEXT *
+     ********************/
+
     /**
      * One text, with its {placeholders} filled in.
      *
-     * @param array<string, string|int> $values  placeholder name => value
+     * @param array<string, string|int> $values  placeholder name => value (PHPStan strict code check)
      */
     public function text(string $key, array $values = []): string
     {
@@ -47,16 +58,24 @@ final class Translator
         return $text;
     }
 
+    /***********************
+     * TRANSLATOR: HAS KEY *
+     ***********************/
+
     /** True when the key exists in English (used by the language test). */
     public function hasKey(string $key): bool
     {
         return isset($this->fallbackTexts[$key]);
     }
 
+    /***********************************
+     * TRANSLATOR: AVAILABLE LANGUAGES *
+     ***********************************/
+
     /**
      * The languages that have a file, such as ["en"].
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function availableLanguages(): array
     {
@@ -69,8 +88,12 @@ final class Translator
         return $languages;
     }
 
+    /***********************
+     * TRANSLATOR: HELPERS *
+     ***********************/
+
     /**
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     private static function loadFile(string $folder, string $language): array
     {

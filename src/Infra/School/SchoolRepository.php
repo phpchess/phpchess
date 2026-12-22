@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * THE SCHOOL TABLES *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\School;
@@ -7,16 +11,21 @@ namespace PhpChess\Infra\School;
 use PhpChess\Infra\Repository;
 
 /**
- * The school tables (SCH-02 to SCH-06): school_classes and school_class_members.
+ * The school tables: school_classes and school_class_members.
  *
  * A class has one teacher and any number of members (students, usually).
  * "limit_to_class" means its students may play and write only within
- * the class (SCH-05); the rule itself is in Domain\School\ClassRules.
+ * the class; the rule itself is in Domain\School\ClassRules.
+ *
+ * Used by ClassRules, Classes, PlayParts and Services.
  */
 final class SchoolRepository extends Repository
 {
-    // --- Classes ---
+    /***********************************
+     * SCHOOL REPOSITORY: CREATE CLASS *
+     ***********************************/
 
+    /** Stores a new class and returns its id. */
     public function createClass(string $name, int $teacherId, bool $limitToClass, int $now): int
     {
         $this->database->run(
@@ -27,8 +36,14 @@ final class SchoolRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /*********************************
+     * SCHOOL REPOSITORY: FIND CLASS *
+     *********************************/
+
     /**
-     * @return array{id: int, name: string, teacher_id: int, limit_to_class: bool}|null
+     * The class with this id, or null.
+     *
+     * @return array{id: int, name: string, teacher_id: int, limit_to_class: bool}|null (PHPStan strict code check)
      */
     public function findClass(int $classId): ?array
     {
@@ -40,10 +55,14 @@ final class SchoolRepository extends Repository
         return $row === null ? null : self::classFromRow($row);
     }
 
+    /***********************************
+     * SCHOOL REPOSITORY: LIST CLASSES *
+     ***********************************/
+
     /**
      * The classes of one teacher, or every class when $teacherId is null (admins).
      *
-     * @return list<array{id: int, name: string, teacher_id: int, limit_to_class: bool, member_count: int}>
+     * @return list<array{id: int, name: string, teacher_id: int, limit_to_class: bool, member_count: int}> (PHPStan strict code check)
      */
     public function listClasses(?int $teacherId): array
     {
@@ -60,6 +79,11 @@ final class SchoolRepository extends Repository
         return array_map(fn (array $row): array => self::classFromRow($row) + ['member_count' => self::intOf($row['member_count'])], $rows);
     }
 
+    /*****************************************
+     * SCHOOL REPOSITORY: SET LIMIT TO CLASS *
+     *****************************************/
+
+    /** Sets whether students may only meet their own class. */
     public function setLimitToClass(int $classId, bool $limitToClass): void
     {
         $this->database->run(
@@ -68,13 +92,21 @@ final class SchoolRepository extends Repository
         );
     }
 
+    /***********************************
+     * SCHOOL REPOSITORY: DELETE CLASS *
+     ***********************************/
+
+    /** Deletes the class. */
     public function deleteClass(int $classId): void
     {
         $this->database->run('DELETE FROM ' . $this->table('school_classes') . ' WHERE id = ?', [$classId]);
     }
 
-    // --- Members ---
+    /*********************************
+     * SCHOOL REPOSITORY: ADD MEMBER *
+     *********************************/
 
+    /** Adds a member; nothing happens when they are in the class already. */
     public function addMember(int $classId, int $userId): void
     {
         $this->database->run(
@@ -83,6 +115,11 @@ final class SchoolRepository extends Repository
         );
     }
 
+    /************************************
+     * SCHOOL REPOSITORY: REMOVE MEMBER *
+     ************************************/
+
+    /** Takes a member out of the class. */
     public function removeMember(int $classId, int $userId): void
     {
         $this->database->run(
@@ -91,10 +128,14 @@ final class SchoolRepository extends Repository
         );
     }
 
+    /******************************
+     * SCHOOL REPOSITORY: MEMBERS *
+     ******************************/
+
     /**
      * The members of a class, by name.
      *
-     * @return list<array{id: int, username: string, role: string, last_seen_at: int|null}>
+     * @return list<array{id: int, username: string, role: string, last_seen_at: int|null}> (PHPStan strict code check)
      */
     public function members(int $classId): array
     {
@@ -112,6 +153,11 @@ final class SchoolRepository extends Repository
         ], $rows);
     }
 
+    /********************************
+     * SCHOOL REPOSITORY: IS MEMBER *
+     ********************************/
+
+    /** True when the member is in the class. */
     public function isMember(int $classId, int $userId): bool
     {
         return $this->database->fetchValue(
@@ -120,7 +166,9 @@ final class SchoolRepository extends Repository
         ) !== null;
     }
 
-    // --- Questions for the class rules (SCH-05, SCH-06) ---
+    /******************************************
+     * SCHOOL REPOSITORY: IS IN LIMITED CLASS *
+     ******************************************/
 
     /** True when the user is a member of at least one class limited to the class. */
     public function isInLimitedClass(int $userId): bool
@@ -132,6 +180,10 @@ final class SchoolRepository extends Repository
             [$userId],
         ) !== null;
     }
+
+    /**************************************
+     * SCHOOL REPOSITORY: BELONG TOGETHER *
+     **************************************/
 
     /** True when both users are members of the same class, or one teaches a class the other is in. */
     public function belongTogether(int $userId, int $otherUserId): bool
@@ -146,6 +198,10 @@ final class SchoolRepository extends Repository
         return $sharedClass !== null || $this->teaches($userId, $otherUserId) || $this->teaches($otherUserId, $userId);
     }
 
+    /******************************
+     * SCHOOL REPOSITORY: TEACHES *
+     ******************************/
+
     /** True when $teacherId is the teacher of a class that $studentId is a member of. */
     public function teaches(int $teacherId, int $studentId): bool
     {
@@ -157,10 +213,14 @@ final class SchoolRepository extends Repository
         ) !== null;
     }
 
+    /*************************************
+     * SCHOOL REPOSITORY: CLASS NAMES OF *
+     *************************************/
+
     /**
-     * The class names a user belongs to (for the data export, ID-11).
+     * The class names a user belongs to (for the data export).
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function classNamesOf(int $userId): array
     {
@@ -173,9 +233,13 @@ final class SchoolRepository extends Repository
         return array_map(fn (array $row): string => self::textOf($row['name']), $rows);
     }
 
+    /******************************
+     * SCHOOL REPOSITORY: HELPERS *
+     ******************************/
+
     /**
-     * @param array<string, mixed> $row
-     * @return array{id: int, name: string, teacher_id: int, limit_to_class: bool}
+     * @param array<string, mixed> $row (PHPStan strict code check)
+     * @return array{id: int, name: string, teacher_id: int, limit_to_class: bool} (PHPStan strict code check)
      */
     private static function classFromRow(array $row): array
     {

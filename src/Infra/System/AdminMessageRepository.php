@@ -1,5 +1,9 @@
 <?php
 
+/***************************************
+ * MESSAGES FROM MEMBERS TO THE ADMINS *
+ ***************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -7,13 +11,20 @@ namespace PhpChess\Infra\System;
 use PhpChess\Infra\Repository;
 
 /**
- * Messages from members to the admins (table admin_messages, A174).
+ * Messages from members to the admins (table admin_messages).
  *
  * Any admin may read them. A message is unread until an admin opens it,
  * and it goes out once in the daily summary email (summarised_at).
+ *
+ * Used by WorkList, AdminSummaryJob, Kernel and Services.
  */
 final class AdminMessageRepository extends Repository
 {
+    /************************************
+     * ADMIN MESSAGE REPOSITORY: CREATE *
+     ************************************/
+
+    /** Stores a message to the admins and returns its id. */
     public function create(int $senderId, string $subject, string $body): int
     {
         $this->database->run(
@@ -24,10 +35,14 @@ final class AdminMessageRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /**********************************
+     * ADMIN MESSAGE REPOSITORY: LIST *
+     **********************************/
+
     /**
      * The newest messages first, with the sender's name.
      *
-     * @return list<array{id: int, sender_id: int, sender: string, subject: string, body: string, created_at: int, read_at: ?int}>
+     * @return list<array{id: int, sender_id: int, sender: string, subject: string, body: string, created_at: int, read_at: ?int}> (PHPStan strict code check)
      */
     public function list(int $limit = 100): array
     {
@@ -48,6 +63,11 @@ final class AdminMessageRepository extends Repository
         ], $rows);
     }
 
+    /***************************************
+     * ADMIN MESSAGE REPOSITORY: MARK READ *
+     ***************************************/
+
+    /** Marks a message as read. */
     public function markRead(int $messageId, int $now): void
     {
         $this->database->run(
@@ -56,16 +76,29 @@ final class AdminMessageRepository extends Repository
         );
     }
 
+    /******************************************
+     * ADMIN MESSAGE REPOSITORY: COUNT UNREAD *
+     ******************************************/
+
+    /** How many messages no admin has read. */
     public function countUnread(): int
     {
         return self::intOf($this->database->fetchValue('SELECT COUNT(*) FROM ' . $this->table('admin_messages') . ' WHERE read_at IS NULL'));
     }
+
+    /**********************************************
+     * ADMIN MESSAGE REPOSITORY: OLDEST UNREAD AT *
+     **********************************************/
 
     /** When the oldest unread message came, or null. */
     public function oldestUnreadAt(): ?int
     {
         return self::timestampOrNull($this->database->fetchValue('SELECT MIN(created_at) FROM ' . $this->table('admin_messages') . ' WHERE read_at IS NULL'));
     }
+
+    /**********************************************
+     * ADMIN MESSAGE REPOSITORY: COUNT SENT SINCE *
+     **********************************************/
 
     /** How many messages one member sent since a time (a simple flood limit). */
     public function countSentSince(int $senderId, int $since): int
@@ -76,6 +109,10 @@ final class AdminMessageRepository extends Repository
         ));
     }
 
+    /**************************************************
+     * ADMIN MESSAGE REPOSITORY: COUNT NOT SUMMARISED *
+     **************************************************/
+
     /** How many messages have not been in a summary email yet. */
     public function countNotSummarised(): int
     {
@@ -83,6 +120,10 @@ final class AdminMessageRepository extends Repository
             'SELECT COUNT(*) FROM ' . $this->table('admin_messages') . ' WHERE summarised_at IS NULL AND read_at IS NULL',
         ));
     }
+
+    /*************************************************
+     * ADMIN MESSAGE REPOSITORY: MARK ALL SUMMARISED *
+     *************************************************/
 
     /** Notes that every unread message has been in a summary email. */
     public function markAllSummarised(int $now): void

@@ -1,6 +1,11 @@
 <?php
+
+/******************************************
+ * RECURRING TASKS AND THE REMINDER PANEL *
+ ******************************************/
+
 /**
- * Recurring tasks and the reminder panel (A167, A171, A175, A176).
+ * Recurring tasks and the reminder panel.
  *
  *   1. the tasks, soonest due first, each with "Done" (due again after its
  *      interval) and, for own tasks, "Remove";
@@ -12,6 +17,8 @@
  * (array of name => bool), $summaryOn (bool), $summaryDays (int),
  * $backupRemindDays (int), $warnings, $currentAdminPath, $basePath,
  * $csrfToken, $t, $template.
+ *
+ * Shown by AdminInboxController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

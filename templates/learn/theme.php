@@ -1,9 +1,16 @@
 <?php
+
+/*******************
+ * ONE STUDY THEME *
+ *******************/
+
 /**
- * One study theme (Lichess-1, L-03): its title and its games.
+ * One study theme: its title and its games.
  *
  * Variables: $theme (array{id: int, title: string}), $games (list, see
  * learn/game_list), $basePath, $t, $template.
+ *
+ * Shown by LearnController.
  */
 ?>
 

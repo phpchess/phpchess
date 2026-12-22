@@ -1,3 +1,7 @@
+/*******************************
+ * BUSY BUTTONS, ON EVERY PAGE *
+ *******************************/
+
 /**
  * Busy buttons, on every page: when a form is sent, the button that sent it
  * shows a small spinner and can not be pressed again until the next page
@@ -6,6 +10,9 @@
  *
  * The look is in base.css (.is-busy). The pressed look (button:active) needs
  * no script. Pages work the same without this script, only without the spinner.
+ *
+ * Loaded by play/lobby.js, templates/install/layout.php and
+ * templates/layout.php.
  */
 
 document.addEventListener('submit', (event) => {

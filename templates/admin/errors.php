@@ -1,6 +1,11 @@
 <?php
+
+/**************************************************************
+ * THE ERRORS, GROUPED BY MESSAGE, WITH WHAT TO DO ABOUT EACH *
+ **************************************************************/
+
 /**
- * The errors, grouped by message, with what to do about each (A172, Admin-3).
+ * The errors, grouped by message, with what to do about each.
  *
  * Each group shows how often and when it happened, where in the code, and
  * the advice in plain words. Two buttons:
@@ -10,6 +15,8 @@
  *
  * Variables: $groups (list of arrays from ErrorGroupRepository::list() plus
  * advice_key), $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by AdminInboxController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

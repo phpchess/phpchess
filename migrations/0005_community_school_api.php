@@ -1,23 +1,27 @@
 <?php
 
+/***************
+ * MIGRATION 5 *
+ ***************/
+
 /**
- * Migration 5: community, school mode and clients (Club-1).
+ * Migration 5: community, school mode and clients.
  *
  * - users.email may be empty (NULL): students made by a teacher need no
- *   email (SCH-03). A UNIQUE key allows many NULLs.
- * - profiles:              avatar and a short text about the player (C-01, C-02).
- * - buddies:               one row per (user, buddy) (C-03).
- * - messages:              direct messages between two members (C-04).
- * - game_chat:             chat lines in a game (G-12).
- * - content_items:         news, server messages, tips, FAQ entries and pages (C-06 to C-09, ADM-05).
- * - newsletters and newsletter_recipients: the newsletter and its sending queue (ADM-07).
- * - school_classes and school_class_members: classes and their members (SCH-02, SCH-05).
- * - api_tokens:            access tokens per device, revocable (ID-10).
- * - push_subscriptions:    one row per browser or phone that allowed push (N-03).
- * - notices.pushed_at:     the push queue, like emailed_at for email (N-03).
- * - user_preferences:      the per-kind choice (push, email, none), quiet hours and time zone (N-04).
+ *   email. A UNIQUE key allows many NULLs.
+ * - profiles:              avatar and a short text about the player.
+ * - buddies:               one row per (user, buddy).
+ * - messages:              direct messages between two members.
+ * - game_chat:             chat lines in a game.
+ * - content_items:         news, server messages, tips, FAQ entries and pages.
+ * - newsletters and newsletter_recipients: the newsletter and its sending queue.
+ * - school_classes and school_class_members: classes and their members.
+ * - api_tokens:            access tokens per device, revocable.
+ * - push_subscriptions:    one row per browser or phone that allowed push.
+ * - notices.pushed_at:     the push queue, like emailed_at for email.
+ * - user_preferences:      the per-kind choice (push, email, none), quiet hours and time zone.
  *
- * Times are UTC with milliseconds (K12).
+ * Times are UTC with milliseconds.
  */
 
 declare(strict_types=1);
@@ -28,10 +32,16 @@ use PhpChess\Infra\Migration\MigrationStep;
 $tableOptions = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 
 return new Migration(5, 'Community, school mode, API tokens and push', [
-    // --- Accounts without email (SCH-03) ---
+    /*****************************************************
+     * 0005 COMMUNITY SCHOOL API: ACCOUNTS WITHOUT EMAIL *
+     *****************************************************/
+
     new MigrationStep('Allow users without email', 'ALTER TABLE {users} MODIFY email VARCHAR(190) NULL'),
 
-    // --- Profiles and avatars (C-01, C-02) ---
+    /***************************************************
+     * 0005 COMMUNITY SCHOOL API: PROFILES AND AVATARS *
+     ***************************************************/
+
     new MigrationStep('Create profiles', "
         CREATE TABLE IF NOT EXISTS {profiles} (
             user_id INT UNSIGNED NOT NULL PRIMARY KEY,
@@ -41,7 +51,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {profiles_fk_user} FOREIGN KEY (user_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- Buddies (C-03) ---
+    /**************************************
+     * 0005 COMMUNITY SCHOOL API: BUDDIES *
+     **************************************/
+
     new MigrationStep('Create buddies', "
         CREATE TABLE IF NOT EXISTS {buddies} (
             user_id INT UNSIGNED NOT NULL,
@@ -52,7 +65,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {buddies_fk_buddy} FOREIGN KEY (buddy_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- Direct messages (C-04) ---
+    /**********************************************
+     * 0005 COMMUNITY SCHOOL API: DIRECT MESSAGES *
+     **********************************************/
+
     new MigrationStep('Create messages', "
         CREATE TABLE IF NOT EXISTS {messages} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -68,7 +84,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {messages_fk_to} FOREIGN KEY (to_user_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- Game chat (G-12) ---
+    /****************************************
+     * 0005 COMMUNITY SCHOOL API: GAME CHAT *
+     ****************************************/
+
     new MigrationStep('Create game_chat', "
         CREATE TABLE IF NOT EXISTS {game_chat} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -81,7 +100,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {game_chat_fk_user} FOREIGN KEY (user_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- Content (C-06 to C-09, ADM-05) ---
+    /**************************************
+     * 0005 COMMUNITY SCHOOL API: CONTENT *
+     **************************************/
+
     new MigrationStep('Create content_items', "
         CREATE TABLE IF NOT EXISTS {content_items} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -96,7 +118,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             KEY content_by_kind (kind, is_published, sort_order)
         ) {$tableOptions}"),
 
-    // --- Newsletter (ADM-07) ---
+    /*****************************************
+     * 0005 COMMUNITY SCHOOL API: NEWSLETTER *
+     *****************************************/
+
     new MigrationStep('Create newsletters', "
         CREATE TABLE IF NOT EXISTS {newsletters} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -116,7 +141,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {newsletter_recipients_fk_user} FOREIGN KEY (user_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- School mode (SCH-02 to SCH-06) ---
+    /******************************************
+     * 0005 COMMUNITY SCHOOL API: SCHOOL MODE *
+     ******************************************/
+
     new MigrationStep('Create school_classes', "
         CREATE TABLE IF NOT EXISTS {school_classes} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -137,7 +165,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {school_members_fk_user} FOREIGN KEY (user_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- API tokens (ID-10) ---
+    /*****************************************
+     * 0005 COMMUNITY SCHOOL API: API TOKENS *
+     *****************************************/
+
     new MigrationStep('Create api_tokens', "
         CREATE TABLE IF NOT EXISTS {api_tokens} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -151,7 +182,10 @@ return new Migration(5, 'Community, school mode, API tokens and push', [
             CONSTRAINT {api_tokens_fk_user} FOREIGN KEY (user_id) REFERENCES {users} (id) ON DELETE CASCADE
         ) {$tableOptions}"),
 
-    // --- Web Push (N-03, N-04) ---
+    /***************************************
+     * 0005 COMMUNITY SCHOOL API: WEB PUSH *
+     ***************************************/
+
     new MigrationStep('Create push_subscriptions', "
         CREATE TABLE IF NOT EXISTS {push_subscriptions} (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

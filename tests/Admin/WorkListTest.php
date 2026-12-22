@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * THE ADMIN WORK LIST (TEST) *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Admin;
@@ -27,7 +31,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The admin work list (Admin-1, A170-A177): backup and restore, the restore
+ * The admin work list: backup and restore, the restore
  * self-test, the "technical admin may play" switch, messages to the admins
  * and their daily summary, errors grouped with handled / ignore, a
  * teacher's own tasks, tournament reminders and archived games (view only).
@@ -50,7 +54,7 @@ final class WorkListTest extends TestCase
         }
     }
 
-    // --- Backups (A170, A177) ---
+    // --- Backups ---
 
     public function testABackupIsDownloadedAndReadBackIn(): void
     {
@@ -109,7 +113,7 @@ final class WorkListTest extends TestCase
         self::assertNull($this->site->database->fetchValue('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?', [$this->site->database->table('backup_selftest')]));
     }
 
-    // --- Playing (A166) ---
+    // --- Playing ---
 
     public function testTheTechnicalAdminPlaysOnlyWhenSwitchedOn(): void
     {
@@ -128,7 +132,7 @@ final class WorkListTest extends TestCase
         self::assertNotSame(403, $anna->post('/challenges', ['colour' => 'random', 'days_per_move' => '3'])->status);
     }
 
-    // --- Messages to the admins (A174) ---
+    // --- Messages to the admins ---
 
     public function testAMemberWritesAndTheAdminsGetOneSummaryADay(): void
     {
@@ -148,7 +152,7 @@ final class WorkListTest extends TestCase
         self::assertCount($mails, $this->site->mailer->sent, 'At most one summary email a day.');
     }
 
-    // --- Errors (A172) ---
+    // --- Errors ---
 
     public function testErrorsAreGroupedAndCanBeHandledOrIgnored(): void
     {
@@ -177,7 +181,7 @@ final class WorkListTest extends TestCase
         self::assertSame(0, $groups->countWaiting());
     }
 
-    // --- Tasks (A175) ---
+    // --- Tasks ---
 
     public function testATeacherTicksOffOnlyTheirOwnTasks(): void
     {
@@ -208,7 +212,7 @@ final class WorkListTest extends TestCase
         self::assertStringContainsString('Weekly chat review', $admin->get('/admin')->body);
     }
 
-    // --- Reminders (A176) ---
+    // --- Reminders ---
 
     public function testOrganisersAreRemindedTheDayBeforeATournamentStarts(): void
     {

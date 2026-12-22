@@ -1,7 +1,11 @@
 <?php
 
+/******************
+ * ESCAPING CHECK *
+ ******************/
+
 /**
- * Escaping check (contract K6, ARCHITECTURE.md §4).
+ * Escaping check.
  *
  * Every value printed in a template must go through e(), so it can never
  * become HTML or script. This script fails (exit code 1) when a "<?=" tag in
@@ -19,10 +23,14 @@
 
 declare(strict_types=1);
 
-// --- Finding the templates ---
+/**********************************
+ * CHECK ESCAPING: LIST TEMPLATES *
+ **********************************/
 
 /**
- * @return list<string>
+ * Every template file.
+ *
+ * @return list<string> (PHPStan strict code check)
  */
 function listTemplates(string $folder): array
 {
@@ -38,7 +46,9 @@ function listTemplates(string $folder): array
     return $files;
 }
 
-// --- Checking one printed expression ---
+/*************************************
+ * CHECK ESCAPING: IS ALLOWED OUTPUT *
+ *************************************/
 
 /** True when the expression inside "<?= ... ?>" is one of the allowed forms. */
 function isAllowedOutput(string $expression): bool
@@ -55,6 +65,10 @@ function isAllowedOutput(string $expression): bool
 
     return isChoiceBetweenFixedTexts($expression);
 }
+
+/*******************************
+ * CHECK ESCAPING: IS ONE CALL *
+ *******************************/
 
 /** True when the bracket opened by the first "(" is closed by the very last character. */
 function isOneCall(string $expression): bool
@@ -76,6 +90,10 @@ function isOneCall(string $expression): bool
 
     return false;
 }
+
+/*************************************************
+ * CHECK ESCAPING: IS CHOICE BETWEEN FIXED TEXTS *
+ *************************************************/
 
 /**
  * True for "condition ? 'text' : 'text'", also nested, where every possible
@@ -103,8 +121,14 @@ function isChoiceBetweenFixedTexts(string $expression): bool
     return $sawQuestionMark;
 }
 
+/***********************************
+ * CHECK ESCAPING: NEXT REAL TOKEN *
+ ***********************************/
+
 /**
- * @param array<int, mixed> $tokens
+ * The next token that is not white space or a comment.
+ *
+ * @param array<int, mixed> $tokens (PHPStan strict code check)
  */
 function nextRealToken(array $tokens, int $from): mixed
 {
@@ -120,7 +144,9 @@ function nextRealToken(array $tokens, int $from): mixed
     return null;
 }
 
-// --- Running the check ---
+/*************************************
+ * CHECK ESCAPING: RUNNING THE CHECK *
+ *************************************/
 
 $problems = [];
 foreach (listTemplates('templates') as $path) {

@@ -1,17 +1,23 @@
 <?php
 
+/****************************************
+ * A PLAYER'S ARCHIVED GAMES, VIEW ONLY *
+ ****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
 
 /**
- * A player's archived games, view only (Admin-1 area 8, A42).
+ * A player's archived games, view only.
  *
  * When the admin archives old games (Archive.php), they leave the database
  * but stay in the archive files in storage/archives/ (one compact JSON line
  * per row). This class reads those files and finds one player's games and
  * their moves. Nothing here writes: the games can be looked at, not played,
  * analysed or changed. Bringing them back is the admin's restore.
+ *
+ * Used by ContactAdminController.
  */
 final class ArchivedGames
 {
@@ -22,10 +28,14 @@ final class ArchivedGames
     {
     }
 
+    /****************************
+     * ARCHIVED GAMES: LIST FOR *
+     ****************************/
+
     /**
      * One player's archived games, newest first.
      *
-     * @return list<array{id: int, white_id: int, black_id: int, result: string, ended_at: string}>
+     * @return list<array{id: int, white_id: int, black_id: int, result: string, ended_at: string}> (PHPStan strict code check)
      */
     public function listFor(int $userId): array
     {
@@ -47,11 +57,15 @@ final class ArchivedGames
         return array_slice($games, 0, self::MOST_GAMES);
     }
 
+    /****************************
+     * ARCHIVED GAMES: GAME FOR *
+     ****************************/
+
     /**
      * One archived game of this player with its moves, or null when it is
      * not in an archive or not theirs.
      *
-     * @return array{id: int, white_id: int, black_id: int, result: string, ended_at: string, start_fen: string, moves: list<string>}|null
+     * @return array{id: int, white_id: int, black_id: int, result: string, ended_at: string, start_fen: string, moves: list<string>}|null (PHPStan strict code check)
      */
     public function gameFor(int $userId, int $gameId): ?array
     {
@@ -81,12 +95,14 @@ final class ArchivedGames
         ];
     }
 
-    // --- Reading the files ---
+    /*************************************
+     * ARCHIVED GAMES: READING THE FILES *
+     *************************************/
 
     /**
      * Calls $handle(table, row) for every row of every archive file.
      *
-     * @param callable(string, array<string, mixed>): void $handle
+     * @param callable(string, array<string, mixed>): void $handle (PHPStan strict code check)
      */
     private function eachLine(callable $handle): void
     {
@@ -100,7 +116,7 @@ final class ArchivedGames
             while (($line = gzgets($file)) !== false) {
                 $entry = json_decode($line, true);
                 if (is_array($entry) && is_string($entry['t'] ?? null) && is_array($entry['r'] ?? null)) {
-                    /** @var array<string, mixed> $row */
+                    /** @var array<string, mixed> $row (PHPStan strict code check) */
                     $row = $entry['r'];
                     $handle($entry['t'], $row);
                 }
@@ -109,7 +125,7 @@ final class ArchivedGames
         }
     }
 
-    /** @param array<string, mixed> $game */
+    /** @param array<string, mixed> $game (PHPStan strict code check) */
     private static function isPlayerOf(array $game, int $userId): bool
     {
         return self::intOf($game['white_id'] ?? 0) === $userId || self::intOf($game['black_id'] ?? 0) === $userId;

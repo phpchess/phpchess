@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************************
+ * A MEMBER'S OWN DATA, FOR THE EXPORT AND FOR ACCOUNT DELETION *
+ ****************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Identity;
@@ -7,12 +11,14 @@ namespace PhpChess\Infra\Identity;
 use PhpChess\Infra\Repository;
 
 /**
- * A member's own data, for the export and for account deletion (ID-11).
+ * A member's own data, for the export and for account deletion.
  *
  * The list of tables is here, in one place, so the export and the
  * deletion can't drift apart: everything exported is what gets removed.
  * Games stay (the opponent played them too), but with the account's name
  * replaced, so they no longer point at a person.
+ *
+ * Used by OwnData and Services.
  */
 final class OwnDataRepository extends Repository
 {
@@ -40,11 +46,15 @@ final class OwnDataRepository extends Repository
     /** Columns never put in an export: secrets, even though they are hashed. */
     private const array SECRET_COLUMNS = ['password_hash', 'token_hash', 'auth_secret', 'public_key', 'invite_token_hash'];
 
+    /*******************************
+     * OWN DATA REPOSITORY: EXPORT *
+     *******************************/
+
     /**
      * Everything stored about a member: their account row and every personal table,
      * plus the games they played, with moves, and their ratings.
      *
-     * @return array<string, list<array<string, mixed>>>
+     * @return array<string, list<array<string, mixed>>> (PHPStan strict code check)
      */
     public function export(int $userId): array
     {
@@ -63,6 +73,10 @@ final class OwnDataRepository extends Repository
 
         return $data;
     }
+
+    /*********************************************
+     * OWN DATA REPOSITORY: DELETE AND ANONYMISE *
+     *********************************************/
 
     /**
      * Removes every personal row and makes the account anonymous:
@@ -83,6 +97,10 @@ final class OwnDataRepository extends Repository
         });
     }
 
+    /********************************************
+     * OWN DATA REPOSITORY: COUNT PERSONAL ROWS *
+     ********************************************/
+
     /**
      * How many personal rows a member still has (0 after deletion; for the tests and the admin).
      */
@@ -96,9 +114,13 @@ final class OwnDataRepository extends Repository
         return $count;
     }
 
+    /********************************
+     * OWN DATA REPOSITORY: HELPERS *
+     ********************************/
+
     /**
-     * @param list<int> $parameters
-     * @return list<array<string, mixed>>
+     * @param list<int> $parameters (PHPStan strict code check)
+     * @return list<array<string, mixed>> (PHPStan strict code check)
      */
     private function rows(string $sql, array $parameters): array
     {
@@ -116,7 +138,7 @@ final class OwnDataRepository extends Repository
     /**
      * The user id once for each "?" in the WHERE part.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function idsFor(string $where, int $userId): array
     {

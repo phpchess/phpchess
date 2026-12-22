@@ -1,7 +1,11 @@
+/**********************************************************
+ * TESTS FOR THE GARBOCHESS HELPERS AND ONE FULL DECISION *
+ **********************************************************/
+
 /**
- * Tests for the GarboChess helpers and one full decision (BUILD_PLAN Engine-1).
+ * Tests for the GarboChess helpers and one full decision.
  *
- * Features CP-01, CP-02, CP-04; decisions A48, A49. Run with: node --test tests/js/
+ * Run with: node --test tests/js/
  * Uses the real engine on a few positions with a known right answer.
  */
 

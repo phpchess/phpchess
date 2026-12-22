@@ -1,9 +1,16 @@
 <?php
+
+/*************************
+ * WRITING TO THE ADMINS *
+ *************************/
+
 /**
- * Writing to the admins (A174): a subject and a message. The admins see it
+ * Writing to the admins: a subject and a message. The admins see it
  * in their work list and get at most one summary email a day.
  *
  * Variables: $subject, $body, $error (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by ContactAdminController.
  */
 ?>
 <p><?= e($t->text('contact_admin.explain')) ?></p>

@@ -1,12 +1,19 @@
 <?php
+
+/*****************************
+ * THE FEATURE SWITCHES PAGE *
+ *****************************/
+
 /**
- * The feature switches page (SCH-01, K8): every switch, with what it does.
+ * The feature switches page: every switch, with what it does.
  * A feature this server can't run (ServerSupport: no GD for uploads, no
  * push support) is greyed out with the reason, and stays off.
  *
  * Variables: $states (array: switch name => bool, on or off),
  * $unavailable (array: switch name => language key of the reason),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by SettingsController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

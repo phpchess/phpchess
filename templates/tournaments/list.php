@@ -1,11 +1,18 @@
 <?php
+
+/***********************
+ * THE TOURNAMENT LIST *
+ ***********************/
+
 /**
- * The tournament list (Tour-1, T-01, A107): my tournaments first, then those
+ * The tournament list: my tournaments first, then those
  * open for joining, running and finished. Closed tournaments of others are
- * not listed (A106). A big "New tournament" tile for those who may organise.
+ * not listed. A big "New tournament" tile for those who may organise.
  *
  * Variables: $mine, $open, $running, $finished (list of Tournament),
  * $mayCreate (bool), $basePath, $t, $template.
+ *
+ * Shown by TournamentsController.
  */
 
 use PhpChess\Domain\Tournament\Tournament;

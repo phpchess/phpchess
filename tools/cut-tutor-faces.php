@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************************************
+ * CUTS A TUTOR'S 4 X 4 GRID OF FACIAL EXPRESSIONS INTO 16 FACE PICTURES *
+ *************************************************************************/
+
 /**
  * Cuts a tutor's 4 x 4 grid of facial expressions into 16 face pictures.
  *
@@ -18,7 +22,9 @@
 
 declare(strict_types=1);
 
-// --- Settings ---
+/*****************************
+ * CUT TUTOR FACES: SETTINGS *
+ *****************************/
 
 /** The 16 states, in grid order (left to right, top to bottom). */
 $states = [
@@ -34,7 +40,9 @@ $jpegQuality = 40;   // shown at about half size, so artefacts stay hidden; smal
 $inset = 6;
 $outputFolder = __DIR__ . '/../public/assets/faces/computer/tutors';
 
-// --- Cutting ---
+/****************************
+ * CUT TUTOR FACES: CUTTING *
+ ****************************/
 
 $files = array_slice($argv, 1);
 if ($files === []) {

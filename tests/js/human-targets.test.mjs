@@ -1,7 +1,11 @@
+/********************************************************************
+ * TESTS FOR THE PEOPLE'S TARGETS USED TO TUNE THE COMPUTER PLAYERS *
+ ********************************************************************/
+
 /**
- * Tests for the people's targets used to tune the computer players (BUILD_PLAN Engine-1).
+ * Tests for the people's targets used to tune the computer players.
  *
- * Feature CP-05, decisions A55 and A56. Run with: node --test "tests/js/*.test.mjs"
+ * Run with: node --test "tests/js/*.test.mjs"
  * Uses a small made-up people's profile, so no games are judged.
  */
 

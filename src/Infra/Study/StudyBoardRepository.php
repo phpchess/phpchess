@@ -1,5 +1,9 @@
 <?php
 
+/*************************************
+ * STUDY BOARDS AND THEIR MOVE TREES *
+ *************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Study;
@@ -9,7 +13,7 @@ use PhpChess\Domain\Study\StudyBoards;
 use PhpChess\Infra\Repository;
 
 /**
- * Study boards and their move trees (Tutor-2, A132).
+ * Study boards and their move trees.
  *
  * Tables study_boards and study_moves (migration 14). A tree is always
  * saved whole: the old moves are deleted and the new ones written, in one
@@ -19,15 +23,23 @@ use PhpChess\Infra\Repository;
  * A board row is returned as an array:
  * {id, owner_id, owner, title, kind, visibility, is_approved, source,
  *  source_id, start_fen, result, tags, updated_at}.
+ *
+ * Used by LadderBook and Services.
  */
 final class StudyBoardRepository extends Repository
 {
     private const string BOARD_COLUMNS = 'b.id, b.owner_id, u.username AS owner, b.title, b.kind, b.visibility, b.is_approved,'
         . ' b.source, b.source_id, b.start_fen, b.result, b.tags, b.updated_at';
 
-    // ===== Reading =====
+    /********************************
+     * STUDY BOARD REPOSITORY: FIND *
+     ********************************/
 
-    /** @return array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}|null */
+    /**
+     * The board with this id, or null.
+     *
+     * @return array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}|null (PHPStan strict code check)
+     */
     public function find(int $boardId): ?array
     {
         $row = $this->database->fetchRow(
@@ -39,31 +51,48 @@ final class StudyBoardRepository extends Repository
         return $row === null ? null : self::boardOf($row);
     }
 
+    /**************************************
+     * STUDY BOARD REPOSITORY: OWN BOARDS *
+     **************************************/
+
     /**
      * A member's own boards, the newest change first.
      *
-     * @return list<array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}>
+     * @return list<array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}> (PHPStan strict code check)
      */
     public function ownBoards(int $ownerId): array
     {
         return $this->boardsWhere('b.owner_id = ?', [$ownerId]);
     }
 
+    /*****************************************
+     * STUDY BOARD REPOSITORY: PUBLIC BOARDS *
+     *****************************************/
+
     /**
      * Public boards: approved ones for everybody; with $waiting, the ones
-     * still waiting for an admin (A133).
+     * still waiting for an admin.
      *
-     * @return list<array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}>
+     * @return list<array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}> (PHPStan strict code check)
      */
     public function publicBoards(bool $waiting = false): array
     {
         return $this->boardsWhere('b.visibility = ? AND b.is_approved = ?', [StudyBoards::PUBLIC, $waiting ? 0 : 1]);
     }
 
+    /*************************************
+     * STUDY BOARD REPOSITORY: COUNT OWN *
+     *************************************/
+
+    /** How many boards the member owns. */
     public function countOwn(int $ownerId): int
     {
         return self::intOf($this->database->fetchValue('SELECT COUNT(*) FROM ' . $this->table('study_boards') . ' WHERE owner_id = ?', [$ownerId]));
     }
+
+    /********************************
+     * STUDY BOARD REPOSITORY: TREE *
+     ********************************/
 
     /** The board's tree, read back from its moves. */
     public function tree(int $boardId): MoveTree
@@ -107,7 +136,15 @@ final class StudyBoardRepository extends Repository
         return MoveTree::fromList(self::textOf($board['start_fen'] ?? ''), $entries, null, $this->authors($boardId));
     }
 
-    /** @return array<int, ?int> node => who added it */
+    /***********************************
+     * STUDY BOARD REPOSITORY: AUTHORS *
+     ***********************************/
+
+    /**
+     * Who added each move: node number => user id.
+     *
+     * @return array<int, ?int> node => who added it (PHPStan strict code check)
+     */
     public function authors(int $boardId): array
     {
         $authors = [];
@@ -118,12 +155,14 @@ final class StudyBoardRepository extends Repository
         return $authors;
     }
 
-    // ===== Writing =====
+    /**********************************
+     * STUDY BOARD REPOSITORY: CREATE *
+     **********************************/
 
     /**
      * A new board with its tree; returns its id.
      *
-     * @param array<string, string> $tags
+     * @param array<string, string> $tags (PHPStan strict code check)
      */
     public function create(int $ownerId, string $title, string $kind, string $source, int $sourceId, MoveTree $tree, string $result, array $tags): int
     {
@@ -142,6 +181,10 @@ final class StudyBoardRepository extends Repository
         });
     }
 
+    /*************************************
+     * STUDY BOARD REPOSITORY: SAVE TREE *
+     *************************************/
+
     /** Saves a board's whole tree again (the old moves go). */
     public function saveTree(int $boardId, MoveTree $tree): void
     {
@@ -152,22 +195,41 @@ final class StudyBoardRepository extends Repository
         });
     }
 
+    /**********************************
+     * STUDY BOARD REPOSITORY: RENAME *
+     **********************************/
+
+    /** Gives the board a new title (at most 100 characters). */
     public function rename(int $boardId, string $title): void
     {
         $this->database->run('UPDATE ' . $this->table('study_boards') . ' SET title = ? WHERE id = ?', [mb_substr($title, 0, 100), $boardId]);
     }
 
-    /** Sets who may see a board; a change always needs a new approval for public (A133). */
+    /******************************************
+     * STUDY BOARD REPOSITORY: SET VISIBILITY *
+     ******************************************/
+
+    /** Sets who may see a board; a change always needs a new approval for public. */
     public function setVisibility(int $boardId, string $visibility): void
     {
         $this->database->run('UPDATE ' . $this->table('study_boards') . ' SET visibility = ?, is_approved = 0 WHERE id = ?', [$visibility, $boardId]);
     }
 
+    /***********************************
+     * STUDY BOARD REPOSITORY: APPROVE *
+     ***********************************/
+
+    /** Notes that the board may be shown. */
     public function approve(int $boardId): void
     {
         $this->database->run('UPDATE ' . $this->table('study_boards') . ' SET is_approved = 1 WHERE id = ?', [$boardId]);
     }
 
+    /**********************************
+     * STUDY BOARD REPOSITORY: REMOVE *
+     **********************************/
+
+    /** Deletes the board and its moves. */
     public function remove(int $boardId): void
     {
         $this->database->transaction(function () use ($boardId): void {
@@ -176,7 +238,9 @@ final class StudyBoardRepository extends Repository
         });
     }
 
-    // ===== Helpers =====
+    /***********************************
+     * STUDY BOARD REPOSITORY: HELPERS *
+     ***********************************/
 
     /** Writes the tree's moves and the start's comment and drawings. */
     private function writeMoves(int $boardId, MoveTree $tree): void
@@ -203,8 +267,8 @@ final class StudyBoardRepository extends Repository
     }
 
     /**
-     * @param list<string|int> $parameters
-     * @return list<array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}>
+     * @param list<string|int> $parameters (PHPStan strict code check)
+     * @return list<array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}> (PHPStan strict code check)
      */
     private function boardsWhere(string $condition, array $parameters): array
     {
@@ -218,8 +282,8 @@ final class StudyBoardRepository extends Repository
     }
 
     /**
-     * @param array<string, mixed> $row
-     * @return array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}
+     * @param array<string, mixed> $row (PHPStan strict code check)
+     * @return array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int} (PHPStan strict code check)
      */
     private static function boardOf(array $row): array
     {
@@ -248,7 +312,7 @@ final class StudyBoardRepository extends Repository
         ];
     }
 
-    /** @return list<string> "a,b" => ['a', 'b']; '' => [] */
+    /** @return list<string> "a,b" => ['a', 'b']; '' => [] (PHPStan strict code check) */
     private static function listOf(string $text): array
     {
         return $text === '' ? [] : explode(',', $text);

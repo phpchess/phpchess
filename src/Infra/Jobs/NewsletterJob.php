@@ -1,5 +1,9 @@
 <?php
 
+/**********************
+ * THE NEWSLETTER JOB *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
@@ -12,34 +16,51 @@ use PhpChess\Infra\Mail\Mailer;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * The newsletter job (ADM-07, A41): sends a few queued newsletter emails
+ * The newsletter job: sends a few queued newsletter emails
  * each run, so a big list never floods the mail server or the host's
  * sending limit. "newsletter.per_run" (default 50) is set by the admin;
  * the job runs every 5 minutes.
+ *
+ * Used by CommunityAdminController and Kernel.
  */
 final class NewsletterJob implements Job
 {
     public const int DEFAULT_PER_RUN = 50;
 
     public function __construct(
-        private readonly NewsletterRepository $newsletters,
-        private readonly Mailer $mailer,
-        private readonly FeatureSwitches $switches,
-        private readonly SettingsRepository $settings,
+        private readonly NewsletterRepository $newsletters, // newsletters and who still gets them (newsletters and newsletter_recipients tables)
+        private readonly Mailer $mailer, // sends emails
+        private readonly FeatureSwitches $switches, // which features are switched on (settings table)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
         private readonly ?int $fixedNow = null,
     ) {
     }
 
+    /************************
+     * NEWSLETTER JOB: NAME *
+     ************************/
+
+    /** The job's fixed name in the jobs table. */
     public function name(): string
     {
         return 'newsletter';
     }
 
+    /************************************
+     * NEWSLETTER JOB: INTERVAL SECONDS *
+     ************************************/
+
+    /** The least number of seconds between two runs. */
     public function intervalSeconds(): int
     {
         return 300;
     }
 
+    /***********************
+     * NEWSLETTER JOB: RUN *
+     ***********************/
+
+    /** Does one batch of the work and returns a short result text. */
     public function run(): string
     {
         if (!$this->switches->isOn(FeatureSwitches::EMAIL_REQUIREMENT)) {

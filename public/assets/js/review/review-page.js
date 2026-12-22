@@ -1,5 +1,9 @@
+/*****************************************
+ * THE ANALYSIS AND REVIEW PROGRESS PAGE *
+ *****************************************/
+
 /**
- * The analysis and review progress page (Tutor-3, Tutor-4: A137, A141, A153).
+ * The analysis and review progress page.
  *
  * The steps, all in the player's browser with analysis.worker.js:
  *   1. Probe: when no depth is stored yet, the worker times one search and
@@ -16,6 +20,9 @@
  *
  * Closing the page loses at most the current batch: the next visit
  * continues from the stored plies.
+ *
+ * Loaded by src/Http/Web/ReviewController.php and
+ * templates/review/progress.php.
  */
 
 "use strict";
@@ -45,7 +52,7 @@
     // ===== Showing progress and notes =====
 
     /**
-     * The bar counts every step, not only the moves (Tutor-8): the moves of the
+     * The bar counts every step, not only the moves: the moves of the
      * first pass, the plies of the second pass and writing the board. So it
      * reaches the end just when the board opens.
      */

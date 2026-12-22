@@ -1,5 +1,9 @@
+/***************************************
+ * TESTS FOR THE GAME PAGE'S NEWS PLAN *
+ ***************************************/
+
 /**
- * Tests for the game page's news plan (Play-5: no flicker during live play).
+ * Tests for the game page's news plan (no flicker during live play).
  *
  * Run with: node --test "tests/js/*.test.mjs"
  */

@@ -1,9 +1,16 @@
 <?php
+
+/**********************
+ * EMAIL VERIFICATION *
+ **********************/
+
 /**
- * Email verification (ID-02): the link from the email opens this page; the
- * button confirms. (Opening a link never changes anything, K7.)
+ * Email verification: the link from the email opens this page; the
+ * button confirms. (Opening a link never changes anything.)
  *
  * Variables: $token (string, from the link), $basePath, $csrfToken, $t.
+ *
+ * Shown by AccountController.
  */
 ?>
 <p><?= e($t->text('verify.explain')) ?></p>

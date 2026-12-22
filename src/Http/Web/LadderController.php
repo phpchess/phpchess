@@ -1,5 +1,9 @@
 <?php
 
+/**************************
+ * THE LADDER FOR PLAYERS *
+ **************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -21,33 +25,38 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The ladder for players (Tutor-9, TU-05, A123, A185-A190).
+ * The ladder for players.
  *
  * Addresses (Routes.php), members only, behind the "ladder" switch:
- *   GET  /learn/ladder?chapter=N                    the map: chapters on the right, one chapter's dots (A190, A191)
+ *   GET  /learn/ladder?chapter=N                    the map: chapters on the right, one chapter's dots
  *   GET  /learn/ladder/{chapter}                    one chapter: lessons, puzzles, tutor games, final game
- *   GET  /learn/ladder/{chapter}/lessons/{n}        opens lesson n (study board or piece trainer, A194) and counts it as done
+ *   GET  /learn/ladder/{chapter}/lessons/{n}        opens lesson n (study board or piece trainer) and counts it as done
  *   GET  /learn/ladder/{chapter}/puzzles/{n}        puzzle n on the puzzle board
  *   POST /learn/ladder/{chapter}/puzzles/{n}/solved the browser says it was solved (JSON answer)
- *   POST /learn/ladder/{chapter}/final              starts the final game (A189)
- *   POST /learn/ladder/{chapter}/tutor/{n}          starts (or opens) tutor game n (Tutor-10, A197)
- *   POST /games/{id}/tutor/take-back                "Try that move again" in a tutor game (A202)
- *   POST /games/{id}/tutor/end                      the tutor resigns or offers a draw (A204)
+ *   POST /learn/ladder/{chapter}/final              starts the final game
+ *   POST /learn/ladder/{chapter}/tutor/{n}          starts (or opens) tutor game n
+ *   POST /games/{id}/tutor/take-back                "Try that move again" in a tutor game
+ *   POST /games/{id}/tutor/end                      the tutor resigns or offers a draw
  *
  * Only chapters up to the player's highest open one can be opened
  * (Ladder::highestOpen). Progress is the player's own; nothing here
- * compares players (A128).
+ * compares players.
+ *
+ * Called by the router.
  */
 final class LadderController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
-    // ===== The map (A190) =====
+    /**************************
+     * LADDER CONTROLLER: MAP *
+     **************************/
 
+    /** Answers GET /learn/ladder. */
     public function map(Request $request): Response
     {
         $user = $this->pages->user();
@@ -56,7 +65,7 @@ final class LadderController
         $highestOpen = Ladder::highestOpen($this->startChapter($user), $progress);
 
         // The chapter shown: the one asked for, or the highest open one. Passing a
-        // final game opens the next chapter, so the map moves on by itself (A191).
+        // final game opens the next chapter, so the map moves on by itself.
         $chapter = (int) $request->queryValue('chapter', '0');
         if (!Ladder::isChapter($chapter)) {
             $chapter = $highestOpen;
@@ -73,9 +82,15 @@ final class LadderController
         ], titleValues: ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)]);
     }
 
-    // ===== One chapter =====
+    /******************************
+     * LADDER CONTROLLER: CHAPTER *
+     ******************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * Answers GET /learn/ladder/{chapter}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function chapter(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -96,14 +111,16 @@ final class LadderController
         ], titleValues: ['chapter' => $chapter, 'from' => Ladder::bottomOf($chapter), 'to' => Ladder::topOf($chapter)]);
     }
 
-    // ===== Lessons =====
+    /*****************************
+     * LADDER CONTROLLER: LESSON *
+     *****************************/
 
     /**
      * Counts the lesson as done and opens it: a study board, or the piece
-     * trainer (A194). Opening is counted, as the lessons are read, not
-     * marked (Tutor-12 may ask more).
+     * trainer. Opening is counted, as the lessons are read, not
+     * marked (later versions may ask more).
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function lesson(Request $request, array $parts): Response
     {
@@ -130,9 +147,15 @@ final class LadderController
         return Response::redirect($request->basePath . '/learn/boards/' . $lesson['board_id']);
     }
 
-    // ===== Puzzles =====
+    /*****************************
+     * LADDER CONTROLLER: PUZZLE *
+     *****************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * Answers GET /learn/ladder/{chapter}/puzzles/{n}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function puzzle(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -151,7 +174,7 @@ final class LadderController
         }
 
         // The next puzzle: the next one of the same dot (ten puzzles); after
-        // the tenth, back to the map (A193).
+        // the tenth, back to the map.
         $progress = $this->services->ladder()->chapterProgress($user->id, $chapter);
         $nextPosition = 0;
         foreach ($this->services->ladder()->puzzles($chapter) as $other) {
@@ -172,11 +195,15 @@ final class LadderController
         ], titleValues: ['chapter' => $chapter, 'number' => $position]);
     }
 
+    /*****************************
+     * LADDER CONTROLLER: SOLVED *
+     *****************************/
+
     /**
      * The browser solved the puzzle without "Show me". It checks the moves
      * itself: a ladder puzzle is practice, there is nothing to win by cheating.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function solved(Request $request, array $parts): Response
     {
@@ -192,9 +219,15 @@ final class LadderController
         return Response::json(['solvedCount' => count($progress->puzzles)]);
     }
 
-    // ===== The final game (A189) =====
+    /**********************************
+     * LADDER CONTROLLER: START FINAL *
+     **********************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * Answers POST /learn/ladder/{chapter}/final.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function startFinal(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -232,13 +265,15 @@ final class LadderController
         return Response::redirect($request->basePath . '/games/' . $gameId);
     }
 
-    // ===== Tutor games (Tutor-10, A188, A197-A204) =====
+    /***************************************
+     * LADDER CONTROLLER: START TUTOR GAME *
+     ***************************************/
 
     /**
      * Starts tutor game n of the chapter, or opens the one still running
-     * for that dot. A done dot may be played again: a new game (A204).
+     * for that dot. A done dot may be played again: a new game.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function startTutorGame(Request $request, array $parts): Response
     {
@@ -262,7 +297,7 @@ final class LadderController
             return $this->pages->refused($request, $chapterPath, new ActionRefused('computer.player_not_found'));
         }
         try {
-            // No clock (A197): a correspondence game whose replies come at once.
+            // No clock: a correspondence game whose replies come at once.
             $gameId = $computerGames->start(
                 $user->id, $tutor->id, Ladder::tutorColour($chapter, $slot), $this->services->now, ComputerGames::DAYS_PER_MOVE,
                 '', null, Ladder::tutorStartFen($chapter),
@@ -275,11 +310,15 @@ final class LadderController
         return Response::redirect($request->basePath . '/games/' . $gameId);
     }
 
+    /********************************
+     * LADDER CONTROLLER: TAKE BACK *
+     ********************************/
+
     /**
-     * "Try that move again" (A202): takes the student's last move back, only
+     * "Try that move again": takes the student's last move back, only
      * in a tutor game. Answers with the game's state, like a move.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function takeBack(Request $request, array $parts): Response
     {
@@ -298,13 +337,17 @@ final class LadderController
         return $this->gameState($gameId, $user);
     }
 
+    /********************************
+     * LADDER CONTROLLER: TUTOR END *
+     ********************************/
+
     /**
-     * The tutor ends the game (A204): "resign" when it is clearly lost, or
+     * The tutor ends the game: "resign" when it is clearly lost, or
      * "draw" to offer a draw the student may accept. The student's browser
      * decides this, as it decides the tutor's moves; a tutor game is never
-     * rated, so nothing is won by sending it falsely (as A4 for computer games).
+     * rated, so nothing is won by sending it falsely (as for computer games).
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function tutorEnd(Request $request, array $parts): Response
     {
@@ -331,6 +374,10 @@ final class LadderController
         return $this->gameState($gameId, $user);
     }
 
+    /******************************
+     * LADDER CONTROLLER: HELPERS *
+     ******************************/
+
     /** The game's state after a tutor action, in the shape the game page reads (GamePoll). */
     private function gameState(int $gameId, User $user): Response
     {
@@ -344,7 +391,7 @@ final class LadderController
 
     /**
      * The chapter's progress with every tutor game that is finished and
-     * reviewed counted as done (A204). An aborted game does not count.
+     * reviewed counted as done. An aborted game does not count.
      */
     private function withTutorGamesDone(User $user, ChapterProgress $progress): ChapterProgress
     {
@@ -366,12 +413,14 @@ final class LadderController
         return $changed;
     }
 
-    // ===== Helpers =====
+    /**********************************
+     * LADDER CONTROLLER: HELPERS (2) *
+     **********************************/
 
     /**
      * The chapter from the address when the player may open it, else 0.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     private function openChapter(User $user, array $parts): int
     {
@@ -385,7 +434,7 @@ final class LadderController
         return $chapter <= $highestOpen ? $chapter : 0;
     }
 
-    /** Where this player starts: from their rating, if it says something yet (A189). */
+    /** Where this player starts: from their rating, if it says something yet. */
     private function startChapter(User $user): int
     {
         $row = $this->services->play()->ratingRepository()->find($user->id, Game::SPEED_CORRESPONDENCE);
@@ -397,7 +446,7 @@ final class LadderController
      * The player's progress, with the result of any final game that ended
      * since the last look written down (a win or draw passes the chapter).
      *
-     * @return array<int, ChapterProgress>
+     * @return array<int, ChapterProgress> (PHPStan strict code check)
      */
     private function progressWithFinalResults(User $user): array
     {

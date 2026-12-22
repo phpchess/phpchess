@@ -1,5 +1,9 @@
 <?php
 
+/*******************
+ * THE STUDY BOARD *
+ *******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -23,35 +27,40 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The study board (Tutor-2, A121, A129-A136): moves with side lines,
+ * The study board: moves with side lines,
  * symbols, comments and drawings, saved in the member's own library.
  *
  * Addresses (Routes.php), members only:
  *   GET  /learn/boards                  my boards, public boards, new board, PGN import
  *   POST /learn/boards/new              a new board: empty, or from an own finished game
  *                                       (from=game) or a study game (from=study), with id=
- *   POST /learn/boards/import           boards from pasted or uploaded PGN (StudyScanner, A131)
+ *   POST /learn/boards/import           boards from pasted or uploaded PGN (StudyScanner)
  *   GET  /learn/boards/{id}             one board: view, and edit for its owner
  *   POST /learn/boards/{id}/save        the whole tree from study-board.js (JSON answer)
  *   GET  /learn/boards/{id}/pgn         the board as a PGN file
  *   POST /learn/boards/{id}/rename      a new title
- *   POST /learn/boards/{id}/visibility  private or public (public waits for an admin, A133)
+ *   POST /learn/boards/{id}/visibility  private or public (public waits for an admin)
  *   POST /learn/boards/{id}/approve     an admin approves a public board
  *   POST /learn/boards/{id}/remove      the owner (or an admin) removes a board
  *
- * Who may make boards is the admin's setting (A133, StudyBoards).
+ * Who may make boards is the admin's setting (StudyBoards).
  * Every move the browser sends is checked again here (MoveTree::fromList).
+ *
+ * Called by the router.
  */
 final class StudyBoardController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
-    // ===== The list =====
+    /*********************************
+     * STUDY BOARD CONTROLLER: INDEX *
+     *********************************/
 
+    /** Answers GET /learn/boards. */
     public function index(Request $request): Response
     {
         $user = $this->pages->user();
@@ -66,8 +75,11 @@ final class StudyBoardController
         ]);
     }
 
-    // ===== Making boards =====
+    /**********************************
+     * STUDY BOARD CONTROLLER: CREATE *
+     **********************************/
 
+    /** Answers POST /learn/boards/new. */
     public function create(Request $request): Response
     {
         $user = $this->pages->user();
@@ -90,7 +102,11 @@ final class StudyBoardController
         return Response::redirect($request->basePath . '/learn/boards/' . $boardId);
     }
 
-    /** Boards from PGN text: pasted, or a file (A131). One board per game that passes. */
+    /**********************************
+     * STUDY BOARD CONTROLLER: IMPORT *
+     **********************************/
+
+    /** Boards from PGN text: pasted, or a file. One board per game that passes. */
     public function import(Request $request): Response
     {
         $user = $this->pages->user();
@@ -121,7 +137,7 @@ final class StudyBoardController
             );
             $added++;
         }
-        // Every rejected game goes to the audit log, for the admin's eyes, as with every scanner (A81).
+        // Every rejected game goes to the audit log, for the admin's eyes, as with every scanner.
         foreach (array_slice($scan['rejected'], 0, 50) as $reason) {
             $this->services->auditLog()->record($user->id, 'study.rejected', 'study board import: ' . $reason, $request->clientIp);
         }
@@ -135,9 +151,15 @@ final class StudyBoardController
         return $this->pages->done($request, '/learn/boards', 'study_board.imported', ['added' => $added, 'rejected' => count($scan['rejected'])]);
     }
 
-    // ===== One board =====
+    /********************************
+     * STUDY BOARD CONTROLLER: SHOW *
+     ********************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * Answers GET /learn/boards/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function show(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -157,7 +179,7 @@ final class StudyBoardController
             'positionSymbols' => array_intersect_key(Symbols::POSITION, array_flip(Symbols::POSITION_BUTTONS)),
             'allSymbols' => Symbols::MOVE + Symbols::OTHER + Symbols::POSITION,
             'colours' => Drawings::COLOURS,
-            // The owner's own side at the bottom when they played Black (Play-10, A144).
+            // The owner's own side at the bottom when they played Black.
             'evals' => $this->evalsOf($board),
             'orientation' => strcasecmp($board['tags']['Black'] ?? '', $board['owner']) === 0 ? 'b' : 'w',
             'maxComment' => MoveTree::MAX_COMMENT_LENGTH,
@@ -165,11 +187,15 @@ final class StudyBoardController
         ]);
     }
 
+    /********************************
+     * STUDY BOARD CONTROLLER: SAVE *
+     ********************************/
+
     /**
      * Saves the whole tree the browser sends in "tree" (JSON). The answer
      * is {ok: true, tree} with the tree as saved, or {error: text}.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function save(Request $request, array $parts): Response
     {
@@ -196,7 +222,15 @@ final class StudyBoardController
         return Response::json(['ok' => true, 'tree' => $tree->toList()]);
     }
 
-    /** @param array<string, string> $parts */
+    /*******************************
+     * STUDY BOARD CONTROLLER: PGN *
+     *******************************/
+
+    /**
+     * Answers GET /learn/boards/{id}/pgn.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function pgn(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -216,7 +250,15 @@ final class StudyBoardController
         ]);
     }
 
-    /** @param array<string, string> $parts */
+    /**********************************
+     * STUDY BOARD CONTROLLER: RENAME *
+     **********************************/
+
+    /**
+     * Answers POST /learn/boards/{id}/rename.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function rename(Request $request, array $parts): Response
     {
         $board = $this->ownBoard($parts);
@@ -232,12 +274,20 @@ final class StudyBoardController
         return $this->pages->done($request, '/learn/boards/' . $board['id'], 'study_board.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /**************************************
+     * STUDY BOARD CONTROLLER: VISIBILITY *
+     **************************************/
+
+    /**
+     * Answers POST /learn/boards/{id}/visibility.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function visibility(Request $request, array $parts): Response
     {
         $board = $this->ownBoard($parts);
         $visibility = $request->formValue('visibility');
-        // "class" is for lesson boards (Tutor-11); members choose private or public here.
+        // "class" is for lesson boards; members choose private or public here.
         if ($board === null || !in_array($visibility, [StudyBoards::PRIVATE, StudyBoards::PUBLIC], true)) {
             return $this->pages->notFound($request);
         }
@@ -246,7 +296,15 @@ final class StudyBoardController
         return $this->pages->done($request, '/learn/boards/' . $board['id'], $visibility === StudyBoards::PUBLIC ? 'study_board.waits_for_admin' : 'study_board.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /***********************************
+     * STUDY BOARD CONTROLLER: APPROVE *
+     ***********************************/
+
+    /**
+     * Answers POST /learn/boards/{id}/approve.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function approve(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -260,7 +318,15 @@ final class StudyBoardController
         return $this->pages->done($request, '/learn/boards', 'study_board.approved');
     }
 
-    /** @param array<string, string> $parts */
+    /**********************************
+     * STUDY BOARD CONTROLLER: REMOVE *
+     **********************************/
+
+    /**
+     * Answers POST /learn/boards/{id}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function remove(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -273,14 +339,16 @@ final class StudyBoardController
         return $this->pages->done($request, '/learn/boards', 'study_board.removed');
     }
 
-    // ===== Helpers =====
+    /***********************************
+     * STUDY BOARD CONTROLLER: HELPERS *
+     ***********************************/
 
     /**
-     * The scores of an analysed game (Tutor-4, A154), by main-line node: from White's side,
+     * The scores of an analysed game, by main-line node: from White's side,
      * after each move. Null for every other board.
      *
-     * @param array{id: int, owner_id: int, kind: string, source: string, source_id: int, start_fen: string} $board
-     * @return array<int, array{cp: int, mate: int|null}>|null
+     * @param array{id: int, owner_id: int, kind: string, source: string, source_id: int, start_fen: string} $board (PHPStan strict code check)
+     * @return array<int, array{cp: int, mate: int|null}>|null (PHPStan strict code check)
      */
     private function evalsOf(array $board): ?array
     {
@@ -326,8 +394,8 @@ final class StudyBoardController
     /**
      * The logged-in member's own board, when they may still edit.
      *
-     * @param array<string, string> $parts
-     * @return array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}|null
+     * @param array<string, string> $parts (PHPStan strict code check)
+     * @return array{id: int, owner_id: int, owner: string, title: string, kind: string, visibility: string, is_approved: bool, source: string, source_id: int, start_fen: string, result: string, tags: array<string, string>, updated_at: int}|null (PHPStan strict code check)
      */
     private function ownBoard(array $parts): ?array
     {
@@ -338,10 +406,10 @@ final class StudyBoardController
     }
 
     /**
-     * A board from one of the member's own finished games (A126: a review
+     * A board from one of the member's own finished games (a review
      * of one's own game, after the game).
      *
-     * @return array{0: string, 1: MoveTree, 2: string, 3: array<string, string>}
+     * @return array{0: string, 1: MoveTree, 2: string, 3: array<string, string>} (PHPStan strict code check)
      */
     private function fromOwnGame(User $user, int $gameId): array
     {
@@ -362,9 +430,9 @@ final class StudyBoardController
     }
 
     /**
-     * A board from a study game the member may see (Lichess-1), with its comments.
+     * A board from a study game the member may see, with its comments.
      *
-     * @return array{0: string, 1: MoveTree, 2: string, 3: array<string, string>}
+     * @return array{0: string, 1: MoveTree, 2: string, 3: array<string, string>} (PHPStan strict code check)
      */
     private function fromStudyGame(User $user, int $studyGameId): array
     {
@@ -389,7 +457,7 @@ final class StudyBoardController
         return [$game['white'] . ' – ' . $game['black'], $tree, $read->result, $tags];
     }
 
-    /** @param array<string, string> $tags */
+    /** @param array<string, string> $tags (PHPStan strict code check) */
     private static function titleFrom(array $tags, string $fallback): string
     {
         $white = $tags['White'] ?? '';

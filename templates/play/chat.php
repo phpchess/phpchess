@@ -1,13 +1,20 @@
 <?php
+
+/*****************************
+ * GAME CHAT, BELOW THE GAME *
+ *****************************/
+
 /**
- * Game chat (G-12), below the game: the lines so far, and for the two
- * players, while the game runs, a form to add one (A61). In "phrases" mode the form is a row of
+ * Game chat, below the game: the lines so far, and for the two
+ * players, while the game runs, a form to add one. In "phrases" mode the form is a row of
  * buttons with fixed phrases; in "free" mode a text field.
  * Phrases are stored as "phrase:<name>" and shown in the reader's language.
  *
  * Variables: $lines (list of array{username, body, created_at}), $mode ("phrases" or "free"),
  * $phrases (list of string), $maxLength (int), $game (Game), $viewerId (int),
  * $basePath, $csrfToken, $t.
+ *
+ * Shown by templates/play/game.php.
  */
 ?>
 <section class="game-chat" aria-labelledby="game-chat-title">

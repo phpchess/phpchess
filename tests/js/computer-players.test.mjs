@@ -1,7 +1,11 @@
+/****************************************************************
+ * TESTS FOR THE COMPUTER PLAYER LIST AND THEIR ENGINE SETTINGS *
+ ****************************************************************/
+
 /**
- * Tests for the computer player list and their engine settings (BUILD_PLAN Engine-1).
+ * Tests for the computer player list and their engine settings.
  *
- * Feature CP-03, decisions A48, A50, A53 and A56. Run with: node --test "tests/js/*.test.mjs"
+ * Run with: node --test "tests/js/*.test.mjs"
  * Checks the file itself and one quick decision per personality; plays no games.
  */
 

@@ -1,12 +1,19 @@
 <?php
+
+/**************************
+ * THE ADMIN'S GAMES PAGE *
+ **************************/
+
 /**
- * The admin's games page (ADM-04, A37): running games with adjudication,
+ * The admin's games page: running games with adjudication,
  * recently finished games, and setting up a game from a FEN.
  *
  * Variables: $runningGames and $finishedGames (list of Game),
  * $usernames (array of id => name), $reasons (list of string),
  * $players (array of id => name), $maximumDays (int),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by GamesController.
  */
 
 use PhpChess\Domain\Play\Game;

@@ -1,5 +1,9 @@
 <?php
 
+/***********************
+ * THE GAME_CHAT TABLE *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Community;
@@ -7,10 +11,17 @@ namespace PhpChess\Infra\Community;
 use PhpChess\Infra\Repository;
 
 /**
- * The game_chat table: the chat lines of a game (G-12).
+ * The game_chat table: the chat lines of a game.
+ *
+ * Used by GameChat and Services.
  */
 final class GameChatRepository extends Repository
 {
+    /*****************************
+     * GAME CHAT REPOSITORY: ADD *
+     *****************************/
+
+    /** Stores one chat line of a game. */
     public function add(int $gameId, int $userId, string $body, int $now): void
     {
         $this->database->run(
@@ -19,10 +30,14 @@ final class GameChatRepository extends Repository
         );
     }
 
+    /**********************************
+     * GAME CHAT REPOSITORY: FOR GAME *
+     **********************************/
+
     /**
      * A game's chat, oldest first, with the writer's name.
      *
-     * @return list<array{id: int, user_id: int, username: string, body: string, created_at: string}>
+     * @return list<array{id: int, user_id: int, username: string, body: string, created_at: string}> (PHPStan strict code check)
      */
     public function forGame(int $gameId, int $limit = 200): array
     {

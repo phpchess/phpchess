@@ -1,12 +1,16 @@
 <?php
 
+/**********************
+ * THE RULES OF CHESS *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Chess;
 
 /**
- * The Rules module's front door (G-01, contract K1): is a move legal, and is
- * the game over by the rules of chess after it?
+ * The front door to the rules of chess: is a move legal, and is the game
+ * over by the rules after it?
  *
  * Only this module decides chess. The move function (Games::move) asks it
  * about every move; the browser's own checks (chess.js) are only for quick
@@ -18,7 +22,7 @@ namespace PhpChess\Domain\Chess;
  *   K+B v K+B with bishops on the same colour);
  * - threefold repetition and the 50-move rule. The rules of chess let a
  *   player claim these; phpChess ends the game automatically, so nobody has
- *   to know how to claim (A19). The 75-move and fivefold rules are covered.
+ *   to know how to claim. The 75-move and fivefold rules are covered.
  */
 final class Rules
 {
@@ -28,7 +32,9 @@ final class Rules
     public const string ENDING_THREEFOLD_REPETITION = 'threefold_repetition';
     public const string ENDING_FIFTY_MOVES = 'fifty_moves';
 
-    // --- Moves ---
+    /**************************************
+     * RULES: THE LEGAL MOVE FOR UCI TEXT *
+     **************************************/
 
     /** The legal move for UCI text like "e2e4" in the position, or null when it is not legal. */
     public static function legalMoveFromUci(Position $position, string $uci): ?Move
@@ -38,13 +44,15 @@ final class Rules
         return $wanted === null ? null : MoveGenerator::findLegal($position, $wanted);
     }
 
-    // --- Is the game over? ---
+    /****************************
+     * RULES: HOW THE GAME ENDS *
+     ****************************/
 
     /**
      * How the game ends in this position, or null when it goes on.
      *
      * @param list<string> $repetitionKeys  Position::repetitionKey() of every
-     *   position so far in the game, this one included
+     *   position so far in the game, this one included (PHPStan strict code check)
      */
     public static function ending(Position $position, array $repetitionKeys): ?string
     {
@@ -65,13 +73,19 @@ final class Rules
         return null;
     }
 
+    /*************************************
+     * RULES: THE WINNER AFTER CHECKMATE *
+     *************************************/
+
     /** The winner's colour after checkmate: the side that just moved. */
     public static function winnerAfterCheckmate(Position $position): string
     {
         return Position::opposite($position->sideToMove);
     }
 
-    // --- Material ---
+    /**************************************
+     * RULES: TOO LITTLE MATERIAL TO MATE *
+     **************************************/
 
     /** True when neither side can ever give mate. */
     public static function isInsufficientMaterial(Position $position): bool
@@ -79,9 +93,13 @@ final class Rules
         return !self::canEverMate($position, Position::WHITE) && !self::canEverMate($position, Position::BLACK);
     }
 
+    /**********************************
+     * RULES: CAN ONE SIDE STILL MATE *
+     **********************************/
+
     /**
      * True when the side still has the pieces to mate at all (with help).
-     * Used for timeouts too (A33): when the side whose opponent ran out of
+     * Used for timeouts too: when the side whose opponent ran out of
      * time can't mate, the game is a draw, not a win.
      *
      * A lone king can't. King and one knight, or king and bishops all on one

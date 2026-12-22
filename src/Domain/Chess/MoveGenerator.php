@@ -1,12 +1,17 @@
 <?php
 
+/*************************
+ * FIND EVERY LEGAL MOVE *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Chess;
 
 /**
- * Finds every legal move in a position, and whether a square is attacked
- * (G-01, contract K1: the server decides chess).
+ * Asked by Rules, San, the game review and the PGN reader. Finds every
+ * legal move in a position, and whether a square is attacked. The server
+ * decides chess, never the browser.
  *
  * How it works, in two steps:
  * 1. "Candidate" moves: every move the pieces could make by how they move,
@@ -28,12 +33,14 @@ final class MoveGenerator
     private const array BISHOP_DIRECTIONS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
     private const array PROMOTION_PIECES = ['q', 'r', 'b', 'n'];
 
-    // --- Legal moves ---
+    /************************************
+     * MOVE GENERATOR: EVERY LEGAL MOVE *
+     ************************************/
 
     /**
      * Every legal move for the side to move.
      *
-     * @return list<Move>
+     * @return list<Move> (PHPStan strict code check)
      */
     public static function legalMoves(Position $position): array
     {
@@ -48,6 +55,10 @@ final class MoveGenerator
         return $legal;
     }
 
+    /**************************************
+     * MOVE GENERATOR: IS THIS MOVE LEGAL *
+     **************************************/
+
     /** The legal move matching the given one (same squares and promotion), or null when it is not legal. */
     public static function findLegal(Position $position, Move $wanted): ?Move
     {
@@ -60,7 +71,9 @@ final class MoveGenerator
         return null;
     }
 
-    // --- Check and attacks ---
+    /****************************************
+     * MOVE GENERATOR: IS THE KING IN CHECK *
+     ****************************************/
 
     /** True when the king of the given colour is attacked. */
     public static function isInCheck(Position $position, string $colour): bool
@@ -69,6 +82,10 @@ final class MoveGenerator
 
         return $kingSquare >= 0 && self::isAttacked($position, $kingSquare, Position::opposite($colour));
     }
+
+    /****************************************
+     * MOVE GENERATOR: IS A SQUARE ATTACKED *
+     ****************************************/
 
     /** True when a piece of the attacking colour attacks the square. */
     public static function isAttacked(Position $position, int $square, string $attacker): bool
@@ -124,12 +141,14 @@ final class MoveGenerator
         return false;
     }
 
-    // --- Candidate moves ---
+    /***********************************
+     * MOVE GENERATOR: CANDIDATE MOVES *
+     ***********************************/
 
     /**
      * Every move by how the pieces move, before checking the own king.
      *
-     * @return list<Move>
+     * @return list<Move> (PHPStan strict code check)
      */
     private static function candidateMoves(Position $position): array
     {
@@ -165,7 +184,7 @@ final class MoveGenerator
     }
 
     /**
-     * @param list<Move> $moves
+     * @param list<Move> $moves (PHPStan strict code check)
      */
     private static function addPawnMoves(Position $position, int $from, array &$moves): void
     {
@@ -202,7 +221,7 @@ final class MoveGenerator
     /**
      * A pawn move; on the last rank it becomes four moves, one per promotion piece.
      *
-     * @param list<Move> $moves
+     * @param list<Move> $moves (PHPStan strict code check)
      */
     private static function addPawnMove(int $from, int $to, array &$moves): void
     {
@@ -220,8 +239,8 @@ final class MoveGenerator
     /**
      * Knight and king: one step in each direction, onto an empty or enemy square.
      *
-     * @param list<array{int, int}> $steps
-     * @param list<Move> $moves
+     * @param list<array{int, int}> $steps (PHPStan strict code check)
+     * @param list<Move> $moves (PHPStan strict code check)
      */
     private static function addStepMoves(Position $position, int $from, array $steps, array &$moves): void
     {
@@ -236,8 +255,8 @@ final class MoveGenerator
     /**
      * Bishop, rook and queen: along each line until a piece blocks.
      *
-     * @param list<array{int, int}> $directions
-     * @param list<Move> $moves
+     * @param list<array{int, int}> $directions (PHPStan strict code check)
+     * @param list<Move> $moves (PHPStan strict code check)
      */
     private static function addSlidingMoves(Position $position, int $from, array $directions, array &$moves): void
     {
@@ -264,7 +283,7 @@ final class MoveGenerator
      * squares between are empty, and the king is not in check, does not
      * pass through an attacked square and does not land on one.
      *
-     * @param list<Move> $moves
+     * @param list<Move> $moves (PHPStan strict code check)
      */
     private static function addCastlingMoves(Position $position, int $kingSquare, array &$moves): void
     {
@@ -303,7 +322,9 @@ final class MoveGenerator
         }
     }
 
-    // --- Helpers ---
+    /***************************
+     * MOVE GENERATOR: HELPERS *
+     ***************************/
 
     /** True when the square is empty or holds an enemy piece. */
     private static function canLandOn(Position $position, int $square): bool

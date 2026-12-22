@@ -1,11 +1,18 @@
 <?php
+
+/********************
+ * ONE CONVERSATION *
+ ********************/
+
 /**
- * One conversation (C-04): the messages, oldest at the top, and the form
+ * One conversation: the messages, oldest at the top, and the form
  * to write. While the page is open, messages.js asks every few seconds for
- * new ones and adds them (A41: live while on the site).
+ * new ones and adds them (live while on the site).
  *
  * Variables: $other (User), $messages (list of array{id, from_user_id, body, created_at}),
  * $mayWrite (bool), $lastId (int), $user (User), $basePath, $csrfToken, $t.
+ *
+ * Shown by MessagesController.
  */
 ?>
 <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/messages"><?= $template->render('partials/icon', ['icon' => 'messages']) ?> <?= e($t->text('messages.title')) ?></a></p>

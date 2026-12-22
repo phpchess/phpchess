@@ -1,5 +1,9 @@
 <?php
 
+/*************************************
+ * GAMES AGAINST THE COMPUTER (TEST) *
+ *************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Play;
@@ -14,7 +18,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Games against the computer (Engine-1: CP-03, CP-06, CP-07, K1, A53): the
+ * Games against the computer: the
  * computer accounts, unrated games, the computer's moves going through the
  * one move function, nobody else sending them, no loss on time for the
  * computer, the pages and the admin's engine page.
@@ -71,14 +75,14 @@ final class ComputerPlayTest extends TestCase
         $this->play->computerGames()->start($this->annaId, 9999, 'w', 1_800_000_000);
     }
 
-    // --- The computer's move (K1) ---
+    // --- The computer's move ---
 
     public function testTheHumanOpponentSendsTheComputersMoveThroughTheMoveFunction(): void
     {
         $computer = $this->play->computerGames();
         $gameId = $computer->start($this->annaId, self::PLAYER_ID, 'b', 1_800_000_000);
 
-        // Correspondence (A86): the reply is held, then played by the job within 1/4 to 3/4 of 14 days.
+        // Correspondence: the reply is held, then played by the job within 1/4 to 3/4 of 14 days.
         $held = $computer->playComputerMove($gameId, $this->annaId, 0, 'e2e4', 1_800_000_010);
         $replyAt = $computer->heldReplyAt($gameId);
         $tooEarly = $computer->playDueReplies(1_800_000_000 + 3 * 86_400, 10);
@@ -209,7 +213,7 @@ final class ComputerPlayTest extends TestCase
         $answer = $anna->postJson('/games/' . $gameId . '/computer-move', ['ply' => '0', 'move' => 'e2e4']);
 
         self::assertSame(200, $answer->status);
-        // Correspondence (A86): the reply is held; the answer says when it comes.
+        // Correspondence: the reply is held; the answer says when it comes.
         self::assertStringContainsString('"computer_reply_text":"The computer answers by', $answer->body);
     }
 

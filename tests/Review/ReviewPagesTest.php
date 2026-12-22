@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************
+ * GAME ANALYSIS AND REVIEW THROUGH THE PAGES *
+ **********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Review;
@@ -10,7 +14,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Game analysis and review through the pages (Tutor-3, A126, A137, A142, A143):
+ * Game analysis and review through the pages:
  * only the players, only after the game, made once, the daily limit,
  * and facts for someone else's game refused.
  */
@@ -68,7 +72,7 @@ final class ReviewPagesTest extends TestCase
         self::assertIsArray($answer);
         self::assertSame(2, $answer['pliesDone']);
         self::assertIsString($answer['boardUrl']);
-        // The review has its own screen on the shared replay (A179).
+        // The review has its own screen on the shared replay.
         self::assertSame("/chess/games/{$gameId}/review/screen", $answer['boardUrl']);
         $screen = $anna->get("/games/{$gameId}/review/screen")->body;
         self::assertStringContainsString('data-positions=', $screen);
@@ -76,7 +80,7 @@ final class ReviewPagesTest extends TestCase
         self::assertStringContainsString('/assets/faces/computer/tutors/tutor4/', $screen, 'The default tutor is tutor 4 (A182).');
         self::assertSame(404, $this->site->loggedInBrowser('cleo')->get("/games/{$gameId}/review/screen")->status, 'Only the player sees their review.');
 
-        // Asking again opens the same review; nothing runs again (A137).
+        // Asking again opens the same review; nothing runs again.
         $again = $anna->post("/games/{$gameId}/review/start", ['mode' => 'review']);
         self::assertSame($answer['boardUrl'], $again->header('Location'));
         $analysis = $anna->post("/games/{$gameId}/review/start", ['mode' => 'analysis']);

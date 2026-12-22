@@ -1,5 +1,9 @@
 <?php
 
+/****************************
+ * READS PGN TEXT, STRICTLY *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Lichess;
@@ -11,7 +15,7 @@ use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Chess\San;
 
 /**
- * Reads PGN text, strictly (Lichess-1, L-03, A81).
+ * Reads PGN text, strictly.
  *
  * PGN is the standard text format for chess games: tag lines like
  * [White "Kasparov"], then the moves ("1. e4 e5 2. Nf3 ..."), then the
@@ -19,7 +23,7 @@ use PhpChess\Domain\Chess\San;
  *
  * This reader is the first half of the content scanner (ContentScanner is
  * the second). It keeps tags, moves and the comments of the main line
- * (in { }, Lichess-3; the scanner checks their text strictly), and throws away:
+ * (in { }; the scanner checks their text strictly), and throws away:
  *   - comments after ; and comments inside variations;
  *   - Lichess's machine notes in comments, like [%eval 0.3] and [%clk 0:05:00];
  *   - variations in ( ) (side lines);
@@ -28,17 +32,23 @@ use PhpChess\Domain\Chess\San;
  * or can't be read makes the whole game unreadable: nothing of it is kept.
  *
  * splitGames() cuts a file into games; readGame() reads one.
+ *
+ * Used in many places, among them ContentScanner, StudyImport and MoveTree.
  */
 final class PgnReader
 {
     /** The longest game we accept, in half-moves (a real game is far shorter). */
     public const int MAX_PLIES = 1000;
 
+    /***************************
+     * PGN READER: SPLIT GAMES *
+     ***************************/
+
     /**
      * Cuts PGN text into one text per game. A new game starts at a tag line
      * that follows move text.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function splitGames(string $pgnText): array
     {
@@ -64,6 +74,10 @@ final class PgnReader
 
         return $games;
     }
+
+    /*************************
+     * PGN READER: READ GAME *
+     *************************/
 
     /**
      * Reads one game. Throws UnreadableGame with the reason when it can't.
@@ -131,12 +145,16 @@ final class PgnReader
         return new ReadGame($tags, $startFen, $sanMoves, $result, $comments);
     }
 
+    /************************************
+     * PGN READER: HELPERS OF READ GAME *
+     ************************************/
+
     /**
      * The move text as a list of words: SAN moves, the result, and the
      * main line's comments (each one word starting with "{"). Variations,
      * ; comments, move numbers and signs are left out.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function moveTokens(string $moveText): array
     {
@@ -209,9 +227,12 @@ final class PgnReader
         return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
+    /*************************
+     * PGN READER: FIND MOVE *
+     *************************/
+
     /**
-     * The legal move a SAN word names, or null (also used by the study board,
-     * Tutor-2). Every legal move is written
+     * The legal move a SAN word names, or null (also used by the study board). Every legal move is written
      * in SAN by our own San class and compared, so only real moves match.
      */
     public static function findMove(Position $position, string $sanWord): ?Move
@@ -236,6 +257,10 @@ final class PgnReader
 
         return null;
     }
+
+    /************************************
+     * PGN READER: HELPERS OF FIND MOVE *
+     ************************************/
 
     /** SAN without check signs, with "0-0" written "O-O" and "e8Q" written "e8=Q". */
     private static function normalise(string $san): string

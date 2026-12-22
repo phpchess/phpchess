@@ -1,11 +1,18 @@
 <?php
+
+/*****************************************************
+ * MESSAGES FROM MEMBERS TO THE ADMINS, NEWEST FIRST *
+ *****************************************************/
+
 /**
- * Messages from members to the admins (A174), newest first.
+ * Messages from members to the admins, newest first.
  * An unread message has a "Mark as read" button; to answer, the admin
  * writes to the member through the normal messages.
  *
  * Variables: $messages (list of arrays from AdminMessageRepository::list()),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by AdminInboxController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

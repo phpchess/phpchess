@@ -1,10 +1,13 @@
+/***************************************
+ * THE GAME REVIEW'S PATTERN DETECTORS *
+ ***************************************/
+
 /**
- * The game review's pattern detectors, for the browser's analysis worker
- * (Tutor-3, A122, A138, A139).
+ * The game review's pattern detectors, for the browser's analysis worker.
  *
  * The same rules as src/Domain/Review/Detectors.php, so the worker can find
  * candidates quickly; the server checks every claim again before it writes
- * a comment (K1). Both are tested on tests/Review/fixtures/patterns.json.
+ * a comment. Both are tested on tests/Review/fixtures/patterns.json.
  *
  *   hanging piece: attacked, and either not defended or attacked by a cheaper piece;
  *   fork:   one piece attacks two or more targets, each the king, undefended,
@@ -16,6 +19,9 @@
  *
  * The board here is a list of 64 FEN letters ("" = empty), a1 = 0 ... h8 = 63.
  * Plain script: loaded with importScripts() in the worker, and by the tests.
+ *
+ * Loaded in many places, among them engine/principles.js,
+ * engine/tutor-chooser.js and engine/tutor.worker.js.
  */
 
 "use strict";
@@ -28,7 +34,9 @@ const KING_STEPS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1],
 const STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const DIAGONAL = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-// --- The board ---
+/*******************************
+ * DETECTORS SCRIPT: THE BOARD *
+ *******************************/
 
 /** The board and side to move of a FEN: { board: [64 letters], side: "w"|"b", enPassant: square|null }. */
 function boardFromFen(fen) {
@@ -90,7 +98,9 @@ function boardAfterMove(position, uci) {
     return { board: board, side: opposite(position.side), enPassant: null };
 }
 
-// --- Attacks ---
+/*****************************
+ * DETECTORS SCRIPT: ATTACKS *
+ *****************************/
 
 function firstPieceOnLine(board, file, rank, fileStep, rankStep) {
     let currentFile = file + fileStep;
@@ -180,7 +190,9 @@ function squaresAttackedBy(board, square) {
     return squares;
 }
 
-// --- The patterns ---
+/**********************************
+ * DETECTORS SCRIPT: THE PATTERNS *
+ **********************************/
 
 function isHanging(board, square) {
     const piece = board[square];

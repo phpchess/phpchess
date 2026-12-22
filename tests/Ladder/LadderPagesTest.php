@@ -1,5 +1,9 @@
 <?php
 
+/********************************
+ * THE LADDER THROUGH THE PAGES *
+ ********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Ladder;
@@ -14,7 +18,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The ladder through the pages (Tutor-9, A185-A190): the first fill, the map,
+ * The ladder through the pages: the first fill, the map,
  * closed chapters, lessons and puzzles counted, the final game opening the
  * next chapter, the admin page, and the switch.
  */
@@ -50,7 +54,7 @@ final class LadderPagesTest extends TestCase
 
         // The first fill: no puzzles in chapters 1-5, mate in 1 in chapter 6,
         // 100 in the top chapter; sample lessons: the pawn and king trainers in
-        // chapter 1, the STOP boards in chapter 6 (A186, A194, A195).
+        // chapter 1, the STOP boards in chapter 6.
         $counts = $this->ladder->puzzleCounts();
         self::assertArrayNotHasKey(1, $counts);
         self::assertArrayNotHasKey(5, $counts);
@@ -70,7 +74,7 @@ final class LadderPagesTest extends TestCase
     {
         $anna = $this->site->loggedInBrowser('anna');
         $anna->get('/learn/ladder');
-        // Lesson 1 is the pawn trainer (A194).
+        // Lesson 1 is the pawn trainer.
         self::assertStringContainsString('data-piece="P"', $anna->get('/learn/ladder/1/lessons/1')->body);
 
         // A study-board lesson opens the board, readable by every member.

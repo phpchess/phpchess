@@ -1,5 +1,9 @@
 <?php
 
+/*************************************
+ * THE ADMIN'S CONTENT, FOR EVERYONE *
+ *************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -12,21 +16,28 @@ use PhpChess\Infra\Content\ContentRepository;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's content, for everyone (C-06, C-08, C-09). Server messages
- * (C-07) are shown on every page by the layout; news and the tip of the
+ * The admin's content, for everyone. Server messages are shown on every page by the layout; news and the tip of the
  * day on the start page (HomeController).
  *
  * Addresses (Routes.php):
  *   GET /faq            the FAQ
  *   GET /news           all news, newest first
  *   GET /pages/{slug}   a static page, such as /pages/rules
+ *
+ * Called by the router.
  */
 final class ContentController
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
+    /***************************
+     * CONTENT CONTROLLER: FAQ *
+     ***************************/
+
+    /** Answers GET /faq. */
     public function faq(Request $request): Response
     {
         return $this->services->pages()->render($request, 'content/faq', $this->services->translator()->text('content.faq'), [
@@ -34,7 +45,11 @@ final class ContentController
         ]);
     }
 
-    /** GET /about: the version, the licence and who wrote each language (A239). */
+    /*****************************
+     * CONTENT CONTROLLER: ABOUT *
+     *****************************/
+
+    /** GET /about: the version, the licence and who wrote each language. */
     public function about(Request $request): Response
     {
         // Each language file names its own translators under "language.credits".
@@ -50,6 +65,11 @@ final class ContentController
         ]);
     }
 
+    /****************************
+     * CONTENT CONTROLLER: NEWS *
+     ****************************/
+
+    /** Answers GET /news. */
     public function news(Request $request): Response
     {
         return $this->services->pages()->render($request, 'content/news', $this->services->translator()->text('content.news'), [
@@ -57,8 +77,14 @@ final class ContentController
         ]);
     }
 
+    /****************************
+     * CONTENT CONTROLLER: PAGE *
+     ****************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers GET /pages/{slug}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function page(Request $request, array $parts): Response
     {
@@ -72,10 +98,14 @@ final class ContentController
         return $this->services->pages()->render($request, 'content/page', $page['title'], ['page' => $page]);
     }
 
+    /**************************************
+     * CONTENT CONTROLLER: TIP OF THE DAY *
+     **************************************/
+
     /**
-     * The tip of the day (C-08): the same tip all day, the next one tomorrow.
+     * The tip of the day: the same tip all day, the next one tomorrow.
      *
-     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}|null
+     * @return array{id: int, kind: string, slug: string, title: string, body: string, is_published: bool, sort_order: int, created_at: string}|null (PHPStan strict code check)
      */
     public static function tipOfTheDay(ContentRepository $content, int $now): ?array
     {

@@ -1,5 +1,9 @@
 <?php
 
+/**********************
+ * TEMPLATE RENDERING *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Http;
@@ -10,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * Template rendering (A230): a template sees exactly the variables it was
+ * Template rendering: a template sees exactly the variables it was
  * given, even ones named like render()'s own working variables.
  */
 final class TemplateTest extends TestCase

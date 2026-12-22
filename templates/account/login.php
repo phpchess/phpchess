@@ -1,11 +1,18 @@
 <?php
+
+/**************
+ * LOGIN FORM *
+ **************/
+
 /**
- * Login form, with "remember me" and the "send the link again" button (ID-02, ID-04, ID-05).
+ * Login form, with "remember me" and the "send the link again" button.
  *
  * Variables: $nameOrEmail (string), $error (string), $showResend (bool: the
  * account waits for email verification), $next (string, where to go after
  * login), $registrationIsOpen (bool), $basePath, $csrfToken, $t.
- * Look-1: actions are buttons (A66); an empty slot waits for other ways to log in (A73).
+ * Actions are buttons; an empty slot waits for other ways to log in.
+ *
+ * Shown by AccountController.
  */
 ?>
 
@@ -36,9 +43,9 @@
 
 <?php
 /*
- * ===== Slot: other ways to log in (A73) =====
- * Empty on purpose, for a later optional way to log in. Lichess-1 decided on
- * no Lichess login (A77), so nothing fills it for now. Lichess is never
+ * ===== Slot: other ways to log in =====
+ * Empty on purpose, for a later optional way to log in. It was decided on
+ * no Lichess login, so nothing fills it for now. Lichess is never
  * needed to play on this site.
  */
 ?>

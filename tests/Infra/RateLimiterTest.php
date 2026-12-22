@@ -1,5 +1,9 @@
 <?php
 
+/**************************
+ * TESTS THE RATE LIMITER *
+ **************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Infra;
@@ -11,7 +15,7 @@ use PhpChess\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the rate limiter (API-04): the limit per window, and a fresh window.
+ * Tests the rate limiter: the limit per window, and a fresh window.
  */
 final class RateLimiterTest extends TestCase
 {

@@ -1,8 +1,15 @@
 <?php
+
+/***************************************
+ * RUNNING GAMES OF EVERYONE, TO WATCH *
+ ***************************************/
+
 /**
- * Running games of everyone, to watch (G-13).
+ * Running games of everyone, to watch.
  *
  * Variables: $games (list of Game), $usernames (array of id => name), $basePath, $t, $template.
+ *
+ * Shown by GameController.
  */
 ?>
 <?php if ($games === []) : ?>

@@ -1,6 +1,11 @@
 <?php
+
+/******************************
+ * THE LINE ABOVE EVERY BOARD *
+ ******************************/
+
 /**
- * The line above every board (Play-10, A144, A225, A235): White's queen, name and
+ * The line above every board: White's queen, name and
  * material on the left, whose turn it is in the middle, Black's on the right.
  * The game page adds the ratings, the clocks and the time control; a
  * replay, a review or a study board shows the same line without them.
@@ -15,6 +20,9 @@
  *   $clocks (array{w: string, b: string}|null) optional: the players' clocks (ids clock-w, clock-b; game-page.js runs them)
  *   $middleHtml (string)              optional, already escaped: what sits between the turn arrows (the game's clock line)
  *   $t, $template
+ *
+ * Shown by templates/partials/replay.php, templates/play/game.php and
+ * templates/study/board.php.
  */
 $whiteName = $white !== '' ? $white : $t->text('game.white');
 $blackName = $black !== '' ? $black : $t->text('game.black');

@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************************************
+ * THE SWISS PAIRING CHECKED AGAINST PUBLISHED REFERENCE TOURNAMENTS *
+ *********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Tournament;
@@ -10,10 +14,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Swiss pairing checked against published reference tournaments (T-03, A99).
+ * The Swiss pairing checked against published reference tournaments.
  *
  * The fixtures come from bbpPairings, a FIDE-endorsed Dutch engine
- * (tests/Tournament/fixtures/bbp/SOURCE.md). Each is a tournament in FIDE's
+ * (the SOURCE file in tests/Tournament/fixtures/bbp). Each is a tournament in FIDE's
  * TRF format plus the next round's pairings as the engine makes them.
  * This test reads the tournament, pairs the next round with DutchPairing
  * and compares the boards (and colours) with the published answer.
@@ -33,7 +37,7 @@ final class PublishedSwissTest extends TestCase
     private const array PLAYED = ['1', '0', '=', 'W', 'D', 'L'];
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{string}> (PHPStan strict code check)
      */
     public static function tournaments(): array
     {
@@ -56,7 +60,7 @@ final class PublishedSwissTest extends TestCase
      * and long colour histories all decide here. On 2026-11-26, 26 of the 30
      * boards match; the 4 that differ are in the 4.5 to 6 point brackets,
      * where C8 decides and the handbook does not say how exactly to measure
-     * it (A112). Shown as "incomplete" with the count, so the gap stays visible;
+     * it. Shown as "incomplete" with the count, so the gap stays visible;
      * the test fails if fewer than 26 boards match.
      */
     public function testALongTournamentMatchesThePublishedFinalRound(): void
@@ -74,7 +78,7 @@ final class PublishedSwissTest extends TestCase
     /**
      * Pairs the next round of a fixture; the boards as sorted "white black" texts, "player 0" for the bye.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function pairFile(string $name): array
     {
@@ -98,7 +102,7 @@ final class PublishedSwissTest extends TestCase
      * The players to pair next round, the number of rounds (XXR) and whether
      * the next round is the last.
      *
-     * @return array{0: list<SwissPlayer>, 1: int, 2: bool}
+     * @return array{0: list<SwissPlayer>, 1: int, 2: bool} (PHPStan strict code check)
      */
     private static function readTournament(string $trf): array
     {
@@ -193,7 +197,7 @@ final class PublishedSwissTest extends TestCase
     /**
      * The round blocks of one player line: round => opponent, colour, result.
      *
-     * @return array<int, array{opponent: int, colour: string, result: string}>
+     * @return array<int, array{opponent: int, colour: string, result: string}> (PHPStan strict code check)
      */
     private static function blocks(string $line): array
     {
@@ -217,7 +221,7 @@ final class PublishedSwissTest extends TestCase
     /**
      * The published boards as "white black" ("player 0" for the bye), sorted.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function readExpected(string $text): array
     {

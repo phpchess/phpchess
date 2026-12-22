@@ -1,5 +1,9 @@
 <?php
 
+/**********************************
+ * THE TOURNAMENT CALENDAR (TEST) *
+ **********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Tournament;
@@ -11,8 +15,7 @@ use PhpChess\Domain\Tournament\TournamentCalendar;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The tournament calendar (A114), the player query's place in the field
- * (A116) and the .ics file (A117). Pure code, no database.
+ * The tournament calendar, the player query's place in the field and the .ics file. Pure code, no database.
  *
  * Every test runs in UTC, so the weekdays below are fixed:
  * 2026-12-07 is a Monday.
@@ -106,7 +109,7 @@ final class TournamentCalendarTest extends TestCase
         $this->assertSame(['2026-12-24', '2026-12-25'], TournamentCalendar::datesFrom("2026-12-25, 2026-12-24\n2026-02-30 nonsense"));
     }
 
-    // --- The player query (A116) ---
+    // --- The player query ---
 
     public function testThePlaceInTheFieldKeepsTheRightPart(): void
     {
@@ -130,7 +133,7 @@ final class TournamentCalendarTest extends TestCase
         $this->assertSame('1200', $query->toInput()['rating_from']);
     }
 
-    // --- The .ics file (A117) ---
+    // --- The .ics file ---
 
     public function testTheIcsFileHasOneEventPerRound(): void
     {
@@ -159,8 +162,8 @@ final class TournamentCalendarTest extends TestCase
     }
 
     /**
-     * @param list<array{rating: int}> $players
-     * @return list<int>
+     * @param list<array{rating: int}> $players (PHPStan strict code check)
+     * @return list<int> (PHPStan strict code check)
      */
     private static function ratings(array $players): array
     {

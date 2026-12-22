@@ -1,10 +1,17 @@
 <?php
+
+/*****************
+ * MAIL SETTINGS *
+ *****************/
+
 /**
- * Mail settings (ADM-02): a log file (development, offline schools) or an SMTP server.
+ * Mail settings: a log file (development, offline schools) or an SMTP server.
  *
  * Variables: $transport ("log" or "smtp"), $fromAddress, $smtpHost, $smtpUsername,
  * $smtpEncryption (string), $smtpPort (int), $hasSmtpPassword (bool),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by SettingsController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

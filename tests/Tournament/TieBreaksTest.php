@@ -1,5 +1,9 @@
 <?php
 
+/******************************************************************************
+ * TIE-BREAK VALUES AND STANDINGS, AND PROMOTION AND RELEGATION IN THE LEAGUE *
+ ******************************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Tournament;
@@ -11,8 +15,8 @@ use PhpChess\Domain\Tournament\TournamentPlayer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tie-break values and standings (T-06, A101), and promotion and
- * relegation in the League (T-05, A103). Pure code: no database.
+ * Tie-break values and standings, and promotion and
+ * relegation in the League. Pure code: no database.
  *
  * The example: a Round Robin of four, A, B, C, D (ids 1 to 4).
  *   A beat B, A drew C, A beat D       -> 2½
@@ -98,7 +102,7 @@ final class TieBreaksTest extends TestCase
         $this->assertSame([0, 0], array_map(fn ($row): int => $row->halves, $rows));
     }
 
-    // --- Promotion and relegation (A103) ---
+    // --- Promotion and relegation ---
 
     public function testTheTopGoUpAndTheBottomGoDown(): void
     {
@@ -127,7 +131,7 @@ final class TieBreaksTest extends TestCase
     // --- Helpers ---
 
     /**
-     * @return array{0: list<TournamentPlayer>, 1: list<Pairing>}
+     * @return array{0: list<TournamentPlayer>, 1: list<Pairing>} (PHPStan strict code check)
      */
     private static function roundRobinOfFour(): array
     {

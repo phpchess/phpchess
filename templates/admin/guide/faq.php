@@ -1,13 +1,20 @@
 <?php
+
+/*****************
+ * THE ADMIN FAQ *
+ *****************/
+
 /**
- * The admin FAQ (A173): short answers to what admins ask most.
+ * The admin FAQ: short answers to what admins ask most.
  * The texts are in lang/en.php (admin.guide.faq.*).
- * Each answer ends with what to do, in plain words (Admin-3).
+ * Each answer ends with what to do, in plain words.
  *
  * Variables: $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by GuideController.
  */
 
-// The questions in order (texts admin.guide.faq.<name> and .<name>.1 in lang/en.php, A231).
+// The questions in order (texts admin.guide.faq.<name> and .<name>.1 in lang/en.php).
 // A name is also the question's anchor: the work list links to #bugs.
 $questions = ['backup_due', 'restore', 'self_test', 'ignore_error', 'admin_play', 'contact', 'bugs', 'slow'];
 ?>

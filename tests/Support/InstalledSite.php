@@ -1,5 +1,9 @@
 <?php
 
+/************************************************************
+ * A FINISHED PHPCHESS INSTALL FOR TESTS OF THE SITE ITSELF *
+ ************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Support;
@@ -34,10 +38,10 @@ final class InstalledSite
     public readonly RecordingPushSender $pushSender;
     public readonly Kernel $kernel;
 
-    /** @var array<string, string> what the fake Lichess answers: a path start => the reply body */
+    /** @var array<string, string> what the fake Lichess answers: a path start => the reply body (PHPStan strict code check) */
     public array $lichessReplies = [];
 
-    /** @var list<string> the addresses the fake Lichess was asked, in order */
+    /** @var list<string> the addresses the fake Lichess was asked, in order (PHPStan strict code check) */
     public array $lichessAsked = [];
 
     public function __construct(TestCase $test)

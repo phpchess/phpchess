@@ -1,12 +1,17 @@
 <?php
 
+/******************
+ * ONE CHESS MOVE *
+ ******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Chess;
 
 /**
- * One chess move: from a square, to a square, and the piece a pawn becomes
- * when it reaches the last rank (G-01, K1).
+ * Used wherever a move is read, checked or written. One chess move: from a
+ * square, to a square, and the piece a pawn becomes when it reaches the
+ * last rank.
  *
  * Squares are numbers 0 to 63: a1 = 0, b1 = 1, ... h1 = 7, a2 = 8, ... h8 = 63.
  * The promotion piece is a lower-case letter (q, r, b, n) or '' for none.
@@ -22,13 +27,19 @@ final class Move
     ) {
     }
 
-    // --- Squares as text ---
+    /*************************
+     * MOVE: A SQUARE'S NAME *
+     *************************/
 
     /** The name of a square, for example 12 => "e2". */
     public static function squareName(int $square): string
     {
         return chr(ord('a') + $square % 8) . (string) (intdiv($square, 8) + 1);
     }
+
+    /***************************
+     * MOVE: A SQUARE'S NUMBER *
+     ***************************/
 
     /** The number of a square named like "e2", or null when the name is not a square. */
     public static function squareNumber(string $name): ?int
@@ -40,13 +51,19 @@ final class Move
         return (ord($name[0]) - ord('a')) + 8 * ((int) $name[1] - 1);
     }
 
-    // --- UCI text ---
+    /************************
+     * MOVE: WRITE UCI TEXT *
+     ************************/
 
     /** The move as UCI text, for example "e7e8q". */
     public function toUci(): string
     {
         return self::squareName($this->from) . self::squareName($this->to) . $this->promotion;
     }
+
+    /***********************
+     * MOVE: READ UCI TEXT *
+     ***********************/
 
     /** Reads UCI text like "e2e4" or "e7e8q". Returns null for anything else. */
     public static function fromUci(string $text): ?self
@@ -62,6 +79,10 @@ final class Move
 
         return new self($from, $to, $parts[3]);
     }
+
+    /***********************
+     * MOVE: THE SAME MOVE *
+     ***********************/
 
     /** True when both moves go from the same square to the same square with the same promotion. */
     public function equals(self $other): bool

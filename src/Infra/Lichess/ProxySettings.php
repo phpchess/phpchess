@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************
+ * HOW THIS SERVER REACHES THE INTERNET FOR LICHESS *
+ ****************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Lichess;
@@ -9,7 +13,7 @@ use PhpChess\Infra\System\SecretBox;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * How this server reaches the internet for Lichess (A94).
+ * How this server reaches the internet for Lichess.
  *
  * Most servers connect directly. In schools and companies the server often
  * has to go through the network's proxy: a gateway with an address, a port
@@ -18,6 +22,8 @@ use PhpChess\Infra\System\SettingsRepository;
  * The address and port are stored as they are; the user name and password
  * only encrypted (SecretBox). The password is never shown again: the page
  * only says that one is saved.
+ *
+ * Used by LichessClient and Services.
  */
 final class ProxySettings
 {
@@ -31,30 +37,54 @@ final class ProxySettings
     public const string THROUGH_PROXY = 'proxy';
 
     public function __construct(
-        private readonly SettingsRepository $settings,
-        private readonly SecretBox $secrets,
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
+        private readonly SecretBox $secrets, // encrypts stored passwords and keys
     ) {
     }
 
+    /******************************
+     * PROXY SETTINGS: USES PROXY *
+     ******************************/
+
+    /** True when requests go through a proxy server. */
     public function usesProxy(): bool
     {
         return $this->settings->getString(self::MODE_SETTING, self::DIRECT) === self::THROUGH_PROXY;
     }
 
+    /************************
+     * PROXY SETTINGS: HOST *
+     ************************/
+
+    /** The proxy's host name. */
     public function host(): string
     {
         return $this->settings->getString(self::HOST_SETTING);
     }
 
+    /************************
+     * PROXY SETTINGS: PORT *
+     ************************/
+
+    /** The proxy's port; 8080 when none is set. */
     public function port(): int
     {
         return $this->settings->getInt(self::PORT_SETTING, 8080);
     }
 
+    /*****************************
+     * PROXY SETTINGS: HAS LOGIN *
+     *****************************/
+
+    /** True when the proxy needs a user name. */
     public function hasLogin(): bool
     {
         return $this->settings->getString(self::USER_SETTING) !== '';
     }
+
+    /*******************************
+     * PROXY SETTINGS: DESCRIPTION *
+     *******************************/
 
     /** "proxy.school.local:8080", for messages; '' when connecting directly. */
     public function description(): string
@@ -62,11 +92,15 @@ final class ProxySettings
         return $this->usesProxy() ? $this->host() . ':' . $this->port() : '';
     }
 
+    /****************************
+     * PROXY SETTINGS: FOR CURL *
+     ****************************/
+
     /**
      * What curl needs: null for a direct connection, else the proxy address
      * and, if set, "user:password".
      *
-     * @return array{address: string, login: string}|null
+     * @return array{address: string, login: string}|null (PHPStan strict code check)
      * @throws ActionRefused 'lichess.proxy_key_lost' when the login can't be decrypted
      */
     public function forCurl(): ?array
@@ -87,6 +121,10 @@ final class ProxySettings
 
         return ['address' => 'http://' . $this->host() . ':' . $this->port(), 'login' => $login];
     }
+
+    /************************
+     * PROXY SETTINGS: SAVE *
+     ************************/
 
     /**
      * Saves the admin's choice. An empty password keeps the saved one;

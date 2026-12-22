@@ -1,5 +1,9 @@
 <?php
 
+/**********************
+ * THE PUZZLE TRAINER *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -12,7 +16,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The puzzle trainer (Lichess-1, L-01, A76): the bundled Lichess puzzles on our
+ * The puzzle trainer: the bundled Lichess puzzles on our
  * own board. No outside request: the puzzles ship with phpChess.
  *
  * Addresses (Routes.php), members only:
@@ -22,6 +26,8 @@ use PhpChess\Kernel\Services;
  * The browser checks the moves itself (puzzles.js): a puzzle is practice,
  * so there is nothing to win by cheating. The last puzzles shown are kept
  * in the session so the same one doesn't come back at once.
+ *
+ * Called by the router.
  */
 final class PuzzlesController
 {
@@ -29,10 +35,16 @@ final class PuzzlesController
 
     private const int RECENT_TO_REMEMBER = 50;
 
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
+    /****************************
+     * PUZZLES CONTROLLER: SHOW *
+     ****************************/
+
+    /** Answers GET /learn/puzzles. */
     public function show(Request $request): Response
     {
         $user = $this->currentUser();
@@ -42,11 +54,16 @@ final class PuzzlesController
             'levels' => array_keys(PuzzleSet::LEVELS),
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
             'puzzleCount' => $this->services->puzzleSet()->count(),
-            // A plain link, not a request: it works with the switch off too (A75).
+            // A plain link, not a request: it works with the switch off too.
             'lichessTrainingLink' => 'https://lichess.org/training/',
         ]);
     }
 
+    /****************************
+     * PUZZLES CONTROLLER: NEXT *
+     ****************************/
+
+    /** Answers POST /learn/puzzles/next. */
     public function next(Request $request): Response
     {
         $this->currentUser();
@@ -74,6 +91,10 @@ final class PuzzlesController
             'rating' => $puzzle['rating'],
         ]]);
     }
+
+    /*******************************
+     * PUZZLES CONTROLLER: HELPERS *
+     *******************************/
 
     /** The logged-in user; the routes are for members only, so there always is one. */
     private function currentUser(): User

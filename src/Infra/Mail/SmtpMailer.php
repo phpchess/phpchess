@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************************************
+ * SENDS EMAIL THROUGH AN SMTP SERVER, USING THE PHPMAILER LIBRARY *
+ *******************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Mail;
@@ -8,11 +12,13 @@ use PHPMailer\PHPMailer\Exception as PhpMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /**
- * Sends email through an SMTP server, using the PHPMailer library (ADM-02, LIBRARIES.md).
+ * Sends email through an SMTP server, using the PHPMailer library.
  *
  * The server details come from the admin's mail settings. PHPMailer handles
  * the SMTP conversation, encryption (TLS/SSL) and correct email headers;
  * this class only fills it in.
+ *
+ * Used by Services.
  */
 final class SmtpMailer implements Mailer
 {
@@ -30,6 +36,11 @@ final class SmtpMailer implements Mailer
     ) {
     }
 
+    /*********************
+     * SMTP MAILER: SEND *
+     *********************/
+
+    /** Sends the email through the SMTP server. */
     public function send(Email $email): void
     {
         $mailer = new PHPMailer(true);

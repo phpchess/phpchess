@@ -1,14 +1,18 @@
 <?php
 
+/****************
+ * MIGRATION 18 *
+ ****************/
+
 /**
- * Migration 18: the piece trainer as a ladder lesson (Tutor-9, A194).
+ * Migration 18: the piece trainer as a ladder lesson.
  *
  * ladder_lessons.trainer: '' for a study-board lesson, or the piece the
  * trainer teaches ('pawn', 'king', 'bishop', 'knight', 'rook', 'queen',
  * PieceTrainer::PIECES); board_id is 0 then.
  *
  * The sample lessons made before this (all in chapter 1) are taken out, so
- * the new samples (A194: pieces in chapters 1-5, STOP in chapter 6) are put
+ * the new samples (pieces in chapters 1-5, STOP in chapter 6) are put
  * in on the next visit. Only the site's own sample boards go (owner 0).
  */
 

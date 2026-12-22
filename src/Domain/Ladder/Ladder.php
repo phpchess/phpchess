@@ -1,5 +1,9 @@
 <?php
 
+/****************************
+ * THE LADDER'S FIXED SHAPE *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Ladder;
@@ -7,21 +11,25 @@ namespace PhpChess\Domain\Ladder;
 use PhpChess\Domain\Chess\Position;
 
 /**
- * The ladder's fixed shape (Tutor-9, TU-05, A123, A185-A190).
+ * The ladder's fixed shape.
  *
  * 20 chapters of 100 rating points, from 0 to 2000. Chapter 1 is 0-100,
  * chapter 7 is 600-700, chapter 20 is 1900-2000. Each chapter has:
- *   - 20 lessons (study boards of kind "ladder"; the content is Tutor-12),
- *   - 100 puzzles (ladder_puzzles, A186),
- *   - 10 tutor games (the teaching game, built in Tutor-10, A188),
- *   - 1 final game against a computer player slightly above the chapter (A189).
+ *   - 20 lessons (study boards of kind "ladder"; the content comes later),
+ *   - 100 puzzles (ladder_puzzles),
+ *   - 10 tutor games (the teaching game),
+ *   - 1 final game against a computer player slightly above the chapter.
  *
- * The chapters stay in code (A187); everything an admin may change
+ * The chapters stay in code; everything an admin may change
  * (puzzles, lessons) is in the database. Nothing here reads the database.
+ *
+ * Used in many places, among them ChapterProgress, LadderBook and LadderMap.
  */
 final class Ladder
 {
-    // ===== The shape =====
+    /*********************
+     * LADDER: THE SHAPE *
+     *********************/
 
     public const int CHAPTERS = 20;
     public const int POINTS_PER_CHAPTER = 100;
@@ -29,14 +37,20 @@ final class Ladder
     public const int PUZZLES_PER_CHAPTER = 100;
     public const int TUTOR_GAMES_PER_CHAPTER = 10;
 
-    // ===== Opening the final game (A189) =====
+    /**********************************
+     * LADDER: OPENING THE FINAL GAME *
+     **********************************/
 
     public const int LESSONS_FOR_FINAL = 15;
     public const int PUZZLES_FOR_FINAL = 70;
     public const int TUTOR_GAMES_FOR_FINAL = 5;
 
+    /*********************************
+     * LADDER: TUTOR GAMES ARE BUILT *
+     *********************************/
+
     /**
-     * Tutor games are built (Tutor-10, A188, A197-A204): they are asked for
+     * Tutor games are built: they are asked for
      * before the final game, and their dots open a game.
      */
     public static function tutorGamesAreBuilt(): bool
@@ -44,17 +58,21 @@ final class Ladder
         return true;
     }
 
-    /** The final game's opponent plays this much above the chapter's top (A189). */
+    /** The final game's opponent plays this much above the chapter's top. */
     public const int FINAL_OPPONENT_ABOVE = 100;
 
-    /** The final game's time: 5 minutes and 3 seconds a move, played live (A196). */
+    /** The final game's time: 5 minutes and 3 seconds a move, played live. */
     public const string FINAL_TIME_CONTROL = '5+3';
 
     /**
      * Chapters 1-6 (0-600): the final game starts from kings and pawns only,
-     * White a few pawns up, and the learner plays White (A196).
+     * White a few pawns up, and the learner plays White.
      */
     public const string FIRST_FINAL_FEN = '4k3/pp6/8/8/8/8/PPP2PPP/4K3 w - - 0 1';
+
+    /***************************
+     * LADDER: FINAL START FEN *
+     ***************************/
 
     /** The final game's start position for a chapter. */
     public static function finalStartFen(int $chapter): string
@@ -62,23 +80,29 @@ final class Ladder
         return $chapter <= self::MATE_IN_ONE_CHAPTER ? self::FIRST_FINAL_FEN : Position::START_FEN;
     }
 
+    /************************
+     * LADDER: FINAL COLOUR *
+     ************************/
+
     /** The learner's colour in the final game: White in chapters 1-6, else decided by the time ("random"). */
     public static function finalColour(int $chapter): string
     {
         return $chapter <= self::MATE_IN_ONE_CHAPTER ? 'w' : 'random';
     }
 
-    // ===== Tutor games (Tutor-10, A188, A197-A204) =====
+    /***********************
+     * LADDER: TUTOR GAMES *
+     ***********************/
 
-    /** Up to this chapter the tutor nudges first and lets the early games be won (A203). */
+    /** Up to this chapter the tutor nudges first and lets the early games be won. */
     public const int GENTLE_CHAPTERS = 10;
 
-    /** In the gentle chapters, games 1-3 make sure the student keeps a lead (A203). */
+    /** In the gentle chapters, games 1-3 make sure the student keeps a lead. */
     public const int SAFE_TUTOR_GAMES = 3;
 
     /**
      * Chapters 1-6 start from kings and pawns plus the chapter's piece,
-     * the student White (A200). Chapter 6 (STOP) gets every piece but the queen.
+     * the student White. Chapter 6 (STOP) gets every piece but the queen.
      */
     public const array TUTOR_START_FENS = [
         1 => '4k3/pppp1ppp/8/8/8/8/PPPP1PPP/4K3 w - - 0 1',
@@ -89,13 +113,21 @@ final class Ladder
         6 => 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1',
     ];
 
-    /** A tutor game's start position (A200): a small one in chapters 1-6, else the normal start. */
+    /***************************
+     * LADDER: TUTOR START FEN *
+     ***************************/
+
+    /** A tutor game's start position: a small one in chapters 1-6, else the normal start. */
     public static function tutorStartFen(int $chapter): string
     {
         return self::TUTOR_START_FENS[$chapter] ?? Position::START_FEN;
     }
 
-    /** The student's colour in tutor game $slot (A200): White in chapters 1-6, then White and Black in turn. */
+    /************************
+     * LADDER: TUTOR COLOUR *
+     ************************/
+
+    /** The student's colour in tutor game $slot: White in chapters 1-6, then White and Black in turn. */
     public static function tutorColour(int $chapter, int $slot): string
     {
         if (isset(self::TUTOR_START_FENS[$chapter])) {
@@ -105,13 +137,17 @@ final class Ladder
         return $slot % 2 === 1 ? Position::WHITE : Position::BLACK;
     }
 
+    /************************
+     * LADDER: TUTOR THEMES *
+     ************************/
+
     /**
-     * The patterns the tutor's deliberate moves offer (A199), as the
+     * The patterns the tutor's deliberate moves offer, as the
      * detectors name them (public/assets/js/review/detectors.js):
      * chapters 1-5 take loose pieces, chapter 6 adds mate, from chapter 7
      * on everything the detectors know.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function tutorThemes(int $chapter): array
     {
@@ -122,13 +158,19 @@ final class Ladder
         };
     }
 
-    /** True when the tutor plays gently in this game: nudges, and the student keeps a lead (A203). */
+    /******************************
+     * LADDER: IS SAFE TUTOR GAME *
+     ******************************/
+
+    /** True when the tutor plays gently in this game: nudges, and the student keeps a lead. */
     public static function isSafeTutorGame(int $chapter, int $slot): bool
     {
         return $chapter <= self::GENTLE_CHAPTERS && $slot <= self::SAFE_TUTOR_GAMES;
     }
 
-    // ===== The list beside the map (A190, A191) =====
+    /*************************
+     * LADDER: CHAPTER LABEL *
+     *************************/
 
     /**
      * A chapter's label in the list beside the map: "0–100" for the first,
@@ -140,7 +182,7 @@ final class Ladder
     }
 
     /**
-     * What chapters 1-6 teach (A194): the pieces one by one, then STOP.
+     * What chapters 1-6 teach: the pieces one by one, then STOP.
      * From chapter 7 on, the chapter's puzzle themes say it.
      */
     public const array FIRST_CHAPTER_TOPICS = [
@@ -152,12 +194,19 @@ final class Ladder
         6 => 'stop',
     ];
 
-    // ===== Chapters and ratings =====
+    /**********************
+     * LADDER: IS CHAPTER *
+     **********************/
 
+    /** True when the Ladder has a chapter with this number. */
     public static function isChapter(int $chapter): bool
     {
         return $chapter >= 1 && $chapter <= self::CHAPTERS;
     }
+
+    /*********************
+     * LADDER: BOTTOM OF *
+     *********************/
 
     /** The lowest rating of a chapter: chapter 1 => 0, chapter 7 => 600. */
     public static function bottomOf(int $chapter): int
@@ -165,11 +214,19 @@ final class Ladder
         return ($chapter - 1) * self::POINTS_PER_CHAPTER;
     }
 
+    /******************
+     * LADDER: TOP OF *
+     ******************/
+
     /** The highest rating of a chapter: chapter 1 => 100, chapter 20 => 2000. */
     public static function topOf(int $chapter): int
     {
         return $chapter * self::POINTS_PER_CHAPTER;
     }
+
+    /******************************
+     * LADDER: CHAPTER FOR RATING *
+     ******************************/
 
     /** The chapter for a rating: 0-99 => 1, 650 => 7, 2000 and above => 20. */
     public static function chapterForRating(int $rating): int
@@ -179,19 +236,29 @@ final class Ladder
         return min(self::CHAPTERS, $chapter);
     }
 
-    /** The rating the final game's computer player should have (A189). */
+    /*********************************
+     * LADDER: FINAL OPPONENT RATING *
+     *********************************/
+
+    /** The rating the final game's computer player should have. */
     public static function finalOpponentRating(int $chapter): int
     {
         return self::topOf($chapter) + self::FINAL_OPPONENT_ABOVE;
     }
 
-    // ===== Puzzles: which ones belong to a chapter (A186, A195) =====
+    /***************************************************
+     * LADDER: PUZZLES: WHICH ONES BELONG TO A CHAPTER *
+     ***************************************************/
 
-    /** The last chapter without puzzles: 0-500 is for learning the moves (A195). */
+    /** The last chapter without puzzles: 0-500 is for learning the moves. */
     public const int LAST_CHAPTER_WITHOUT_PUZZLES = 5;
 
-    /** The chapter whose puzzles are mate in 1 only (500-600, A195). */
+    /** The chapter whose puzzles are mate in 1 only (500-600). */
     public const int MATE_IN_ONE_CHAPTER = 6;
+
+    /*******************************
+     * LADDER: HAS BUNDLED PUZZLES *
+     *******************************/
 
     /** True when the bundled set gives this chapter puzzles (an admin may still add own ones to any chapter). */
     public static function hasBundledPuzzles(int $chapter): bool
@@ -199,11 +266,15 @@ final class Ladder
         return $chapter > self::LAST_CHAPTER_WITHOUT_PUZZLES;
     }
 
+    /***********************
+     * LADDER: PUZZLE BAND *
+     ***********************/
+
     /**
      * The rating band the chapter's puzzles come from. Chapter 6 takes the
-     * mate-in-1 puzzles up to 1200 (the bundled set has few easy ones, Tutor-27).
+     * mate-in-1 puzzles up to 1200 (the bundled set has few easy ones).
      *
-     * @return array{0: int, 1: int} lowest and highest puzzle rating
+     * @return array{0: int, 1: int} lowest and highest puzzle rating (PHPStan strict code check)
      */
     public static function puzzleBand(int $chapter): array
     {
@@ -214,12 +285,16 @@ final class Ladder
         return [self::bottomOf($chapter), self::topOf($chapter) - 1];
     }
 
+    /*************************
+     * LADDER: PUZZLE THEMES *
+     *************************/
+
     /**
-     * The themes a chapter's puzzles prefer, in the STOP spirit (A128): the
+     * The themes a chapter's puzzles prefer, in the STOP spirit: the
      * first chapters stay with simple, visible ideas. An empty list means
-     * any theme. Chapter 6 takes mate in 1 and nothing else (A195).
+     * any theme. Chapter 6 takes mate in 1 and nothing else.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function puzzleThemes(int $chapter): array
     {
@@ -230,8 +305,12 @@ final class Ladder
         };
     }
 
+    /*****************************
+     * LADDER: PUZZLES FOR FINAL *
+     *****************************/
+
     /**
-     * How many solved puzzles the final game needs (A189): 70, or 70 % of the
+     * How many solved puzzles the final game needs: 70, or 70 % of the
      * chapter's puzzles when it has fewer than 100; none without puzzles.
      */
     public static function puzzlesForFinal(int $puzzleCount): int
@@ -239,22 +318,30 @@ final class Ladder
         return min(self::PUZZLES_FOR_FINAL, (int) ceil($puzzleCount * self::PUZZLES_FOR_FINAL / self::PUZZLES_PER_CHAPTER));
     }
 
-    /** How many lessons the final game needs: 15, or all of them while fewer are written (Tutor-12). */
+    /*****************************
+     * LADDER: LESSONS FOR FINAL *
+     *****************************/
+
+    /** How many lessons the final game needs: 15, or all of them while fewer are written. */
     public static function lessonsForFinal(int $lessonCount): int
     {
         return min(self::LESSONS_FOR_FINAL, $lessonCount);
     }
 
+    /************************
+     * LADDER: PICK PUZZLES *
+     ************************/
+
     /**
-     * Picks a chapter's puzzles from the bundled set (A186, A195):
+     * Picks a chapter's puzzles from the bundled set:
      *   0. chapters 1-5: none; chapter 6: mate in 1 only, however few;
      *   1. the puzzles in the chapter's band with one of its themes;
      *   2. if fewer than 100: any theme in the band;
      *   3. if still fewer: the chapters just below (down to chapter 7).
      * The order is fixed (by rating, then id), so every player sees the same.
      *
-     * @param list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}> $allPuzzles
-     * @return list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}>
+     * @param list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}> $allPuzzles (PHPStan strict code check)
+     * @return list<array{id: string, fen: string, moves: list<string>, rating: int, themes: list<string>, game: string}> (PHPStan strict code check)
      */
     public static function pickPuzzles(int $chapter, array $allPuzzles): array
     {
@@ -298,14 +385,16 @@ final class Ladder
         return $picked;
     }
 
-    // ===== Which chapters are open (A189) =====
+    /************************
+     * LADDER: HIGHEST OPEN *
+     ************************/
 
     /**
      * The highest chapter a player may open: their starting chapter, or the
      * one after the highest chapter they passed, whichever is higher. Every
      * chapter below it stays open.
      *
-     * @param array<int, ChapterProgress> $progress chapter => progress
+     * @param array<int, ChapterProgress> $progress chapter => progress (PHPStan strict code check)
      */
     public static function highestOpen(int $startChapter, array $progress): int
     {
@@ -319,14 +408,16 @@ final class Ladder
         return min(self::CHAPTERS, $highest);
     }
 
-    // ===== Where a player starts (A189, Q6) =====
+    /*************************
+     * LADDER: START CHAPTER *
+     *************************/
 
     /**
      * The chapter a player starts at: from their rating once it says
      * something (a rated game played, or a start value set by the strength
      * test), otherwise chapter 1.
      *
-     * @param array{rating: int, games_played: int}|null $ratingRow
+     * @param array{rating: int, games_played: int}|null $ratingRow (PHPStan strict code check)
      */
     public static function startChapter(?array $ratingRow, int $defaultStartRating): int
     {

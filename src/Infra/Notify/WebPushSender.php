@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************************************
+ * SENDS WEB PUSH MESSAGES THROUGH THE BROWSER MAKERS' PUSH SERVICES *
+ *********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Notify;
@@ -14,7 +18,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Sends Web Push messages through the browser makers' push services (N-03, A18).
+ * Sends Web Push messages through the browser makers' push services.
  *
  * The web-push library encrypts the message for the one browser it is
  * meant for, and signs the request with our VAPID key pair, so the push
@@ -22,15 +26,26 @@ use Throwable;
  * first time it is needed, and kept in the settings ("push.vapid_public"
  * and "push.vapid_private"). The browser gets the public key when it
  * subscribes (PushController).
+ *
+ * Used by NotificationsController and Kernel.
  */
 final class WebPushSender implements PushSender
 {
     private ?WebPush $webPush = null;
 
-    public function __construct(private readonly SettingsRepository $settings)
-    {
+    public function __construct(
+        private readonly SettingsRepository $settings // reads and writes the site settings (settings table)
+    ) {
     }
 
+    /*************************
+     * WEB PUSH SENDER: SEND *
+     *************************/
+
+    /**
+     * Sends one message to one device and says how it went; only the browser
+     * makers' push services are contacted.
+     */
     public function send(array $subscription, string $payloadJson): string
     {
         // Checked again here: only the browser makers' push services are ever contacted.
@@ -57,6 +72,10 @@ final class WebPushSender implements PushSender
         return $report->isSubscriptionExpired() ? self::GONE : self::FAILED;
     }
 
+    /*******************************
+     * WEB PUSH SENDER: PUBLIC KEY *
+     *******************************/
+
     /** The site's public VAPID key, for the browser's subscribe call; made on first use. */
     public static function publicKey(SettingsRepository $settings): string
     {
@@ -64,6 +83,10 @@ final class WebPushSender implements PushSender
 
         return $settings->getString('push.vapid_public');
     }
+
+    /****************************
+     * WEB PUSH SENDER: HELPERS *
+     ****************************/
 
     private function webPush(): WebPush
     {

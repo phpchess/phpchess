@@ -1,5 +1,9 @@
 <?php
 
+/******************************************************************
+ * DRAWS A SMALL PICTURE OF A POSITION AS SVG, FOR THE GAME LISTS *
+ ******************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
@@ -13,7 +17,7 @@ use PhpChess\Domain\Chess\Position;
  * Nothing is stored: the game already keeps its current position (FEN),
  * and drawing 64 squares is cheaper than reading a saved picture. The
  * pieces come from the same picture file the big board uses
- * (cm-chessboard's piece sprite, local, A16), drawn with <use>, so the
+ * (cm-chessboard's piece sprite, local), drawn with <use>, so the
  * page carries only the square colours and 32 short references.
  *
  * Each square is 40 units wide, the size of one piece in the sprite.
@@ -29,6 +33,10 @@ final class MiniBoard
         'K' => 'wk', 'Q' => 'wq', 'R' => 'wr', 'B' => 'wb', 'N' => 'wn', 'P' => 'wp',
         'k' => 'bk', 'q' => 'bq', 'r' => 'br', 'b' => 'bb', 'n' => 'bn', 'p' => 'bp',
     ];
+
+    /*******************
+     * MINI BOARD: SVG *
+     *******************/
 
     /**
      * The SVG for a position, seen from White's side or (with $blackAtBottom) from Black's.

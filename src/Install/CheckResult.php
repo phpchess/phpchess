@@ -1,14 +1,20 @@
 <?php
 
+/*************************************
+ * THE RESULT OF ONE INSTALLER CHECK *
+ *************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Install;
 
 /**
- * The result of one installer check, shown as one line on the installer page (INS-03, INS-07).
+ * The result of one installer check, shown as one line on the installer page.
  *
  * "required" checks must pass before the installer goes on; the others are
  * warnings. "fix" says in plain language what to do when the check fails.
+ *
+ * Used by InstallerController and PreflightCheck.
  */
 final class CheckResult
 {
@@ -21,10 +27,14 @@ final class CheckResult
     ) {
     }
 
+    /*************************************
+     * CHECK RESULT: ALL REQUIRED PASSED *
+     *************************************/
+
     /**
      * True when every required check in the list passed.
      *
-     * @param list<self> $results
+     * @param list<self> $results (PHPStan strict code check)
      */
     public static function allRequiredPassed(array $results): bool
     {

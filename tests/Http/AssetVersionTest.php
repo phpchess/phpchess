@@ -1,5 +1,9 @@
 <?php
 
+/******************************************
+ * THE SERVICE WORKER'S CACHE NAME (TEST) *
+ ******************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Http;
@@ -9,7 +13,7 @@ use PhpChess\Version;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The service worker's cache name (Core-5, A62): it holds the version and
+ * The service worker's cache name: it holds the version and
  * changes when an asset file changes, so phones never keep old scripts.
  */
 final class AssetVersionTest extends TestCase

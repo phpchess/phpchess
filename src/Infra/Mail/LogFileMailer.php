@@ -1,15 +1,21 @@
 <?php
 
+/********************************************************
+ * "SENDS" EMAIL BY WRITING IT TO STORAGE/LOGS/MAIL.LOG *
+ ********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Mail;
 
 /**
- * "Sends" email by writing it to storage/logs/mail.log (ADM-02).
+ * "Sends" email by writing it to storage/logs/mail.log.
  *
  * The default until an admin sets up SMTP, and the right choice on a school
  * server without mail. The links in the emails (verification, password reset)
  * can be copied from the file by the admin.
+ *
+ * Used by Services.
  */
 final class LogFileMailer implements Mailer
 {
@@ -19,6 +25,11 @@ final class LogFileMailer implements Mailer
     ) {
     }
 
+    /*************************
+     * LOG FILE MAILER: SEND *
+     *************************/
+
+    /** Writes the email to the log file instead of sending it. */
     public function send(Email $email): void
     {
         $entry = "----- " . gmdate('Y-m-d H:i:s') . " UTC -----\n"

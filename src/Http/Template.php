@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************
+ * RENDERS THE PLAIN PHP TEMPLATES IN TEMPLATES/ *
+ *************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
@@ -7,15 +11,17 @@ namespace PhpChess\Http;
 use RuntimeException;
 
 /**
- * Renders the plain PHP templates in templates/ (ARCHITECTURE.md §7, §11).
+ * Renders the plain PHP templates in templates/ (§11).
  *
  * A template is an ordinary PHP file with HTML. The values passed to render()
  * become variables of the same name inside it ("title" becomes $title), and
- * every value printed goes through e() (contract K6). Each template lists the
+ * every value printed goes through e(). Each template lists the
  * variables it expects in its header comment.
  *
  * A file in templates/local/ with the same name wins over the core one, so a
- * server admin can change a page without touching the core files (A5).
+ * server admin can change a page without touching the core files.
+ *
+ * Used by PageRenderer, InstallerController, Kernel and Services.
  */
 final class Template
 {
@@ -23,11 +29,15 @@ final class Template
     {
     }
 
+    /********************
+     * TEMPLATE: RENDER *
+     ********************/
+
     /**
      * Renders one template and returns the HTML.
      *
      * @param string               $name       for example "install/database" (no ".php")
-     * @param array<string, mixed> $variables  name => value, available in the template
+     * @param array<string, mixed> $variables  name => value, available in the template (PHPStan strict code check)
      */
     public function render(string $name, array $variables = []): string
     {
@@ -57,7 +67,9 @@ final class Template
         return $html;
     }
 
-    // --- Running the template in a sealed space (A230) ---
+    /****************************************************
+     * TEMPLATE: RUNNING THE TEMPLATE IN A SEALED SPACE *
+     ****************************************************/
 
     /**
      * Runs one template file inside a function of its own, so the template
@@ -65,7 +77,7 @@ final class Template
      * ...) can hide a variable that was passed in, and $this is not reachable.
      * The two parameters start with "__", a prefix no template variable uses.
      *
-     * @param array<string, mixed> $__variables
+     * @param array<string, mixed> $__variables (PHPStan strict code check)
      */
     private static function includeSealed(string $__file, array $__variables): void
     {

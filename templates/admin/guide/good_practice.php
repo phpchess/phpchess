@@ -1,12 +1,19 @@
 <?php
+
+/***************************
+ * THE GOOD-PRACTICE GUIDE *
+ ***************************/
+
 /**
- * The good-practice guide (A173): habits that keep a phpChess site safe
+ * The good-practice guide: habits that keep a phpChess site safe
  * and pleasant. The texts are in lang/en.php (admin.guide.practice.*).
  *
  * Variables: $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by GuideController.
  */
 
-// The lists in order: name => how many points (texts admin.guide.practice.<name>.<n> in lang/en.php, A231).
+// The lists in order: name => how many points (texts admin.guide.practice.<name>.<n> in lang/en.php).
 $lists = ['weekly' => 5, 'monthly' => 3, 'always' => 5];
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

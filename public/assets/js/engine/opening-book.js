@@ -1,7 +1,9 @@
+/****************
+ * OPENING BOOK *
+ ****************/
+
 /**
  * Opening book: plays known opening moves at the start of a game.
- *
- * Feature CP-02 (FEATURES.md), decisions A49 and A52 (DECISIONS.md).
  *
  * The book is public/assets/engine/book/book.json, built by
  * tools/build-book.mjs from the Lichess opening list (CC0). It maps the moves
@@ -19,6 +21,9 @@
  * Loaded with importScripts() in the engine worker and by the Node tests, so it
  * uses plain global functions. The random number comes from move-chooser.js,
  * so the book move is the same on every device too.
+ *
+ * Loaded by engine/computer-player.worker.js, engine/garbochess-engine.js,
+ * engine/tutor.worker.js and review/analysis.worker.js.
  */
 
 "use strict";

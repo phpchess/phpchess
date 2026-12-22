@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************************
+ * THE MOVES OF A STUDY BOARD AS A TREE, WITH SIDE LINES *
+ *********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
@@ -13,37 +17,39 @@ use PhpChess\Domain\Chess\San;
 use PhpChess\Domain\Lichess\PgnReader;
 
 /**
- * The moves of a study board as a tree, with side lines (Tutor-2, A121, A132).
+ * The moves of a study board as a tree, with side lines.
  *
  * A game is one line of moves. A study adds side lines: "instead of 3.Bc4,
  * 3.Bb5 was also possible". So every move can have several next moves.
  * The first next move is the main line, the others are side lines, in
  * order. This is the same as PGN's ( ) variations.
  *
- * What the tree can do, as on Lichess (A129):
+ * What the tree can do, as on Lichess:
  *   - play a move (a new one becomes a new side line, a known one is reused);
  *   - delete a move, with everything after it;
  *   - promote a move: make its line the main line at that point;
  *   - set a move's comment, symbols and drawings.
  *
- * Every move is checked with our own rules (K1) when it is added, so a
- * tree never holds an illegal move. Limits: MAX_MOVES moves (A135).
+ * Every move is checked with our own rules when it is added, so a
+ * tree never holds an illegal move. Limits: MAX_MOVES moves.
  *
  * The browser edits its own copy and sends the whole tree to save;
  * fromList() builds it again here and checks every move (never trusted).
+ *
+ * Used in many places, among them AnalysisWriter, Commentary and GameLine.
  */
 final class MoveTree
 {
-    /** The most moves on one board (A135). */
+    /** The most moves on one board. */
     public const int MAX_MOVES = 1000;
 
-    /** The longest comment, in characters (A135). */
+    /** The longest comment, in characters. */
     public const int MAX_COMMENT_LENGTH = 2000;
 
-    /** @var array<int, StudyNode> number => node */
+    /** @var array<int, StudyNode> number => node (PHPStan strict code check) */
     private array $nodes = [];
 
-    /** @var array<int, list<int>> number => the numbers of its next moves, main line first */
+    /** @var array<int, list<int>> number => the numbers of its next moves, main line first (PHPStan strict code check) */
     private array $children = [];
 
     /** The number the next new move gets. */
@@ -55,18 +61,33 @@ final class MoveTree
         $this->children[0] = [];
     }
 
-    // ===== Reading =====
+    /*******************
+     * MOVE TREE: NODE *
+     *******************/
 
+    /** The node with this number, or null. */
     public function node(int $number): ?StudyNode
     {
         return $this->nodes[$number] ?? null;
     }
 
-    /** @return list<int> the next moves after a node, main line first */
+    /**************************
+     * MOVE TREE: CHILDREN OF *
+     **************************/
+
+    /**
+     * The moves that follow this node, main line first.
+     *
+     * @return list<int> the next moves after a node, main line first (PHPStan strict code check)
+     */
     public function childrenOf(int $number): array
     {
         return $this->children[$number] ?? [];
     }
+
+    /*************************
+     * MOVE TREE: MOVE COUNT *
+     *************************/
 
     /** How many moves the tree holds (node 0 is not a move). */
     public function moveCount(): int
@@ -74,7 +95,15 @@ final class MoveTree
         return count($this->nodes) - 1;
     }
 
-    /** @return list<int> the main line from the start: node numbers, without 0 */
+    /************************
+     * MOVE TREE: MAIN LINE *
+     ************************/
+
+    /**
+     * The node numbers of the main line, in order.
+     *
+     * @return list<int> the main line from the start: node numbers, without 0 (PHPStan strict code check)
+     */
     public function mainLine(): array
     {
         $line = [];
@@ -87,11 +116,15 @@ final class MoveTree
         return $line;
     }
 
+    /***********************
+     * MOVE TREE: IN ORDER *
+     ***********************/
+
     /**
      * Every node, parents before children, main line first at each point:
      * the order used to store the tree and to send it to the browser.
      *
-     * @return list<StudyNode>
+     * @return list<StudyNode> (PHPStan strict code check)
      */
     public function inOrder(): array
     {
@@ -106,7 +139,9 @@ final class MoveTree
         return $list;
     }
 
-    // ===== Changing =====
+    /***********************
+     * MOVE TREE: ADD MOVE *
+     ***********************/
 
     /**
      * Plays a move after a node, given in SAN or as a Move. Returns the
@@ -149,6 +184,10 @@ final class MoveTree
         return $number;
     }
 
+    /*********************
+     * MOVE TREE: DELETE *
+     *********************/
+
     /** Deletes a move and everything after it. The start (node 0) can't be deleted. */
     public function delete(int $number): void
     {
@@ -168,6 +207,10 @@ final class MoveTree
         }
     }
 
+    /**********************
+     * MOVE TREE: PROMOTE *
+     **********************/
+
     /**
      * Promotes a move: its side line becomes the main line at every point
      * from the start to this move, as Lichess's "make main line" does.
@@ -182,6 +225,10 @@ final class MoveTree
         }
     }
 
+    /**************************
+     * MOVE TREE: SET COMMENT *
+     **************************/
+
     /** Sets a node's comment: plain text, spaces tidied, at most MAX_COMMENT_LENGTH. */
     public function setComment(int $number, string $comment): void
     {
@@ -194,7 +241,15 @@ final class MoveTree
         $node->comment = str_replace(['{', '}'], ['(', ')'], $text);
     }
 
-    /** @param list<int> $codes */
+    /**************************
+     * MOVE TREE: SET SYMBOLS *
+     **************************/
+
+    /**
+     * Sets a move's symbols, such as "!" or "?"; refuses an unknown node.
+     *
+     * @param list<int> $codes (PHPStan strict code check)
+     */
     public function setSymbols(int $number, array $codes): void
     {
         $node = $this->nodes[$number] ?? throw new ActionRefused('study.bad_tree');
@@ -204,14 +259,25 @@ final class MoveTree
         $node->symbols = Symbols::tidy($codes);
     }
 
-    /** @param list<string> $drawings */
+    /***************************
+     * MOVE TREE: SET DRAWINGS *
+     ***************************/
+
+    /**
+     * Sets the arrows and marked squares of a position; refuses an unknown
+     * node.
+     *
+     * @param list<string> $drawings (PHPStan strict code check)
+     */
     public function setDrawings(int $number, array $drawings): void
     {
         $node = $this->nodes[$number] ?? throw new ActionRefused('study.bad_tree');
         $node->drawings = Drawings::tidy($drawings);
     }
 
-    // ===== From the browser =====
+    /************************
+     * MOVE TREE: FROM LIST *
+     ************************/
 
     /**
      * Builds a tree from the list the browser sends (study-board.js) and
@@ -220,8 +286,8 @@ final class MoveTree
      * children; the order of the children is the order in the list.
      * Entry 0 (the start) carries only the start's comment and drawings.
      *
-     * @param list<mixed> $entries
-     * @param array<int, ?int> $authors  node number => who added it, kept from the stored tree
+     * @param list<mixed> $entries (PHPStan strict code check)
+     * @param array<int, ?int> $authors  node number => who added it, kept from the stored tree (PHPStan strict code check)
      */
     public static function fromList(string $startFen, array $entries, ?int $newAuthorId = null, array $authors = []): self
     {
@@ -250,11 +316,15 @@ final class MoveTree
         return $tree;
     }
 
+    /**********************
+     * MOVE TREE: TO LIST *
+     **********************/
+
     /**
      * The tree as the browser reads it: the same shape fromList() takes,
      * plus the position (f) and the move's squares (u).
      *
-     * @return list<array{n: int, p: int, san: string, u: string, f: string, s: list<int>, c: string, d: list<string>}>
+     * @return list<array{n: int, p: int, san: string, u: string, f: string, s: list<int>, c: string, d: list<string>}> (PHPStan strict code check)
      */
     public function toList(): array
     {
@@ -269,6 +339,10 @@ final class MoveTree
             'd' => $node->drawings,
         ], $this->inOrder());
     }
+
+    /**********************
+     * MOVE TREE: HELPERS *
+     **********************/
 
     private static function isLegal(Position $position, Move $move): bool
     {

@@ -1,7 +1,11 @@
 <?php
 
+/***********************************************************************************
+ * DRAWS THE APP ICONS INTO PUBLIC/ASSETS/ICONS/: A WHITE PAWN ON THE SITE'S GREEN *
+ ***********************************************************************************/
+
 /**
- * Draws the app icons (UI-05) into public/assets/icons/: a white pawn on
+ * Draws the app icons into public/assets/icons/: a white pawn on
  * the site's green, at the sizes phones and browsers ask for.
  *
  *   icon-192.png, icon-512.png     the home-screen icon (Android, desktop)
@@ -27,6 +31,10 @@ $folder = dirname(__DIR__) . '/public/assets/icons';
 if (!is_dir($folder)) {
     mkdir($folder, 0775, true);
 }
+
+/*************************
+ * MAKE ICONS: DRAW ICON *
+ *************************/
 
 /**
  * Draws one icon.

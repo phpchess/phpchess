@@ -1,5 +1,9 @@
 <?php
 
+/**************************************
+ * WHO IS LOGGED IN, FOR THIS REQUEST *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -12,16 +16,18 @@ use PhpChess\Infra\Identity\ApiTokenRepository;
 use PhpChess\Infra\Identity\UserRepository;
 
 /**
- * Who is logged in, for this request (ID-04, ID-05, ID-08).
+ * Who is logged in, for this request.
  *
  * The session holds the account id. On each request the account is read
  * fresh, so a disabled account is logged out at once. Without a session, a
  * remember-me cookie logs the visitor in again and is replaced by a new one.
  *
- * Admin re-authentication (ID-08): admin pages need the password to have been
+ * Admin re-authentication: admin pages need the password to have been
  * confirmed in the last 30 minutes; each admin page view extends that.
  *
  * Cookies to set are collected here, and the Kernel adds them to the response.
+ *
+ * Used by Services.
  */
 final class Authentication
 {
@@ -35,19 +41,21 @@ final class Authentication
     private bool $currentUserLoaded = false;
     private bool $usedApiToken = false;
 
-    /** @var list<Cookie> */
+    /** @var list<Cookie> (PHPStan strict code check) */
     private array $cookiesToSet = [];
 
     public function __construct(
-        private readonly Session $session,
-        private readonly UserRepository $users,
-        private readonly LoginService $logins,
-        private readonly Request $request,
-        private readonly ?ApiTokenRepository $apiTokens = null,
+        private readonly Session $session, // the visitor's session
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly LoginService $logins, // logs members in and out
+        private readonly Request $request, // the request being answered
+        private readonly ?ApiTokenRepository $apiTokens = null, // API tokens (api_tokens table)
     ) {
     }
 
-    // --- Who is logged in ---
+    /********************************
+     * AUTHENTICATION: CURRENT USER *
+     ********************************/
 
     /** The logged-in, active account, or null for a visitor. */
     public function currentUser(): ?User
@@ -60,8 +68,12 @@ final class Authentication
         return $this->currentUser;
     }
 
+    /**********************************
+     * AUTHENTICATION: USED API TOKEN *
+     **********************************/
+
     /**
-     * True when this request logged in with an API token (ID-10) instead of
+     * True when this request logged in with an API token instead of
      * the session. Such a request carries no cookies a stranger's page could
      * use, so the Kernel does not ask it for a CSRF token.
      */
@@ -72,9 +84,13 @@ final class Authentication
         return $this->usedApiToken;
     }
 
+    /*********************************************
+     * AUTHENTICATION: HELPERS OF USED API TOKEN *
+     *********************************************/
+
     private function loadCurrentUser(): ?User
     {
-        // An app on the API sends "Authorization: Bearer <token>" (ID-10).
+        // An app on the API sends "Authorization: Bearer <token>".
         $authorization = $this->request->header('authorization');
         if ($this->request->isApi() && $this->apiTokens !== null && str_starts_with($authorization, 'Bearer ')) {
             $userId = $this->apiTokens->userIdFor(trim(substr($authorization, strlen('Bearer '))));
@@ -118,12 +134,14 @@ final class Authentication
         return $remembered['user'];
     }
 
-    // --- Logging in and out ---
+    /**************************
+     * AUTHENTICATION: LOG IN *
+     **************************/
 
     /** Starts a logged-in session (after LoginService::checkLogin). */
     public function logIn(User $user, bool $rememberMe): void
     {
-        // A new session id at login, so an id known before the login is worthless (ID-04).
+        // A new session id at login, so an id known before the login is worthless.
         $this->session->renewId();
         $this->session->set(self::SESSION_USER_ID, $user->id);
         $this->session->remove(self::SESSION_ADMIN_CONFIRMED_AT);
@@ -134,6 +152,10 @@ final class Authentication
             $this->cookiesToSet[] = $this->rememberMeCookie($this->logins->createRememberMeToken($user->id));
         }
     }
+
+    /***************************
+     * AUTHENTICATION: LOG OUT *
+     ***************************/
 
     /** Ends the session and every remember-me login of the account. */
     public function logOut(): void
@@ -149,13 +171,19 @@ final class Authentication
         $this->currentUser = null;
     }
 
-    // --- Admin re-authentication (ID-08) ---
+    /*********************************
+     * AUTHENTICATION: CONFIRM ADMIN *
+     *********************************/
 
     /** Records that the admin just confirmed their password. */
     public function confirmAdmin(int $now): void
     {
         $this->session->set(self::SESSION_ADMIN_CONFIRMED_AT, $now);
     }
+
+    /**************************************
+     * AUTHENTICATION: IS ADMIN CONFIRMED *
+     **************************************/
 
     /**
      * True when the password was confirmed in the last 30 minutes. Each check
@@ -172,17 +200,23 @@ final class Authentication
         return true;
     }
 
-    // --- Cookies ---
+    /**********************************
+     * AUTHENTICATION: COOKIES TO SET *
+     **********************************/
 
     /**
      * The cookies this request wants to set; the Kernel adds them to the response.
      *
-     * @return list<Cookie>
+     * @return list<Cookie> (PHPStan strict code check)
      */
     public function cookiesToSet(): array
     {
         return $this->cookiesToSet;
     }
+
+    /*********************************************
+     * AUTHENTICATION: HELPERS OF COOKIES TO SET *
+     *********************************************/
 
     private function rememberMeCookie(string $token): Cookie
     {

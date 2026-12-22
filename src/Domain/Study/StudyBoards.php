@@ -1,5 +1,9 @@
 <?php
 
+/*********************************
+ * THE RULES AROUND STUDY BOARDS *
+ *********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
@@ -8,17 +12,20 @@ use PhpChess\Domain\Identity\User;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * The rules around study boards (Tutor-2, A132, A133): who may make one,
+ * The rules around study boards: who may make one,
  * who may see one, and the kinds and visibilities a board can have.
  *
- * Kinds (A132): a plain study now; the later chunks add their own:
- *   study  = a member's own analysis (Tutor-2)
- *   review = the commentary on a finished game (Tutor-3)
- *   ladder = a ladder lesson (Tutor-9)
- *   lesson = a lesson game, annotated by both sides (Tutor-11)
+ * Kinds: a plain study now; the later chunks add their own:
+ *   study  = a member's own analysis
+ *   review = the commentary on a finished game
+ *   ladder = a ladder lesson
+ *   lesson = a lesson game, annotated by both sides
  *
- * Visibility: private (the owner only), class (the owner's class, Tutor-11),
- * public (every member, only after an admin approved it, A133).
+ * Visibility: private (the owner only), class (the owner's class),
+ * public (every member, only after an admin approved it).
+ *
+ * Used by LichessController, ReviewController, StudyBoardController and
+ * StudyBoardRepository.
  */
 final class StudyBoards
 {
@@ -29,7 +36,7 @@ final class StudyBoards
     public const string PUBLIC = 'public';
     public const array VISIBILITIES = [self::PRIVATE, self::CLASS_ONLY, self::PUBLIC];
 
-    /** The admin setting: who may make boards (A133). */
+    /** The admin setting: who may make boards. */
     public const string CREATORS_SETTING = 'study.board_creators';
     public const string CREATORS_ALL = 'all';
     public const string CREATORS_TEACHERS = 'teachers';
@@ -39,6 +46,10 @@ final class StudyBoards
     /** The most boards one member may keep. */
     public const int MAX_BOARDS_PER_MEMBER = 200;
 
+    /*****************************
+     * STUDY BOARDS: CREATORS IN *
+     *****************************/
+
     /** Who may make boards, as the admin set it (everyone, when not set). */
     public static function creatorsIn(SettingsRepository $settings): string
     {
@@ -46,6 +57,10 @@ final class StudyBoards
 
         return in_array($value, self::CREATORS, true) ? $value : self::CREATORS_ALL;
     }
+
+    /****************************
+     * STUDY BOARDS: MAY CREATE *
+     ****************************/
 
     /** True when this member may make and edit their own boards. Admins always may. */
     public static function mayCreate(User $user, string $creators): bool
@@ -57,10 +72,14 @@ final class StudyBoards
         };
     }
 
+    /*************************
+     * STUDY BOARDS: MAY SEE *
+     *************************/
+
     /**
      * True when this member may look at a board.
      *
-     * @param array{owner_id: int, kind: string, visibility: string, is_approved: bool} $board
+     * @param array{owner_id: int, kind: string, visibility: string, is_approved: bool} $board (PHPStan strict code check)
      */
     public static function maySee(User $user, array $board): bool
     {
@@ -68,7 +87,7 @@ final class StudyBoards
             return true;
         }
 
-        // Ladder lessons belong to the site and are for every member (Tutor-9, A187).
+        // Ladder lessons belong to the site and are for every member.
         if ($board['kind'] === 'ladder') {
             return true;
         }

@@ -1,28 +1,32 @@
 <?php
 
+/****************
+ * MIGRATION 12 *
+ ****************/
+
 /**
- * Migration 12: tournaments (Tour-1: T-01 to T-08, ADM-06; decisions A97 to A110).
+ * Migration 12: tournaments.
  *
- * - tournaments:            one row per tournament, for every format (A97):
+ * - tournaments:            one row per tournament, for every format:
  *                           round_robin, swiss, knockout, league. Settings,
- *                           status and the forfeit rule (A102) live here.
- * - tournament_organisers:  the co-organisers of a tournament (A98).
+ *                           status and the forfeit rule live here.
+ * - tournament_organisers:  the co-organisers of a tournament.
  * - tournament_players:     who plays, with seed, division (League), state
  *                           (active, withdrawn) and the round they joined.
  * - tournament_rounds:      one row per round: paired, running or closed.
  * - tournament_pairings:    one row per board (or bye) in a round. Every
  *                           played board points to a real game; its score
  *                           is copied from the game's result by
- *                           TournamentResults, called from Games::end (K3).
- * - tournament_absences:    rounds a player said they will miss (A108).
- * - tournament_disputes:    games a player asked the organiser to check (A108).
+ *                           TournamentResults, called from Games::end.
+ * - tournament_absences:    rounds a player said they will miss.
+ * - tournament_disputes:    games a player asked the organiser to check.
  * - tournament_log:         every organiser and admin action, shown on the page.
- * - users.can_organise:     members an admin allows to create tournaments (A98).
- * - users.guest_tournament_id: guest logins that belong to one tournament (A109).
+ * - users.can_organise:     members an admin allows to create tournaments.
+ * - users.guest_tournament_id: guest logins that belong to one tournament.
  *
  * Scores are counted in half points (a win is 2, a draw 1), so no fractions
  * are stored. Only adds tables and columns, so everything else keeps working
- * before it runs (A54).
+ * before it runs.
  */
 
 declare(strict_types=1);

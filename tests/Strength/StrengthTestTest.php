@@ -1,5 +1,9 @@
 <?php
 
+/************************************************
+ * THE STRENGTH TEST'S PUZZLE CHOICE AND RESULT *
+ ************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Strength;
@@ -10,7 +14,7 @@ use PhpChess\Domain\Strength\StrengthTest;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The strength test's puzzle choice and result (Tutor-1, A60).
+ * The strength test's puzzle choice and result.
  *
  * Most tests use a made-up list of puzzles (one per 100 rating points),
  * so the expected choices are easy to work out by hand. One test reads the
@@ -103,7 +107,7 @@ final class StrengthTestTest extends TestCase
     /**
      * Takes a whole test, answering every puzzle the same way.
      *
-     * @return list<array{id: string, solved: bool}>
+     * @return list<array{id: string, solved: bool}> (PHPStan strict code check)
      */
     private function play(StrengthTest $test, bool $solved): array
     {

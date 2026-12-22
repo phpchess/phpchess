@@ -1,6 +1,11 @@
 <?php
+
+/****************************************
+ * THE PLAYERS' LICHESS PAGE (TEMPLATE) *
+ ****************************************/
+
 /**
- * The players' Lichess page (A96): what the admin turned on, from lichess.org.
+ * The players' Lichess page: what the admin turned on, from lichess.org.
  *
  * From top to bottom:
  * 1. the daily puzzle (a tile to our own trainer);
@@ -13,6 +18,8 @@
  * $live (list of array{channel: string, player: string, rating: int}),
  * $broadcasts (array{active: list<array{name, round, roundId, startsAt}>, upcoming: list<...>}),
  * $problems (list of string: what could not be loaded), $basePath, $t, $template.
+ *
+ * Shown by LichessPagesController.
  */
 ?>
 

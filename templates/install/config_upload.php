@@ -1,9 +1,16 @@
 <?php
+
+/*************************************************************
+ * SHOWN WHEN PHPCHESS CANNOT WRITE CONFIG/CONFIG.PHP ITSELF *
+ *************************************************************/
+
 /**
- * Shown when phpChess cannot write config/config.php itself (INS-02).
+ * Shown when phpChess cannot write config/config.php itself.
  *
  * Variables: $fileContents (string, the whole file), $basePath.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p><?= $template->render('partials/rich_text', ['text' => $t->text('install.config_upload.intro')]) ?></p>

@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************
+ * FINDS OR CREATES THE DATABASE FOR PHPCHESS *
+ **********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Install;
@@ -9,7 +13,7 @@ use PDOException;
 use PhpChess\Infra\DatabaseServer;
 
 /**
- * Finds or creates the database for phpChess, so the installer needs no database skills (INS-02, A23).
+ * Finds or creates the database for phpChess, so the installer needs no database skills.
  *
  * The visitor gives what every host shows on its database page: the server,
  * a user name and a password. The database name is optional. Then, in order:
@@ -28,6 +32,8 @@ use PhpChess\Infra\DatabaseServer;
  *
  * The database server may be on another machine than PHP; the host field
  * then holds that machine's name, as the hosting panel shows it.
+ *
+ * Used by InstallerController.
  */
 final class DatabaseFinder
 {
@@ -36,17 +42,21 @@ final class DatabaseFinder
     public const string CANNOT_CONNECT = 'cannot_connect';
     public const string NO_DATABASE = 'no_database';
 
-    /** The name phpChess uses when it creates its own database (A22). */
+    /** The name phpChess uses when it creates its own database. */
     public const string DEFAULT_NAME = 'phpchess';
+
+    /*************************
+     * DATABASE FINDER: FIND *
+     *************************/
 
     /**
      * Works out the database to use.
      *
-     * @return array{status: string, host: string, name: string, choices: list<string>, message: string}
+     * @return array{status: string, host: string, name: string, choices: list<string>, message: string} (PHPStan strict code check)
      */
     public static function find(string $host, int $port, string $user, string $password, string $wantedName, ?Translator $texts = null): array
     {
-        // The messages come from lang/en.php (install.finder.*, A231).
+        // The messages come from lang/en.php (install.finder.*).
         $texts ??= InstallerController::englishTexts();
 
         // --- 1. Connect, trying the other spelling of "this machine" too ---
@@ -111,10 +121,12 @@ final class DatabaseFinder
         );
     }
 
-    // --- Helpers ---
+    /****************************
+     * DATABASE FINDER: HELPERS *
+     ****************************/
 
     /**
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function hostsToTry(string $host): array
     {
@@ -130,7 +142,7 @@ final class DatabaseFinder
     /**
      * "phpchess", and "<account>_phpchess" when the user name looks like "account_something".
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function namesToCreate(string $user): array
     {
@@ -150,7 +162,7 @@ final class DatabaseFinder
      * that answered "access denied" was reached, so the password is the
      * problem, even if the other name could not be reached at all.
      *
-     * @param list<string> $errors one message per host tried
+     * @param list<string> $errors one message per host tried (PHPStan strict code check)
      */
     private static function explainConnectionErrors(array $errors, Translator $texts): string
     {
@@ -178,8 +190,8 @@ final class DatabaseFinder
     }
 
     /**
-     * @param list<string> $choices
-     * @return array{status: string, host: string, name: string, choices: list<string>, message: string}
+     * @param list<string> $choices (PHPStan strict code check)
+     * @return array{status: string, host: string, name: string, choices: list<string>, message: string} (PHPStan strict code check)
      */
     private static function result(string $status, string $host, string $name, array $choices, string $message): array
     {

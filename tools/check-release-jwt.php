@@ -1,7 +1,11 @@
 <?php
 
+/**************************************************************
+ * JWT CHECK OF A RELEASE FOLDER, CALLED BY BUILD-RELEASE.PHP *
+ **************************************************************/
+
 /**
- * JWT check of a release folder (decision A241), called by build-release.php.
+ * JWT check of a release folder, called by build-release.php.
  *
  * Web Push signs a short ticket (a JWT) to prove who the server is. The JWT
  * library can also make tokens with no signature ("none") and use the obsolete
@@ -20,13 +24,20 @@
 
 declare(strict_types=1);
 
-// --- Helpers ---
+/*************************************
+ * CHECK RELEASE JWT: FAIL JWT CHECK *
+ *************************************/
 
+/** Prints the message and stops with an error. */
 function failJwtCheck(string $message): never
 {
     fwrite(STDERR, "JWT check failed: {$message}\n");
     exit(1);
 }
+
+/****************************************
+ * CHECK RELEASE JWT: DECODE BASE64 URL *
+ ****************************************/
 
 /** Decodes base64url (the JWT alphabet: - and _ instead of + and /, no padding). */
 function decodeBase64Url(string $text): string
@@ -36,7 +47,9 @@ function decodeBase64Url(string $text): string
     return $decoded === false ? '' : $decoded;
 }
 
-// --- 1. The arguments ---
+/***************************************
+ * CHECK RELEASE JWT: 1. THE ARGUMENTS *
+ ***************************************/
 
 $releaseFolder = $argv[1] ?? '';
 $unsafeClasses = array_slice($argv, 2);
@@ -50,7 +63,9 @@ if ($unsafeClasses === []) {
 
 require $autoloadFile;
 
-// --- 2. None of the unsafe classes exists ---
+/***********************************************************
+ * CHECK RELEASE JWT: 2. NONE OF THE UNSAFE CLASSES EXISTS *
+ ***********************************************************/
 
 // A file that is still there but fails to load (its parent class is missing)
 // also fails the check: the file must be gone, not merely broken.
@@ -65,7 +80,9 @@ foreach ($unsafeClasses as $className) {
     }
 }
 
-// --- 3. web-push still signs its VAPID ticket with ES256 ---
+/**************************************************************************
+ * CHECK RELEASE JWT: 3. WEB-PUSH STILL SIGNS ITS VAPID TICKET WITH ES256 *
+ **************************************************************************/
 
 // A new key pair, read back the way web-push reads its settings (validate()
 // turns the stored text keys into the raw bytes getVapidHeaders() needs).

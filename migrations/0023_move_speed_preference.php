@@ -1,14 +1,18 @@
 <?php
 
+/****************
+ * MIGRATION 23 *
+ ****************/
+
 /**
- * Migration 23: the move speed (A229).
+ * Migration 23: the move speed.
  *
  * user_preferences:
  * - move_speed: tenths of a second between moves that play by themselves
  *               (replays, lines, the opponent's reply in puzzles):
  *               0 to 30, default 10 (one second).
  *
- * Only adds a column, so every page keeps working before it runs (A54).
+ * Only adds a column, so every page keeps working before it runs.
  */
 
 declare(strict_types=1);

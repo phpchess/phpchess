@@ -1,5 +1,9 @@
+/*************************
+ * THE STUDY GAME VIEWER *
+ *************************/
+
 /**
- * The study game viewer (Lichess-1, L-03): study games, own games and
+ * The study game viewer: study games, own games and
  * broadcast games.
  *
  * templates/learn/game.php puts the game on the page as a list of
@@ -7,20 +11,27 @@
  * move that led there, its two squares and its comment (plain text,
  * checked by the server's content scanner). The shared replay (replay.js)
  * shows them: board with the last move marked, move table and the seven
- * controls (Play-6, Play-7, Play-8).
+ * controls.
  *
  * The server read and checked every move already (PgnReader), so no chess
  * library is needed here, only the board.
+ *
+ * Loaded by src/Http/Web/LearnController.php, templates/learn/game.php and
+ * templates/partials/replay.php.
  */
 
 import {Replay} from './replay.js';
 
-// --- The replay ---
+/*********************************
+ * STUDY GAME SCRIPT: THE REPLAY *
+ *********************************/
 
 const page = document.getElementById('study-game');
 new Replay(document.getElementById('study-game-replay'), JSON.parse(page.dataset.positions));
 
-// --- Copy the PGN out, to take the game to another chess program (Lichess-2) ---
+/**********************************************************************************
+ * STUDY GAME SCRIPT: COPY THE PGN OUT, TO TAKE THE GAME TO ANOTHER CHESS PROGRAM *
+ **********************************************************************************/
 
 const copyButton = document.getElementById('study-game-copy');
 copyButton.addEventListener('click', () => {

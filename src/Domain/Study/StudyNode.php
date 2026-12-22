@@ -1,11 +1,15 @@
 <?php
 
+/*****************************************
+ * ONE MOVE IN A STUDY BOARD'S MOVE TREE *
+ *****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
 
 /**
- * One move in a study board's move tree (Tutor-2, A132).
+ * One move in a study board's move tree.
  *
  * Every node has a number, unique within its board. Node 0 is the start
  * position: it has no move, but it can hold a comment and drawings for
@@ -18,16 +22,18 @@ namespace PhpChess\Domain\Study;
  * - symbols:  the annotation codes, see Symbols ($1-$19);
  * - comment:  plain text, without the drawing commands;
  * - drawings: arrows and circles, see Drawings ("Ge2e4", "Rd4");
- * - authorId: who added the move (lesson games, Tutor-11: both sides annotate), or null.
+ * - authorId: who added the move (lesson games, where both sides annotate), or null.
  *
  * The node's children are kept by the tree, not here: the first child is
  * the main line, the others are side lines (variations).
+ *
+ * Used by MoveTree and StudyPgn.
  */
 final class StudyNode
 {
     /**
-     * @param list<int> $symbols
-     * @param list<string> $drawings
+     * @param list<int> $symbols (PHPStan strict code check)
+     * @param list<string> $drawings (PHPStan strict code check)
      */
     public function __construct(
         public readonly int $number,

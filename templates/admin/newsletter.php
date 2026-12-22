@@ -1,10 +1,17 @@
 <?php
+
+/******************
+ * THE NEWSLETTER *
+ ******************/
+
 /**
- * The newsletter (ADM-07): write one, and see how far earlier ones got.
- * Sending is done by the newsletter job, a few emails per run (A41).
+ * The newsletter: write one, and see how far earlier ones got.
+ * Sending is done by the newsletter job, a few emails per run.
  *
  * Variables: $newsletters (list of array{subject, created_at, sent, waiting}),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by CommunityAdminController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

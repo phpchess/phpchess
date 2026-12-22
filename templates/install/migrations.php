@@ -1,10 +1,17 @@
 <?php
+
+/********************
+ * INSTALLER STEP 5 *
+ ********************/
+
 /**
- * Installer step 5: creating the tables (INS-05).
+ * Installer step 5: creating the tables.
  *
  * Variables: $pendingSteps (int), $stepsRun (list of string: the steps done by
  * the last click), $basePath, $csrfToken.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <?php if ($stepsRun !== []) : ?>

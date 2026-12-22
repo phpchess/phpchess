@@ -1,5 +1,9 @@
 <?php
 
+/**************************************
+ * THE ADMIN'S LICHESS AND STUDY PAGE *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -20,33 +24,38 @@ use PhpChess\Infra\Lichess\LichessClient;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's Lichess and study page (Lichess-1, L-03, A74, A78, A80, A81, A87).
+ * The admin's Lichess and study page.
  *
  * Addresses (Routes.php), admins only:
  *   GET  /admin/lichess                    connection test, study themes, imports
- *   POST /admin/lichess/test               the "Test connection" button (works with the switch off, A80)
- *   POST /admin/lichess/proxy              the Internet connection: direct or through a proxy (A94)
- *   POST /admin/lichess/content            "external content" and the kinds of Lichess content (A96)
- *   POST /admin/lichess/import-study       a Lichess study into a theme ("external content", A95)
+ *   POST /admin/lichess/test               the "Test connection" button (works with the switch off)
+ *   POST /admin/lichess/proxy              the Internet connection: direct or through a proxy
+ *   POST /admin/lichess/content            "external content" and the kinds of Lichess content
+ *   POST /admin/lichess/import-study       a Lichess study into a theme ("external content")
  *   POST /admin/lichess/themes             create a study theme
  *   POST /admin/lichess/themes/{id}/remove remove a theme and its games
  *   POST /admin/lichess/upload             upload a PGN file into a theme (works offline)
- *   POST /admin/lichess/paste              paste PGN text into a theme (works offline, Lichess-2)
- *   POST /admin/lichess/settings           players' limits and the paste switch (Lichess-2)
+ *   POST /admin/lichess/paste              paste PGN text into a theme (works offline)
+ *   POST /admin/lichess/settings           players' limits and the paste switch
  *   POST /admin/lichess/import-game        one Lichess game into a theme ("external content")
  *   POST /admin/lichess/import-player      a Lichess player's newest games, up to 50 ("external content")
  *
- * Every game goes through the content scanner (A81); rejected games are
+ * Every game goes through the content scanner; rejected games are
  * listed in the audit log under "study.rejected".
  */
 final class LichessController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $pages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /****************************
+     * LICHESS CONTROLLER: SHOW *
+     ****************************/
+
+    /** Answers GET /admin/lichess. */
     public function show(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -71,11 +80,16 @@ final class LichessController
             'siteTutor' => (new Tutor($settings))->siteTutor(),
             'playersChooseTutor' => (new Tutor($settings))->playersMayChoose(),
             'ownGameDays' => StudyImport::ownGameDaysIn($settings),
-            // A plain link that opens in a new tab: our server makes no request (A87).
+            // A plain link that opens in a new tab: our server makes no request.
             'lichessDatabaseLink' => 'https://database.lichess.org/',
         ]);
     }
 
+    /****************************
+     * LICHESS CONTROLLER: TEST *
+     ****************************/
+
+    /** Answers POST /admin/lichess/test. */
     public function test(Request $request): Response
     {
         $passed = $this->services->lichess()->selfTest();
@@ -84,7 +98,11 @@ final class LichessController
         return $this->pages->redirect($request, '/admin/lichess', $passed ? 'success' : 'error', $passed ? 'admin.lichess.test_passed' : 'admin.lichess.test_failed');
     }
 
-    /** The Internet connection: direct, or through the network's proxy (A94). */
+    /**********************************
+     * LICHESS CONTROLLER: SAVE PROXY *
+     **********************************/
+
+    /** The Internet connection: direct, or through the network's proxy. */
     public function saveProxy(Request $request): Response
     {
         try {
@@ -105,9 +123,13 @@ final class LichessController
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.saved');
     }
 
+    /************************************
+     * LICHESS CONTROLLER: SAVE CONTENT *
+     ************************************/
+
     /**
-     * "External content" and the kinds of Lichess content (A96). The switch
-     * can only be turned on after a passed connection test (A80); it is the
+     * "External content" and the kinds of Lichess content. The switch
+     * can only be turned on after a passed connection test; it is the
      * same switch as on the switches page.
      */
     public function saveContent(Request $request): Response
@@ -127,6 +149,11 @@ final class LichessController
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.saved');
     }
 
+    /************************************
+     * LICHESS CONTROLLER: IMPORT STUDY *
+     ************************************/
+
+    /** Answers POST /admin/lichess/import-study. */
     public function importStudy(Request $request): Response
     {
         $link = $request->formValue('link');
@@ -134,8 +161,12 @@ final class LichessController
         return $this->runImport($request, 'lichess study', fn (int $themeId, int $adminId): array => $this->services->studyImport()->importStudy($link, $themeId, $adminId));
     }
 
+    /************************************
+     * LICHESS CONTROLLER: CREATE THEME *
+     ************************************/
+
     /**
-     * A new theme from the Lichess list (A95): the form sends "section:topic",
+     * A new theme from the Lichess list: the form sends "section:topic",
      * or "openings:" / "famous_games:" with the admin's own name in "title".
      */
     public function createTheme(Request $request): Response
@@ -158,7 +189,15 @@ final class LichessController
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.saved');
     }
 
-    /** @param array<string, string> $parts */
+    /************************************
+     * LICHESS CONTROLLER: REMOVE THEME *
+     ************************************/
+
+    /**
+     * Answers POST /admin/lichess/themes/{id}/remove.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function removeTheme(Request $request, array $parts): Response
     {
         $themeId = MemberPages::idFrom($parts);
@@ -168,6 +207,11 @@ final class LichessController
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.saved');
     }
 
+    /******************************
+     * LICHESS CONTROLLER: UPLOAD *
+     ******************************/
+
+    /** Answers POST /admin/lichess/upload. */
     public function upload(Request $request): Response
     {
         $file = $request->file('pgn_file');
@@ -181,7 +225,11 @@ final class LichessController
         return $this->runImport($request, 'upload', fn (int $themeId, int $adminId): array => $this->services->studyImport()->importUpload($file->contents(), $themeId, $adminId));
     }
 
-    /** PGN text pasted into the page, scanned like an upload (Lichess-2). */
+    /*****************************
+     * LICHESS CONTROLLER: PASTE *
+     *****************************/
+
+    /** PGN text pasted into the page, scanned like an upload. */
     public function paste(Request $request): Response
     {
         $pgnText = $request->formValue('pgn');
@@ -195,7 +243,11 @@ final class LichessController
         return $this->runImport($request, 'paste', fn (int $themeId, int $adminId): array => $this->services->studyImport()->importUpload($pgnText, $themeId, $adminId));
     }
 
-    /** Players' limits and whether every player may paste PGN (Lichess-2). */
+    /*************************************
+     * LICHESS CONTROLLER: SAVE SETTINGS *
+     *************************************/
+
+    /** Players' limits and whether every player may paste PGN. */
     public function saveSettings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -203,18 +255,23 @@ final class LichessController
         $settings->set(StudyImport::PER_HOUR_SETTING, max(1, min(100, (int) $request->formValue('imports_per_hour', (string) StudyImport::IMPORTS_PER_HOUR))));
         $settings->set(StudyImport::PASTE_SETTING, $request->formValue('paste_for_players') === 'on');
         $settings->set(StudyImport::DAYS_SETTING, max(0, min(3650, (int) $request->formValue('own_game_days', (string) StudyImport::OWN_GAME_DAYS))));
-        // Who may make study boards (Tutor-2, A133).
+        // Who may make study boards.
         $creators = $request->formValue('board_creators');
         $settings->set(StudyBoards::CREATORS_SETTING, in_array($creators, StudyBoards::CREATORS, true) ? $creators : StudyBoards::CREATORS_ALL);
-        // New game analyses per member per day (Tutor-3, A142).
+        // New game analyses per member per day.
         $settings->set(GameReviews::DAILY_LIMIT_SETTING, max(0, min(1000, (int) $request->formValue('review_daily_limit', (string) GameReviews::DAILY_LIMIT))));
-        // The review's tutor (A149, A182).
+        // The review's tutor.
         (new Tutor($settings))->saveSiteChoice((int) $request->formValue('site_tutor', (string) Tutor::DEFAULT_TUTOR), $request->formValue('players_choose_tutor') === 'on');
         $this->pages->audit($request, 'study.settings', 'players\' study limits and paste switch saved');
 
         return $this->pages->redirect($request, '/admin/lichess', 'success', 'admin.lichess.settings_saved');
     }
 
+    /***********************************
+     * LICHESS CONTROLLER: IMPORT GAME *
+     ***********************************/
+
+    /** Answers POST /admin/lichess/import-game. */
     public function importGame(Request $request): Response
     {
         $link = $request->formValue('link');
@@ -226,6 +283,11 @@ final class LichessController
         });
     }
 
+    /*************************************
+     * LICHESS CONTROLLER: IMPORT PLAYER *
+     *************************************/
+
+    /** Answers POST /admin/lichess/import-player. */
     public function importPlayer(Request $request): Response
     {
         $username = trim($request->formValue('username'));
@@ -234,11 +296,15 @@ final class LichessController
         return $this->runImport($request, 'lichess player ' . $username, fn (int $themeId, int $adminId): array => $this->services->studyImport()->importUserGames($username, $count, $themeId, $adminId));
     }
 
+    /*******************************
+     * LICHESS CONTROLLER: HELPERS *
+     *******************************/
+
     /**
      * Runs one import into the chosen theme and reports how many games were
      * added and how many the scanner kept out.
      *
-     * @param \Closure(int $themeId, int $adminId): array{added: int, rejected: int} $import
+     * @param \Closure(int $themeId, int $adminId): array{added: int, rejected: int} $import (PHPStan strict code check)
      */
     private function runImport(Request $request, string $from, \Closure $import): Response
     {

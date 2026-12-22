@@ -1,17 +1,27 @@
 <?php
+
+/***********************
+ * ONE PLAYER'S RATING *
+ ***********************/
+
 /**
- * One player's rating, statistics and history (R-03), with a simple chart
+ * One player's rating, statistics and history, with a simple chart
  * drawn here as SVG (no chart library, no script).
  *
  * Variables: $player (User), $speed (string),
- * $offerStrengthTest (bool: the strength test link next to the rating, Tutor-1),
+ * $offerStrengthTest (bool: the strength test link next to the rating),
  * $shown (array{rating: int, games_played: int, is_newbie: bool, is_provisional: bool}),
  * $statistics (array{rating, games_played, wins, draws, losses}|null),
  * $history (list of array{game_id: int, rating_before: int, rating_after: int, created_at: string}),
  * $basePath, $t.
+ *
+ * Shown by RatingController.
  */
 
-// --- The chart: one point per rated game, scaled into a 300 x 120 box ---
+/**************************************************************************************************
+ * TEMPLATE PLAY RATING HISTORY: THE CHART: ONE POINT PER RATED GAME, SCALED INTO A 300 X 120 BOX *
+ **************************************************************************************************/
+
 $points = [];
 if ($history !== []) {
     $values = [$history[0]['rating_before']];

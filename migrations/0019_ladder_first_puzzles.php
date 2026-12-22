@@ -1,8 +1,12 @@
 <?php
 
+/****************
+ * MIGRATION 19 *
+ ****************/
+
 /**
  * Migration 19: no puzzles in ladder chapters 1-5, mate in 1 only in
- * chapter 6 (Tutor-9, A195).
+ * chapter 6.
  *
  * The puzzles picked before for chapters 1-6 are taken out; chapter 6 is
  * picked again on the next visit (LadderBook::fillIfEmpty), with mate in 1

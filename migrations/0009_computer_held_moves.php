@@ -1,7 +1,11 @@
 <?php
 
+/***************
+ * MIGRATION 9 *
+ ***************/
+
 /**
- * Migration 9: the computer keeps the pace in correspondence games (Look-1 review, A86).
+ * Migration 9: the computer keeps the pace in correspondence games.
  *
  * computer_held_moves: the computer's reply, decided in the player's browser
  * right after the player's move, but played only later by the job runner
@@ -9,9 +13,9 @@
  * - game_id:  the game (one held move per game at most);
  * - ply:      the move number the reply is for; a reply for an old ply is dropped;
  * - move_uci: the move, for example "e7e5";
- * - play_at:  when the job runner plays it (UTC, K12).
+ * - play_at:  when the job runner plays it (UTC).
  *
- * A new table only, so everything keeps working before it runs (A54).
+ * A new table only, so everything keeps working before it runs.
  */
 
 declare(strict_types=1);

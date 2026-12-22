@@ -1,6 +1,11 @@
 <?php
+
+/***************************
+ * ONE CHALLENGE AS A TILE *
+ ***************************/
+
 /**
- * One challenge as a tile (Look-1, decision A84: icons over text).
+ * One challenge as a tile (icons over text).
  *
  * From top to bottom:
  *   - a micro board of the start position (MicroBoard.php), the viewer's colour at the bottom;
@@ -14,13 +19,18 @@
  *
  * Variables: $challenge (Challenge), $viewerId (int), $usernames (array of id => name),
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by templates/home.php and templates/play/boxes.php.
  */
 
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Play\Challenge;
 use PhpChess\Http\MicroBoard;
 
-// ===== Who the other player is, and which colour each side gets =====
+/******************************************************************************************
+ * TEMPLATE PLAY CHALLENGE TILE: WHO THE OTHER PLAYER IS, AND WHICH COLOUR EACH SIDE GETS *
+ ******************************************************************************************/
+
 $isMine = $challenge->challengerId === $viewerId;
 if ($isMine) {
     $otherName = $challenge->opponentId !== null ? ($usernames[$challenge->opponentId] ?? '?') : '?';
@@ -44,7 +54,10 @@ $nameLine = match ($otherColour) {
     default => $otherName,
 };
 
-// ===== The position: the challenge's own start position, or the normal one =====
+/*****************************************************************************************************
+ * TEMPLATE PLAY CHALLENGE TILE: THE POSITION: THE CHALLENGE'S OWN START POSITION, OR THE NORMAL ONE *
+ *****************************************************************************************************/
+
 try {
     $position = $challenge->startFen !== null ? Position::fromFen($challenge->startFen) : Position::start();
 } catch (Throwable) {
@@ -52,7 +65,10 @@ try {
 }
 $boardHtml = MicroBoard::svg($position, $myColour === Challenge::COLOUR_BLACK, $t->text('game.board'));
 
-// ===== The icons =====
+/*******************************************
+ * TEMPLATE PLAY CHALLENGE TILE: THE ICONS *
+ *******************************************/
+
 $isLive = $challenge->timeControl !== null;
 $paceValue = $isLive ? (string) $challenge->timeControl : (string) $challenge->daysPerMove;
 $paceWords = $isLive

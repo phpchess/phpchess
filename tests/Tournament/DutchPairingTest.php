@@ -1,5 +1,9 @@
 <?php
 
+/****************************************
+ * THE SWISS PAIRING, FIDE DUTCH SYSTEM *
+ ****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Tournament;
@@ -10,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Swiss pairing, FIDE Dutch system (T-03, A99; FIDE C.04.3).
+ * The Swiss pairing, FIDE Dutch system (FIDE C.04.3).
  *
  * - Round 1 follows the Dutch rule: the top half meets the bottom half,
  *   colours alternating from board 1 (the handbook's round-1 example).
@@ -104,7 +108,7 @@ final class DutchPairingTest extends TestCase
     // --- Whole tournaments, simulated ---
 
     /**
-     * @return array<string, array{int, int}>
+     * @return array<string, array{int, int}> (PHPStan strict code check)
      */
     public static function fields(): array
     {
@@ -173,7 +177,7 @@ final class DutchPairingTest extends TestCase
     }
 
     /**
-     * @return list<SwissPlayer>
+     * @return list<SwissPlayer> (PHPStan strict code check)
      */
     private static function freshPlayers(int $count): array
     {

@@ -1,6 +1,11 @@
 <?php
+
+/***********************************
+ * THE LIVE BOXES OF THE PLAY PAGE *
+ ***********************************/
+
 /**
- * The live boxes of the Play page (Look-1, A69, A70): my running games,
+ * The live boxes of the Play page: my running games,
  * challenges sent to me, and open challenges (mine and other players').
  *
  * Rendered inside the Play page, and alone by GET /play/boxes: lobby.js
@@ -10,11 +15,13 @@
  * Variables: $viewerId (int), $myGames (list of Game), $receivedChallenges,
  * $myChallenges, $openChallenges (list of Challenge), $usernames (array of id => name),
  * $boxesVersion (string), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by ChallengeController and templates/play/lobby.php.
  */
 
 use PhpChess\Domain\Play\Challenge;
 
-// The variables of one challenge tile (play/challenge_tile, A84).
+// The variables of one challenge tile (play/challenge_tile).
 $tileVariables = fn (Challenge $challenge): array => [
     'challenge' => $challenge, 'viewerId' => $viewerId, 'usernames' => $usernames,
     'basePath' => $basePath, 'csrfToken' => $csrfToken, 't' => $t,

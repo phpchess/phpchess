@@ -1,7 +1,11 @@
 <?php
 
+/****************************
+ * LOAD TEST FOR TIMED PLAY *
+ ****************************/
+
 /**
- * Load test for timed play (Play-2): many live games polling at once.
+ * Load test for timed play: many live games polling at once.
  *
  * What it measures (written down in docs/proofs/play-2-load-test.md):
  *   - the cost of one poll on the server (short "unchanged" answer and full answer);
@@ -11,7 +15,7 @@
  *   - time lost to polling: how much more a clock lost than the player
  *     really thought (should be zero or below: lag compensation);
  *   - database queries per request, and requests per second for the site;
- *   - the cost of the site-wide news poll (Play-4, GET /news): each player also
+ *   - the cost of the site-wide news poll (GET /news): each player also
  *     asks it at the interval the server gives (default 15 s), as an open
  *     page elsewhere on the site would.
  *
@@ -56,7 +60,9 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 const LOAD_TEST_PREFIX = 'phpc_load_';
 const LOAD_TEST_PASSWORD = 'load-test-password-42';
 
-// --- Command line ---
+/***************************
+ * LOAD TEST: COMMAND LINE *
+ ***************************/
 
 $options = getopt('', ['games::', 'seconds::', 'control::', 'worker::', 'folder::']);
 $gameCount = max(1, (int) ($options['games'] ?? 30));
@@ -68,7 +74,9 @@ if (isset($options['worker'])) {
     exit(0);
 }
 
-// --- Main process: set up, run the workers, add up ---
+/************************************************************
+ * LOAD TEST: MAIN PROCESS: SET UP, RUN THE WORKERS, ADD UP *
+ ************************************************************/
 
 $config = loadTestConfig();
 $database = Database::connect($config);
@@ -122,8 +130,14 @@ printReport($results, $seconds, $questions, $gameCount, $timeControl);
 dropLoadTables($database);
 $folder->remove();
 
-// --- The worker: one game, both players ---
+/*************************
+ * LOAD TEST: RUN WORKER *
+ *************************/
 
+/**
+ * One worker: plays its game for the given number of seconds and writes its
+ * times to the folder.
+ */
 function runWorker(int $gameId, string $folder, int $seconds): void
 {
     // One database connection for all of this worker's requests. A web server
@@ -194,7 +208,7 @@ function runWorker(int $gameId, string $folder, int $seconds): void
                 $player['moveAt'] = null;
             }
 
-            // --- The site-wide news poll (Play-4), at its own interval ---
+            // --- The site-wide news poll, at its own interval ---
             if ($nowMs >= ($player['nextNewsAt'] ?? 0)) {
                 $started = microtime(true);
                 $news = json_decode($player['browser']->get('/news')->body, true);
@@ -239,8 +253,14 @@ function runWorker(int $gameId, string $folder, int $seconds): void
     echo json_encode(['timings' => $timings, 'deliveries' => $deliveries, 'time_lost' => $timeLost]);
 }
 
-// --- Helpers ---
+/*******************************
+ * LOAD TEST: LOAD TEST CONFIG *
+ *******************************/
 
+/**
+ * The test database settings, from the environment; stops when they are
+ * missing.
+ */
 function loadTestConfig(): Config
 {
     $name = (string) getenv('PHPCHESS_TEST_DB_NAME');
@@ -259,6 +279,10 @@ function loadTestConfig(): Config
     );
 }
 
+/*******************************
+ * LOAD TEST: DROP LOAD TABLES *
+ *******************************/
+
 /** Removes every table of the load test (prefix phpc_load_), children first. */
 function dropLoadTables(Database $database): void
 {
@@ -270,6 +294,10 @@ function dropLoadTables(Database $database): void
     $database->run('SET FOREIGN_KEY_CHECKS = 1');
 }
 
+/*******************************
+ * LOAD TEST: GLOBAL QUESTIONS *
+ *******************************/
+
 /** The server's count of statements so far (for queries per request). */
 function globalQuestions(Database $database): int
 {
@@ -278,8 +306,14 @@ function globalQuestions(Database $database): int
     return $row === null ? 0 : (int) ($row['Value'] ?? 0);
 }
 
+/*************************
+ * LOAD TEST: PERCENTILE *
+ *************************/
+
 /**
- * @param list<float> $values
+ * The value that this share of the times stays below.
+ *
+ * @param list<float> $values (PHPStan strict code check)
  */
 function percentile(array $values, float $share): float
 {
@@ -291,8 +325,14 @@ function percentile(array $values, float $share): float
     return $values[(int) min(count($values) - 1, floor($share * count($values)))];
 }
 
+/***************************
+ * LOAD TEST: PRINT REPORT *
+ ***************************/
+
 /**
- * @param list<array<string, mixed>> $results
+ * Prints the measured times.
+ *
+ * @param list<array<string, mixed>> $results (PHPStan strict code check)
  */
 function printReport(array $results, int $seconds, int $questions, int $gameCount, string $timeControl): void
 {

@@ -1,15 +1,23 @@
 <?php
+
+/***************************
+ * THE BOARDS OF ONE ROUND *
+ ***************************/
+
 /**
- * The boards of one round (T-07, A108), on the tournament page and the
+ * The boards of one round, on the tournament page and the
  * organiser's desk.
  *
  * Each board: number, White, Black, score or state, a link to the game
- * (watching: A106 is checked by the game page), and:
- * - for a player of the board: "Ask the organiser" (dispute, A108);
+ * (whether one may watch is checked by the game page), and:
+ * - for a player of the board: "Ask the organiser" (dispute);
  * - for the organiser ($isManager): decide, more time, start now, replay.
  *
  * Variables: $tournament (Tournament), $data (TournamentView::of), $round (int),
  * $viewerId (int), $isManager (bool), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by templates/tournaments/manage.php and
+ * templates/tournaments/show.php.
  */
 
 use PhpChess\Domain\Tournament\Pairing;

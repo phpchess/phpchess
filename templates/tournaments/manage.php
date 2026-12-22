@@ -1,6 +1,11 @@
 <?php
+
+/***********************************
+ * THE ORGANISER'S DESK (TEMPLATE) *
+ ***********************************/
+
 /**
- * The organiser's desk (T-01 to T-08, ADM-06, A107 to A109): everything an
+ * The organiser's desk: everything an
  * organiser does, in four easy views.
  *
  * - Players:  start, add players (by name, computer, guest logins, the
@@ -15,9 +20,11 @@
  * $organiserNames (id => name), $computerPlayers (list of ComputerPlayer),
  * $timeControls (list of string), $maximumDays (int), $tieBreakKeys (list of string),
  * $inviteUrl (string), $settingsValues (the settings form's values), $calendarRounds
- * (the planned rounds, A114), $query (the query box's values), $queryFound (what it
- * found, or null), $classes (school classes to choose from) for the player query (A116),
+ * (the planned rounds), $query (the query box's values), $queryFound (what it
+ * found, or null), $classes (school classes to choose from) for the player query,
  * $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by TournamentManageController.
  */
 
 use PhpChess\Domain\Tournament\PlayerQuery;
@@ -68,7 +75,7 @@ $partVariables = ['tournament' => $tournament, 'data' => $data, 'viewerId' => 0,
 
     <?php if (!$tournament->isOver()) : ?>
         <h2><?= e($t->text('tournament.add_players')) ?></h2>
-        <?php // The player query (A116): a pop-up with JavaScript, a normal section without. ?>
+        <?php // The player query: a pop-up with JavaScript, a normal section without.?>
         <p><a class="button button-large" href="<?= e($tournamentPath) ?>/manage?view=players&amp;find=1#player-query" data-opens-dialog="player-query">
             <?= $template->render('partials/icon', ['icon' => 'search']) ?> <?= e($t->text('tournament.find_players')) ?></a></p>
         <dialog id="player-query" class="query-dialog"<?= $queryFound !== null ? ' open' : '' ?>>

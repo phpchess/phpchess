@@ -1,5 +1,9 @@
 <?php
 
+/**********************
+ * THE REST OF API V1 *
+ **********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Api\V1;
@@ -17,8 +21,8 @@ use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
- * The rest of API v1 (API-01): the member, challenges, messages and players.
- * An app logs in with an API token (ID-10): "Authorization: Bearer <token>".
+ * The rest of API v1: the member, challenges, messages and players.
+ * An app logs in with an API token: "Authorization: Bearer <token>".
  * Reads are GET, every change is POST; errors use ApiError.
  *
  *   GET  /api/v1/me                          who I am, and how many games wait for my move
@@ -29,14 +33,20 @@ use PhpChess\Kernel\Services;
  *   POST /api/v1/messages/{name}             field "body"              (switch "direct messages")
  *   GET  /api/v1/buddies                     my buddies
  *   GET  /api/v1/players/online              who's online              (switch "player list visibility")
- * The same rules as the web pages apply, school class limits included (SCH-05).
+ * The same rules as the web pages apply, school class limits included.
  */
 final class MembersController
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
+    /**************************
+     * MEMBERS CONTROLLER: ME *
+     **************************/
+
+    /** Answers GET /api/v1/me. */
     public function me(Request $request): Response
     {
         $user = $this->user();
@@ -50,8 +60,11 @@ final class MembersController
         ])->withHeader('Cache-Control', 'no-store');
     }
 
-    // --- Challenges ---
+    /**********************************
+     * MEMBERS CONTROLLER: CHALLENGES *
+     **********************************/
 
+    /** Answers GET /api/v1/challenges. */
     public function challenges(Request $request): Response
     {
         $user = $this->user();
@@ -71,8 +84,14 @@ final class MembersController
         return Response::json(['challenges' => array_values($items)])->withHeader('Cache-Control', 'no-store');
     }
 
+    /****************************************
+     * MEMBERS CONTROLLER: ACCEPT CHALLENGE *
+     ****************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /api/v1/challenges/{id}/accept.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function acceptChallenge(Request $request, array $parts): Response
     {
@@ -85,8 +104,11 @@ final class MembersController
         return Response::json(['game_id' => $gameId]);
     }
 
-    // --- Messages ---
+    /*************************************
+     * MEMBERS CONTROLLER: CONVERSATIONS *
+     *************************************/
 
+    /** Answers GET /api/v1/messages. */
     public function conversations(Request $request): Response
     {
         $conversations = $this->services->messageRepository()->conversationsOf($this->user()->id);
@@ -99,8 +121,14 @@ final class MembersController
         ], $conversations)])->withHeader('Cache-Control', 'no-store');
     }
 
+    /************************************
+     * MEMBERS CONTROLLER: CONVERSATION *
+     ************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers GET /api/v1/messages/{name}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function conversation(Request $request, array $parts): Response
     {
@@ -120,8 +148,14 @@ final class MembersController
         ], $messages)])->withHeader('Cache-Control', 'no-store');
     }
 
+    /****************************
+     * MEMBERS CONTROLLER: SEND *
+     ****************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /api/v1/messages/{name}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function send(Request $request, array $parts): Response
     {
@@ -138,8 +172,11 @@ final class MembersController
         return Response::json(['id' => $messageId], 201);
     }
 
-    // --- Players ---
+    /*******************************
+     * MEMBERS CONTROLLER: BUDDIES *
+     *******************************/
 
+    /** Answers GET /api/v1/buddies. */
     public function buddies(Request $request): Response
     {
         return Response::json(['buddies' => array_map(fn (array $buddy): array => [
@@ -148,6 +185,11 @@ final class MembersController
         ], $this->services->buddies()->listFor($this->user()->id))]);
     }
 
+    /******************************
+     * MEMBERS CONTROLLER: ONLINE *
+     ******************************/
+
+    /** Answers GET /api/v1/players/online. */
     public function online(Request $request): Response
     {
         $user = $this->user();
@@ -162,10 +204,12 @@ final class MembersController
         return Response::json(['online' => $names])->withHeader('Cache-Control', 'no-store');
     }
 
-    // --- Helpers ---
+    /*******************************
+     * MEMBERS CONTROLLER: HELPERS *
+     *******************************/
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, mixed> (PHPStan strict code check)
      */
     private static function challengeJson(Challenge $challenge, int $viewerId): array
     {

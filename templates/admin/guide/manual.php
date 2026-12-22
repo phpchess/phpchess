@@ -1,15 +1,22 @@
 <?php
+
+/********************
+ * THE ADMIN MANUAL *
+ ********************/
+
 /**
- * The admin manual (A173): how to run phpChess, in short sections.
+ * The admin manual: how to run phpChess, in short sections.
  * Each part links to the page where the work is done. The texts are in
  * lang/en.php (admin.guide.manual.*).
  *
  * Variables: $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by GuideController.
  */
 
 use PhpChess\Version;
 
-// The sections in order: name => how many paragraphs (texts admin.guide.manual.<name>.<n>, A231).
+// The sections in order: name => how many paragraphs (texts admin.guide.manual.<name>.<n>).
 $sections = ['work_list' => 1, 'backups' => 3, 'phpmyadmin' => 1, 'errors' => 1, 'reminders' => 2, 'updates' => 1, 'performance' => 1];
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

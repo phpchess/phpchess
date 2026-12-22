@@ -1,9 +1,16 @@
 <?php
+
+/******************
+ * THE ABOUT PAGE *
+ ******************/
+
 /**
- * The About page (A239): which phpChess runs here, its licence, and the
+ * The About page: which phpChess runs here, its licence, and the
  * people who wrote each language. Linked from the footer of every page.
  *
  * Variables: $version (string), $languages (list of array{name, credits}), $t, $template.
+ *
+ * Shown by ContentController.
  */
 ?>
 <p><?= e($t->text('about.intro', ['version' => $version])) ?></p>

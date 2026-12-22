@@ -1,5 +1,9 @@
 <?php
 
+/********************************************************************
+ * THE ADMIN START PAGE, PASSWORD CONFIRMATION AND DATABASE UPDATES *
+ ********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -14,25 +18,31 @@ use PhpChess\Kernel\Services;
 use Throwable;
 
 /**
- * The admin start page, password confirmation and database updates (ID-08, INS-07, A54).
+ * The admin start page, password confirmation and database updates.
  *
- *   GET      /admin                the work list (Admin-1), the warnings and the admin menu
- *   POST     /admin/playing        whether the technical admin may play (A166)
- *   GET/POST /admin/confirm        confirm the password before admin work (ID-08)
- *   POST     /admin/updates        runs the database updates of a new version (A54)
+ *   GET      /admin                the work list, the warnings and the admin menu
+ *   POST     /admin/playing        whether the technical admin may play
+ *   GET/POST /admin/confirm        confirm the password before admin work
+ *   POST     /admin/updates        runs the database updates of a new version
+ *
+ * Called by the router.
  */
 final class DashboardController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $adminPages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $adminPages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /***********************************
+     * DASHBOARD CONTROLLER: DASHBOARD *
+     ***********************************/
+
     /**
-     * The admin start page: the work list (A160, Admin-1). While database
+     * The admin start page: the work list. While database
      * updates wait, the work list's tables may not exist yet: the page then
-     * shows only the banner with "Run updates now" (A54).
+     * shows only the banner with "Run updates now".
      */
     public function dashboard(Request $request): Response
     {
@@ -54,7 +64,11 @@ final class DashboardController
         ]);
     }
 
-    /** POST /admin/playing: whether the technical admin may play (A166). */
+    /**************************************
+     * DASHBOARD CONTROLLER: SAVE PLAYING *
+     **************************************/
+
+    /** POST /admin/playing: whether the technical admin may play. */
     public function savePlaying(Request $request): Response
     {
         $mayPlay = $request->formValue('may_play') === '1';
@@ -64,8 +78,11 @@ final class DashboardController
         return $this->adminPages->redirect($request, '/admin', 'success', 'worklist.playing.saved');
     }
 
-    // --- Re-authentication (ID-08) ---
+    /**************************************
+     * DASHBOARD CONTROLLER: SHOW CONFIRM *
+     **************************************/
 
+    /** Answers GET /admin/confirm. */
     public function showConfirm(Request $request): Response
     {
         return $this->services->pages()->render($request, 'admin/confirm', $this->adminPages->text('admin.confirm.title'), [
@@ -74,6 +91,11 @@ final class DashboardController
         ]);
     }
 
+    /*********************************
+     * DASHBOARD CONTROLLER: CONFIRM *
+     *********************************/
+
+    /** Answers POST /admin/confirm. */
     public function confirm(Request $request): Response
     {
         $admin = $this->adminPages->admin();
@@ -92,13 +114,19 @@ final class DashboardController
         return Response::redirect($request->basePath . $next);
     }
 
+    /********************************************
+     * DASHBOARD CONTROLLER: HELPERS OF CONFIRM *
+     ********************************************/
+
     /** Only an admin address may be the target after confirming. */
     private static function adminPath(string $path): string
     {
         return preg_match('#^/admin(/[A-Za-z0-9/_-]*)?$#', $path) === 1 ? $path : '/admin';
     }
 
-    // --- Updates (A54) ---
+    /*************************************
+     * DASHBOARD CONTROLLER: RUN UPDATES *
+     *************************************/
 
     /**
      * Runs the database updates of a new version: the admin presses "Run

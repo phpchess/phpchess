@@ -1,19 +1,26 @@
 <?php
+
+/*******************************************
+ * ONE STUDY GAME ON A BOARD, MOVE BY MOVE *
+ *******************************************/
+
 /**
- * One study game on a board, move by move (Lichess-1, L-03).
+ * One study game on a board, move by move.
  *
  * The board, the replay controls and the move table are the shared
- * replay (partials/replay.php, replay.js; Play-6, Play-7, Play-8), started by
+ * replay (partials/replay.php, replay.js), started by
  * study-game.js. Without JavaScript the PGN is still shown.
- * A game from Lichess gets a plain link to it on lichess.org (A75): a link,
+ * A game from Lichess gets a plain link to it on lichess.org: a link,
  * not a request, so it works the same with the switch off.
  *
  * Variables: $game (array from StudyRepository::findGame), $theme (array{id, title}|null),
  * $positions (list of array{fen: string, san: string, from: string, to: string, comment: string}),
- * $isComplete (bool: false when the board couldn't follow every move, Lichess-4),
+ * $isComplete (bool: false when the board couldn't follow every move),
  * $isOwn (bool: the viewer's own game, with Keep and Remove), $ownGameDays (int, 0 = never removed),
  * $lichessLink (string, '' for an upload),
- * $orientation ('w' or 'b', optional: the colour at the bottom, Play-10), $boardTheme (string), $backPath (string, optional), $basePath, $csrfToken, $t, $template.
+ * $orientation ('w' or 'b', optional: the colour at the bottom), $boardTheme (string), $backPath (string, optional), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LearnController and LichessPagesController.
  */
 // Back to the theme, to Learn, or where the page was opened from ($backPath, broadcasts).
 $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
@@ -26,7 +33,7 @@ $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
 </div>
 
 <?php if ($isOwn) : ?>
-    <?php // A player's own game: when it goes, and the Keep and Remove buttons (Lichess-2, A92). ?>
+    <?php // A player's own game: when it goes, and the Keep and Remove buttons.?>
     <p class="muted">
         <?php if ($game['is_kept'] || $ownGameDays === 0) : ?>
             <?= e($t->text('study.stays')) ?>
@@ -46,7 +53,7 @@ $backPath ??= $theme === null ? '/learn' : '/learn/themes/' . $theme['id'];
     </div>
 <?php endif; ?>
 
-<?php // The game on the study board, to add side lines and comments (Tutor-2, A136). ?>
+<?php // The game on the study board, to add side lines and comments.?>
 <form method="post" action="<?= e($basePath) ?>/learn/boards/new" class="inline-form">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <input type="hidden" name="from" value="study">

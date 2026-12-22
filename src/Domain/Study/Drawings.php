@@ -1,11 +1,15 @@
 <?php
 
+/*****************************************
+ * ARROWS AND CIRCLES DRAWN ON THE BOARD *
+ *****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
 
 /**
- * Arrows and circles drawn on the board (Tutor-2, A129, A134).
+ * Arrows and circles drawn on the board.
  *
  * They are kept in the way Lichess, ChessBase and chess.com write them,
  * as commands inside a PGN comment:
@@ -13,11 +17,13 @@ namespace PhpChess\Domain\Study;
  *   [%csl Gd4,Yf7]       circles (highlighted squares): colour letter, square.
  *
  * One drawing is stored as its short text: "Ge2e4" (an arrow) or "Gd4"
- * (a circle). The four colours and what they mean here (A129):
+ * (a circle). The four colours and what they mean here:
  *   G green  = a good move or idea
  *   R red    = a threat
  *   Y yellow = an alternative
  *   B blue   = a note
+ *
+ * Used by MoveTree, StudyPgn and StudyBoardController.
  */
 final class Drawings
 {
@@ -27,6 +33,10 @@ final class Drawings
     /** The most drawings on one move: enough for a lesson, small enough to read. */
     public const int MAX_PER_MOVE = 30;
 
+    /**********************
+     * DRAWINGS: IS VALID *
+     **********************/
+
     /** True for a valid drawing text: "Ge2e4" or "Gd4". */
     public static function isValid(string $drawing): bool
     {
@@ -34,16 +44,24 @@ final class Drawings
             && !self::isArrowToItself($drawing);
     }
 
+    /**********************
+     * DRAWINGS: IS ARROW *
+     **********************/
+
     /** True for an arrow ("Ge2e4"), false for a circle ("Gd4"). */
     public static function isArrow(string $drawing): bool
     {
         return strlen($drawing) === 5;
     }
 
+    /*******************************
+     * DRAWINGS: TAKE FROM COMMENT *
+     *******************************/
+
     /**
      * Takes the [%cal] and [%csl] commands out of a comment.
      *
-     * @return array{0: string, 1: list<string>}  the comment without them, and the drawings
+     * @return array{0: string, 1: list<string>}  the comment without them, and the drawings (PHPStan strict code check)
      */
     public static function takeFromComment(string $comment): array
     {
@@ -64,10 +82,14 @@ final class Drawings
         return [$text, self::tidy($drawings)];
     }
 
+    /*****************************
+     * DRAWINGS: TO COMMENT PART *
+     *****************************/
+
     /**
      * The commands to put in a comment: "[%csl Gd4] [%cal Ge2e4]", or ''.
      *
-     * @param list<string> $drawings
+     * @param list<string> $drawings (PHPStan strict code check)
      */
     public static function toCommentPart(array $drawings): string
     {
@@ -84,12 +106,16 @@ final class Drawings
         return implode(' ', $parts);
     }
 
+    /******************
+     * DRAWINGS: TIDY *
+     ******************/
+
     /**
      * Only valid drawings, each square or arrow once (the last colour wins),
      * at most MAX_PER_MOVE.
      *
-     * @param list<string> $drawings
-     * @return list<string>
+     * @param list<string> $drawings (PHPStan strict code check)
+     * @return list<string> (PHPStan strict code check)
      */
     public static function tidy(array $drawings): array
     {
@@ -102,6 +128,10 @@ final class Drawings
 
         return array_slice(array_values($bySquares), 0, self::MAX_PER_MOVE);
     }
+
+    /*********************
+     * DRAWINGS: HELPERS *
+     *********************/
 
     private static function isArrowToItself(string $drawing): bool
     {

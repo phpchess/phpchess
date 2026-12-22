@@ -1,11 +1,15 @@
 <?php
 
+/*********************
+ * THE PIECE TRAINER *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Ladder;
 
 /**
- * The piece trainer (Tutor-9, A194): a lesson for the first chapters, where
+ * The piece trainer: a lesson for the first chapters, where
  * one piece stands on an empty board and every square it can reach lights
  * up. The player taps or drags it around.
  *
@@ -17,7 +21,9 @@ namespace PhpChess\Domain\Ladder;
  * The tasks are fixed here; their texts are in the language file as
  * "ladder.trainer.<piece>.<n>" and the intro as "ladder.trainer.<piece>.intro".
  * The browser (learn/piece-trainer.js) works out the squares itself.
- * The full lesson texts come with Tutor-12.
+ * The full lesson texts come later.
+ *
+ * Used by LadderBook, LadderAdminController and LadderController.
  */
 final class PieceTrainer
 {
@@ -34,7 +40,7 @@ final class PieceTrainer
     /** How many free moves finish an "explore" task. */
     public const int EXPLORE_MOVES = 3;
 
-    /** The sample lessons (A194): chapter => list of pieces, one lesson each. */
+    /** The sample lessons: chapter => list of pieces, one lesson each. */
     public const array SAMPLES = [
         1 => ['pawn', 'king'],
         2 => ['bishop'],
@@ -43,10 +49,14 @@ final class PieceTrainer
         5 => ['queen'],
     ];
 
+    /****************************
+     * PIECE TRAINER: TASKS FOR *
+     ****************************/
+
     /**
      * The tasks for one piece, in order.
      *
-     * @return list<array{kind: string, from: string, star: string, moves: int}>
+     * @return list<array{kind: string, from: string, star: string, moves: int}> (PHPStan strict code check)
      */
     public static function tasksFor(string $piece): array
     {
@@ -64,6 +74,11 @@ final class PieceTrainer
         };
     }
 
+    /***************************
+     * PIECE TRAINER: IS PIECE *
+     ***************************/
+
+    /** True for a piece the trainer knows. */
     public static function isPiece(string $piece): bool
     {
         return isset(self::PIECES[$piece]);

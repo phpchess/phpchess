@@ -1,6 +1,11 @@
 <?php
+
+/**************************************
+ * THE ADMIN'S ENGINE PAGE (TEMPLATE) *
+ **************************************/
+
 /**
- * The admin's engine page (CP-07, decisions A47, A49, A51): the active
+ * The admin's engine page: the active
  * engine, the depth cap, and every computer player with its settings and
  * its latest calibration result.
  *
@@ -9,6 +14,8 @@
  * $players (list of ComputerPlayer);
  * $calibration (array{date: string, games: int, players: array<int, array{elo, low, high}>}|null);
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by EngineController.
  */
 
 ?>

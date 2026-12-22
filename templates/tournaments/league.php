@@ -1,6 +1,11 @@
 <?php
+
+/********************************
+ * THE LEAGUE EDITOR (TEMPLATE) *
+ ********************************/
+
 /**
- * The League editor (T-05, A15, A103; the Look-1 look: full width, buttons
+ * The League editor (full width, buttons
  * first, icons drawn at runtime).
  *
  * One column per division, division 1 at the left, and a column of players
@@ -12,6 +17,8 @@
  *
  * Variables: $tournament (Tournament), $placement (array{divisions: array<int, list<TournamentPlayer>>,
  * unplaced: list<TournamentPlayer>}), $isEditable (bool), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by TournamentManageController.
  */
 
 $tournamentPath = $basePath . '/tournaments/' . $tournament->id;

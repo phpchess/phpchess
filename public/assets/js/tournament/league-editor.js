@@ -1,5 +1,9 @@
+/*********************
+ * THE LEAGUE EDITOR *
+ *********************/
+
 /**
- * The League editor (T-05, A15, A103): place players in divisions by
+ * The League editor: place players in divisions by
  * dragging their cards, or with the arrow buttons on each card.
  *
  * How it works:
@@ -12,10 +16,14 @@
  *    back (and save that) until the season starts.
  *
  * The page works without this script too: it then only shows the divisions.
- * Needs /assets/vendor/sortablejs/Sortable.min.js loaded first (A16: local).
+ * Needs /assets/vendor/sortablejs/Sortable.min.js loaded first (local).
+ *
+ * Loaded by templates/tournaments/league.php.
  */
 
-// --- Finding the editor on the page ---
+/********************************************************
+ * LEAGUE EDITOR SCRIPT: FINDING THE EDITOR ON THE PAGE *
+ ********************************************************/
 
 const editor = document.querySelector('[data-league-editor]');
 if (editor !== null && editor.dataset.editable === 'yes' && typeof Sortable !== 'undefined') {
@@ -111,7 +119,9 @@ function setUpEditor(board) {
     }
 }
 
-// --- Reading and showing a placement: division number => list of user ids, top seed first ---
+/**************************************************************************************************************
+ * LEAGUE EDITOR SCRIPT: READING AND SHOWING A PLACEMENT: DIVISION NUMBER => LIST OF USER IDS, TOP SEED FIRST *
+ **************************************************************************************************************/
 
 function readPlacement(lists) {
     const placement = {};
@@ -140,7 +150,9 @@ function showPlacement(placement, lists) {
     updateCounts(lists);
 }
 
-// --- The arrow buttons: up, down, to the division above ("previous"), below ("next") ---
+/*********************************************************************************************************
+ * LEAGUE EDITOR SCRIPT: THE ARROW BUTTONS: UP, DOWN, TO THE DIVISION ABOVE ("PREVIOUS"), BELOW ("NEXT") *
+ *********************************************************************************************************/
 
 function moveCard(card, direction, lists) {
     const list = card.parentElement;
@@ -162,7 +174,9 @@ function moveCard(card, direction, lists) {
     return true;
 }
 
-// --- How many players each column has ---
+/**********************************************************
+ * LEAGUE EDITOR SCRIPT: HOW MANY PLAYERS EACH COLUMN HAS *
+ **********************************************************/
 
 function updateCounts(lists) {
     lists.forEach(function (list) {

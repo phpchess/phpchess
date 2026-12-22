@@ -1,11 +1,20 @@
 <?php
+
+/**********************
+ * ONE GAME IN A LIST *
+ **********************/
+
 /**
- * One game in a list (G-11, G-13): a small picture of the position, the
+ * One game in a list: a small picture of the position, the
  * players, whose turn or the result, and a link to the board. The whole
  * card is the link, so it is easy to hit on a phone.
  *
  * Variables: $game (Game), $usernames (array of id => name), $viewerId (int|null),
  * $basePath, $t.
+ *
+ * Shown by templates/admin/games.php, templates/home.php,
+ * templates/play/games.php, templates/play/watch.php and
+ * templates/school/student_games.php.
  */
 
 use PhpChess\Domain\Chess\Position;

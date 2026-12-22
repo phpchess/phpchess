@@ -1,6 +1,11 @@
 <?php
+
+/***************
+ * THE ARCHIVE *
+ ***************/
+
 /**
- * The archive (A42, A43): keep the database fast without losing history.
+ * The archive: keep the database fast without losing history.
  *
  * Steps on the page, in order:
  *   1. the last speed check (and a button to check now);
@@ -12,6 +17,8 @@
  * Variables: $before (string, YYYY-MM-DD), $preview (array of table => rows), $fileExists (bool),
  * $isSuggested (bool), $lastCheckAt (int, 0 = never), $lastSlowestMs and $cutoffMs (int),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by ArchiveController.
  */
 ?>
 <?= $template->render('admin/header', ['warnings' => $warnings, 'currentAdminPath' => $currentAdminPath, 'basePath' => $basePath, 't' => $t, 'csrfToken' => $csrfToken]) ?>

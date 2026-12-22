@@ -1,11 +1,15 @@
 <?php
 
+/*************************************************************
+ * KEEPS SMALL SECRETS ENCRYPTED, SUCH AS THE PROXY PASSWORD *
+ *************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
 
 /**
- * Keeps small secrets encrypted, such as the proxy password (A94).
+ * Keeps small secrets encrypted, such as the proxy password.
  *
  * A login password is only ever checked, so it is hashed. A proxy password
  * must be sent to the proxy, so it has to be turned back into plain text:
@@ -21,6 +25,8 @@ namespace PhpChess\Infra\System;
  *   - a new random nonce for every encryption, stored with the text.
  *
  * A stored secret looks like "sb1:" followed by base64 (nonce + tag + encrypted text).
+ *
+ * Used by ProxySettings and Services.
  */
 final class SecretBox
 {
@@ -30,10 +36,14 @@ final class SecretBox
     private const int NONCE_BYTES = 12;
     private const int TAG_BYTES = 16;
 
-    /** @param string $keyFile  the key's file, normally <install>/config/secret.key */
+    /** @param string $keyFile  the key's file, normally <install>/config/secret.key (PHPStan strict code check) */
     public function __construct(private readonly string $keyFile)
     {
     }
+
+    /***********************
+     * SECRET BOX: ENCRYPT *
+     ***********************/
 
     /** The secret, encrypted, ready to store. Makes the key on first use. */
     public function encrypt(string $plainText): string
@@ -47,6 +57,10 @@ final class SecretBox
 
         return self::PREFIX . base64_encode($nonce . $tag . $encrypted);
     }
+
+    /***********************
+     * SECRET BOX: DECRYPT *
+     ***********************/
 
     /**
      * The secret back as plain text, or null when it can't be read: the key
@@ -71,7 +85,9 @@ final class SecretBox
         return $plainText === false ? null : $plainText;
     }
 
-    // --- The key ---
+    /***********************
+     * SECRET BOX: THE KEY *
+     ***********************/
 
     private function existingKey(): ?string
     {

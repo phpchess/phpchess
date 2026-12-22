@@ -1,9 +1,16 @@
 <?php
+
+/************
+ * MY GAMES *
+ ************/
+
 /**
- * My games (G-11): the running ones, then the archive of finished games.
+ * My games: the running ones, then the archive of finished games.
  *
  * Variables: $runningGames and $finishedGames (list of Game),
  * $usernames (array of id => name), $viewerId (int), $basePath, $t, $template.
+ *
+ * Shown by GameController.
  */
 ?>
 

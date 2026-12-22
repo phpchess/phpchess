@@ -1,5 +1,9 @@
 <?php
 
+/************
+ * ONE SKIN *
+ ************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Look;
@@ -7,11 +11,11 @@ namespace PhpChess\Domain\Look;
 use RuntimeException;
 
 /**
- * One skin: the look of the site, as plain settings (UI-01, A5, A25).
+ * One skin: the look of the site, as plain settings.
  *
  * A skin is a folder in skins/ with a skin.json file and its images. Nothing
- * in it is code. The settings have plain names (see docs/SKINS.md), so that a
- * simple editor in the admin area (backlog Look-7) only has to change skin.json:
+ * in it is code. The settings have plain names, so that a
+ * simple editor in the admin area only has to change skin.json:
  *
  *   name, description   shown to the admin
  *   logo                an image file in the skin's folder (svg, png, webp)
@@ -22,6 +26,8 @@ use RuntimeException;
  *
  * themeCss() turns the colours and fonts into CSS variables; every style in
  * public/assets/css/ uses only those variables, so a skin never needs CSS of its own.
+ *
+ * Used by PageRenderer, SettingsController, SkinController and Services.
  */
 final class Skin
 {
@@ -36,7 +42,7 @@ final class Skin
     public const array LOGO_TYPES = ['svg' => 'image/svg+xml', 'png' => 'image/png', 'webp' => 'image/webp'];
 
     /**
-     * @param array{light: array<string, string>, dark: array<string, string>} $colours
+     * @param array{light: array<string, string>, dark: array<string, string>} $colours (PHPStan strict code check)
      */
     public function __construct(
         public readonly string $folderName,
@@ -52,7 +58,9 @@ final class Skin
     ) {
     }
 
-    // --- Loading a skin ---
+    /**************
+     * SKIN: LOAD *
+     **************/
 
     /** Reads skins/<folderName>/skin.json. Throws RuntimeException naming what is wrong. */
     public static function load(string $skinsFolder, string $folderName): self
@@ -103,10 +111,14 @@ final class Skin
         );
     }
 
+    /*************************
+     * SKIN: INSTALLED SKINS *
+     *************************/
+
     /**
      * The skins installed in skins/, folder name => display name.
      *
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     public static function installedSkins(string $skinsFolder): array
     {
@@ -116,7 +128,7 @@ final class Skin
             try {
                 $skins[$folderName] = self::load($skinsFolder, $folderName)->name;
             } catch (RuntimeException) {
-                // A broken skin is left out of the list; the admin page names the problem (Admin-3).
+                // A broken skin is left out of the list; the admin page names the problem.
             }
         }
         ksort($skins);
@@ -124,12 +136,14 @@ final class Skin
         return $skins;
     }
 
-    // --- The CSS variables ---
+    /*******************
+     * SKIN: THEME CSS *
+     *******************/
 
     /**
      * The skin's CSS: its colours and fonts as variables. Light by default;
      * dark when the device prefers dark, unless the player chose light; and
-     * dark when the player chose dark (data-colour-scheme on <html>, UI-03).
+     * dark when the player chose dark (data-colour-scheme on <html>).
      */
     public function themeCss(): string
     {
@@ -145,6 +159,10 @@ final class Skin
             . "    :root:not([data-colour-scheme=\"light\"]) {\n" . self::indent($dark) . "        color-scheme: dark;\n    }\n}\n\n"
             . ":root[data-colour-scheme=\"dark\"] {\n{$dark}    color-scheme: dark;\n}\n";
     }
+
+    /*****************
+     * SKIN: HELPERS *
+     *****************/
 
     private function variables(string $scheme): string
     {
@@ -162,7 +180,7 @@ final class Skin
     }
 
     /**
-     * @param array<mixed> $settings
+     * @param array<mixed> $settings (PHPStan strict code check)
      */
     private static function text(array $settings, string $name): string
     {
@@ -175,7 +193,7 @@ final class Skin
      * Reads a value inside nested settings, for example colours.light.text;
      * null when any part of the way is missing.
      *
-     * @param array<mixed> $settings
+     * @param array<mixed> $settings (PHPStan strict code check)
      */
     private static function nested(array $settings, string ...$keys): mixed
     {

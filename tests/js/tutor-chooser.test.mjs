@@ -1,5 +1,9 @@
+/***************************************
+ * THE TUTOR'S TEACHING CHOICES (TEST) *
+ ***************************************/
+
 /**
- * The tutor's teaching choices (Tutor-10, A199-A204), on made-up scores and on
+ * The tutor's teaching choices, on made-up scores and on
  * fixed positions with the real engine and detectors.
  * Run with: node --test tests/js/
  */

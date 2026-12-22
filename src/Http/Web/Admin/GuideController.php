@@ -1,5 +1,9 @@
 <?php
 
+/***************************************************
+ * THE ADMIN'S FAQ, GOOD-PRACTICE GUIDE AND MANUAL *
+ ***************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -8,12 +12,14 @@ use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 
 /**
- * The admin's FAQ, good-practice guide and manual (A173): plain pages,
+ * The admin's FAQ, good-practice guide and manual: plain pages,
  * written in templates/admin/guide/.
  *
  *   GET /admin/guide/faq            questions admins ask
  *   GET /admin/guide/good-practice  habits that keep a site healthy
  *   GET /admin/guide/manual         how to run phpChess
+ *
+ * Called by the router.
  */
 final class GuideController
 {
@@ -24,11 +30,20 @@ final class GuideController
         'manual' => ['admin/guide/manual', 'admin.guide.manual'],
     ];
 
-    public function __construct(private readonly AdminPages $pages)
-    {
+    public function __construct(
+        private readonly AdminPages $pages // the logged-in admin, texts and the frame of admin pages
+    ) {
     }
 
-    /** @param array<string, string> $parts */
+    /**************************
+     * GUIDE CONTROLLER: SHOW *
+     **************************/
+
+    /**
+     * Answers GET /admin/guide/{page}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function show(Request $request, array $parts): Response
     {
         $page = self::PAGES[$parts['page']] ?? null;

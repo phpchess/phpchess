@@ -1,5 +1,9 @@
 <?php
 
+/********************************************
+ * DRAWS A QR CODE AS SVG, FOR INVITE LINKS *
+ ********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http;
@@ -7,10 +11,10 @@ namespace PhpChess\Http;
 use InvalidArgumentException;
 
 /**
- * Draws a QR code as SVG, for invite links (G-21): a teacher shows it on
+ * Draws a QR code as SVG, for invite links: a teacher shows it on
  * the board and pupils scan it with their phones.
  *
- * Our own code instead of a library (A16, A21), kept to what an invite link
+ * Our own code instead of a library, kept to what an invite link
  * needs: byte mode, error correction level M (15 % of the code may be
  * damaged), versions 1 to 6 (up to 106 characters). It follows the QR
  * standard (ISO/IEC 18004) step by step:
@@ -23,6 +27,8 @@ use InvalidArgumentException;
  *                 hard-to-scan patterns is kept, and the format bits say which.
  *
  * The SVG is drawn with plain rectangles, so it needs no script or style.
+ *
+ * Used by ChallengeController and SchoolController.
  */
 final class QrCode
 {
@@ -39,10 +45,10 @@ final class QrCode
         6 => [108, 16, 4],
     ];
 
-    /** @var array<int, array<int, bool>> row => column => dark */
+    /** @var array<int, array<int, bool>> row => column => dark (PHPStan strict code check) */
     private array $modules = [];
 
-    /** @var array<int, array<int, bool>> modules that belong to patterns, not data */
+    /** @var array<int, array<int, bool>> modules that belong to patterns, not data (PHPStan strict code check) */
     private array $isPattern = [];
 
     private int $size;
@@ -56,7 +62,9 @@ final class QrCode
         }
     }
 
-    // --- The SVG ---
+    /****************
+     * QR CODE: SVG *
+     ****************/
 
     /** The QR code for a text (a link) as an SVG image, with a light border. */
     public static function svg(string $text, int $pixelsPerModule = 6): string
@@ -80,10 +88,14 @@ final class QrCode
             . '<rect width="100%" height="100%" fill="#fff"/><g fill="#000">' . implode('', $rectangles) . '</g></svg>';
     }
 
+    /*******************
+     * QR CODE: MATRIX *
+     *******************/
+
     /**
      * The QR code as rows of dark (true) and light (false) modules.
      *
-     * @return array<int, array<int, bool>>
+     * @return array<int, array<int, bool>> (PHPStan strict code check)
      */
     public static function matrix(string $text): array
     {
@@ -97,6 +109,10 @@ final class QrCode
         return $code->modules;
     }
 
+    /******************************
+     * QR CODE: HELPERS OF MATRIX *
+     ******************************/
+
     private static function smallestVersionFor(int $byteCount): int
     {
         foreach (self::VERSIONS as $version => [$dataCodewords]) {
@@ -108,10 +124,12 @@ final class QrCode
         throw new InvalidArgumentException('The text is too long for a QR code of version 6.');
     }
 
-    // --- 1. Data codewords ---
+    /******************************
+     * QR CODE: 1. DATA CODEWORDS *
+     ******************************/
 
     /**
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function dataCodewords(string $text, int $version): array
     {
@@ -137,14 +155,16 @@ final class QrCode
         return $codewords;
     }
 
-    // --- 2. Error correction (Reed-Solomon) ---
+    /***********************************************
+     * QR CODE: 2. ERROR CORRECTION (REED-SOLOMON) *
+     ***********************************************/
 
     /**
      * Splits the data into blocks, adds each block's error correction, and
      * interleaves them: first byte of every block, then the second, and so on.
      *
-     * @param list<int> $data
-     * @return list<int>
+     * @param list<int> $data (PHPStan strict code check)
+     * @return list<int> (PHPStan strict code check)
      */
     private static function withErrorCorrection(array $data, int $version): array
     {
@@ -167,23 +187,31 @@ final class QrCode
         return $result;
     }
 
+    /***************************************
+     * QR CODE: ERROR CORRECTION CODEWORDS *
+     ***************************************/
+
     /**
      * The error correction codewords for one block of data. Public so the
      * test can check it against the standard's worked example.
      *
-     * @param list<int> $data
-     * @return list<int>
+     * @param list<int> $data (PHPStan strict code check)
+     * @return list<int> (PHPStan strict code check)
      */
     public static function errorCorrectionCodewords(array $data, int $eccCount): array
     {
         return self::remainder($data, self::generatorPolynomial($eccCount));
     }
 
+    /**************************************************
+     * QR CODE: HELPERS OF ERROR CORRECTION CODEWORDS *
+     **************************************************/
+
     /**
      * The generator polynomial (x - a^0)(x - a^1)...(x - a^(degree-1)) in
      * GF(256), as its coefficients without the leading 1.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function generatorPolynomial(int $degree): array
     {
@@ -206,9 +234,9 @@ final class QrCode
     /**
      * The remainder of the data divided by the generator: the error correction codewords.
      *
-     * @param list<int> $data
-     * @param list<int> $divisor
-     * @return list<int>
+     * @param list<int> $data (PHPStan strict code check)
+     * @param list<int> $divisor (PHPStan strict code check)
+     * @return list<int> (PHPStan strict code check)
      */
     private static function remainder(array $data, array $divisor): array
     {
@@ -236,7 +264,9 @@ final class QrCode
         return $product & 0xFF;
     }
 
-    // --- 3. Drawing ---
+    /***********************
+     * QR CODE: 3. DRAWING *
+     ***********************/
 
     private function drawPatterns(): void
     {
@@ -279,7 +309,7 @@ final class QrCode
      * Places the codewords in the zigzag: two columns at a time from the
      * right, going up then down, skipping the vertical timing column.
      *
-     * @param list<int> $codewords
+     * @param list<int> $codewords (PHPStan strict code check)
      */
     private function drawData(array $codewords): void
     {
@@ -305,7 +335,9 @@ final class QrCode
         }
     }
 
-    // --- 4. Masking and format bits ---
+    /***************************************
+     * QR CODE: 4. MASKING AND FORMAT BITS *
+     ***************************************/
 
     private function applyBestMask(): void
     {

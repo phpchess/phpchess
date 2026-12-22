@@ -1,10 +1,17 @@
 <?php
+
+/*******************************
+ * LOGIN CARDS, READY TO PRINT *
+ *******************************/
+
 /**
- * Login cards, ready to print (SCH-04): one card per student with the
+ * Login cards, ready to print: one card per student with the
  * name, a QR code and the link. A card logs in once; then the device is
  * remembered. These cards exist only on this page.
  *
  * Variables: $class (array{id, name}), $cards (list of array{username, link, qrSvgHtml}), $basePath, $t.
+ *
+ * Shown by SchoolController.
  */
 ?>
 <div class="no-print">

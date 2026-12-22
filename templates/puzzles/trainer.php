@@ -1,17 +1,24 @@
 <?php
+
+/*********************************
+ * THE PUZZLE TRAINER (TEMPLATE) *
+ *********************************/
+
 /**
- * The puzzle trainer (Lichess-1, L-01, A76): the bundled Lichess puzzles.
+ * The puzzle trainer: the bundled Lichess puzzles.
  *
  * At the top, two rows of choice buttons: the motif (fork, pin, mate in 2 ...)
  * and the level. puzzles.js asks the server for a puzzle that fits, plays
  * the opponent's first move, and lets the player find the answer. After
  * each puzzle: "Next", "Show me" (the solution), and a plain link to the
- * same puzzle on lichess.org (A75).
+ * same puzzle on lichess.org.
  *
  * Variables: $motifs (list of string), $levels (list of string),
- * $dailyPuzzle (array{id, fen, moves, rating}|null, optional: Lichess's puzzle of the day, A96;
+ * $dailyPuzzle (array{id, fen, moves, rating}|null, optional: Lichess's puzzle of the day;
  * then the choices are hidden and this one puzzle starts at once),
  * $boardTheme (string), $puzzleCount (int), $lichessTrainingLink (string, the start of a puzzle's address on lichess.org), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LichessPagesController and PuzzlesController.
  */
 $dailyPuzzle ??= null;
 ?>
@@ -27,7 +34,7 @@ $dailyPuzzle ??= null;
      data-text-error="<?= e($t->text('puzzles.none')) ?>"
      data-daily-puzzle="<?= e($dailyPuzzle === null ? '' : (string) json_encode($dailyPuzzle)) ?>">
 
-    <?php // --- The choices: one row of buttons each (no drop-down menus, Look-1) --- ?>
+    <?php // --- The choices: one row of buttons each (no drop-down menus) ---?>
     <fieldset class="choice-group">
         <legend><?= e($t->text('puzzles.motif')) ?></legend>
         <?php foreach ($motifs as $index => $motif) : ?>

@@ -1,11 +1,15 @@
 <?php
 
+/********************************************************
+ * THE SECTIONS AND TOPICS A STUDY THEME IS PICKED FROM *
+ ********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Lichess;
 
 /**
- * The sections and topics a study theme is picked from (A95).
+ * The sections and topics a study theme is picked from.
  *
  * They follow Lichess, so players who know lichess.org/learn and
  * lichess.org/practice find the same order here:
@@ -16,6 +20,8 @@ namespace PhpChess\Domain\Lichess;
  *
  * Names on screen come from the language file: "study_section.<section>"
  * and "study_topic.<section>.<topic>".
+ *
+ * Used by LichessController and LearnController.
  */
 final class StudyTopics
 {
@@ -40,6 +46,10 @@ final class StudyTopics
     /** The sections where the admin types the theme's name. */
     public const array OWN_NAME_SECTIONS = ['openings', 'famous_games'];
 
+    /**************************
+     * STUDY TOPICS: IS VALID *
+     **************************/
+
     /** True when the section is known and the topic belongs to it ('' for a named section). */
     public static function isValid(string $section, string $topic): bool
     {
@@ -52,6 +62,10 @@ final class StudyTopics
 
         return in_array($topic, self::SECTIONS[$section], true);
     }
+
+    /***************************
+     * STUDY TOPICS: TOPIC KEY *
+     ***************************/
 
     /** The language key of a topic's name. */
     public static function topicKey(string $section, string $topic): string

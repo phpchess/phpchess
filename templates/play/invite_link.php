@@ -1,10 +1,17 @@
 <?php
+
+/***************************************
+ * THE NEW INVITE LINK AND ITS QR CODE *
+ ***************************************/
+
 /**
- * The new invite link and its QR code (G-21), shown to the person who made it.
+ * The new invite link and its QR code, shown to the person who made it.
  * The share button uses the phone's share sheet (Web Share) where there is one.
  *
  * Variables: $link (string), $qrSvgHtml (string, from QrCode::svg),
  * $expiresAt (int, Unix seconds), $basePath, $t.
+ *
+ * Shown by ChallengeController.
  */
 ?>
 <p><?= e($t->text('invite.explain', ['time' => gmdate('Y-m-d H:i', $expiresAt) . ' UTC'])) ?></p>

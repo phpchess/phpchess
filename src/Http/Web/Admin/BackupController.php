@@ -1,5 +1,9 @@
 <?php
 
+/*******************
+ * THE BACKUP PAGE *
+ *******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -11,27 +15,34 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The backup page (A170, A171, A177): download a database backup, read one
+ * The backup page: download a database backup, read one
  * back, and run the restore self-test.
  *
  * Addresses (Routes.php), admins only:
  *   GET  /admin/backup            when the last backup was made, the forms
  *   POST /admin/backup/download   the backup as .sql.gz, with its size; asks the password again
  *   POST /admin/backup/restore    reads an uploaded backup back in; asks the password again
- *   POST /admin/backup/selftest   backs up and restores a small test table (A177)
+ *   POST /admin/backup/selftest   backs up and restores a small test table
  *
  * The download and the restore ask for the password on their own form,
  * even though the admin confirmed it when opening the admin area: a backup
  * holds every member's data, a restore replaces everything.
+ *
+ * Called by the router.
  */
 final class BackupController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $pages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /***************************
+     * BACKUP CONTROLLER: SHOW *
+     ***************************/
+
+    /** Answers GET /admin/backup. */
     public function show(Request $request): Response
     {
         $backup = $this->services->backup();
@@ -45,6 +56,11 @@ final class BackupController
         ]);
     }
 
+    /*******************************
+     * BACKUP CONTROLLER: DOWNLOAD *
+     *******************************/
+
+    /** Answers POST /admin/backup/download. */
     public function download(Request $request): Response
     {
         $refusal = $this->checkPassword($request);
@@ -76,6 +92,11 @@ final class BackupController
         })->withHeader('Content-Length', (string) $size);
     }
 
+    /******************************
+     * BACKUP CONTROLLER: RESTORE *
+     ******************************/
+
+    /** Answers POST /admin/backup/restore. */
     public function restore(Request $request): Response
     {
         $refusal = $this->checkPassword($request);
@@ -107,6 +128,11 @@ final class BackupController
         );
     }
 
+    /********************************
+     * BACKUP CONTROLLER: SELF TEST *
+     ********************************/
+
+    /** Answers POST /admin/backup/selftest. */
     public function selfTest(Request $request): Response
     {
         $problem = $this->services->backup()->selfTest($this->services->now);
@@ -121,6 +147,10 @@ final class BackupController
             $this->services->translator()->text('backup.selftest_failed', ['problem' => $problem]),
         );
     }
+
+    /******************************
+     * BACKUP CONTROLLER: HELPERS *
+     ******************************/
 
     /** The password asked again on the form; a refusal, or null when it is right. */
     private function checkPassword(Request $request): ?Response

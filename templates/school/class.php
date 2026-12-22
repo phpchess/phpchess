@@ -1,11 +1,18 @@
 <?php
+
+/*************
+ * ONE CLASS *
+ *************/
+
 /**
- * One class (SCH-02 to SCH-06): the members with their games, login cards
+ * One class: the members with their games, login cards
  * and passwords; adding students; the class limit.
  *
  * Variables: $class (array{id, name, limit_to_class}),
  * $members (list of array{id, username, role, last_seen_at, running, finished}),
  * $basePath, $csrfToken, $t.
+ *
+ * Shown by SchoolController.
  */
 $classPath = $basePath . '/school/classes/' . $class['id'];
 ?>

@@ -1,5 +1,9 @@
 <?php
 
+/***************************************
+ * WHAT THE ROUTER FOUND FOR A REQUEST *
+ ***************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -17,9 +21,9 @@ final class RouteMatch
     public const int METHOD_NOT_ALLOWED = 405;
 
     /**
-     * @param self::FOUND|self::NOT_FOUND|self::METHOD_NOT_ALLOWED $result
-     * @param array<string, string> $pathParts       the named parts of the path
-     * @param list<string>          $allowedMethods  for a 405: the methods that would work
+     * @param self::FOUND|self::NOT_FOUND|self::METHOD_NOT_ALLOWED $result (PHPStan strict code check)
+     * @param array<string, string> $pathParts       the named parts of the path (PHPStan strict code check)
+     * @param list<string>          $allowedMethods  for a 405: the methods that would work (PHPStan strict code check)
      */
     public function __construct(
         public readonly int $result,

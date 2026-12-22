@@ -1,5 +1,9 @@
 <?php
 
+/********************
+ * TESTS THE ROUTER *
+ ********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Kernel;
@@ -11,7 +15,7 @@ use PhpChess\Kernel\Router;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the router: matching, named path parts and method refusal (contract K7).
+ * Tests the router: matching, named path parts and method refusal.
  */
 final class RouterTest extends TestCase
 {

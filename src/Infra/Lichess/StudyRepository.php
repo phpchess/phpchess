@@ -1,5 +1,9 @@
 <?php
 
+/********************************
+ * STUDY THEMES AND STUDY GAMES *
+ ********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Lichess;
@@ -8,21 +12,29 @@ use PhpChess\Domain\Lichess\ReadGame;
 use PhpChess\Infra\Repository;
 
 /**
- * Study themes and study games (Lichess-1, L-03, A78, A88).
+ * Study themes and study games.
  *
  * Tables study_themes and study_games (migration 10). Every game stored
- * here has passed the content scanner (A81); this class never stores a
+ * here has passed the content scanner; this class never stores a
  * PGN text it was not given as a scanned ReadGame.
  *
- * A player's own game is removed some days after its import (Lichess-2, A92),
+ * A player's own game is removed some days after its import,
  * unless the player keeps it (is_kept). Theme games are never removed
  * by time.
+ *
+ * Used by StudyImport, StudyGamesCleanupJob, Kernel and Services.
  */
 final class StudyRepository extends Repository
 {
-    // --- Themes ---
+    /****************************
+     * STUDY REPOSITORY: THEMES *
+     ****************************/
 
-    /** @return list<array{id: int, title: string, section: string, topic: string, games: int}> in the order made */
+    /**
+     * Every study theme with its number of games.
+     *
+     * @return list<array{id: int, title: string, section: string, topic: string, games: int}> in the order made (PHPStan strict code check)
+     */
     public function themes(): array
     {
         $rows = $this->database->fetchAll(
@@ -39,7 +51,15 @@ final class StudyRepository extends Repository
         ], $rows);
     }
 
-    /** @return array{id: int, title: string}|null */
+    /********************************
+     * STUDY REPOSITORY: FIND THEME *
+     ********************************/
+
+    /**
+     * The theme with this id, or null.
+     *
+     * @return array{id: int, title: string}|null (PHPStan strict code check)
+     */
     public function findTheme(int $themeId): ?array
     {
         $row = $this->database->fetchRow('SELECT id, title FROM ' . $this->table('study_themes') . ' WHERE id = ?', [$themeId]);
@@ -47,9 +67,13 @@ final class StudyRepository extends Repository
         return $row === null ? null : ['id' => self::intOf($row['id']), 'title' => self::textOf($row['title'])];
     }
 
+    /**********************************
+     * STUDY REPOSITORY: CREATE THEME *
+     **********************************/
+
     /**
      * A new theme. $title is the name shown: the topic's name for a listed
-     * topic, or the admin's own name (Openings, Famous games), A95.
+     * topic, or the admin's own name (Openings, Famous games).
      */
     public function createTheme(string $title, int $adminId, string $section = '', string $topic = ''): int
     {
@@ -61,6 +85,10 @@ final class StudyRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /**********************************
+     * STUDY REPOSITORY: REMOVE THEME *
+     **********************************/
+
     /** Removes a theme and its games. */
     public function removeTheme(int $themeId): void
     {
@@ -68,7 +96,9 @@ final class StudyRepository extends Repository
         $this->database->run('DELETE FROM ' . $this->table('study_themes') . ' WHERE id = ?', [$themeId]);
     }
 
-    // --- Games ---
+    /******************************
+     * STUDY REPOSITORY: ADD GAME *
+     ******************************/
 
     /**
      * Stores a scanned game, in a theme (admin) or as a player's own import.
@@ -102,21 +132,37 @@ final class StudyRepository extends Repository
         return $this->database->lastInsertId();
     }
 
+    /************************************
+     * STUDY REPOSITORY: GAMES OF THEME *
+     ************************************/
+
     /**
      * The games of a theme, or a player's own imports.
      *
-     * @return list<array{id: int, white: string, black: string, event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}>
+     * @return list<array{id: int, white: string, black: string, event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}> (PHPStan strict code check)
      */
     public function gamesOfTheme(int $themeId): array
     {
         return $this->listOf('theme_id = ?', $themeId);
     }
 
-    /** @return list<array{id: int, white: string, black: string, event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}> */
+    /*******************************
+     * STUDY REPOSITORY: OWN GAMES *
+     *******************************/
+
+    /**
+     * The games this member imported.
+     *
+     * @return list<array{id: int, white: string, black: string, event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}> (PHPStan strict code check)
+     */
     public function ownGames(int $ownerId): array
     {
         return $this->listOf('owner_id = ?', $ownerId);
     }
+
+    /*************************************
+     * STUDY REPOSITORY: COUNT OWN GAMES *
+     *************************************/
 
     /** How many own imports a player has. */
     public function countOwnGames(int $ownerId): int
@@ -124,12 +170,16 @@ final class StudyRepository extends Repository
         return self::intOf($this->database->fetchValue('SELECT COUNT(*) FROM ' . $this->table('study_games') . ' WHERE owner_id = ?', [$ownerId]));
     }
 
+    /*******************************
+     * STUDY REPOSITORY: FIND GAME *
+     *******************************/
+
     /**
      * One game with its PGN.
      *
      * @return array{id: int, theme_id: int|null, owner_id: int|null, white: string, black: string, event: string,
      *               played_on: string, result: string, opening: string, pgn: string, source: string, source_id: string,
-     *               is_kept: bool, created_at: int}|null
+     *               is_kept: bool, created_at: int}|null (PHPStan strict code check)
      */
     public function findGame(int $gameId): ?array
     {
@@ -160,16 +210,29 @@ final class StudyRepository extends Repository
         ];
     }
 
+    /*********************************
+     * STUDY REPOSITORY: REMOVE GAME *
+     *********************************/
+
+    /** Deletes one study game. */
     public function removeGame(int $gameId): void
     {
         $this->database->run('DELETE FROM ' . $this->table('study_games') . ' WHERE id = ?', [$gameId]);
     }
 
-    /** Marks one game as kept (never removed by time) or not (Lichess-2). */
+    /******************************
+     * STUDY REPOSITORY: SET KEPT *
+     ******************************/
+
+    /** Marks one game as kept (never removed by time) or not. */
     public function setKept(int $gameId, bool $isKept): void
     {
         $this->database->run('UPDATE ' . $this->table('study_games') . ' SET is_kept = ? WHERE id = ?', [$isKept ? 1 : 0, $gameId]);
     }
+
+    /******************************************
+     * STUDY REPOSITORY: REMOVE OLD OWN GAMES *
+     ******************************************/
 
     /**
      * Removes players' own games imported before $before (Unix seconds)
@@ -187,7 +250,11 @@ final class StudyRepository extends Repository
         )->rowCount();
     }
 
-    /** @return list<array{id: int, white: string, black: string, event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}> */
+    /*****************************
+     * STUDY REPOSITORY: HELPERS *
+     *****************************/
+
+    /** @return list<array{id: int, white: string, black: string, event: string, played_on: string, result: string, opening: string, is_kept: bool, created_at: int}> (PHPStan strict code check) */
     private function listOf(string $condition, int $value): array
     {
         $rows = $this->database->fetchAll(

@@ -1,10 +1,17 @@
 <?php
+
+/*******************
+ * THE RATING LIST *
+ *******************/
+
 /**
- * The rating list (R-04): rated players best first, with their statistics.
- * Players with fewer than 3 games ("newbies", A30) are not listed yet.
+ * The rating list: rated players best first, with their statistics.
+ * Players with fewer than 3 games ("newbies") are not listed yet.
  *
  * Variables: $speed (string), $players (list of array{user_id, username,
  * rating, games_played, wins, draws, losses}), $basePath, $t.
+ *
+ * Shown by RatingController.
  */
 
 use PhpChess\Domain\Rating\EloCalculator;

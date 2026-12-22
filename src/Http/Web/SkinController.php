@@ -1,5 +1,9 @@
 <?php
 
+/***************************************************
+ * SERVES THE ACTIVE SKIN'S CSS VARIABLES AND LOGO *
+ ***************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -10,7 +14,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * Serves the active skin's CSS variables and logo (UI-01).
+ * Serves the active skin's CSS variables and logo.
  *
  *   GET /skin/theme.css   the colours and fonts of the skin, as CSS variables
  *   GET /skin/logo        the skin's logo image
@@ -18,13 +22,21 @@ use PhpChess\Kernel\Services;
  * The skins/ folder itself is never web-visible (it has a deny .htaccess),
  * so these two addresses are the only way out of it, and they only ever
  * hand out the CSS made from skin.json and the one logo file it names.
+ *
+ * Called by the router.
  */
 final class SkinController
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
+    /******************************
+     * SKIN CONTROLLER: THEME CSS *
+     ******************************/
+
+    /** Answers GET /skin/theme.css. */
     public function themeCss(Request $request): Response
     {
         return new Response(200, $this->services->skin()->themeCss(), [
@@ -33,6 +45,11 @@ final class SkinController
         ]);
     }
 
+    /*************************
+     * SKIN CONTROLLER: LOGO *
+     *************************/
+
+    /** Answers GET /skin/logo. */
     public function logo(Request $request): Response
     {
         $skin = $this->services->skin();

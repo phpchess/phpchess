@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * THE ADMIN'S ENGINE PAGE *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -10,19 +14,22 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's engine page (CP-07, decisions A47, A49, A51):
+ * The admin's engine page:
  *
  *   GET  /admin/engine   the active engine (name, version, licence, source),
  *                        the depth cap, every computer player with its
  *                        settings, and the latest calibration result
  *   POST /admin/engine   saves the depth cap
  *
- * Read-only apart from the depth cap (A51). How to use another engine is in
- * docs/ENGINE_HOWTO.md (A47).
+ * Read-only apart from the depth cap. How to use another engine is in
+ * the engine guide in docs.
  */
 final class EngineController
 {
-    // --- The active engine (A47) ---
+    /****************************************
+     * ENGINE CONTROLLER: THE ACTIVE ENGINE *
+     ****************************************/
+
     public const string ENGINE_NAME = 'GarboChess-JS';
     public const string ENGINE_VERSION = 'commit 4ff0f9e (2012-12-25), unchanged';
     public const string ENGINE_LICENCE = 'BSD-3-Clause';
@@ -30,11 +37,16 @@ final class EngineController
     public const string ENGINE_FOLDER = '/assets/vendor/garbochess/';
 
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $adminPages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $adminPages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
+    /***************************
+     * ENGINE CONTROLLER: SHOW *
+     ***************************/
+
+    /** Answers GET /admin/engine. */
     public function show(Request $request): Response
     {
         $computer = $this->services->play()->computerGames();
@@ -51,7 +63,11 @@ final class EngineController
         ]);
     }
 
-    /** Saves the highest search depth any computer player may use (A49). */
+    /***************************
+     * ENGINE CONTROLLER: SAVE *
+     ***************************/
+
+    /** Saves the highest search depth any computer player may use. */
     public function save(Request $request): Response
     {
         $cap = max(ComputerGames::LOWEST_DEPTH_CAP, min(ComputerGames::HIGHEST_DEPTH_CAP, (int) $request->formValue('depth_cap', (string) ComputerGames::DEFAULT_DEPTH_CAP)));

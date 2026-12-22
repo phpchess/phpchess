@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * THE SQL BEHIND THE ARCHIVE *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\System;
@@ -8,7 +12,7 @@ use PhpChess\Infra\Repository;
 use PDOException;
 
 /**
- * The SQL behind the archive (A42, A43): which old rows go into an archive
+ * The SQL behind the archive: which old rows go into an archive
  * file, removing them afterwards, reading them back in, and the timed
  * test reads that tell when the database has grown slow.
  *
@@ -19,6 +23,8 @@ use PDOException;
  * Only the tables in PARTS can be written or read back, and only columns
  * the table really has (checked against the table), so a changed file
  * can't reach anything else.
+ *
+ * Used by Archive, Kernel and Services.
  */
 final class ArchiveRepository extends Repository
 {
@@ -39,12 +45,14 @@ final class ArchiveRepository extends Repository
 
     private const int BATCH = 200;
 
-    // --- Measuring (A43) ---
+    /******************************************
+     * ARCHIVE REPOSITORY: TIME TYPICAL READS *
+     ******************************************/
 
     /**
      * Runs the typical reads and returns how long each took, in milliseconds.
      *
-     * @return array<string, int>
+     * @return array<string, int> (PHPStan strict code check)
      */
     public function timeTypicalReads(): array
     {
@@ -66,10 +74,14 @@ final class ArchiveRepository extends Repository
         return $times;
     }
 
+    /****************************************
+     * ARCHIVE REPOSITORY: COUNT OLDER THAN *
+     ****************************************/
+
     /**
      * How many rows of each part are older than the date.
      *
-     * @return array<string, int>
+     * @return array<string, int> (PHPStan strict code check)
      */
     public function countOlderThan(string $beforeDate): array
     {
@@ -85,13 +97,15 @@ final class ArchiveRepository extends Repository
         return $counts;
     }
 
-    // --- Writing the rows out ---
+    /************************************
+     * ARCHIVE REPOSITORY: EACH OLD ROW *
+     ************************************/
 
     /**
      * Calls $write for every archived row, part by part, in batches: the
      * table name and the row. Returns how many rows were written.
      *
-     * @param callable(string, array<string, mixed>): void $write
+     * @param callable(string, array<string, mixed>): void $write (PHPStan strict code check)
      */
     public function eachOldRow(string $beforeDate, callable $write): int
     {
@@ -124,9 +138,13 @@ final class ArchiveRepository extends Repository
         return $count;
     }
 
+    /***********************************************
+     * ARCHIVE REPOSITORY: HELPERS OF EACH OLD ROW *
+     ***********************************************/
+
     /**
-     * @param list<int> $gameIds
-     * @param callable(string, array<string, mixed>): void $write
+     * @param list<int> $gameIds (PHPStan strict code check)
+     * @param callable(string, array<string, mixed>): void $write (PHPStan strict code check)
      */
     private function writeGameChildren(array $gameIds, callable $write): int
     {
@@ -143,7 +161,9 @@ final class ArchiveRepository extends Repository
         return $count;
     }
 
-    // --- Removing them (only after the admin kept the file) ---
+    /*****************************************
+     * ARCHIVE REPOSITORY: DELETE OLDER THAN *
+     *****************************************/
 
     /** Deletes the archived rows; returns how many top-level rows went. */
     public function deleteOlderThan(string $beforeDate): int
@@ -169,14 +189,16 @@ final class ArchiveRepository extends Repository
         return $count;
     }
 
-    // --- Reading them back in ---
+    /***********************************
+     * ARCHIVE REPOSITORY: RESTORE ROW *
+     ***********************************/
 
     /**
      * Puts one archived row back. Rows already there are left alone.
      * Returns false when the row doesn't fit (unknown table or column, or a
      * player who no longer exists).
      *
-     * @param array<string, mixed> $row
+     * @param array<string, mixed> $row (PHPStan strict code check)
      */
     public function restoreRow(string $table, array $row): bool
     {
@@ -204,13 +226,17 @@ final class ArchiveRepository extends Repository
         return true;
     }
 
-    /** @var array<string, list<string>> */
+    /** @var array<string, list<string>> (PHPStan strict code check) */
     private array $columnCache = [];
+
+    /**********************************************
+     * ARCHIVE REPOSITORY: HELPERS OF RESTORE ROW *
+     **********************************************/
 
     /**
      * The real column names of a table.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private function columnsOf(string $table): array
     {
@@ -225,7 +251,7 @@ final class ArchiveRepository extends Repository
     /**
      * The WHERE part that picks a table's archived rows.
      *
-     * @return array{0: string, 1: list<string>}
+     * @return array{0: string, 1: list<string>} (PHPStan strict code check)
      */
     private static function selection(string $table, string $dateColumn, string $beforeDate): array
     {

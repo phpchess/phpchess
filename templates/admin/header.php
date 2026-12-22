@@ -1,16 +1,24 @@
 <?php
+
+/*******************************
+ * THE TOP OF EVERY ADMIN PAGE *
+ *******************************/
+
 /**
- * The top of every admin page: the warning banner (INS-07) and the admin
- * menu, in groups (Look-1, A71; site.css puts it beside the page on wide screens).
+ * The top of every admin page: the warning banner and the admin
+ * menu, in groups (site.css puts it beside the page on wide screens).
  *
  * Variables: $warnings (list of language keys, from UnsafeStateCheck),
  * $currentAdminPath (string), $basePath, $csrfToken, $t.
- * The "updates waiting" warning gets the "Run updates now" button (A54).
+ * The "updates waiting" warning gets the "Run updates now" button.
+ *
+ * Shown in many places, among them templates/admin/archive.php,
+ * templates/admin/audit.php and templates/admin/backup.php.
  */
 
 use PhpChess\Domain\System\UnsafeStateCheck;
 
-// The admin menu in groups (Look-1, A71): a side menu on a laptop or tablet,
+// The admin menu in groups: a side menu on a laptop or tablet,
 // rows of buttons above the page on a phone.
 $adminMenu = [
     'admin.menu.people' => [

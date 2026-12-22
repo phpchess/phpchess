@@ -1,11 +1,18 @@
 <?php
+
+/**********************
+ * A PLAYER'S PROFILE *
+ **********************/
+
 /**
- * A player's profile (C-01): avatar, the text about them, rating, last
+ * A player's profile: avatar, the text about them, rating, last
  * seen, recent games, and buttons to message them or keep them as a buddy.
  *
  * Variables: $player (User), $profile (array{avatar, about}), $rating (array{rating, games_played, wins, draws, losses}|null),
- * $finishedGames (list of Game), $usernames (array of id => name), $isBuddy, $isSelf, $messagesAreOn, $offerStrengthTest (bool: the strength test link, Tutor-1),
+ * $finishedGames (list of Game), $usernames (array of id => name), $isBuddy, $isSelf, $messagesAreOn, $offerStrengthTest (bool: the strength test link),
  * $lastSeenAt (int|null), $user (User|null), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by PlayersController.
  */
 ?>
 <div class="profile-head">

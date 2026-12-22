@@ -1,5 +1,9 @@
 <?php
 
+/***********
+ * PLAYERS *
+ ***********/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Community;
@@ -15,7 +19,7 @@ use PhpChess\Http\Web\StrengthTestController;
 use PhpChess\Kernel\Services;
 
 /**
- * Players: who's online, buddies, profiles and avatars (C-01 to C-03, C-10).
+ * Players: who's online, buddies, profiles and avatars.
  *
  * Addresses (Routes.php):
  *   GET  /players                  buddies and who's online (online part: switch "player list visibility")
@@ -23,11 +27,13 @@ use PhpChess\Kernel\Services;
  *   POST /players/{name}/buddy     add to my buddies
  *   POST /players/{name}/unbuddy   remove from my buddies
  *   GET  /account/profile          edit my profile and avatar
- *   POST /account/profile          save the text about me (word filter, C-05)
+ *   POST /account/profile          save the text about me (word filter)
  *   POST /account/avatar           choose a bundled avatar, or none
  *   POST /account/avatar/upload    upload a picture (switch "file uploads")
  *   GET  /avatars/{id}             a member's uploaded picture
- * The school's class rule (SCH-05) hides profiles and buddies outside the class.
+ * The school's class rule hides profiles and buddies outside the class.
+ *
+ * Called by the router.
  */
 final class PlayersController
 {
@@ -37,12 +43,14 @@ final class PlayersController
     public const int ABOUT_MAX_LENGTH = 1000;
 
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
-    // --- Lists ---
+    /*****************************
+     * PLAYERS CONTROLLER: LISTS *
+     *****************************/
 
     public function list(Request $request): Response
     {
@@ -65,10 +73,14 @@ final class PlayersController
         ]);
     }
 
-    // --- A profile (C-01) ---
+    /*******************************
+     * PLAYERS CONTROLLER: PROFILE *
+     *******************************/
 
     /**
-     * @param array<string, string> $parts
+     * Answers GET /players/{name}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function profile(Request $request, array $parts): Response
     {
@@ -100,10 +112,14 @@ final class PlayersController
         ]);
     }
 
-    // --- Buddies (C-03) ---
+    /*********************************
+     * PLAYERS CONTROLLER: ADD BUDDY *
+     *********************************/
 
     /**
-     * @param array<string, string> $parts
+     * Answers POST /players/{name}/buddy.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addBuddy(Request $request, array $parts): Response
     {
@@ -117,8 +133,14 @@ final class PlayersController
         return $this->pages->done($request, '/players/' . rawurlencode($buddy->username), 'players.buddy_added');
     }
 
+    /************************************
+     * PLAYERS CONTROLLER: REMOVE BUDDY *
+     ************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /players/{name}/unbuddy.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function removeBuddy(Request $request, array $parts): Response
     {
@@ -131,8 +153,11 @@ final class PlayersController
         return $this->pages->done($request, '/players', 'players.buddy_removed');
     }
 
-    // --- My profile and avatar (C-01, C-02) ---
+    /************************************
+     * PLAYERS CONTROLLER: EDIT PROFILE *
+     ************************************/
 
+    /** Answers GET /account/profile. */
     public function editProfile(Request $request): Response
     {
         $user = $this->pages->user();
@@ -145,6 +170,11 @@ final class PlayersController
         ]);
     }
 
+    /************************************
+     * PLAYERS CONTROLLER: SAVE PROFILE *
+     ************************************/
+
+    /** Answers POST /account/profile. */
     public function saveProfile(Request $request): Response
     {
         $user = $this->pages->user();
@@ -162,6 +192,11 @@ final class PlayersController
         return $this->pages->done($request, '/account/profile', 'profile.saved');
     }
 
+    /*************************************
+     * PLAYERS CONTROLLER: CHOOSE AVATAR *
+     *************************************/
+
+    /** Answers POST /account/avatar. */
     public function chooseAvatar(Request $request): Response
     {
         try {
@@ -173,6 +208,11 @@ final class PlayersController
         return $this->pages->done($request, '/account/profile', 'profile.avatar_saved');
     }
 
+    /*************************************
+     * PLAYERS CONTROLLER: UPLOAD AVATAR *
+     *************************************/
+
+    /** Answers POST /account/avatar/upload. */
     public function uploadAvatar(Request $request): Response
     {
         $file = $request->file('picture');
@@ -188,10 +228,14 @@ final class PlayersController
         return $this->pages->done($request, '/account/profile', 'profile.avatar_saved');
     }
 
+    /************************************
+     * PLAYERS CONTROLLER: AVATAR IMAGE *
+     ************************************/
+
     /**
      * Sends a member's uploaded picture. It is a PNG we made ourselves (Avatars), so it is safe to show.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function avatarImage(Request $request, array $parts): Response
     {
@@ -208,9 +252,13 @@ final class PlayersController
         return new Response(200, $bytes, ['Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=3600']);
     }
 
+    /*******************************
+     * PLAYERS CONTROLLER: HELPERS *
+     *******************************/
+
     /**
-     * @param list<Game> $games
-     * @return array<int, string>
+     * @param list<Game> $games (PHPStan strict code check)
+     * @return array<int, string> (PHPStan strict code check)
      */
     private function usernamesOf(array $games): array
     {

@@ -1,5 +1,9 @@
 <?php
 
+/*****************************
+ * THE PLAYERS' LICHESS PAGE *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -17,9 +21,9 @@ use PhpChess\Infra\Lichess\LichessCache;
 use PhpChess\Kernel\Services;
 
 /**
- * The players' Lichess page (A96): live games, broadcasts, the daily puzzle.
+ * The players' Lichess page: live games, broadcasts, the daily puzzle.
  *
- * Addresses (Routes.php), members only, all behind "external content" (K8):
+ * Addresses (Routes.php), members only, all behind "external content":
  *   GET /learn/lichess                         the page: live games, broadcasts, the daily puzzle
  *   GET /learn/lichess/broadcast/{round}       the games of one broadcast round
  *   GET /learn/lichess/broadcast/{round}/{n}   one of those games on our board
@@ -29,8 +33,10 @@ use PhpChess\Kernel\Services;
  * that is off answers 404. Only our server asks lichess.org (LichessClient),
  * and answers are shared for a while (LichessCache): live games 10 seconds,
  * broadcasts 5 minutes, the daily puzzle 1 hour. Every game passes the
- * content scanner (A81); names Lichess sends are checked by the word filter
+ * content scanner; names Lichess sends are checked by the word filter
  * and always printed escaped.
+ *
+ * Called by the router.
  */
 final class LichessPagesController
 {
@@ -42,13 +48,16 @@ final class LichessPagesController
     private const int MAX_BROADCASTS = 12;
 
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
-    // --- The page ---
+    /**********************************
+     * LICHESS PAGES CONTROLLER: SHOW *
+     **********************************/
 
+    /** Answers GET /learn/lichess. */
     public function show(Request $request): Response
     {
         $this->pages->user();
@@ -82,9 +91,15 @@ final class LichessPagesController
         ]);
     }
 
-    // --- Broadcasts ---
+    /*********************************************
+     * LICHESS PAGES CONTROLLER: BROADCAST ROUND *
+     *********************************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * Answers GET /learn/lichess/broadcast/{round}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function broadcastRound(Request $request, array $parts): Response
     {
         $this->pages->user();
@@ -109,7 +124,15 @@ final class LichessPagesController
         ]);
     }
 
-    /** @param array<string, string> $parts */
+    /********************************************
+     * LICHESS PAGES CONTROLLER: BROADCAST GAME *
+     ********************************************/
+
+    /**
+     * Answers GET /learn/lichess/broadcast/{round}/{n}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function broadcastGame(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -154,8 +177,11 @@ final class LichessPagesController
         ]);
     }
 
-    // --- The daily puzzle ---
+    /***********************************
+     * LICHESS PAGES CONTROLLER: DAILY *
+     ***********************************/
 
+    /** Answers GET /learn/lichess/daily. */
     public function daily(Request $request): Response
     {
         $user = $this->pages->user();
@@ -178,7 +204,9 @@ final class LichessPagesController
         ]);
     }
 
-    // --- Asking Lichess (through the cache) ---
+    /****************************************************************
+     * LICHESS PAGES CONTROLLER: ASKING LICHESS (THROUGH THE CACHE) *
+     ****************************************************************/
 
     private function content(): LichessContent
     {
@@ -193,7 +221,7 @@ final class LichessPagesController
     /**
      * The games on Lichess TV now, one per channel we show.
      *
-     * @return list<array{channel: string, player: string, rating: int}>
+     * @return list<array{channel: string, player: string, rating: int}> (PHPStan strict code check)
      */
     private function liveGames(): array
     {
@@ -226,7 +254,7 @@ final class LichessPagesController
      * Official broadcasts now and soon: name, round, round id, start.
      *
      * @return array{active: list<array{name: string, round: string, roundId: string, startsAt: int}>,
-     *               upcoming: list<array{name: string, round: string, roundId: string, startsAt: int}>}
+     *               upcoming: list<array{name: string, round: string, roundId: string, startsAt: int}>} (PHPStan strict code check)
      */
     private function broadcasts(): array
     {
@@ -242,7 +270,7 @@ final class LichessPagesController
         ];
     }
 
-    /** @return list<array{name: string, round: string, roundId: string, startsAt: int}> */
+    /** @return list<array{name: string, round: string, roundId: string, startsAt: int}> (PHPStan strict code check) */
     private function broadcastList(mixed $entries): array
     {
         if (!is_array($entries)) {
@@ -277,7 +305,7 @@ final class LichessPagesController
     /**
      * The games of a broadcast round that passed the scanner.
      *
-     * @return list<ReadGame>
+     * @return list<ReadGame> (PHPStan strict code check)
      */
     private function roundGames(string $roundId): array
     {
@@ -290,7 +318,7 @@ final class LichessPagesController
      * Lichess's daily puzzle in our trainer's form: the position before the
      * opponent's move, then that move and the solution (UCI).
      *
-     * @return array{id: string, fen: string, moves: list<string>, rating: int}
+     * @return array{id: string, fen: string, moves: list<string>, rating: int} (PHPStan strict code check)
      */
     private function dailyPuzzle(): array
     {

@@ -1,9 +1,13 @@
 <?php
 
+/****************
+ * MIGRATION 16 *
+ ****************/
+
 /**
- * Migration 16: the admin work list (Admin-1, A170-A177).
+ * Migration 16: the admin work list.
  *
- * admin_tasks: recurring tasks with a due date (A167, A175).
+ * admin_tasks: recurring tasks with a due date.
  * - role:           who the task is for: 'admin' (technical admin) or 'teacher';
  * - owner_id:       one person's own task, or NULL for everyone with the role;
  * - code:           a built-in task's fixed name (for example 'chat_review'), or '' for an own task;
@@ -12,18 +16,18 @@
  * - due_at:         when it is due next;
  * - done_at:        when it was last ticked off, or NULL.
  *
- * admin_messages: messages from members to the admins (A174).
+ * admin_messages: messages from members to the admins.
  * - read_at:        when an admin opened it, or NULL (unread messages are counted);
  * - summarised_at:  when it went out in the daily summary email, or NULL.
  *
- * error_groups: the error log, grouped by message (A172).
+ * error_groups: the error log, grouped by message.
  * - fingerprint:    a hash of the error's kind and message, the same for every repeat;
  * - handled_at:     "mark handled": hidden until it happens again after this time;
  * - is_ignored:     "ignore this kind": never shown as waiting, until the admin undoes it.
  *
- * reminders_sent: one row per reminder already sent, so none goes out twice (A176).
+ * reminders_sent: one row per reminder already sent, so none goes out twice.
  *
- * New tables only, so everything keeps working before it runs (A54).
+ * New tables only, so everything keeps working before it runs.
  */
 
 declare(strict_types=1);

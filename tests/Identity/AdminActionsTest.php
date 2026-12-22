@@ -1,5 +1,9 @@
 <?php
 
+/*****************************
+ * TESTS THE ADMIN'S ACTIONS *
+ *****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Identity;
@@ -10,7 +14,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the admin's actions (ADM-01 to ADM-03, ID-09, SCH-01): what they
+ * Tests the admin's actions: what they
  * change, the audit log, and the guards that keep one admin in charge.
  */
 final class AdminActionsTest extends TestCase

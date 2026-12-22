@@ -1,10 +1,17 @@
 <?php
+
+/******************************************
+ * AN INVITE, FOR WHOEVER OPENED THE LINK *
+ ******************************************/
+
 /**
- * An invite, for whoever opened the link (G-21). Visitors log in or register first.
+ * An invite, for whoever opened the link. Visitors log in or register first.
  *
  * Variables: $challenge (Challenge|null; null when the link is unknown, used
  * or expired), $challengerName (string), $token (string), $isOwnInvite (bool),
  * $user (User|null), $basePath, $csrfToken, $t.
+ *
+ * Shown by ChallengeController.
  */
 ?>
 

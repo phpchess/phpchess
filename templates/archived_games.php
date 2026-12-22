@@ -1,11 +1,18 @@
 <?php
+
+/********************************
+ * MY ARCHIVED GAMES, VIEW ONLY *
+ ********************************/
+
 /**
- * My archived games, view only (Admin-1 area 8). The admin moved them out of
+ * My archived games, view only. The admin moved them out of
  * the database into an archive file to keep the site fast; they can still
  * be looked at here, but not played on or changed.
  *
  * Variables: $games (list of arrays from ArchivedGames::listFor()),
  * $names (array of user id => name), $basePath, $t.
+ *
+ * Shown by ContactAdminController.
  */
 ?>
 <p><?= e($t->text('archived_games.explain')) ?></p>

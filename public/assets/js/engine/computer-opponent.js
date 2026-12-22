@@ -1,11 +1,15 @@
+/******************************************
+ * THE COMPUTER OPPONENT ON THE GAME PAGE *
+ ******************************************/
+
 /**
- * The computer opponent on the game page (Engine-1: CP-01, CP-04, K1).
+ * The computer opponent on the game page.
  *
  * templates/play/game.php loads this script only when the viewer plays a
  * computer player. Whenever it is the computer's turn, the script asks the
  * engine worker (computer-player.worker.js) for a move, then sends that move
  * to POST /games/{id}/computer-move. The server checks it with the same move
- * function as every other move (K1) and answers with the game's new state,
+ * function as every other move and answers with the game's new state,
  * which this script hands to game-page.js (event "game-news") to show.
  *
  * game-page.js tells this script about every new state with the event
@@ -14,13 +18,19 @@
  *
  * Page data used: data-state, data-base-path, data-csrf-token,
  * data-computer-colour, data-computer-engine (the player's engine block),
- * data-computer-depth-cap (the admin's cap, A49), data-computer-delay (the
- * member's choice: none, short, normal, long; Engine-2), data-text-computer-thinking,
- * data-text-computer-failed, data-computer-reply-waiting (A86: "The computer
+ * data-computer-depth-cap (the admin's cap), data-computer-delay (the
+ * member's choice: none, short, normal, long), data-text-computer-thinking,
+ * data-text-computer-failed, data-computer-reply-waiting ("The computer
  * answers by ..." when its correspondence reply waits on the server).
+ *
+ * Loaded by board/game-page.js, engine/tutor-opponent.js,
+ * src/Domain/Identity/Preferences.php, src/Http/Web/Play/GameController.php
+ * and templates/play/game.php.
  */
 
-// --- Reading what the server put on the page ---
+/*********************************************************************
+ * COMPUTER OPPONENT SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ *********************************************************************/
 
 const page = document.getElementById('game-page');
 const basePath = page.dataset.basePath;
@@ -32,7 +42,7 @@ const depthCap = parseInt(page.dataset.computerDepthCap, 10);
 // The normal start position: only games from here use the opening book.
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-// How long the computer waits before its move appears (Engine-2, A65), chosen by
+// How long the computer waits before its move appears, chosen by
 // the member in their preferences: an average and how far it may vary
 // either way, in milliseconds. "normal" is about 5 seconds, 1 to 9 at random,
 // so the computer does not answer unnaturally fast or always alike.
@@ -56,16 +66,20 @@ const worker = new Worker(basePath + '/assets/js/engine/computer-player.worker.j
 // The ply the computer is working on, so one turn is never played twice.
 let decidingPly = null;
 
-// The ply whose reply waits on the server (A86): set from the page, then from answers.
+// The ply whose reply waits on the server: set from the page, then from answers.
 let waitingReplyPly = page.dataset.computerReplyWaiting ? JSON.parse(page.dataset.state).ply : null;
 
-// --- Status line ---
+/*****************************************
+ * COMPUTER OPPONENT SCRIPT: STATUS LINE *
+ *****************************************/
 
 function showStatus(text) {
     document.getElementById('game-status').textContent = text;
 }
 
-// --- The computer's turn ---
+/*************************************************
+ * COMPUTER OPPONENT SCRIPT: THE COMPUTER'S TURN *
+ *************************************************/
 
 /** Starts the computer's move when the game is running and it is its turn. */
 function takeTurnIfNeeded(state) {
@@ -73,7 +87,7 @@ function takeTurnIfNeeded(state) {
         return;
     }
     // A correspondence game whose reply is already decided and waits for its
-    // time on the server (A86): only say when it comes.
+    // time on the server: only say when it comes.
     if (!state.time_control && page.dataset.computerReplyWaiting && waitingReplyPly === state.ply) {
         decidingPly = state.ply;
         showStatus(page.dataset.computerReplyWaiting);
@@ -122,7 +136,7 @@ async function sendComputerMove(gameId, ply, uci) {
             return;
         }
         page.dispatchEvent(new CustomEvent('game-news', {detail: answer}));
-        // Held for the correspondence pace (A86): the server says when it is played.
+        // Held for the correspondence pace: the server says when it is played.
         if (answer.computer_reply_text) {
             page.dataset.computerReplyWaiting = answer.computer_reply_text;
             waitingReplyPly = ply;
@@ -135,7 +149,9 @@ async function sendComputerMove(gameId, ply, uci) {
     }
 }
 
-// --- Start ---
+/***********************************
+ * COMPUTER OPPONENT SCRIPT: START *
+ ***********************************/
 
 page.addEventListener('game-state', (event) => takeTurnIfNeeded(event.detail));
 takeTurnIfNeeded(JSON.parse(page.dataset.state));

@@ -1,5 +1,9 @@
 <?php
 
+/***********************
+ * THE INSTALLABLE APP *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -10,7 +14,7 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The installable app (UI-05, UI-08): the manifest, the service worker and
+ * The installable app: the manifest, the service worker and
  * the offline page.
  *
  * Addresses (Routes.php), for everyone:
@@ -20,13 +24,21 @@ use PhpChess\Kernel\Services;
  * Both files are made here, not stored, because they need the install's
  * address (base path) and name. The service worker must come from the top
  * of the install, so it may look after every page of it.
+ *
+ * Called by the router.
  */
 final class AppController
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
 
+    /****************************
+     * APP CONTROLLER: MANIFEST *
+     ****************************/
+
+    /** Answers GET /manifest.webmanifest. */
     public function manifest(Request $request): Response
     {
         $siteName = $this->services->settings()->getString('site.name', 'phpChess');
@@ -52,9 +64,14 @@ final class AppController
         ]);
     }
 
+    /**********************************
+     * APP CONTROLLER: SERVICE WORKER *
+     **********************************/
+
+    /** Answers GET /sw.js. */
     public function serviceWorker(Request $request): Response
     {
-        // The cache name changes with every release and every asset change (Core-5).
+        // The cache name changes with every release and every asset change.
         $cacheName = AssetVersion::cacheName(dirname(__DIR__, 3) . '/public/assets');
         $script = $this->services->template()->render('pwa/service_worker', ['cacheName' => $cacheName]);
 
@@ -65,6 +82,11 @@ final class AppController
         ]);
     }
 
+    /***************************
+     * APP CONTROLLER: OFFLINE *
+     ***************************/
+
+    /** Answers GET /offline. */
     public function offline(Request $request): Response
     {
         return $this->services->pages()->render($request, 'pwa/offline', $this->services->translator()->text('offline.title'));

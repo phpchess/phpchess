@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * TESTS THE MIGRATION RUNNER *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Infra;
@@ -14,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * Tests the migration runner (INS-05, contract K11): it runs, it is
+ * Tests the migration runner: it runs, it is
  * interrupted and resumed, and it never touches another program's tables.
  */
 final class MigrationRunnerTest extends TestCase
@@ -100,7 +104,7 @@ final class MigrationRunnerTest extends TestCase
         self::assertSame(0, $fixed->pendingStepCount());
     }
 
-    // --- K11 refusals ---
+    // --- Updates that could lose data are refused ---
 
     public function testRefusesATableWithoutBraces(): void
     {

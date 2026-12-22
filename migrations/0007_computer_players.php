@@ -1,7 +1,11 @@
 <?php
 
+/***************
+ * MIGRATION 7 *
+ ***************/
+
 /**
- * Migration 7: computer players (Engine-1, CP-03, CP-06, decision A53).
+ * Migration 7: computer players.
  *
  * Each computer player from src/Domain/Computer/computer-players.json gets an
  * ordinary user account the first time someone plays it, so its games,

@@ -1,5 +1,9 @@
 <?php
 
+/****************************
+ * SCHOOL MODE FOR TEACHERS *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\School;
@@ -14,19 +18,21 @@ use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\School\SchoolRepository;
 
 /**
- * School mode for teachers (SCH-02 to SCH-04): classes, student accounts
+ * School mode for teachers: classes, student accounts
  * made in bulk, login cards and password resets.
  *
  * - A class has a name, a teacher and members. "Limit to the class"
- *   (SCH-05, on by default) keeps its students among themselves.
+ *   (on by default) keeps its students among themselves.
  * - Students are made in bulk from a list of names, one per line. They
  *   need no email. Each gets a random password nobody knows, and a login
- *   card instead (A41).
+ *   card instead.
  * - A login card is a one-time link, printed as a QR code. Scanning it
  *   logs the student in (and remembers the device). A new card replaces
  *   the old one, so a lost card can be revoked by printing a new one.
  * - A teacher can also set a student's password.
  * A teacher works only with their own classes; admins with all of them.
+ *
+ * Used by Services.
  */
 final class Classes
 {
@@ -35,15 +41,21 @@ final class Classes
     public const int MAX_STUDENTS_AT_ONCE = 60;
 
     public function __construct(
-        private readonly SchoolRepository $school,
-        private readonly UserRepository $users,
-        private readonly TokenRepository $tokens,
-        private readonly WordFilter $wordFilter,
+        private readonly SchoolRepository $school, // classes and their members (school_classes and school_class_members tables)
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly TokenRepository $tokens, // one-time links sent by email (user_tokens table)
+        private readonly WordFilter $wordFilter, // refuses banned words
     ) {
     }
 
-    // --- Classes ---
+    /*************************
+     * CLASSES: CREATE CLASS *
+     *************************/
 
+    /**
+     * Makes a class for this teacher and returns its id; refuses an empty or
+     * too long name.
+     */
     public function createClass(User $teacher, string $name, int $now): int
     {
         $name = trim($name);
@@ -54,10 +66,14 @@ final class Classes
         return $this->school->createClass($name, $teacher->id, true, $now);
     }
 
+    /**********************
+     * CLASSES: CLASS FOR *
+     **********************/
+
     /**
      * The class, when this teacher may manage it; otherwise ActionRefused.
      *
-     * @return array{id: int, name: string, teacher_id: int, limit_to_class: bool}
+     * @return array{id: int, name: string, teacher_id: int, limit_to_class: bool} (PHPStan strict code check)
      */
     public function classFor(User $teacher, int $classId): array
     {
@@ -69,14 +85,16 @@ final class Classes
         return $class;
     }
 
-    // --- Students ---
+    /*************************
+     * CLASSES: ADD STUDENTS *
+     *************************/
 
     /**
      * Makes student accounts from a list of names, one per line, and adds
      * them to the class. Names already taken get a number added.
      * Returns the new accounts: id => user name.
      *
-     * @return array<int, string>
+     * @return array<int, string> (PHPStan strict code check)
      */
     public function addStudents(User $teacher, int $classId, string $namesText): array
     {
@@ -107,11 +125,15 @@ final class Classes
         return $created;
     }
 
+    /********************************
+     * CLASSES: ADD EXISTING MEMBER *
+     ********************************/
+
     /**
      * Adds an existing account to the class by user name. A teacher adds
      * students only, and only one in no class yet or already in one of
      * their own classes: otherwise a teacher could take over another
-     * teacher's student and set their password (Club-2 review). An admin adds anyone.
+     * teacher's student and set their password. An admin adds anyone.
      */
     public function addExistingMember(User $teacher, int $classId, string $username): void
     {
@@ -127,26 +149,38 @@ final class Classes
         $this->school->addMember($classId, $member->id);
     }
 
+    /**************************
+     * CLASSES: REMOVE MEMBER *
+     **************************/
+
+    /** Takes a member out of one of the teacher's own classes. */
     public function removeMember(User $teacher, int $classId, int $userId): void
     {
         $this->classFor($teacher, $classId);
         $this->school->removeMember($classId, $userId);
     }
 
+    /*******************************
+     * CLASSES: SET LIMIT TO CLASS *
+     *******************************/
+
+    /** Sets whether the class's students may only meet each other. */
     public function setLimitToClass(User $teacher, int $classId, bool $limitToClass): void
     {
         $this->classFor($teacher, $classId);
         $this->school->setLimitToClass($classId, $limitToClass);
     }
 
-    // --- Login cards and passwords (SCH-04) ---
+    /****************************
+     * CLASSES: NEW LOGIN CARDS *
+     ****************************/
 
     /**
      * New login cards for the given members of the class: id => one-time token.
      * Each replaces that student's earlier card.
      *
-     * @param list<int> $userIds
-     * @return array<int, string>
+     * @param list<int> $userIds (PHPStan strict code check)
+     * @return array<int, string> (PHPStan strict code check)
      */
     public function newLoginCards(User $teacher, int $classId, array $userIds): array
     {
@@ -162,6 +196,10 @@ final class Classes
         return $cards;
     }
 
+    /******************************
+     * CLASSES: REVOKE LOGIN CARD *
+     ******************************/
+
     /** Revokes a student's login card (lost card). */
     public function revokeLoginCard(User $teacher, int $classId, int $userId): void
     {
@@ -170,6 +208,10 @@ final class Classes
             $this->tokens->deleteAllOfType($userId, self::LOGIN_CARD);
         }
     }
+
+    /*************************
+     * CLASSES: SET PASSWORD *
+     *************************/
 
     /** Sets a student's password (the teacher tells the student). */
     public function setPassword(User $teacher, int $classId, int $userId, string $password): void
@@ -187,17 +229,23 @@ final class Classes
         $this->users->setPasswordHash($userId, PasswordRules::hash($password));
     }
 
+    /***************************
+     * CLASSES: USE LOGIN CARD *
+     ***************************/
+
     /** Logs in with a login card: the student's id, or null for an unknown or used card. */
     public function useLoginCard(string $token): ?int
     {
         return $this->tokens->useToken($token, self::LOGIN_CARD);
     }
 
-    // --- Helpers ---
+    /********************
+     * CLASSES: HELPERS *
+     ********************/
 
     /**
      * Teachers manage only students: never players, other teachers or admins,
-     * whose passwords and logins are their own (security review Club-1).
+     * whose passwords and logins are their own.
      * Admins manage everyone.
      */
     private function isLookedAfterBy(User $teacher, int $userId): bool

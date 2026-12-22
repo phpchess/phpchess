@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************************
+ * BUILDS THE PLAY SERVICES FROM A DATABASE CONNECTION *
+ *******************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Kernel;
@@ -32,11 +36,13 @@ use PhpChess\Infra\System\SettingsRepository;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * Builds the play services (Play-1) from a database connection.
+ * Builds the play services from a database connection.
  *
  * Both a web request (Services) and the background jobs (Kernel::jobRunner)
  * need the same Games, Challenges and Ratings; this class puts them
  * together by hand in one place, so the two can't drift apart.
+ *
+ * Used by Kernel, Services and TournamentParts.
  */
 final class PlayParts
 {
@@ -44,40 +50,77 @@ final class PlayParts
     private ?GameEndings $gameEndings = null;
 
     public function __construct(
-        private readonly Database $database,
-        private readonly SettingsRepository $settings,
+        private readonly Database $database, // the database connection
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
     ) {
     }
 
+    /*******************************
+     * PLAY PARTS: GAME REPOSITORY *
+     *******************************/
+
+    /** Built when asked: the games and their moves (games and moves tables). */
     public function gameRepository(): GameRepository
     {
         return new GameRepository($this->database);
     }
 
+    /************************************
+     * PLAY PARTS: CHALLENGE REPOSITORY *
+     ************************************/
+
+    /** Built when asked: the challenges table. */
     public function challengeRepository(): ChallengeRepository
     {
         return new ChallengeRepository($this->database);
     }
 
+    /*********************************
+     * PLAY PARTS: NOTICE REPOSITORY *
+     *********************************/
+
+    /** Built when asked: notices to members (notices table). */
     public function noticeRepository(): NoticeRepository
     {
         return new NoticeRepository($this->database);
     }
 
+    /*********************************
+     * PLAY PARTS: RATING REPOSITORY *
+     *********************************/
+
+    /**
+     * Built when asked: ratings and their history (ratings and
+     * rating_history tables).
+     */
     public function ratingRepository(): RatingRepository
     {
         return new RatingRepository($this->database);
     }
 
+    /***********************
+     * PLAY PARTS: RATINGS *
+     ***********************/
+
+    /** Built when asked: the ratings. */
     public function ratings(): Ratings
     {
         return new Ratings($this->ratingRepository(), $this->settings);
     }
 
+    /***********************
+     * PLAY PARTS: NOTICES *
+     ***********************/
+
+    /** Built when asked: the notices. */
     public function notices(): Notices
     {
         return new Notices($this->noticeRepository());
     }
+
+    /*********************
+     * PLAY PARTS: GAMES *
+     *********************/
 
     /** Starts games and plays moves. */
     public function games(): Games
@@ -93,6 +136,10 @@ final class PlayParts
             $this->classRules(),
         );
     }
+
+    /****************************
+     * PLAY PARTS: GAME ENDINGS *
+     ****************************/
 
     /** Ends games: resign, draws, abort, time, an admin's or organiser's decision. */
     public function gameEndings(): GameEndings
@@ -110,11 +157,19 @@ final class PlayParts
         );
     }
 
+    /*************************
+     * PLAY PARTS: GAME PACE *
+     *************************/
+
     /** Changes the pace of running games and works out deadlines again. */
     public function gamePace(): GamePace
     {
         return new GamePace($this->database, $this->gameRepository(), $this->lockedGames(), new VacationRepository($this->database), $this->playLimits());
     }
+
+    /***************************
+     * PLAY PARTS: PLAY LIMITS *
+     ***************************/
 
     /** The admin's limits on playing: time controls, days per move, live games. */
     public function playLimits(): PlayLimits
@@ -122,29 +177,51 @@ final class PlayParts
         return new PlayLimits($this->gameRepository(), $this->settings);
     }
 
+    /****************************
+     * PLAY PARTS: LOCKED GAMES *
+     ****************************/
+
     /** Locks a game for one of its players. */
     public function lockedGames(): LockedGames
     {
         return new LockedGames($this->gameRepository());
     }
 
-    /** Who may play and write to whom in school mode (SCH-05). */
+    /***************************
+     * PLAY PARTS: CLASS RULES *
+     ***************************/
+
+    /** Who may play and write to whom in school mode. */
     public function classRules(): ClassRules
     {
         return new ClassRules(new SchoolRepository($this->database), new UserRepository($this->database), new FeatureSwitches($this->settings));
     }
 
+    /**************************
+     * PLAY PARTS: CHALLENGES *
+     **************************/
+
+    /** Built when asked: the challenges. */
     public function challenges(): Challenges
     {
         return new Challenges($this->database, $this->challengeRepository(), $this->games(), $this->playLimits(), $this->notices(), $this->settings);
     }
 
+    /*************************
+     * PLAY PARTS: VACATIONS *
+     *************************/
+
+    /** Built when asked: the vacations. */
     public function vacations(): Vacations
     {
         return new Vacations(new VacationRepository($this->database), $this->gamePace());
     }
 
-    /** Games against the computer players (Engine-1, CP-06). */
+    /******************************
+     * PLAY PARTS: COMPUTER GAMES *
+     ******************************/
+
+    /** Games against the computer players. */
     public function computerGames(): ComputerGames
     {
         return new ComputerGames(new ComputerPlayers(), new ComputerAccountRepository($this->database), $this->gameRepository(), $this->games(), $this->playLimits(), new HeldMoveRepository($this->database));

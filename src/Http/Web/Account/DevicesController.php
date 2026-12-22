@@ -1,5 +1,9 @@
 <?php
 
+/***********************************************************
+ * API ACCESS TOKENS PER DEVICE, FOR APPS THAT USE THE API *
+ ***********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Account;
@@ -12,21 +16,28 @@ use PhpChess\Infra\Identity\ApiTokenRepository;
 use PhpChess\Kernel\Services;
 
 /**
- * API access tokens per device (ID-10), for apps that use the API (API-01).
+ * API access tokens per device, for apps that use the API.
  *
  * Addresses (Routes.php), members only:
  *   GET  /account/devices              my tokens: device, made, last used
  *   POST /account/devices              make a token; it is shown once, on the answer page
  *   POST /account/devices/{id}/revoke  revoke a token; it stops working at once
+ *
+ * Called by the router.
  */
 final class DevicesController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
+    /****************************
+     * DEVICES CONTROLLER: LIST *
+     ****************************/
+
+    /** The member's devices with an API token; a new token is shown once. */
     public function list(Request $request, string $newToken = ''): Response
     {
         return $this->pages->render($request, 'account/devices', 'devices.title', [
@@ -35,6 +46,11 @@ final class DevicesController
         ]);
     }
 
+    /******************************
+     * DEVICES CONTROLLER: CREATE *
+     ******************************/
+
+    /** Answers POST /account/devices. */
     public function create(Request $request): Response
     {
         $user = $this->pages->user();
@@ -51,8 +67,14 @@ final class DevicesController
         return $this->list($request, $token)->withHeader('Cache-Control', 'no-store');
     }
 
+    /******************************
+     * DEVICES CONTROLLER: REVOKE *
+     ******************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /account/devices/{id}/revoke.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function revoke(Request $request, array $parts): Response
     {

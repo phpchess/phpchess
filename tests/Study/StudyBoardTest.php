@@ -1,5 +1,9 @@
 <?php
 
+/****************************
+ * THE STUDY BOARD'S DOMAIN *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Study;
@@ -16,9 +20,9 @@ use PhpChess\Domain\Study\Symbols;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The study board's domain (Tutor-2, A129-A135): the move tree with side
+ * The study board's domain: the move tree with side
  * lines, study PGN in and out, symbols, drawings, and the study scanner
- * with poisoned PGN (A131). No database.
+ * with poisoned PGN. No database.
  */
 final class StudyBoardTest extends TestCase
 {
@@ -180,7 +184,7 @@ final class StudyBoardTest extends TestCase
         self::assertSame('[%csl Yd4] [%cal Ge2e4,Rd1d8]', Drawings::toCommentPart($drawings));
     }
 
-    // ===== The scanner (A131): poisoned PGN =====
+    // ===== The scanner: poisoned PGN =====
 
     public function testTheScannerKeepsACleanStudy(): void
     {

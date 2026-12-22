@@ -1,16 +1,20 @@
 <?php
 
+/****************
+ * HEADER CHECK *
+ ****************/
+
 /**
- * Header check (contract K15, ARCHITECTURE.md §11).
+ * Header check.
  *
  * Every PHP file in src/, tests/, public/, templates/, migrations/ and tools/ must start with a header comment
  * that says what the file is. This script lists the files that don't, and
  * exits with code 1 if there are any, so CI fails.
  *
  * In the folders listed in rewritten-areas.php the comments must also
- * stand on their own: no feature ids (G-05), decision numbers (A28),
- * contract numbers (K15), chunk or backlog names (Play-2, Look-1, Code-1), "See:"
- * lines or names of documents (FEATURES.md). This applies to every comment
+ * stand on their own: no feature ids, decision numbers,
+ * contract numbers, chunk or backlog names, "See:"
+ * lines or names of documents. This applies to every comment
  * in those files, not only the header.
  *
  * Run from the project root:  php tools/check-headers.php
@@ -18,16 +22,18 @@
 
 declare(strict_types=1);
 
-// --- Settings ---
+/***************************
+ * CHECK HEADERS: SETTINGS *
+ ***************************/
 
 $foldersToCheck = ['src', 'tests', 'public', 'templates', 'migrations', 'tools'];
 
-/** @var list<string> $rewrittenFolders */
+/** @var list<string> $rewrittenFolders (PHPStan strict code check) */
 $rewrittenFolders = require __DIR__ . '/rewritten-areas.php';
 
 /**
  * What an outside reference looks like, with the words used in the message.
- * The feature id prefixes are those of FEATURES.md.
+ * The feature id prefixes are those of the feature list.
  */
 $outsideReferences = [
     'a feature id' => '/\b(?:ADM|API|C|CP|G|ID|INS|L|N|R|SCH|T|TU|UI)-\d{2}\b/',
@@ -38,12 +44,14 @@ $outsideReferences = [
     'the name of a document' => '/\b[A-Z_]{3,}\.md\b/',
 ];
 
-// --- Finding the PHP files ---
+/*********************************
+ * CHECK HEADERS: FIND PHP FILES *
+ *********************************/
 
 /**
  * Returns every .php file below the given folder.
  *
- * @return list<string>
+ * @return list<string> (PHPStan strict code check)
  */
 function findPhpFiles(string $folder): array
 {
@@ -63,7 +71,9 @@ function findPhpFiles(string $folder): array
     return $files;
 }
 
-// --- Checking one file ---
+/*************************************
+ * CHECK HEADERS: HAS HEADER COMMENT *
+ *************************************/
 
 /**
  * A file passes when, after the opening "<?php" and an optional
@@ -97,14 +107,16 @@ function hasHeaderComment(string $path): bool
     return false;
 }
 
-// --- Checking the comments of a rewritten file ---
+/****************************************
+ * CHECK HEADERS: OUTSIDE REFERENCES IN *
+ ****************************************/
 
 /**
  * The outside references in the comments of one file, as messages with
  * the line number.
  *
- * @param array<string, string> $outsideReferences
- * @return list<string>
+ * @param array<string, string> $outsideReferences (PHPStan strict code check)
+ * @return list<string> (PHPStan strict code check)
  */
 function outsideReferencesIn(string $path, array $outsideReferences): array
 {
@@ -123,7 +135,9 @@ function outsideReferencesIn(string $path, array $outsideReferences): array
     return $found;
 }
 
-// --- Running the check ---
+/************************************
+ * CHECK HEADERS: RUNNING THE CHECK *
+ ************************************/
 
 $missing = [];
 $references = [];

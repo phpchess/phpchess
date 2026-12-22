@@ -1,10 +1,17 @@
 <?php
+
+/********************
+ * INSTALLER STEP 1 *
+ ********************/
+
 /**
- * Installer step 1: pre-flight checks (INS-03).
+ * Installer step 1: pre-flight checks.
  *
  * Variables: $checks (list of CheckResult), $canContinue (bool),
  * $basePath, $csrfToken (string), $template (PhpChess\Http\Template).
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p><?= e($t->text('install.preflight.intro')) ?></p>

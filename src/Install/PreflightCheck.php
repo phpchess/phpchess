@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * PRE-FLIGHT CHECKS *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Install;
@@ -9,13 +13,15 @@ use PhpChess\Domain\System\ServerSupport;
 use PhpChess\Infra\Database;
 
 /**
- * Pre-flight checks: can this server run phpChess? (INS-03, installer step 1)
+ * Pre-flight checks: can this server run phpChess? (installer step 1)
  *
  * Checks PHP's version and extensions, the writable folders and HTTPS before
  * anything is written. The database version and sql_mode are checked once the
  * database details are known (checkDatabase, installer step 3). Whether the
  * private folders are protected is the job of ProtectionSelfTest (step 2).
- * Every line's texts come from lang/en.php (install.check.*, A231).
+ * Every line's texts come from lang/en.php (install.check.*).
+ *
+ * Used by InstallerController.
  */
 final class PreflightCheck
 {
@@ -33,10 +39,14 @@ final class PreflightCheck
         $this->texts = $texts ?? InstallerController::englishTexts();
     }
 
-    // --- Server checks (step 1) ---
+    /*********************************
+     * PREFLIGHT CHECK: CHECK SERVER *
+     *********************************/
 
     /**
-     * @return list<CheckResult>
+     * Every check of the server, as a list of results.
+     *
+     * @return list<CheckResult> (PHPStan strict code check)
      */
     public function checkServer(bool $isHttps): array
     {
@@ -102,12 +112,14 @@ final class PreflightCheck
         return $results;
     }
 
-    // --- Database checks (step 3) ---
+    /***********************************
+     * PREFLIGHT CHECK: CHECK DATABASE *
+     ***********************************/
 
     /**
      * Checks the database server's version and that strict SQL mode works.
      *
-     * @return list<CheckResult>
+     * @return list<CheckResult> (PHPStan strict code check)
      */
     public function checkDatabase(Database $database): array
     {
@@ -126,6 +138,10 @@ final class PreflightCheck
 
         return $results;
     }
+
+    /*******************************************
+     * PREFLIGHT CHECK: CHECK DATABASE VERSION *
+     *******************************************/
 
     /** Compares a server version text such as "10.11.8-MariaDB" with the minimum. */
     public static function checkDatabaseVersion(string $versionText, ?Translator $texts = null): CheckResult

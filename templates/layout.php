@@ -1,10 +1,15 @@
 <?php
+
+/***************************************
+ * THE FRAME OF EVERY PAGE OF THE SITE *
+ ***************************************/
+
 /**
- * The frame of every page of the site (UI-03 mobile first, UI-04 accessibility, UI-01 skins).
+ * The frame of every page of the site (mobile first, accessibility, skins).
  *
  * Variables:
- *   $title (string)          the page's name, already translated: the browser tab and the top bar (A236)
- *   $pageIcon (string)       the page's own icon, or '' for its menu section's icon (A236)
+ *   $title (string)          the page's name, already translated: the browser tab and the top bar
+ *   $pageIcon (string)       the page's own icon, or '' for its menu section's icon
  *   $contentHtml (string)    the page itself, already rendered and escaped
  *   $siteName (string), $basePath (string), $csrfToken (string), $language (string)
  *   $user (User|null)        the logged-in account
@@ -13,24 +18,28 @@
  *   $boardTheme (string)     the member's board colours (green, brown, blue, grey): mini boards and the board
  *   $flashMessages (list of array{type: string, text: string})
  *   $currentPath (string)    to mark the current menu item
- *   $myMoveCount (int)       games waiting for the member's move: the badge on Play and the app badge (A44, UI-05)
- *   $unreadMessageCount (int) the badge on Messages (C-04)
+ *   $myMoveCount (int)       games waiting for the member's move: the badge on Play and the app badge
+ *   $unreadMessageCount (int) the badge on Messages
  *   $menuSwitches (array)    which switched features to show: messages, school, players, push
- *   $serverMessage (array{id, title, body}|null) the admin's server message (C-07)
- *   $isWide (bool)           a wider page (the dashboard, A44)
- *   $showStrengthTestPopUp (bool) the strength test pop-up after the first login (Tutor-1)
- *   $reviewTutorPlace (string) above or below: the review's tutor row (A223)
- *   $moveSpeedMilliseconds (int) between moves that play by themselves (A229)
- *   $moveList (string)       auto, show or hide: the move list beside replay boards (A219)
- *   $endCardJson (string)    faces and texts of the end card, end-card.js (A217)
+ *   $serverMessage (array{id, title, body}|null) the admin's server message
+ *   $isWide (bool)           a wider page (the dashboard)
+ *   $showStrengthTestPopUp (bool) the strength test pop-up after the first login
+ *   $reviewTutorPlace (string) above or below: the review's tutor row
+ *   $moveSpeedMilliseconds (int) between moves that play by themselves
+ *   $moveList (string)       auto, show or hide: the move list beside replay boards
+ *   $endCardJson (string)    faces and texts of the end card, end-card.js
  *   $t (Translator)
  *
- * The page links the app manifest and registers the service worker
- * (UI-05, UI-08), both from this site only (K9).
- * Raw HTML is only printed from variables whose names end in "Html" (K6).
+ * The page links the app manifest and registers the service worker, both from this site only.
+ * Raw HTML is only printed from variables whose names end in "Html".
+ *
+ * Shown by Skin and PageRenderer.
  */
 
-// ===== The main menu: path, text key, icon, badge (shown only when switched on) =====
+/*********************************************************************************************
+ * TEMPLATE LAYOUT: THE MAIN MENU: PATH, TEXT KEY, ICON, BADGE (SHOWN ONLY WHEN SWITCHED ON) *
+ *********************************************************************************************/
+
 $isOn = fn (string $name): bool => ($menuSwitches[$name] ?? false) === true;
 $menuItems = [
     ['path' => '/play', 'key' => 'layout.play', 'icon' => 'play', 'badge' => $myMoveCount, 'shown' => true],
@@ -45,7 +54,10 @@ $menuItems = [
 $isInSection = fn (string $sectionPath): bool => $currentPath === $sectionPath || str_starts_with($currentPath, $sectionPath . '/');
 $isAdminPage = $isInSection('/admin');
 
-// ===== The page's icon in the top bar (A236): its own, else its section's =====
+/********************************************************************************
+ * TEMPLATE LAYOUT: THE PAGE'S ICON IN THE TOP BAR: ITS OWN, ELSE ITS SECTION'S *
+ ********************************************************************************/
+
 $titleIcon = $pageIcon;
 if ($titleIcon === '') {
     foreach ($menuItems as $item) {
@@ -78,7 +90,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/site.css?v=11">
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/play.css?v=20"><?php // ?v=: a new address after a change, so browsers drop the old copy ?>
     <link rel="stylesheet" href="<?= e($basePath) ?>/assets/css/community.css?v=2">
-    <?php /* A plain script, not deferred: a folded menu is folded before the page is drawn (A234). */ ?>
+    <?php /* A plain script, not deferred: a folded menu is folded before the page is drawn. */ ?>
     <script src="<?= e($basePath) ?>/assets/js/app/menu-fold.js"></script>
     <script type="module" src="<?= e($basePath) ?>/assets/js/busy-buttons.js"></script>
     <script type="module" src="<?= e($basePath) ?>/assets/js/app/install.js"></script>
@@ -90,7 +102,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
       data-end-card="<?= e($endCardJson) ?>"
       data-move-list="<?= e($moveList) ?>"
       data-review-tutor="<?= e($reviewTutorPlace) ?>"
-      data-move-speed="<?= e($moveSpeedMilliseconds) ?>"><?php // the end card's faces and texts (A217) ?>
+      data-move-speed="<?= e($moveSpeedMilliseconds) ?>"><?php // the end card's faces and texts?>
 <a class="skip-link" href="#main"><?= e($t->text('layout.skip_to_content')) ?></a>
 
 <header class="site-header">
@@ -101,7 +113,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
         <span><?= e($siteName) ?></span>
     </a>
 
-    <?php /* ===== The page's icon and name, in the middle (A226, A236) ===== */ ?>
+    <?php /* ===== The page's icon and name, in the middle ===== */ ?>
     <h1 class="header-title"><?php if ($titleIcon !== '') : ?><?= $template->render('partials/icon', ['icon' => $titleIcon]) ?> <?php endif; ?><?= e($title) ?></h1>
 
     <?php /* ===== A few icon buttons on the right: school, admin, log out (or log in) ===== */ ?>
@@ -125,7 +137,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
 
 <div class="site-frame">
 <?php if ($user !== null) : ?>
-    <?php /* ===== The main menu: a tab bar at the bottom of a phone, a side bar on wider screens (A68) ===== */ ?>
+    <?php /* ===== The main menu: a tab bar at the bottom of a phone, a side bar on wider screens ===== */ ?>
     <nav class="site-nav" aria-label="<?= e($t->text('layout.menu')) ?>">
         <ul>
             <?php foreach ($menuItems as $item) : ?>
@@ -138,7 +150,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
             <?php endforeach; ?>
         </ul>
     </nav>
-    <?php /* ===== The fold triangle against the menu's divider line, wide screens only (A234); menu-fold.js runs it ===== */ ?>
+    <?php /* ===== The fold triangle against the menu's divider line, wide screens only; menu-fold.js runs it ===== */ ?>
     <button type="button" class="menu-fold" id="menu-fold" aria-expanded="true"
             title="<?= e($t->text('layout.menu_fold')) ?>" aria-label="<?= e($t->text('layout.menu_fold')) ?>"
             data-text-fold="<?= e($t->text('layout.menu_fold')) ?>" data-text-unfold="<?= e($t->text('layout.menu_unfold')) ?>">
@@ -162,7 +174,7 @@ $bodyClasses = 'layout-' . $skin->layout . ' board-theme-' . $boardTheme
 </div>
 
 <?php
-// The site-wide news poll (Play-4): for members, on every page except those
+// The site-wide news poll: for members, on every page except those
 // that ask the server themselves (the Play page, a game, the strength test).
 $hasOwnPoll = str_starts_with($currentPath, '/play') || str_starts_with($currentPath, '/games/') || str_starts_with($currentPath, '/strength-test');
 ?>
@@ -193,7 +205,7 @@ $hasOwnPoll = str_starts_with($currentPath, '/play') || str_starts_with($current
 <?php endif; ?>
 
 <?php if ($showStrengthTestPopUp) : ?>
-    <?php /* The strength test pop-up, once after the first login (Tutor-1, A60). */ ?>
+    <?php /* The strength test pop-up, once after the first login. */ ?>
     <dialog class="pop-up" id="strength-test-pop-up" open>
         <h2><?= e($t->text('strength_test.pop_up_title')) ?></h2>
         <p><?= e($t->text('strength_test.pop_up_text')) ?></p>
@@ -205,7 +217,7 @@ $hasOwnPoll = str_starts_with($currentPath, '/play') || str_starts_with($current
     </dialog>
 <?php endif; ?>
 
-<?php /* ===== Asking first (A233): confirm.js shows this for buttons and forms with data-confirm ===== */ ?>
+<?php /* ===== Asking first: confirm.js shows this for buttons and forms with data-confirm ===== */ ?>
 <dialog class="pop-up confirm-pop-up" id="confirm-pop-up" data-text-question="<?= e($t->text('layout.confirm_question')) ?>">
     <p class="confirm-question"><span data-confirm-icon></span> <strong data-confirm-question></strong></p>
     <form method="dialog" class="button-row confirm-answers">

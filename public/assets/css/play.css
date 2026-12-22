@@ -1,9 +1,13 @@
+/******************
+ * THE PLAY PAGES *
+ ******************/
+
 /*
- * The play pages (Play-1): board, move list, game buttons, lists, the
- * notice badge, the QR code. Mobile first (A18): the board fills the
+ * The play pages: board, move list, game buttons, lists, the
+ * notice badge, the QR code. Mobile first: the board fills the
  * phone's width; on wider screens the move list goes beside it.
  *
- * Board colours come from the member's board choice (ID-13): the page
+ * Board colours come from the member's board choice: the page
  * body and the board frame get the class board-theme-<name>, which sets two variables
  * used by both the plain table board (no JavaScript) and cm-chessboard
  * (style class "phpchess").
@@ -55,9 +59,9 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 
 /*
  * From about 640 px wide the moves sit to the right of the board in every
- * mode (play, replay, planning; A235), so the board gives up the list's
+ * mode (play, replay, planning), so the board gives up the list's
  * width. On a narrow phone the list stays below the board. A tutor game
- * keeps one column (A210, below).
+ * keeps one column (below).
  */
 @media (min-width: 40rem) {
     .game-page:not(.has-tutor) {
@@ -82,7 +86,7 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 }
 
 /*
- * A tutor game (Tutor-10, A210): one column at every width. The tutor's panel
+ * A tutor game: one column at every width. The tutor's panel
  * above the board, the balance bar left of the board, no move list. The
  * board gives up the panel's height and the bar's width.
  */
@@ -104,23 +108,23 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.2rem;
-    /* One look above every board (A225): names, material and turn at normal reading size. */
+    /* One look above every board: names, material and turn at normal reading size. */
     font-size: var(--text-large);
 }
 .header-player { display: flex; align-items: center; gap: 0.3rem; min-width: 0; overflow-wrap: anywhere; }
 .header-player-black { justify-content: flex-end; text-align: right; }
 .header-queen { width: 1.8rem; height: 1.8rem; flex: none; }
-/* Whose turn and the material difference (Play-10, A144). */
+/* Whose turn and the material difference. */
 .header-middle { display: flex; align-items: center; justify-content: center; gap: 0.2rem; }
 .turn-arrow { display: inline-flex; color: var(--colour-accent); }
-/* A computer player (A227): the icon after the name, in the text's colour. */
+/* A computer player: the icon after the name, in the text's colour. */
 .computer-mark { display: inline-flex; vertical-align: middle; color: var(--colour-muted-text); }
 .turn-arrow[hidden] { display: inline-flex; visibility: hidden; }
 .material-count { flex: none; font-variant-numeric: tabular-nums; font-size: var(--text-large); color: var(--colour-muted-text); }
 .header-clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--heading-box); text-align: center; }
 .header-clock.is-short { color: var(--colour-error); }
 
-/* Timed games (G-14): each player's clock next to the name; the running one stands out. */
+/* Timed games: each player's clock next to the name; the running one stands out. */
 .player-clock {
     flex: none;
     padding: 0.1rem 0.4rem;
@@ -156,7 +160,7 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 .cm-chessboard.phpchess .coordinates .coordinate.white { fill: var(--board-dark); }
 .cm-chessboard.phpchess .coordinates .coordinate.black { fill: var(--board-light); }
 
-/* The piece under the finger while dragging (see game-page.js: no inline style attributes, K9). */
+/* The piece under the finger while dragging (see game-page.js: no inline style attributes). */
 .cm-chessboard-draggable-piece { pointer-events: none; position: absolute; z-index: 100; }
 
 /* The board without JavaScript: a table of piece symbols. */
@@ -291,7 +295,7 @@ details.confirm summary { cursor: pointer; }
 .qr-frame svg { width: 100%; max-width: 18rem; height: auto; }
 .game-page.mode-replay .move-table { margin-top: 0; }
 
-/* --- Play the computer (Engine-1, CP-03) ---
+/* --- Play the computer ---
  * Phone: the face sits left of the name and text. Wider screens: two or
  * three cards per row. */
 .computer-players { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
@@ -301,22 +305,22 @@ details.confirm summary { cursor: pointer; }
 .computer-player .card-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
 .computer-thinking { font-style: italic; }
 
-/* --- Admin engine page (Engine-1, CP-07): facts as label/value pairs; a wide table scrolls sideways on a phone --- */
+/* --- Admin engine page: facts as label/value pairs; a wide table scrolls sideways on a phone --- */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
 .facts dt { font-weight: bold; }
 .facts dd { margin: 0; }
 .table-scroll { overflow-x: auto; }
 
-/* The game buttons inside the icon bar: their wrapper (swapped by game-page.js, Play-5) takes no room of its own. */
+/* The game buttons inside the icon bar: their wrapper (swapped by game-page.js) takes no room of its own. */
 .game-buttons { display: contents; }
 
-/* --- Strength test (Tutor-1): a square board as big as the screen allows --- */
+/* --- Strength test: a square board as big as the screen allows --- */
 .strength-test .board-frame {
     width: var(--board-size);
     margin: 0 auto;
 }
 
-/* ===== The Play page (Look-1: A69, A70) ===== */
+/* ===== The Play page ===== */
 
 /* Big tiles: one per row on a phone, three side by side from 40rem. */
 /* Big icon buttons: two side by side on a phone, four from 40rem. */
@@ -356,7 +360,7 @@ details.confirm summary { cursor: pointer; }
 .play-tile .icon { width: 4rem; height: 4rem; }
 .play-tile-secondary { background: var(--colour-surface); color: var(--colour-accent); }
 
-/* ===== Game and challenge tiles (A84: icons over text) ===== */
+/* ===== Game and challenge tiles (icons over text) ===== */
 /* Tiles side by side, as many as fit; each about 7.5rem wide. */
 .tile-grid {
     display: grid;
@@ -402,9 +406,9 @@ details.confirm summary { cursor: pointer; }
 .tile-actions form { margin: 0; }
 .tile-actions button { margin: 0; }
 
-/* ===== Learn: study games, puzzles, Lichess TV (Lichess-1) ===== */
+/* ===== Learn: study games, puzzles, Lichess TV ===== */
 
-/* ===== The game replay (Play-6, Play-7, Play-8, Play-9): partials/replay.php =====
+/* ===== The game replay: partials/replay.php =====
  *
  * The board must never leave the screen:
  *   - its size is the smaller of the room in width and the screen's
@@ -437,19 +441,18 @@ details.confirm summary { cursor: pointer; }
         grid-template-columns: var(--replay-board-size) var(--replay-table-width);
         align-items: start;
     }
-    /* The move table starts level with the board and is exactly as tall (A219,
-       measured by replay.js); comments and the review's tutor follow under it. */
+    /* The move table starts level with the board and is exactly as tall (measured by replay.js); comments and the review's tutor follow under it. */
     .replay-side { margin-top: var(--replay-board-offset, 0px); }
     .replay-table-box { max-height: none; height: var(--replay-board-height, var(--replay-board-size)); flex: none; }
 }
 
-/* The move list preference (A219): hidden always, or on a phone when "auto". */
+/* The move list preference: hidden always, or on a phone when "auto". */
 body[data-move-list="hide"] .replay-table-box { display: none; }
 @container (max-width: 37.49rem) {
     body[data-move-list="auto"] .replay-table-box { display: none; }
 }
 
-/* --- The review's tutor in three boxes around the board (A218, A223) ---
+/* --- The review's tutor in three boxes around the board ---
  * The three boxes are cells of the replay's grid (the section itself is
  * "display: contents"):
  *   wide screen:  face   | comment | buttons      (a fixed-height row)
@@ -500,13 +503,13 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
     }
 }
 
-/* Moments in the move list, in the moment's colour (A218, A129). */
+/* Moments in the move list, in the moment's colour. */
 .replay-move.moment-found, .replay-move.moment-win { background: rgba(21, 120, 27, 0.18); }
 .replay-move.moment-missed, .replay-move.moment-loss { background: rgba(207, 34, 46, 0.18); }
 .replay-move.moment-threat { background: rgba(191, 135, 0, 0.22); }
 .replay-move.moment-neutral { background: rgba(9, 105, 218, 0.15); }
 
-/* The seven controls in one row under the board, centred, still big enough for a finger (A18). */
+/* The seven controls in one row under the board, centred, still big enough for a finger. */
 .replay-controls {
     display: flex;
     justify-content: center;
@@ -582,7 +585,7 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .puzzle-trainer .choice-group, .lichess-tv .choice-group { margin-bottom: var(--space-3); }
 .lichess-tv-players { font-weight: 700; min-height: 1.5em; }
 
-/* ===== Tournaments (Tour-1, A107: easy views; mobile first) ===== */
+/* ===== Tournaments (easy views; mobile first) ===== */
 
 /* The view tabs: icons with a short word, a row of buttons that wraps on a phone. */
 .tab-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
@@ -623,7 +626,7 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .bracket-match > div + div { border-top: 1px solid var(--colour-border); margin-top: var(--space-1); padding-top: var(--space-1); }
 .bracket-winner { font-weight: 700; }
 
-/* The League editor (A103, Look-1 look): full width, one column per division. */
+/* The League editor: full width, one column per division. */
 .league-editor-page { max-width: none; }
 .league-board { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 .league-column { border: 1px solid var(--colour-border); border-radius: 0.5rem; padding: var(--space-2); background: var(--colour-surface); }
@@ -645,13 +648,13 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .tournament-line { margin: 0 0 var(--space-2); text-align: center; }
 .tournament-line a { display: inline-flex; align-items: center; gap: var(--space-1); }
 
-/* The tournament calendar (A114): its fields, the table, real rounds in bold. */
+/* The tournament calendar: its fields, the table, real rounds in bold. */
 .calendar-fields { border: 1px solid var(--colour-border); border-radius: 0.5rem; padding: var(--space-3); margin: var(--space-3) 0; }
 .calendar-fields > legend { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; padding: 0 var(--space-1); }
 .propose-dates > summary { cursor: pointer; font-weight: 700; padding: var(--space-2) 0; }
 .tournament-calendar .is-actual td { font-weight: 700; }
 
-/* The player query pop-up (A116): the whole screen on a phone, a window on wider screens (as A82). */
+/* The player query pop-up: the whole screen on a phone, a window on wider screens. */
 .query-dialog { width: 100%; max-width: 44rem; max-height: 100vh; overflow-y: auto; border: 1px solid var(--colour-border); border-radius: 0.5rem; padding: var(--space-3); background: var(--colour-surface); color: inherit; }
 .query-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .query-dialog:not([open]) { display: none; }
@@ -661,8 +664,8 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
     .query-dialog[open] { position: fixed; inset: 0; max-width: none; height: 100%; border-radius: 0; margin: 0; }
 }
 
-/* --- Study board (Tutor-2): board, move tree, annotation tools ---
- * Mobile first (A18): the board is as wide as the screen allows but never
+/* --- Study board: board, move tree, annotation tools ---
+ * Mobile first: the board is as wide as the screen allows but never
  * taller than the screen; the moves and tools follow below it. */
 .study-board-frame { width: var(--board-size); max-width: 100%; margin-inline: auto; }
 .study-moves {
@@ -690,7 +693,7 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .study-symbol { min-width: 2.75rem; }
 .study-symbol[aria-pressed="true"], .study-colour[aria-pressed="true"] { outline: 3px solid var(--colour-focus); }
 .study-comment-edit textarea { width: 100%; }
-/* The four drawing colours (A129): green good, red threat, yellow alternative, blue note. */
+/* The four drawing colours: green good, red threat, yellow alternative, blue note. */
 .study-colour-good { color: #15781b; }
 .study-colour-threat { color: #b42318; }
 .study-colour-alternative { color: #9a6700; }
@@ -702,7 +705,7 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
     .study-moves { max-height: 24rem; margin-block: 0; }
 }
 
-/* --- Evaluation bar and graph of an analysed game (Tutor-4, A154) ---
+/* --- Evaluation bar and graph of an analysed game ---
  * The bar sits left of the board and is as tall as it; White's share is the
  * board's light colour, Black's the dark colour. .is-turned: Black at the bottom. */
 .study-board-row { display: flex; gap: var(--space-1); align-items: stretch; }
@@ -718,7 +721,7 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 }
 .eval-bar-black { position: absolute; left: 0; right: 0; top: 0; background: var(--board-dark); transition: height 0.2s; }
 .eval-bar.is-turned .eval-bar-black { top: auto; bottom: 0; }
-/* The move's swing (Tutor-7): a band from the score before to the score after.
+/* The move's swing: a band from the score before to the score after.
    .is-gain-white: the move made White's share grow. Turned with the board. */
 .eval-bar-swing { position: absolute; left: 0; right: 0; background: rgba(9, 105, 218, 0.55); border-block: 2px solid #0969da; }
 .eval-bar-swing.is-gain-white { background: rgba(21, 120, 27, 0.5); border-color: #15781b; }
@@ -738,7 +741,7 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .eval-graph-middle { stroke: var(--colour-border); stroke-width: 0.3; }
 .eval-graph-line { fill: none; stroke: var(--board-dark); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
 
-/* --- The review screen's tutor (Tutor-5, A179, A182) ---
+/* --- The review screen's tutor ---
  * The tutor's face beside the comment; on a phone under the board. */
 .tutor-panel { display: flex; gap: var(--space-3); align-items: flex-start; margin-block: var(--space-3); padding: var(--space-3); border: 1px solid var(--colour-border); border-radius: 0.5rem; background: var(--colour-surface); }
 .tutor-face { flex: none; width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; }
@@ -747,20 +750,20 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 .tutor-choice { display: flex; flex-wrap: wrap; gap: var(--space-2); border: none; padding: 0; }
 .tutor-option { display: inline-flex; align-items: center; gap: var(--space-1); }
 .tutor-option img { border-radius: 50%; }
-/* The tutor game's STOP panel (Tutor-10, A201): the letter, the words, the buttons. */
+/* The tutor game's STOP panel: the letter, the words, the buttons. */
 .tutor-words { flex: 1 1 auto; min-width: 0; }
 .stop-strip { display: flex; gap: var(--space-1); margin: 0 0 var(--space-1); }
 .stop-letter { min-width: 1.75rem; padding: 0.1rem 0.4rem; border: 1px solid var(--colour-border); border-radius: 0.25rem; text-align: center; font-weight: bold; color: var(--colour-muted, #666); }
 .stop-letter.is-lit { background: var(--colour-accent); color: var(--colour-accent-text); border-color: var(--colour-accent); }
 .tutor-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
-/* The review screen's evaluation bar (Tutor-7): a narrow thermometer just outside
+/* The review screen's evaluation bar: a narrow thermometer just outside
    the board's left edge. The board keeps its usual size, and the controls
    stay centred under it. The score is in the bar's title, not written on it. */
 .replay-board-wrap { position: relative; }
 .replay-board-wrap .eval-bar { position: absolute; top: 0; bottom: 0; right: 100%; width: 0.6rem; margin-right: 3px; }
 .replay-board-wrap .eval-bar-text { display: none; }
 
-/* ===== The ladder (Tutor-9, A190): a winding line of dots and the levels beside it ===== */
+/* ===== The ladder: a winding line of dots and the levels beside it ===== */
 .ladder { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .ladder-map { position: relative; background: var(--colour-surface); border: 1px solid var(--colour-border); border-radius: 12px; padding: var(--space-2); }
 .ladder-map svg { display: block; width: 100%; max-width: 52rem; height: auto; }

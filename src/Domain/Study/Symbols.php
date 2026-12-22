@@ -1,11 +1,15 @@
 <?php
 
+/*****************************************
+ * ANNOTATION SYMBOLS ON THE STUDY BOARD *
+ *****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Study;
 
 /**
- * Annotation symbols on the study board (Tutor-2, A129, A135).
+ * Annotation symbols on the study board.
  *
  * In PGN a symbol is written as a "NAG": a dollar sign and a number, for
  * example "$1" for "!" (a good move). We keep the codes $1 to $19, the
@@ -16,6 +20,8 @@ namespace PhpChess\Domain\Study;
  *   - position symbols ($10-$19): who stands better; at most one per move.
  * $7-$9 (forced move, singular move, worst move) are kept on import but
  * have no button.
+ *
+ * Used by MoveTree, StudyPgn and StudyBoardController.
  */
 final class Symbols
 {
@@ -56,11 +62,19 @@ final class Symbols
     /** The move signs as they may stand right after a move in PGN ("e4!"), => their code. */
     public const array SUFFIXES = ['!!' => 3, '??' => 4, '!?' => 5, '?!' => 6, '!' => 1, '?' => 2];
 
+    /********************
+     * SYMBOLS: IS KEPT *
+     ********************/
+
     /** True for a code we keep. */
     public static function isKept(int $code): bool
     {
         return $code >= self::LOWEST && $code <= self::HIGHEST;
     }
+
+    /*****************
+     * SYMBOLS: SIGN *
+     *****************/
 
     /** The sign shown for a code. */
     public static function sign(int $code): string
@@ -68,12 +82,16 @@ final class Symbols
         return self::MOVE[$code] ?? self::POSITION[$code] ?? self::OTHER[$code] ?? '';
     }
 
+    /*****************
+     * SYMBOLS: TIDY *
+     *****************/
+
     /**
      * Tidies a list of codes: only kept codes, no repeats, at most one move
      * symbol and one position symbol (the last one given wins), in order.
      *
-     * @param list<int> $codes
-     * @return list<int>
+     * @param list<int> $codes (PHPStan strict code check)
+     * @return list<int> (PHPStan strict code check)
      */
     public static function tidy(array $codes): array
     {

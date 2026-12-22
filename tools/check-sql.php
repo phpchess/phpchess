@@ -1,14 +1,18 @@
 <?php
 
+/*************
+ * SQL CHECK *
+ *************/
+
 /**
- * SQL check (contract K5, ARCHITECTURE.md §4).
+ * SQL check.
  *
  * All SQL goes through the repositories in src/Infra/, as prepared statements.
  * This script fails (exit code 1) when code outside src/Infra/ touches the
  * database directly, and when code inside src/Infra/ calls PDO's query() or
  * exec() with anything but a fixed text, which could carry input into SQL.
  *
- * It also keeps contract K3: only GameRepository::writeResult() writes a
+ * It also checks that only GameRepository::writeResult() writes a
  * game's result, and only the game-end code in GameEndings.php calls it.
  *
  * Run from the project root:  php tools/check-sql.php
@@ -16,7 +20,9 @@
 
 declare(strict_types=1);
 
-// --- Settings ---
+/***********************
+ * CHECK SQL: SETTINGS *
+ ***********************/
 
 $foldersToCheck = ['src', 'public', 'templates'];
 $repositoryFolder = 'src' . DIRECTORY_SEPARATOR . 'Infra' . DIRECTORY_SEPARATOR;
@@ -27,14 +33,18 @@ $databaseCalls = '/\$(this->)?(database|pdo)->(query|exec|prepare|run|fetchAll|f
 /** PDO calls inside src/Infra/ that build SQL from a variable instead of a fixed text. */
 $unsafePdoCalls = '/->(query|exec)\s*\(\s*(?![\'"]\s*[A-Z])/';
 
-/** The one file allowed to write games.result, and the one allowed to call writeResult() (K3). */
+/** The one file allowed to write games.result, and the one allowed to call writeResult(). */
 $resultWriterFile = 'src' . DIRECTORY_SEPARATOR . 'Infra' . DIRECTORY_SEPARATOR . 'Play' . DIRECTORY_SEPARATOR . 'GameRepository.php';
 $gameEndFile = 'src' . DIRECTORY_SEPARATOR . 'Domain' . DIRECTORY_SEPARATOR . 'Play' . DIRECTORY_SEPARATOR . 'GameEndings.php';
 
-// --- Finding the files ---
+/*****************************
+ * CHECK SQL: LIST PHP FILES *
+ *****************************/
 
 /**
- * @return list<string>
+ * Every PHP file below the folder.
+ *
+ * @return list<string> (PHPStan strict code check)
  */
 function listPhpFiles(string $folder): array
 {
@@ -54,7 +64,9 @@ function listPhpFiles(string $folder): array
     return $files;
 }
 
-// --- Checking ---
+/***********************
+ * CHECK SQL: CHECKING *
+ ***********************/
 
 $problems = [];
 foreach ($foldersToCheck as $folder) {
@@ -84,7 +96,9 @@ foreach ($foldersToCheck as $folder) {
     }
 }
 
-// --- Result ---
+/*********************
+ * CHECK SQL: RESULT *
+ *********************/
 
 if ($problems === []) {
     echo "SQL check passed: all SQL is in src/Infra/ and uses prepared statements; only GameEndings writes game results (K3).\n";

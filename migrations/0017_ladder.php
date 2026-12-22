@@ -1,10 +1,14 @@
 <?php
 
+/****************
+ * MIGRATION 17 *
+ ****************/
+
 /**
- * Migration 17: the ladder (Tutor-9, A123, A185-A190).
+ * Migration 17: the ladder.
  *
- * ladder_puzzles: the puzzles of each chapter, in order (A186). Filled once
- * from the bundled set (Lichess-1) the first time the ladder is used
+ * ladder_puzzles: the puzzles of each chapter, in order. Filled once
+ * from the bundled set the first time the ladder is used
  * (LadderPuzzles::fillIfEmpty); admins can change them afterwards.
  * - chapter:   1 to 20 (Ladder::CHAPTERS);
  * - position:  1, 2, 3 ... the order within the chapter;
@@ -13,17 +17,17 @@
  * - rating, themes: from the source, for the admin's list;
  * - source:    "lichess:<id>" for a bundled puzzle, "admin" for an own one.
  *
- * ladder_lessons: which study board (kind "ladder", Tutor-2) fills which lesson
- * slot of a chapter (A187).
+ * ladder_lessons: which study board (kind "ladder") fills which lesson
+ * slot of a chapter.
  *
- * ladder_progress: one flat row per player and chapter (A187).
+ * ladder_progress: one flat row per player and chapter.
  * - lessons, puzzles, tutor_games: what is done, as comma-separated numbers
  *   (lesson slots, puzzle positions, game ids);
  * - final_game_id, final_result: the last final game and how it went for the
  *   player ('won', 'drawn', 'lost', or '' while it runs);
- * - passed_at: when the chapter was passed (a won or drawn final game, A189).
+ * - passed_at: when the chapter was passed (a won or drawn final game).
  *
- * New tables only, so everything keeps working before it runs (A54).
+ * New tables only, so everything keeps working before it runs.
  */
 
 declare(strict_types=1);

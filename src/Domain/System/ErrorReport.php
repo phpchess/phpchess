@@ -1,5 +1,9 @@
 <?php
 
+/*********************************************************
+ * READS THE ERROR LOGS INTO GROUPS THE ADMIN CAN ACT ON *
+ *********************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
@@ -8,7 +12,7 @@ use PhpChess\Infra\System\ErrorGroupRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Reads the error logs into groups the admin can act on (A172, Admin-3).
+ * Reads the error logs into groups the admin can act on.
  *
  * phpChess writes its errors to storage/logs/errors.log (ErrorHandler) and
  * PHP writes its own to storage/logs/php-errors.log. readNewLines() reads
@@ -20,6 +24,8 @@ use PhpChess\Infra\System\SettingsRepository;
  * Each error is counted in its group (ErrorGroupRepository); numbers in the
  * message (ids, times) are left out of the group's fingerprint, so
  * "game 12 not found" and "game 13 not found" are one group.
+ *
+ * Used by WorkList and Services.
  */
 final class ErrorReport
 {
@@ -30,12 +36,16 @@ final class ErrorReport
     private const int MOST_BYTES_PER_READ = 1_000_000;
 
     public function __construct(
-        private readonly ErrorGroupRepository $groups,
-        private readonly SettingsRepository $settings,
+        private readonly ErrorGroupRepository $groups, // errors, grouped by kind (error_groups table)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
         private readonly string $logFolder,
         private readonly string $appRoot,
     ) {
     }
+
+    /********************************
+     * ERROR REPORT: READ NEW LINES *
+     ********************************/
 
     /** Reads what the logs gained since last time. Returns how many errors were counted. */
     public function readNewLines(): int
@@ -47,6 +57,10 @@ final class ErrorReport
 
         return $counted;
     }
+
+    /*******************************************
+     * ERROR REPORT: HELPERS OF READ NEW LINES *
+     *******************************************/
 
     private function readOneLog(string $fileName): int
     {
@@ -92,13 +106,17 @@ final class ErrorReport
         return $counted;
     }
 
+    /****************************
+     * ERROR REPORT: PARSE LINE *
+     ****************************/
+
     /**
      * One log line read as an error, or null for other lines (the trace lines).
      *
      *   errors.log:     [2026-11-30 12:00:00] PDOException: message in /path/file.php:42
      *   php-errors.log: [30-Nov-2026 12:00:00 UTC] PHP Warning:  message in /path/file.php on line 42
      *
-     * @return array{kind: string, message: string, place: string, at: int}|null
+     * @return array{kind: string, message: string, place: string, at: int}|null (PHPStan strict code check)
      */
     public function parseLine(string $line): ?array
     {
@@ -113,7 +131,11 @@ final class ErrorReport
         return null;
     }
 
-    /** @return array{kind: string, message: string, place: string, at: int} */
+    /***************************************
+     * ERROR REPORT: HELPERS OF PARSE LINE *
+     ***************************************/
+
+    /** @return array{kind: string, message: string, place: string, at: int} (PHPStan strict code check) */
     private function error(string $kind, string $message, string $place, string $when): array
     {
         // The place without the install's folder, which says nothing to the admin.
@@ -122,6 +144,10 @@ final class ErrorReport
 
         return ['kind' => $kind, 'message' => $message, 'place' => $place, 'at' => $at === false ? time() : $at];
     }
+
+    /*****************************
+     * ERROR REPORT: FINGERPRINT *
+     *****************************/
 
     /** The same text for every repeat of one error: its kind and message, numbers left out. */
     public static function fingerprint(string $kind, string $message): string

@@ -1,5 +1,9 @@
 <?php
 
+/*************************************************
+ * PASSWORD RESET BY A SINGLE-USE, EXPIRING LINK *
+ *************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Identity;
@@ -13,13 +17,15 @@ use PhpChess\Infra\System\RateLimiter;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Password reset by a single-use, expiring link (ID-06).
+ * Password reset by a single-use, expiring link.
  *
  * 1. The visitor enters their email address. Whether or not an account has
  *    it, the page says the same ("if an account has this address, an email
  *    is on its way"), so nobody can find out which addresses are registered.
  * 2. The email holds a link with a token, valid for one hour, usable once.
  * 3. The new password is set; every remember-me login of the account ends.
+ *
+ * Used by Services.
  */
 final class PasswordResetService
 {
@@ -27,15 +33,19 @@ final class PasswordResetService
     private const int REQUESTS_PER_HOUR = 5;
 
     public function __construct(
-        private readonly UserRepository $users,
-        private readonly TokenRepository $tokens,
-        private readonly LoginService $logins,
-        private readonly RateLimiter $rateLimiter,
-        private readonly Mailer $mailer,
-        private readonly Translator $translator,
-        private readonly SettingsRepository $settings,
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly TokenRepository $tokens, // one-time links sent by email (user_tokens table)
+        private readonly LoginService $logins, // logs members in and out
+        private readonly RateLimiter $rateLimiter, // counts tries within a time window (rate_limits table)
+        private readonly Mailer $mailer, // sends emails
+        private readonly Translator $translator, // texts in the reader's language
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
     ) {
     }
+
+    /*****************************************
+     * PASSWORD RESET SERVICE: REQUEST RESET *
+     *****************************************/
 
     /**
      * Sends a reset link when an account has this address. Throws
@@ -72,11 +82,19 @@ final class PasswordResetService
         ));
     }
 
+    /*****************************************
+     * PASSWORD RESET SERVICE: IS LINK VALID *
+     *****************************************/
+
     /** True while the link is still usable (to show the form or an "expired" notice). */
     public function isLinkValid(string $token): bool
     {
         return $this->tokens->isValid($token, TokenRepository::TYPE_RESET_PASSWORD);
     }
+
+    /******************************************
+     * PASSWORD RESET SERVICE: RESET PASSWORD *
+     ******************************************/
 
     /**
      * Sets the new password with the token from the link. Throws AccountRefused

@@ -1,10 +1,17 @@
 <?php
+
+/********************
+ * INSTALLER STEP 2 *
+ ********************/
+
 /**
- * Installer step 2: protection self-test (INS-04).
+ * Installer step 2: protection self-test.
  *
  * Variables: $testResult (null before the test, else an array with "result",
  * "exposedUrls" and "testedUrls"), $nginxSnippet (string), $basePath, $csrfToken.
- * Texts come from lang/en.php (install.*, A231) through $t, the Translator.
+ * Texts come from lang/en.php (install.*) through $t, the Translator.
+ *
+ * Shown by InstallerController.
  */
 ?>
 <p><?= $template->render('partials/rich_text', ['text' => $t->text('install.protection.intro')]) ?></p>

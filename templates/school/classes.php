@@ -1,8 +1,15 @@
 <?php
+
+/**********
+ * SCHOOL *
+ **********/
+
 /**
- * School: my classes (SCH-02), and a form for a new one.
+ * School: my classes, and a form for a new one.
  *
  * Variables: $classes (list of array{id, name, limit_to_class, member_count}), $basePath, $csrfToken, $t.
+ *
+ * Shown by SchoolController.
  */
 ?>
 <p><a class="button button-secondary" href="<?= e($basePath) ?>/tasks"><?= $template->render('partials/icon', ['icon' => 'calendar']) ?> <?= e($t->text('tasks.teacher_title')) ?></a></p>

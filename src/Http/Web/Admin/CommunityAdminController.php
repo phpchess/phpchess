@@ -1,5 +1,9 @@
 <?php
 
+/*******************************
+ * THE ADMIN'S COMMUNITY PAGES *
+ *******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Admin;
@@ -14,7 +18,7 @@ use PhpChess\Infra\Jobs\NewsletterJob;
 use PhpChess\Kernel\Services;
 
 /**
- * The admin's community pages (ADM-05, ADM-07, C-05, G-12, A44).
+ * The admin's community pages.
  *
  * Addresses (Routes.php), admins only:
  *   GET  /admin/content               news, server messages, tips, FAQ and pages
@@ -25,19 +29,24 @@ use PhpChess\Kernel\Services;
  *   POST /admin/community             save them
  *   GET  /admin/newsletter            write a newsletter; earlier ones with their progress
  *   POST /admin/newsletter            queue it for every member with an email address
- *   GET  /admin/notices?user=NAME     search the stored notices (A44)
+ *   GET  /admin/notices?user=NAME     search the stored notices
  * Every change is written to the audit log.
+ *
+ * Called by the router.
  */
 final class CommunityAdminController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly AdminPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly AdminPages $pages, // the logged-in admin, texts and the frame of admin pages
     ) {
     }
 
-    // --- Content (ADM-05) ---
+    /***************************************
+     * COMMUNITY ADMIN CONTROLLER: CONTENT *
+     ***************************************/
 
+    /** Answers GET /admin/content. */
     public function content(Request $request): Response
     {
         $items = [];
@@ -51,6 +60,11 @@ final class CommunityAdminController
         ]);
     }
 
+    /**********************************************
+     * COMMUNITY ADMIN CONTROLLER: CREATE CONTENT *
+     **********************************************/
+
+    /** Answers POST /admin/content. */
     public function createContent(Request $request): Response
     {
         $kind = $request->formValue('kind');
@@ -72,8 +86,14 @@ final class CommunityAdminController
         return $this->pages->redirect($request, '/admin/content', 'success', 'admin.content.saved');
     }
 
+    /**********************************************
+     * COMMUNITY ADMIN CONTROLLER: UPDATE CONTENT *
+     **********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /admin/content/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function updateContent(Request $request, array $parts): Response
     {
@@ -95,8 +115,14 @@ final class CommunityAdminController
         return $this->pages->redirect($request, '/admin/content', 'success', 'admin.content.saved');
     }
 
+    /**********************************************
+     * COMMUNITY ADMIN CONTROLLER: DELETE CONTENT *
+     **********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /admin/content/{id}/delete.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function deleteContent(Request $request, array $parts): Response
     {
@@ -109,8 +135,11 @@ final class CommunityAdminController
         return $this->pages->redirect($request, '/admin/content', 'success', 'admin.content.deleted');
     }
 
-    // --- Community settings (C-05, G-12, ADM-07, A43) ---
+    /****************************************
+     * COMMUNITY ADMIN CONTROLLER: SETTINGS *
+     ****************************************/
 
+    /** Answers GET /admin/community. */
     public function settings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -126,6 +155,11 @@ final class CommunityAdminController
         ]);
     }
 
+    /*********************************************
+     * COMMUNITY ADMIN CONTROLLER: SAVE SETTINGS *
+     *********************************************/
+
+    /** Answers POST /admin/community. */
     public function saveSettings(Request $request): Response
     {
         $settings = $this->services->settings();
@@ -145,8 +179,11 @@ final class CommunityAdminController
         return $this->pages->redirect($request, '/admin/community', 'success', 'admin.community.saved');
     }
 
-    // --- Newsletter (ADM-07) ---
+    /******************************************
+     * COMMUNITY ADMIN CONTROLLER: NEWSLETTER *
+     ******************************************/
 
+    /** Answers GET /admin/newsletter. */
     public function newsletter(Request $request): Response
     {
         return $this->pages->render($request, 'admin/newsletter', 'admin.newsletter.title', [
@@ -154,6 +191,11 @@ final class CommunityAdminController
         ]);
     }
 
+    /***********************************************
+     * COMMUNITY ADMIN CONTROLLER: SEND NEWSLETTER *
+     ***********************************************/
+
+    /** Answers POST /admin/newsletter. */
     public function sendNewsletter(Request $request): Response
     {
         $subject = trim($request->formValue('subject'));
@@ -172,8 +214,11 @@ final class CommunityAdminController
         );
     }
 
-    // --- Stored notices, for searches (A44) ---
+    /***************************************
+     * COMMUNITY ADMIN CONTROLLER: NOTICES *
+     ***************************************/
 
+    /** Answers GET /admin/notices. */
     public function notices(Request $request): Response
     {
         $username = trim($request->queryValue('user'));
@@ -189,6 +234,10 @@ final class CommunityAdminController
             'username' => $username,
         ]);
     }
+
+    /***************************************
+     * COMMUNITY ADMIN CONTROLLER: HELPERS *
+     ***************************************/
 
     /** A page address name: lower-case letters, digits and "-", from the typed one or the title. */
     private static function slugFrom(string $typed, string $title): string

@@ -1,9 +1,16 @@
 <?php
+
+/****************************************
+ * A STUDENT'S GAMES, FOR THEIR TEACHER *
+ ****************************************/
+
 /**
- * A student's games, for their teacher (SCH-06).
+ * A student's games, for their teacher.
  *
  * Variables: $student (User), $running and $finished (lists of Game), $usernames (array of id => name),
  * $basePath, $t, $template.
+ *
+ * Shown by SchoolController.
  */
 ?>
 

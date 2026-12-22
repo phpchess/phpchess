@@ -1,5 +1,9 @@
 <?php
 
+/****************************************************************
+ * THE APPLICATION VERSION SHOWN TO ADMINS AND IN THE INSTALLER *
+ ****************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess;

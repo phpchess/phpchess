@@ -1,6 +1,11 @@
 <?php
+
+/***************************
+ * THE GAME REPLAY'S PARTS *
+ ***************************/
+
 /**
- * The game replay's parts (Play-6, Play-7, Play-8, Play-9): the board, the comment
+ * The game replay's parts: the board, the comment
  * line, the seven controls and the move table. assets/js/learn/replay.js
  * runs them; the page's own script starts it (study-game.js, tv.js).
  *
@@ -13,11 +18,14 @@
  * the table scrolls, never the page.
  *
  * Variables: $replayId (string, the element's id), $boardTheme (string),
- * $white, $black (string, optional: the names above the board, Play-10), $orientation ('w' or 'b', optional:
- * the colour at the bottom, the viewer's own in an own game, A144), $isLive (bool: Lichess TV), $showComments (bool: the comment panel under the
+ * $white, $black (string, optional: the names above the board), $orientation ('w' or 'b', optional:
+ * the colour at the bottom, the viewer's own in an own game), $isLive (bool: Lichess TV), $showComments (bool: the comment panel under the
  * move table; Lichess TV games have no comments), $withEvalBar (bool, optional: the evaluation bar
- * beside the board, the review screen, Tutor-7), $tutorTemplate (string, optional: the review's tutor,
- * whose three boxes become cells of the replay's grid around the board, A223, with $tutorVariables), $basePath, $t, $template.
+ * beside the board, the review screen), $tutorTemplate (string, optional: the review's tutor,
+ * whose three boxes become cells of the replay's grid around the board, with $tutorVariables), $basePath, $t, $template.
+ *
+ * Shown by templates/learn/game.php, templates/learn/tv.php and
+ * templates/review/screen.php.
  */
 $controls = [
     'first' => 'replay.first',
@@ -34,7 +42,7 @@ $controls = [
     <div class="replay-board">
         <?= $template->render('partials/board_names', ['white' => $white ?? '', 'black' => $black ?? '', 'basePath' => $basePath, 't' => $t]) ?>
         <?php if ($withEvalBar ?? false) : ?>
-            <?php // The evaluation bar beside the board, like a thermometer, with the move's swing (Tutor-7). ?>
+            <?php // The evaluation bar beside the board, like a thermometer, with the move's swing.?>
             <?php // The bar hangs just outside the board's left edge, so the board keeps the size it has on every replay page. ?>
             <div class="replay-board-wrap">
                 <div class="eval-bar" data-eval-bar title="<?= e($t->text('review.eval_bar')) ?>"><span class="eval-bar-black"></span><span class="eval-bar-text" data-eval-text></span></div>
@@ -52,7 +60,7 @@ $controls = [
         </p>
     </div>
 
-    <?php // ===== Beside the board: the move table (Play-6) and the comments ===== ?>
+    <?php // ===== Beside the board: the move table and the comments =====?>
     <div class="replay-side">
     <div class="replay-table-box">
         <table class="replay-table">

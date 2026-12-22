@@ -1,7 +1,11 @@
+/******************************
+ * TESTS FOR THE OPENING BOOK *
+ ******************************/
+
 /**
- * Tests for the opening book (BUILD_PLAN Engine-1).
+ * Tests for the opening book.
  *
- * Feature CP-02, decisions A49 and A52. Run with: node --test "tests/js/*.test.mjs"
+ * Run with: node --test "tests/js/*.test.mjs"
  * Uses the real book.json built by tools/build-book.mjs.
  */
 

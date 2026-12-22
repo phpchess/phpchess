@@ -1,5 +1,9 @@
 <?php
 
+/***********
+ * AVATARS *
+ ***********/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Community;
@@ -9,17 +13,19 @@ use PhpChess\Http\UploadedFile;
 use PhpChess\Infra\Community\ProfileRepository;
 
 /**
- * Avatars (C-02): a bundled picture, or the member's own upload.
+ * Avatars: a bundled picture, or the member's own upload.
  *
- * The bundled avatars are our own SVG files in public/assets/avatars/ (A41).
- * An upload is checked before anything is kept (Club-1 test "upload validation"):
+ * The bundled avatars are our own SVG files in public/assets/avatars/.
+ * An upload is checked before anything is kept (test "upload validation"):
  *   1. it arrived complete, and is at most MAX_BYTES;
  *   2. PHP recognises it as a JPEG, PNG, GIF or WebP picture of sensible size;
  *   3. GD can read it.
- * It is then re-encoded by GD (A41) into a new PNG of at most 256 by 256
+ * It is then re-encoded by GD into a new PNG of at most 256 by 256
  * pixels. Re-encoding drops anything hidden in the file (scripts, metadata),
  * so only the pixels are kept. The file goes to storage/uploads/avatars/,
  * outside public/, and is served by the /avatars/{id} route.
+ *
+ * Used by OwnData, PlayersController and Services.
  */
 final class Avatars
 {
@@ -34,10 +40,14 @@ final class Avatars
     private const array ALLOWED_TYPES = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP];
 
     public function __construct(
-        private readonly ProfileRepository $profiles,
+        private readonly ProfileRepository $profiles, // the profiles table
         private readonly string $uploadFolder,
     ) {
     }
+
+    /*******************
+     * AVATARS: CHOOSE *
+     *******************/
 
     /** Chooses a bundled avatar, or none with ''. */
     public function choose(int $userId, string $name): void
@@ -48,6 +58,10 @@ final class Avatars
         $this->deleteUpload($userId);
         $this->profiles->saveAvatar($userId, $name);
     }
+
+    /*******************
+     * AVATARS: UPLOAD *
+     *******************/
 
     /** Checks, re-encodes and keeps an uploaded picture; throws ActionRefused when it is not acceptable. */
     public function upload(int $userId, UploadedFile $file): void
@@ -79,11 +93,19 @@ final class Avatars
         $this->profiles->saveAvatar($userId, self::UPLOADED);
     }
 
+    /************************
+     * AVATARS: UPLOAD PATH *
+     ************************/
+
     /** Where a member's uploaded picture is kept. */
     public function uploadPath(int $userId): string
     {
         return $this->uploadFolder . '/' . $userId . '.png';
     }
+
+    /**************************
+     * AVATARS: DELETE UPLOAD *
+     **************************/
 
     /** Removes a member's uploaded picture, if there is one. */
     public function deleteUpload(int $userId): void
@@ -93,6 +115,10 @@ final class Avatars
             unlink($path);
         }
     }
+
+    /********************
+     * AVATARS: HELPERS *
+     ********************/
 
     /** Crops the middle square, scales it to at most SIZE pixels and writes a new PNG. */
     private function saveSquare(\GdImage $source, string $path): void

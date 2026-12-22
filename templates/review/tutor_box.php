@@ -1,17 +1,24 @@
 <?php
+
+/**********************
+ * THE REVIEW'S TUTOR *
+ **********************/
+
 /**
- * The review's tutor (A218, A223), in three boxes that are cells of the
+ * The review's tutor, in three boxes that are cells of the
  * replay's grid (play.css), in a row above the board (or below it):
- * 1. the tutor's face, left of the board (it matches the moment, A182);
+ * 1. the tutor's face, left of the board (it matches the moment);
  * 2. six icon buttons in 3 columns and 2 rows: first moment, previous
- *    moment, next moment, last moment, Look deeper (A148) and play the
- *    line the comment talks about (A181);
+ *    moment, next moment, last moment, Look deeper and play the
+ *    line the comment talks about;
  * 3. the comment, as wide as the board, at normal text size.
  * The buttons sit over the move list, as wide as it.
  *
  * review-screen.js runs it.
  *
  * Variables: $faces (array mood => address), $t, $template.
+ *
+ * Shown by templates/review/screen.php.
  */
 
 $buttons = [

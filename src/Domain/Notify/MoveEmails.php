@@ -1,5 +1,9 @@
 <?php
 
+/******************************************************
+ * MOVE AND CHALLENGE EMAILS FOR PLAYERS WHO ARE AWAY *
+ ******************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Notify;
@@ -14,7 +18,7 @@ use PhpChess\Infra\Notify\NoticeRepository;
 use PhpChess\Infra\System\SettingsRepository;
 
 /**
- * Move and challenge emails for players who are away (N-02, G-10, A34).
+ * Move and challenge emails for players who are away.
  *
  * Run by the MoveEmailJob. Waiting notices (unread, not emailed yet) are
  * emailed as each player chose, among the choices the admin allows:
@@ -28,6 +32,9 @@ use PhpChess\Infra\System\SettingsRepository;
  *
  * Admin settings: mail.move_email_allowed (comma list), mail.move_email_default,
  * mail.move_email_delay_minutes.
+ *
+ * Used by PushNotifications, GamesController, MoveEmailJob, Kernel and
+ * Services.
  */
 final class MoveEmails
 {
@@ -37,28 +44,30 @@ final class MoveEmails
     public const string OFF = 'off';
     public const array MODES = [self::EACH_MOVE, self::DELAY, self::DIGEST, self::OFF];
 
-    /** A player counts as offline when not seen on the site for this long (seconds, ID-12). */
+    /** A player counts as offline when not seen on the site for this long (seconds). */
     public const int OFFLINE_AFTER_SECONDS = 300;
 
     private const int USERS_PER_RUN = 50;
 
     public function __construct(
-        private readonly NoticeRepository $notices,
-        private readonly UserRepository $users,
-        private readonly PreferenceRepository $preferences,
-        private readonly SettingsRepository $settings,
-        private readonly Mailer $mailer,
-        private readonly Translator $translator,
-        private readonly ?NotificationChoices $choices = null,
+        private readonly NoticeRepository $notices, // notices to members (notices table)
+        private readonly UserRepository $users, // finds and changes accounts (users table)
+        private readonly PreferenceRepository $preferences, // each member's preferences (user_preferences table)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
+        private readonly Mailer $mailer, // sends emails
+        private readonly Translator $translator, // texts in the reader's language
+        private readonly ?NotificationChoices $choices = null, // what each member wants to be told about
     ) {
     }
 
-    // --- The admin's choices ---
+    /******************************
+     * MOVE EMAILS: ALLOWED MODES *
+     ******************************/
 
     /**
-     * The modes players may choose from (A34).
+     * The modes players may choose from.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public function allowedModes(): array
     {
@@ -67,12 +76,21 @@ final class MoveEmails
         return $allowed === [] ? [self::OFF] : $allowed;
     }
 
+    /*****************************
+     * MOVE EMAILS: DEFAULT MODE *
+     *****************************/
+
+    /** The site's default for move emails; always one the admin allows. */
     public function defaultMode(): string
     {
         $default = $this->settings->getString('mail.move_email_default', self::DELAY);
 
         return in_array($default, $this->allowedModes(), true) ? $default : $this->allowedModes()[0];
     }
+
+    /*************************
+     * MOVE EMAILS: MODE FOR *
+     *************************/
 
     /** The mode that applies to a player: their own choice if allowed, else the default. */
     public function modeFor(int $userId): string
@@ -82,7 +100,9 @@ final class MoveEmails
         return in_array($chosen, $this->allowedModes(), true) ? $chosen : $this->defaultMode();
     }
 
-    // --- Sending ---
+    /*************************
+     * MOVE EMAILS: SEND DUE *
+     *************************/
 
     /** Sends the emails that are due. Returns how many were sent. */
     public function sendDue(int $now, string $siteUrl): int
@@ -104,6 +124,10 @@ final class MoveEmails
 
         return $sentCount;
     }
+
+    /************************************
+     * MOVE EMAILS: HELPERS OF SEND DUE *
+     ************************************/
 
     private function isDue(int $userId, string $mode, int $now): bool
     {
@@ -137,7 +161,7 @@ final class MoveEmails
             return false;
         }
         $claimed = $this->notices->claimForEmail($userId, $now);
-        // Only the kinds this member wants by email (N-04); the rest go by push or not at all.
+        // Only the kinds this member wants by email; the rest go by push or not at all.
         if ($this->choices !== null) {
             $claimed = array_values(array_filter(
                 $claimed,
@@ -175,13 +199,17 @@ final class MoveEmails
         return true;
     }
 
-    /** Where a notice leads: its game, the conversation, or the start page (challenges are listed there, A44). */
+    /*************************
+     * MOVE EMAILS: LINK FOR *
+     *************************/
+
+    /** Where a notice leads: its game, the conversation, or the start page (challenges are listed there). */
     public static function linkFor(string $kind, ?int $gameId, string $fromUsername, string $siteUrl): string
     {
         if ($gameId !== null) {
             return $siteUrl . '/games/' . $gameId;
         }
-        // Tournament notices (A117) open the tournament list, where the player's tournaments are on top.
+        // Tournament notices open the tournament list, where the player's tournaments are on top.
         if (str_starts_with($kind, 'tournament_')) {
             return $siteUrl . '/tournaments';
         }

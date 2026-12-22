@@ -1,17 +1,24 @@
 <?php
+
+/**********************
+ * ONE LADDER CHAPTER *
+ **********************/
+
 /**
- * One ladder chapter (Tutor-9, TU-05, A123, A189).
+ * One ladder chapter.
  *
  * Four tiles, each with what is done so far and a "next" button:
  *   1. lessons (the list below: done ones ticked, empty slots "coming soon");
  *   2. puzzles (the next one not solved);
- *   3. tutor games (Tutor-10, A197-A204): the next one not done, started by a form;
+ *   3. tutor games: the next one not done, started by a form;
  *   4. the final game: what it needs, the opponent, and the start button.
  *
- * The numbers are the player's own, never compared with others (A128).
+ * The numbers are the player's own, never compared with others.
  *
  * Variables: $chapter (int), $progress (ChapterProgress), $lessons (array<int, array{board_id: int, trainer: string}>: slot => lesson),
  * $puzzleCount (int), $opponentName (string), $opponentRating (int), $basePath, $csrfToken, $t, $template.
+ *
+ * Shown by LadderController.
  */
 
 use PhpChess\Domain\Ladder\Ladder;
@@ -35,7 +42,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
         <p class="ladder-count"><?= e((string) count($progress->lessons)) ?> / <?= e((string) Ladder::LESSONS_PER_CHAPTER) ?></p>
     </section>
 
-    <?php // ===== 2. Puzzles (none in chapters 1-5, A195) ===== ?>
+    <?php // ===== 2. Puzzles (none in chapters 1-5) =====?>
     <?php if ($puzzleCount > 0) : ?>
         <section class="ladder-tile">
             <h2><?= e($t->text('ladder.kind.puzzles')) ?></h2>
@@ -44,7 +51,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
         </section>
     <?php endif; ?>
 
-    <?php // ===== 3. Tutor games (Tutor-10) ===== ?>
+    <?php // ===== 3. Tutor games =====?>
     <section class="ladder-tile" id="tutor">
         <h2><?= e($t->text('ladder.kind.tutor')) ?></h2>
         <p class="ladder-count"><?= e((string) count($progress->tutorGames)) ?> / <?= e((string) Ladder::TUTOR_GAMES_PER_CHAPTER) ?></p>
@@ -52,7 +59,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
             <p class="muted"><?= e($t->text('ladder.coming_soon')) ?></p>
         <?php else : ?>
             <p class="muted"><?= e($t->text('ladder.tutor_intro')) ?></p>
-            <?php // The first tutor game not yet done; all done: the first again (A204). ?>
+            <?php // The first tutor game not yet done; all done: the first again.?>
             <?php $nextTutorGame = 1; ?>
             <?php while ($nextTutorGame < Ladder::TUTOR_GAMES_PER_CHAPTER && in_array($nextTutorGame, $progress->tutorGames, true)) : ?>
                 <?php $nextTutorGame++; ?>
@@ -65,7 +72,7 @@ while (in_array($nextPuzzle, $progress->puzzles, true) && $nextPuzzle < $puzzleC
         <?php endif; ?>
     </section>
 
-    <?php // ===== 4. The final game (A189) ===== ?>
+    <?php // ===== 4. The final game =====?>
     <section class="ladder-tile">
         <h2><?= e($t->text('ladder.kind.final')) ?></h2>
         <?php if ($progress->finalResult !== '') : ?>

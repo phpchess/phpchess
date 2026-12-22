@@ -1,10 +1,17 @@
 <?php
+
+/**********************
+ * PLAYERS (TEMPLATE) *
+ **********************/
+
 /**
- * Players (C-03, C-10): my buddies, and who is online now.
+ * Players: my buddies, and who is online now.
  *
  * Variables: $buddies and $online (lists of array{id, username, last_seen_at}),
  * $showOnline (bool: switch "player list visibility"), $onlineSince (int),
  * $basePath, $csrfToken, $t.
+ *
+ * Shown by PlayersController.
  */
 ?>
 <p class="button-row"><a class="button button-secondary" href="<?= e($basePath) ?>/account/profile"><?= $template->render('partials/icon', ['icon' => 'edit']) ?> <?= e($t->text('profile.edit_title')) ?></a></p>

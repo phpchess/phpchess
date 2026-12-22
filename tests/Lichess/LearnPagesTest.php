@@ -1,5 +1,9 @@
 <?php
 
+/*******************************************************************
+ * THE LEARN PAGES AND THE ADMIN'S LICHESS PAGE THROUGH THE KERNEL *
+ *******************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -18,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The Learn pages and the admin's Lichess page through the Kernel, as a
- * browser uses them (Lichess-1: L-01, L-03; K8, A74, A80, A81, A88).
+ * browser uses them.
  *
  * Nothing here reaches lichess.org: with the switch off the Lichess routes
  * answer 404 before any code could ask, and the switch can't be turned on
@@ -29,7 +33,7 @@ final class LearnPagesTest extends TestCase
     private InstalledSite $site;
     private int $annaId;
 
-    /** @var list<string> files made by a test, removed afterwards */
+    /** @var list<string> files made by a test, removed afterwards (PHPStan strict code check) */
     private array $temporaryFiles = [];
 
     protected function setUp(): void
@@ -51,7 +55,7 @@ final class LearnPagesTest extends TestCase
         }
     }
 
-    // --- The switch: off by default, and then the Lichess routes don't exist (K8) ---
+    // --- The switch: off by default, and then the Lichess routes don't exist ---
 
     public function testWithTheSwitchOffTheLichessRoutesAreNotFound(): void
     {
@@ -94,7 +98,7 @@ final class LearnPagesTest extends TestCase
         self::assertTrue((new FeatureSwitches($this->site->settings()))->isOn(FeatureSwitches::EXTERNAL_CONTENT));
     }
 
-    // --- Puzzles (L-01) ---
+    // --- Puzzles ---
 
     public function testThePuzzleTrainerGivesAPuzzleThatFits(): void
     {
@@ -121,7 +125,7 @@ final class LearnPagesTest extends TestCase
         self::assertSame(400, $anna->postJson('/learn/puzzles/next', ['motif' => '<script>', 'level' => 'club'])->status);
     }
 
-    // --- Study themes and uploads (L-03, A81) ---
+    // --- Study themes and uploads ---
 
     public function testAnAdminUploadIsScannedAndOnlyCleanGamesAreKept(): void
     {
@@ -180,7 +184,7 @@ final class LearnPagesTest extends TestCase
         self::assertNotNull($studies->findGame($gameId));
     }
 
-    // --- Paste in and copy out (Lichess-2) ---
+    // --- Paste in and copy out ---
 
     public function testPlayersMayPasteOnlyWhenTheAdminAllowsIt(): void
     {
@@ -237,7 +241,7 @@ final class LearnPagesTest extends TestCase
         self::assertCount(2, (new StudyRepository($this->site->database))->gamesOfTheme($themeId));
     }
 
-    // --- Own games: removed after some days unless kept (Lichess-2, A92) ---
+    // --- Own games: removed after some days unless kept ---
 
     public function testOldOwnGamesAreRemovedUnlessKept(): void
     {

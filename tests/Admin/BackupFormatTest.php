@@ -1,5 +1,9 @@
 <?php
 
+/********************************************************************
+ * THE BACKUP FILE'S LINES AND THE ERROR ADVICE, WITHOUT A DATABASE *
+ ********************************************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Admin;
@@ -10,7 +14,7 @@ use PhpChess\Domain\System\ErrorReport;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The backup file's lines (A170) and the error advice (A172, Admin-3), without
+ * The backup file's lines and the error advice, without
  * a database: every value written comes back the same, and lines that are
  * not in phpChess's own shape are refused.
  */

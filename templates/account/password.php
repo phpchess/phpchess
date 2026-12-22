@@ -1,8 +1,15 @@
 <?php
+
+/*************************
+ * CHANGING THE PASSWORD *
+ *************************/
+
 /**
- * Changing the password; the old one is asked for (ID-13).
+ * Changing the password; the old one is asked for.
  *
  * Variables: $error (string), $basePath, $csrfToken, $t.
+ *
+ * Shown by PreferencesController.
  */
 ?>
 

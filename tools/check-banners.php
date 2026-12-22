@@ -20,7 +20,7 @@ declare(strict_types=1);
  *   banner at the top, a public function has no banner, a banner title
  *   does not start with the file's subject ("CHALLENGES: ..."), or a line
  *   is indented with tabs;
- * - writes docs/BANNER_INDEX.md: every banner with its file, the comment
+ * - writes the banner index: every banner with its file, the comment
  *   under it and the tables its code reaches. The index is never edited by
  *   hand; a plain run fails when it no longer matches the code.
  *
@@ -30,7 +30,9 @@ declare(strict_types=1);
  * ("// the challenges table", "// starts and runs games (games table)").
  */
 
-// --- Settings ---
+/**************************
+ * BANNER CHECK: SETTINGS *
+ **************************/
 
 $foldersToScan = ['src', 'templates', 'public', 'migrations', 'tools'];
 $fileTypesToScan = ['php', 'js', 'mjs'];
@@ -73,6 +75,10 @@ function findFiles(string $folder, array $fileTypes, array $foldersToSkip): arra
 
     return $files;
 }
+
+/*******************************
+ * BANNER CHECK: IS IN FOLDERS *
+ *******************************/
 
 /**
  * True when the path is one of the entries, or lies in one of the folders.
@@ -128,6 +134,10 @@ function findBanners(string $text): array
 
     return $banners;
 }
+
+/****************************
+ * BANNER CHECK: SUBJECT OF *
+ ****************************/
 
 /**
  * The part of a title before the colon: "CHALLENGES" for
@@ -201,6 +211,10 @@ function findPhpFunctions(string $code): array
     return $functions;
 }
 
+/*********************************
+ * BANNER CHECK: NEXT CODE TOKEN *
+ *********************************/
+
 /**
  * The position of the next token that is not white space or a comment.
  *
@@ -217,6 +231,10 @@ function nextCodeToken(array $tokens, int $position): ?int
 
     return null;
 }
+
+/******************************
+ * BANNER CHECK: IS AFTER USE *
+ ******************************/
 
 /**
  * True when the code token before this position is "use".
@@ -236,6 +254,10 @@ function isAfterUse(array $tokens, int $position): bool
 
     return false;
 }
+
+/*******************************
+ * BANNER CHECK: FUNCTION BODY *
+ *******************************/
 
 /**
  * The source text of a function from its name to its closing brace,
@@ -267,6 +289,10 @@ function functionBody(array $tokens, int $namePosition): string
     return $text;
 }
 
+/****************************
+ * BANNER CHECK: MATCHES IN *
+ ****************************/
+
 /**
  * The first captured group of every match, each once, in order of appearance.
  *
@@ -278,6 +304,10 @@ function matchesIn(string $pattern, string $text): array
 
     return array_values(array_unique($matches[1]));
 }
+
+/*********************************
+ * BANNER CHECK: PLAIN SENTENCES *
+ *********************************/
 
 /**
  * The plain sentences of a doc comment: its lines without the comment
@@ -300,6 +330,10 @@ function plainSentences(string $docComment): array
 
     return $sentences;
 }
+
+/****************************************
+ * BANNER CHECK: TABLES OF DEPENDENCIES *
+ ****************************************/
 
 /**
  * The tables behind each constructor dependency, read from the comment at
@@ -330,6 +364,10 @@ function tablesOfDependencies(string $code): array
 
     return $tables;
 }
+
+/***********************************
+ * BANNER CHECK: TABLES REACHED BY *
+ ***********************************/
 
 /**
  * The tables one function reaches: those it names itself, those behind
@@ -427,6 +465,10 @@ function entriesOfFile(string $path, string $text, array $banners): array
     return $entries;
 }
 
+/*******************************
+ * BANNER CHECK: CLASS COMMENT *
+ *******************************/
+
 /**
  * The plain sentences of the first doc comment in a PHP file (the class
  * comment under the "use" lines).
@@ -502,6 +544,10 @@ function problemsOfRewrittenFile(string $path, string $text, array $banners): ar
     return $problems;
 }
 
+/*********************************
+ * BANNER CHECK: FIRST CODE LINE *
+ *********************************/
+
 /**
  * The line of "declare", "namespace", "use" or the first class or function
  * in a PHP file, or null for other files.
@@ -514,6 +560,10 @@ function firstCodeLine(string $text): ?int
 
     return substr_count(substr($text, 0, $match[0][1]), "\n") + 1;
 }
+
+/************************************
+ * BANNER CHECK: HAS BANNER BETWEEN *
+ ************************************/
 
 /**
  * True when a banner starts after one line and before another.

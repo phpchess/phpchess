@@ -1,5 +1,9 @@
 <?php
 
+/**************************************
+ * THE ONE DOOR TO LICHESS.ORG (TEST) *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -13,7 +17,7 @@ use PhpChess\Tests\Support\InstalledSite;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one door to lichess.org (Lichess-1, K9, A74, A79, A80).
+ * The one door to lichess.org.
  *
  * A fake transport stands in for curl and counts what would have been
  * sent, so nothing leaves the machine. The key promise: with the
@@ -25,7 +29,7 @@ final class LichessClientTest extends TestCase
     private SettingsRepository $settings;
     private string $lockFile;
 
-    /** @var list<string> the addresses the fake transport was asked for */
+    /** @var list<string> the addresses the fake transport was asked for (PHPStan strict code check) */
     private array $sent = [];
 
     /** What the fake transport answers next. */
@@ -69,7 +73,7 @@ final class LichessClientTest extends TestCase
         (new FeatureSwitches($this->settings))->set(FeatureSwitches::EXTERNAL_CONTENT, true);
     }
 
-    // --- The switch (K9) ---
+    // --- The switch ---
 
     public function testWithTheSwitchOffNothingIsSent(): void
     {
@@ -105,7 +109,7 @@ final class LichessClientTest extends TestCase
         ], $this->sent);
     }
 
-    // --- The self-test (A80) ---
+    // --- The self-test ---
 
     public function testTheSelfTestWorksWithTheSwitchOffAndIsRemembered(): void
     {
@@ -127,7 +131,7 @@ final class LichessClientTest extends TestCase
         self::assertSame('HTTP 500', $this->settings->getString(LichessClient::TEST_RESULT_SETTING));
     }
 
-    // --- Lichess's rules (A79) ---
+    // --- Lichess's rules ---
 
     public function testAfter429TheClientRestsAFullMinute(): void
     {

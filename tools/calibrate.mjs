@@ -1,7 +1,11 @@
+/***************************************
+ * CALIBRATION OF THE COMPUTER PLAYERS *
+ ***************************************/
+
 /**
  * Calibration of the computer players (development only).
  *
- * Feature CP-05, decisions A51 and A53. Two parts:
+ * Two parts:
  *   1. the ladder: the reference players (tools/calibration/anchors.mjs) play
  *      each other, 200 games per pairing;
  *   2. the computer players (src/Domain/Computer/computer-players.json) each
@@ -9,7 +13,7 @@
  * Then it fits Elo ratings with a 95 % range (tools/calibration/elo-fit.mjs)
  * and writes docs/proofs/engine-1-calibration.md and, for the admin engine page,
  * src/Domain/Computer/calibration-result.json. Uses every processor core but
- * two, so the user starts it, overnight (A14, A51).
+ * two, so the user starts it, overnight.
  *
  * Results are saved game by game in storage/calibration/results.jsonl, so a
  * stopped run simply continues where it was when started again.
@@ -38,7 +42,9 @@ const resultsFile = join(resultsFolder, "results.jsonl");
 const reportFile = join(projectFolder, "docs/proofs/engine-1-calibration.md");
 const calibrationResultFile = join(projectFolder, "src/Domain/Computer/calibration-result.json");
 
-// --- Command-line options ---
+/******************************************
+ * CALIBRATE SCRIPT: COMMAND-LINE OPTIONS *
+ ******************************************/
 
 function option(name, fallback) {
     const found = process.argv.find((argument) => argument.startsWith("--" + name + "="));
@@ -50,7 +56,9 @@ const gamesPerPairing = estimateOnly ? 2 : option("games", 200);
 const gamesPerPlayer = estimateOnly ? 4 : option("player-games", 60);
 const threadCount = option("threads", Math.max(1, availableParallelism() - 2));
 
-// --- The sides ---
+/*******************************
+ * CALIBRATE SCRIPT: THE SIDES *
+ *******************************/
 
 const anchorsByName = Object.fromEntries(ANCHORS.map((anchor) => [anchor.name, anchor]));
 
@@ -64,7 +72,9 @@ function computerPlayerSides() {
     }));
 }
 
-// --- The games to play ---
+/***************************************
+ * CALIBRATE SCRIPT: THE GAMES TO PLAY *
+ ***************************************/
 
 /** count games between two sides, colours alternating. */
 function gamesBetween(first, second, count) {
@@ -109,7 +119,9 @@ function savedResults() {
     return readFileSync(resultsFile, "utf8").split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line));
 }
 
-// --- Ratings ---
+/*****************************
+ * CALIBRATE SCRIPT: RATINGS *
+ *****************************/
 
 function scoreForWhite(result) {
     return result === "1-0" ? 1 : result === "0-1" ? 0 : 0.5;
@@ -126,7 +138,9 @@ function anchorEloFrom(results) {
     return (anchor) => (ratings[anchor.name] ? ratings[anchor.name].elo : anchor.guessElo);
 }
 
-// --- Running the games on several threads ---
+/**********************************************************
+ * CALIBRATE SCRIPT: RUNNING THE GAMES ON SEVERAL THREADS *
+ **********************************************************/
 
 function runJobs(jobs, onResult) {
     return new Promise((resolve) => {
@@ -158,7 +172,9 @@ function runJobs(jobs, onResult) {
     });
 }
 
-// --- The report ---
+/********************************
+ * CALIBRATE SCRIPT: THE REPORT *
+ ********************************/
 
 function writeReport(results) {
     const ratings = fitRatings(results.map(toFitGame), FIXED_ANCHOR);
@@ -212,7 +228,7 @@ function writeReport(results) {
     writeFileSync(reportFile, lines.join("\n"));
     console.log(lines.join("\n"));
 
-    // The same result for the admin's engine page (CP-07): player id => measured Elo and range.
+    // The same result for the admin's engine page: player id => measured Elo and range.
     const measured = {};
     for (const side of computerPlayerSides()) {
         const rating = ratings[side.name];
@@ -224,7 +240,9 @@ function writeReport(results) {
     writeFileSync(calibrationResultFile, JSON.stringify(resultForAdmin, null, 2) + "\n");
 }
 
-// --- Main ---
+/**************************
+ * CALIBRATE SCRIPT: MAIN *
+ **************************/
 
 if (reportOnly) {
     writeReport(savedResults());

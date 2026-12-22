@@ -1,23 +1,26 @@
+/*****************************************************
+ * THE TUTOR ON THE GAME PAGE OF A LADDER TUTOR GAME *
+ *****************************************************/
+
 /**
- * The tutor on the game page of a ladder tutor game (Tutor-10, A188, A197-A204).
+ * The tutor on the game page of a ladder tutor game.
  *
  * templates/play/game.php loads this script instead of computer-opponent.js
  * when the game is a tutor game. It does three things:
  *
  *   1. The tutor's move: on the tutor's turn it asks tutor.worker.js for a
  *      teaching move and sends it to POST /games/{id}/computer-move; the
- *      server checks it like every move (K1) and answers at once (A197).
- *   2. The STOP panel (A201): before each student move a short prompt with
+ *      server checks it like every move and answers at once.
+ *   2. The STOP panel: before each student move a short prompt with
  *      the tutor's face, picked by pickPrompt (tutor-chooser.js). "See it
  *      from my side" turns the board round and shows the tutor's idea.
- *   3. The student's move: a deliberate move found is named first (A128).
+ *   3. The student's move: a deliberate move found is named first.
  *      After a clear swing the tutor asks which principle the student should
- *      have followed (A214, A215, principles.js); otherwise a blunder is
+ *      have followed (principles.js); otherwise a blunder is
  *      shown. Both offer "Try that move again" (a take-back), "Show me" and
- *      "Play on" (A202). The tutor waits for the choice.
- *   4. The board shows every lesson (A213), the balance bar its score
- *      (A210), the STOP strip the letter the tutor speaks about (A212); at
- *      the end a button opens the tutor's review (A211).
+ *      "Play on". The tutor waits for the choice.
+ *   4. The board shows every lesson, the balance bar its score, the STOP strip the letter the tutor speaks about; at
+ *      the end a button opens the tutor's review.
  *
  * game-page.js tells this script every new state ("game-state") and draws
  * what this script asks ("tutor-arrows", "tutor-flip").
@@ -25,13 +28,18 @@
  * Page data used: data-state, data-base-path, data-csrf-token,
  * data-computer-colour, data-computer-depth-cap, data-tutor (JSON:
  * chapter, slot, themes, gentle, explainAtOnce, chapterEngine (the engine block
- * of the computer player of the chapter's strength, A206), faces {mood: address},
+ * of the computer player of the chapter's strength), faces {mood: address},
  * texts {key: text}).
+ *
+ * Loaded by board/game-page.js, src/Http/Web/Play/GameController.php and
+ * templates/play/game.php.
  */
 
 import {showEvaluation} from '../board/evaluation.js';
 
-// ===== Reading what the server put on the page =====
+/******************************************************************
+ * TUTOR OPPONENT SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
+ ******************************************************************/
 
 const page = document.getElementById('game-page');
 const basePath = page.dataset.basePath;
@@ -67,20 +75,24 @@ worker.onmessage = (event) => {
     }
 };
 
-// ===== What the script remembers during the game =====
+/********************************************************************
+ * TUTOR OPPONENT SCRIPT: WHAT THE SCRIPT REMEMBERS DURING THE GAME *
+ ********************************************************************/
 
 let decidingPly = null;          // the ply the tutor is deciding, so no turn is played twice
 let studiedPly = null;           // the ply whose student position was studied
 let studied = null;              // {ply, fen, scores, idea, looseSquares, line, hint} of the student's last turn
 let lastTutorMove = null;        // {ply, move, deliberate, theme, reply, tutorKinds} of the tutor's last move
 let waitingForChoice = false;    // a blunder is shown: the tutor waits for "try again" or "play on"
-let missedOffer = false;         // the student missed the last deliberate move: explain next time (A203)
-let giftOwed = false;            // the student leads by a deliberate move they took: the tutor plays back to level (A209)
-let drawOffered = false;         // the tutor offers a draw once per visit (A204)
+let missedOffer = false;         // the student missed the last deliberate move: explain next time
+let giftOwed = false;            // the student leads by a deliberate move they took: the tutor plays back to level
+let drawOffered = false;         // the tutor offers a draw once per visit
 let showingMySide = false;       // the board is turned to the tutor's side
 let gameOver = false;            // once over, only the end text shows: late answers are ignored
 
-// ===== Texts and the panel =====
+/**********************************************
+ * TUTOR OPPONENT SCRIPT: TEXTS AND THE PANEL *
+ **********************************************/
 
 /** A text from lang/en.php with {name} filled in. */
 function text(key, values = {}) {
@@ -112,7 +124,7 @@ function showPanel(mood, letter, message, buttons = []) {
 }
 
 /**
- * The balance bar (A210): a score {centipawns, mateIn} from the side to
+ * The balance bar: a score {centipawns, mateIn} from the side to
  * move's view, turned into White's view as evaluation.js wants it.
  */
 function showBalance(score, sideToMove) {
@@ -121,12 +133,14 @@ function showBalance(score, sideToMove) {
     showEvaluation(balanceBar, {cp: sign * score.centipawns, mate: mate}, tutorColour === 'w');
 }
 
-/** The tutor's drawings on the board (A213): arrows, rings, the pawn's square. */
+/** The tutor's drawings on the board: arrows, rings, the pawn's square. */
 function drawArrows(arrows) {
     page.dispatchEvent(new CustomEvent('tutor-arrows', {detail: arrows}));
 }
 
-// ===== Talking to the server =====
+/************************************************
+ * TUTOR OPPONENT SCRIPT: TALKING TO THE SERVER *
+ ************************************************/
 
 async function post(path, fields) {
     const body = new URLSearchParams({_csrf: csrfToken, ...fields});
@@ -151,7 +165,7 @@ async function sendTutorMove(state, uci) {
     }
 }
 
-/** The tutor resigns or offers a draw (A204). */
+/** The tutor resigns or offers a draw. */
 async function endGame(state, outcome) {
     const sent = await post('/games/' + state.id + '/tutor/end', {outcome: outcome});
     if (sent.ok) {
@@ -159,7 +173,7 @@ async function endGame(state, outcome) {
     }
 }
 
-/** "Try that move again" (A202): the student's move goes back; the page reloads to show it. */
+/** "Try that move again": the student's move goes back; the page reloads to show it. */
 async function takeBack(state) {
     const sent = await post('/games/' + state.id + '/tutor/take-back', {ply: String(state.ply)});
     if (sent.ok) {
@@ -167,7 +181,9 @@ async function takeBack(state) {
     }
 }
 
-// ===== Whose move =====
+/*************************************
+ * TUTOR OPPONENT SCRIPT: WHOSE MOVE *
+ *************************************/
 
 /** Who played the move that led to this ply (1 = the first move). */
 function moverOf(state, ply) {
@@ -189,7 +205,9 @@ function tutorMoveNumber(state) {
     return count + 1;
 }
 
-// ===== The student's move, just played =====
+/**********************************************************
+ * TUTOR OPPONENT SCRIPT: THE STUDENT'S MOVE, JUST PLAYED *
+ **********************************************************/
 
 /**
  * Looks at the student's last move before the tutor answers: a deliberate
@@ -204,7 +222,7 @@ function judgeStudentMove(state) {
     drawArrows([]);
     const offer = lastTutorMove && lastTutorMove.deliberate && lastTutorMove.ply === state.ply - 1 ? lastTutorMove : null;
 
-    // Found first (A128): the student answered the deliberate move.
+    // Found first: the student answered the deliberate move.
     if (offer && last.uci === offer.reply) {
         missedOffer = false;
         giftOwed = true;
@@ -215,12 +233,12 @@ function judgeStudentMove(state) {
         missedOffer = true;
     }
 
-    // A clear swing: which principle should the student have followed (A215)?
+    // A clear swing: which principle should the student have followed?
     if (window.isQuestionMoment(studied.scores, last.uci) && askPrinciple(state, last)) {
         return true;
     }
 
-    // A blunder no principle explains: show it, offer the take-back, wait (A202).
+    // A blunder no principle explains: show it, offer the take-back, wait.
     if (window.isBlunder(studied.scores, last.uci)) {
         const best = studied.scores[0];
         waitingForChoice = true;
@@ -238,7 +256,9 @@ function judgeStudentMove(state) {
     return false;
 }
 
-// ===== The question: which principle? (A214, A215) =====
+/*********************************************************
+ * TUTOR OPPONENT SCRIPT: THE QUESTION: WHICH PRINCIPLE? *
+ *********************************************************/
 
 /** The buttons that always follow an answer: try again, show me, play on. */
 function afterAnswerButtons(state) {
@@ -276,7 +296,7 @@ function showQuestion(state, found, choices) {
     showPanel('missed', window.principleLetter(found.id), text('tutor.question'), buttons);
 }
 
-/** A wrong answer: a hint, drawn without the answer's arrow, and the other answers (A128: no grade). */
+/** A wrong answer: a hint, drawn without the answer's arrow, and the other answers (no grade). */
 function lookAgain(state, found, choices) {
     drawArrows(found.drawings.filter((drawing) => drawing.kind !== 'good'));
     showQuestion(state, found, choices);
@@ -291,7 +311,7 @@ function explainPrinciple(state, found, answeredRight) {
     showPanel(answeredRight ? 'found' : 'neutral', window.principleLetter(found.id), opening + why, afterAnswerButtons(state));
 }
 
-/** "Show me" (A213): the best line from before the student's move, as arrows: own moves green, answers red. */
+/** "Show me": the best line from before the student's move, as arrows: own moves green, answers red. */
 function showLine(state) {
     const line = studied.line || [];
     drawArrows(line.map((uci, index) => ({from: uci.slice(0, 2), to: uci.slice(2, 4), kind: index % 2 === 0 ? 'good' : 'threat'})));
@@ -299,7 +319,9 @@ function showLine(state) {
     showPanel('neutral', 'P', text('tutor.show_line', {line: steps}), afterAnswerButtons(state));
 }
 
-// ===== The tutor's turn =====
+/*******************************************
+ * TUTOR OPPONENT SCRIPT: THE TUTOR'S TURN *
+ *******************************************/
 
 function takeTurnIfNeeded(state) {
     if (state.state !== 'running') {
@@ -348,7 +370,9 @@ function takeTurnIfNeeded(state) {
     });
 }
 
-// ===== The student's turn: study the position, show the prompt =====
+/**********************************************************************************
+ * TUTOR OPPONENT SCRIPT: THE STUDENT'S TURN: STUDY THE POSITION, SHOW THE PROMPT *
+ **********************************************************************************/
 
 function studyIfNeeded(state) {
     if (studiedPly === state.ply) {
@@ -369,7 +393,7 @@ function studyIfNeeded(state) {
     worker.postMessage({type: 'study', fen: state.fen, depthCap: depthCap, chapter: tutor.chapter, ply: state.ply});
 }
 
-/** The STOP prompt before the student's move (A201). */
+/** The STOP prompt before the student's move. */
 function showPrompt(state) {
     const tutorJustMoved = lastTutorMove !== null && lastTutorMove.ply === state.ply;
     const facts = {
@@ -384,7 +408,7 @@ function showPrompt(state) {
     const mood = prompt.letter === 'T' ? 'threat' : 'neutral';
     let message = text(prompt.key, prompt.values);
     const drawings = prompt.arrows.slice();
-    // Every prompt is drawn on the board (A213), without giving the answer away.
+    // Every prompt is drawn on the board, without giving the answer away.
     if (prompt.letter === 'S') {
         drawings.push({type: 'ring', square: facts.looseSquares[0], kind: 'threat'});
     } else if (prompt.letter === 'T' && drawings.length === 0) {
@@ -406,7 +430,9 @@ function showPrompt(state) {
 // before this one, so they are found on window.
 const pickTutorPrompt = window.pickPrompt;
 
-// ===== "See it from my side" (A201) =====
+/************************************************
+ * TUTOR OPPONENT SCRIPT: "SEE IT FROM MY SIDE" *
+ ************************************************/
 
 sideButton.addEventListener('click', () => {
     if (gameOver) {
@@ -422,7 +448,9 @@ sideButton.addEventListener('click', () => {
     }
 });
 
-// ===== The end: on to the review (A188) =====
+/****************************************************
+ * TUTOR OPPONENT SCRIPT: THE END: ON TO THE REVIEW *
+ ****************************************************/
 
 function showEnd(state) {
     gameOver = true;
@@ -435,7 +463,7 @@ function showEnd(state) {
     showPanel(mood, '', text('tutor.game_over'), [{label: text('tutor.to_review'), onClick: () => openReview(state)}]);
 }
 
-/** "Look at it with me" (A211): starts the review and opens the tutor's review screen. */
+/** "Look at it with me": starts the review and opens the tutor's review screen. */
 function openReview(state) {
     const form = document.createElement('form');
     form.method = 'post';
@@ -451,7 +479,9 @@ function openReview(state) {
     form.submit();
 }
 
-// ===== Start =====
+/********************************
+ * TUTOR OPPONENT SCRIPT: START *
+ ********************************/
 
 page.addEventListener('game-state', (event) => takeTurnIfNeeded(event.detail));
 takeTurnIfNeeded(JSON.parse(page.dataset.state));

@@ -1,5 +1,9 @@
 <?php
 
+/*****************
+ * THE GAMES API *
+ *****************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Api\V1;
@@ -14,20 +18,27 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * The games API (API-02): polling for game state, and moves.
+ * The games API: polling for game state, and moves.
  *
  *   GET  /api/v1/games                 my running games, with an ETag (304 when unchanged)
  *   GET  /api/v1/games/{id}?since=N    one game, with the moves after ply N
  *   POST /api/v1/games/{id}/move       fields ply and move; answers the new state
  *
  * The same JSON shape as the board's polling (GameStateJson). Logged-in
- * members, by session or API token (ID-10). Errors use ApiError.
+ * members, by session or API token. Errors use ApiError.
+ *
+ * Used by GamesController.
  */
 final class GamesController
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services // every service of the site, built on first use
+    ) {
     }
+
+    /**************************
+     * GAMES CONTROLLER: LIST *
+     **************************/
 
     /**
      * My running games. The ETag changes whenever a game gets a move or
@@ -57,8 +68,14 @@ final class GamesController
         return Response::json(['games' => $items])->withHeader('ETag', $etag)->withHeader('Cache-Control', 'private, no-cache');
     }
 
+    /**************************
+     * GAMES CONTROLLER: SHOW *
+     **************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers GET /api/v1/games/{id}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function show(Request $request, array $parts): Response
     {
@@ -72,8 +89,14 @@ final class GamesController
         return Response::json($answer)->withHeader('Cache-Control', 'no-store');
     }
 
+    /**************************
+     * GAMES CONTROLLER: MOVE *
+     **************************/
+
     /**
-     * @param array<string, string> $parts
+     * Answers POST /api/v1/games/{id}/move.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function move(Request $request, array $parts): Response
     {
@@ -90,7 +113,9 @@ final class GamesController
         return $this->stateResponse($game, max(0, $expectedPly));
     }
 
-    // --- Helpers ---
+    /*****************************
+     * GAMES CONTROLLER: HELPERS *
+     *****************************/
 
     private function stateResponse(Game $game, int $since): Response
     {
@@ -101,7 +126,7 @@ final class GamesController
     }
 
     /**
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     private function visibleGame(array $parts): ?Game
     {

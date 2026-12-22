@@ -1,5 +1,9 @@
 <?php
 
+/**************************
+ * THE BUNDLED PUZZLE SET *
+ **************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Tests\Lichess;
@@ -10,7 +14,7 @@ use PhpChess\Domain\Puzzles\PuzzleSet;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The bundled puzzle set (Lichess-1, L-01, A76, A80).
+ * The bundled puzzle set.
  *
  * Reads the real puzzle-set.csv and replays every puzzle with our own
  * rules: a broken position or an illegal move in the file would show a
