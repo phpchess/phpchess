@@ -657,18 +657,19 @@ the move first, at most LINE_PLIES moves. Each move is checked here;
 a line stops at its first illegal move.
 clean() keeps only what is legal and known; anything else is dropped,
 so a broken or forged browser can only lose its own comments.
+For the PHPStan strict code check, PlyFacts names the shape of one ply's facts:
 
-**ANALYSIS FACTS: CHECK ONE PLY'S FACTS** (line 66) · `clean()`
+**ANALYSIS FACTS: CHECK ONE PLY'S FACTS** (line 67) · `clean()`
 One ply's facts, checked, or null when they don't belong to this ply.
 
-**ANALYSIS FACTS: EVERY KNOWN TAG** (line 126) · `allTags()`
+**ANALYSIS FACTS: EVERY KNOWN TAG** (line 127) · `allTags()`
 Every tag the worker may send.
 
-**ANALYSIS FACTS: WHAT THE MOVE COST** (line 149) · `loss()`
+**ANALYSIS FACTS: WHAT THE MOVE COST** (line 150) · `loss()`
 How much worse the played move was than the best, in centipawns (0 or more).
 A mate counts as MAX_CENTIPAWNS, a little less for every move it takes.
 
-**ANALYSIS FACTS: HELPERS** (line 164) · `value()`, `legalUci()`, `legalLine()`, `depth()`, `centipawns()`, `mate()`
+**ANALYSIS FACTS: HELPERS** (line 165) · `value()`, `legalUci()`, `legalLine()`, `depth()`, `centipawns()`, `mate()`
 
 ## src/Domain/Review/AnalysisWriter.php
 
@@ -688,27 +689,28 @@ attackers than defenders.
 4. The balance in words, when it changes ("White is now clearly better").
 Facts, never grades. Arrows: green = what was found, red = the
 reply that wins material, yellow = the better move.
+For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
 
-**ANALYSIS WRITER: THE ANALYSED TREE** (line 60) · `tree()`
+**ANALYSIS WRITER: THE ANALYSED TREE** (line 61) · `tree()`
 The whole game as an analysed study tree.
 
-**ANALYSIS WRITER: ONE MOVE'S NOTE** (line 88) · `note()`
+**ANALYSIS WRITER: ONE MOVE'S NOTE** (line 89) · `note()`
 One move's note.
 
-**ANALYSIS WRITER: THE SCORE AFTER A MOVE** (line 147) · `scoreAfter()`
+**ANALYSIS WRITER: THE SCORE AFTER A MOVE** (line 148) · `scoreAfter()`
 The score after the move from White's side: ['cp' => centipawns, 'mate' => moves or null]
 (positive: good for White). For the evaluation bar.
 
-**ANALYSIS WRITER: THE BALANCE IN WORDS** (line 165) · `balanceOf()`
+**ANALYSIS WRITER: THE BALANCE IN WORDS** (line 166) · `balanceOf()`
 The balance in words: level, white_better ... black_winning, white_mates, black_mates.
 
-**ANALYSIS WRITER: 1. WHAT A WEAKER MOVE COST** (line 188) · `costTexts()`
+**ANALYSIS WRITER: 1. WHAT A WEAKER MOVE COST** (line 189) · `costTexts()`
 
-**ANALYSIS WRITER: 2. PLAIN FACTS** (line 230) · `factTexts()`
+**ANALYSIS WRITER: 2. PLAIN FACTS** (line 231) · `factTexts()`
 
-**ANALYSIS WRITER: 3. PRESSURE** (line 263) · `pressureTexts()`
+**ANALYSIS WRITER: 3. PRESSURE** (line 264) · `pressureTexts()`
 
-**ANALYSIS WRITER: HELPERS** (line 308) · `confirmedPattern()`, `sanOf()`, `pieceOn()`, `text()`
+**ANALYSIS WRITER: HELPERS** (line 309) · `confirmedPattern()`, `sanOf()`, `pieceOn()`, `text()`
 
 ## src/Domain/Review/Commentary.php
 
@@ -719,22 +721,23 @@ Review: only the moments ReviewMoments picked, each in the positive
 pattern: what was found first, then what else was possible.
 Facts, never grades. Every text comes from the language file
 (review.* keys), and none of them uses a grading word.
+For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
 
-**COMMENTARY: THE REVIEW TREE** (line 37) · `reviewTree()`
+**COMMENTARY: THE REVIEW TREE** (line 38) · `reviewTree()`
 The review as a study tree: the game with only the chosen moments.
 
-**COMMENTARY: ONE MOMENT'S TEXT** (line 70) · `momentText()`
+**COMMENTARY: ONE MOMENT'S TEXT** (line 71) · `momentText()`
 One moment's comment: the STOP letter, then the text.
 
-**COMMENTARY: ONE MOMENT'S ARROWS** (line 102) · `momentDrawings()`
+**COMMENTARY: ONE MOMENT'S ARROWS** (line 103) · `momentDrawings()`
 Green for what was found, yellow for what else was possible, red for a threat.
 
-**COMMENTARY: THE LAST WORD AFTER A MATE** (line 130) · `closingKeyFor()`
+**COMMENTARY: THE LAST WORD AFTER A MATE** (line 131) · `closingKeyFor()`
 The language key of the warm last word after a mate, or ''
 when the game did not end in mate. Five texts for a win, five for a
 loss; the game's id picks one, so the same game always gets the same.
 
-**COMMENTARY: HELPERS** (line 154) · `swingText()`, `patternName()`
+**COMMENTARY: HELPERS** (line 155) · `swingText()`, `patternName()`
 
 ## src/Domain/Review/Detectors.php
 
@@ -933,27 +936,28 @@ turn), then one moment per phase (opening, development, middle game,
 endgame) where a found one beats a missed one. At most MAX_MOMENTS, never the
 same kind or the same move twice, in game order; the mate that ends the game
 is always added.
+For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
 
-**REVIEW MOMENTS: PICK THE MOMENTS** (line 69) · `pick()`
+**REVIEW MOMENTS: PICK THE MOMENTS** (line 70) · `pick()`
 The moments, in game order.
 
-**REVIEW MOMENTS: LEAVING THE BOOK** (line 134) · `bookExitPly()`
+**REVIEW MOMENTS: LEAVING THE BOOK** (line 135) · `bookExitPly()`
 The first ply that is not in the opening book (0 from a set position or without a book).
 
-**REVIEW MOMENTS: THE PHASE OF A PLY** (line 166) · `phaseOf()`
+**REVIEW MOMENTS: THE PHASE OF A PLY** (line 167) · `phaseOf()`
 The phase of a ply: opening, development, middle game or endgame.
 
-**REVIEW MOMENTS: THE CANDIDATES** (line 186) · `candidates()`, `collect()`, `firstPattern()`, `threatBefore()`
+**REVIEW MOMENTS: THE CANDIDATES** (line 187) · `candidates()`, `collect()`, `firstPattern()`, `threatBefore()`
 
-**REVIEW MOMENTS: STEP 2: EPISODES** (line 360) · `withoutRepeats()`
+**REVIEW MOMENTS: STEP 2: EPISODES** (line 361) · `withoutRepeats()`
 Drops a candidate when the same kind came on the player's previous move.
 
-**REVIEW MOMENTS: STEP 3: CHOICE** (line 386) · `strongest()`, `keyOf()`, `isGoodFor()`
+**REVIEW MOMENTS: STEP 3: CHOICE** (line 387) · `strongest()`, `keyOf()`, `isGoodFor()`
 
-**REVIEW MOMENTS: MINOR PIECES OUT** (line 422) · `minorPiecesOut()`
+**REVIEW MOMENTS: MINOR PIECES OUT** (line 423) · `minorPiecesOut()`
 How many of the side's four knights and bishops have left their starting squares.
 
-**REVIEW MOMENTS: HAS CASTLED** (line 440) · `hasCastled()`, `distanceToCentre()`
+**REVIEW MOMENTS: HAS CASTLED** (line 441) · `hasCastled()`, `distanceToCentre()`
 
 ## src/Domain/Review/Tutor.php
 
@@ -2242,28 +2246,29 @@ POST /games/{id}/review/facts   the next plies' facts (JSON in "facts"); the ans
 {pliesDone, notes, boardUrl} (boardUrl once finished)
 The server only checks facts, picks the moments and writes the boards;
 all engine work runs in the player's browser.
+For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
 
-**REVIEW PAGES: START OR OPEN** (line 51) · `start()`
+**REVIEW PAGES: START OR OPEN** (line 52) · `start()`
 POST /games/{id}/review/start: opens the stored board, or starts a new
 analysis within the daily limit.
 
-**REVIEW PAGES: THE PROGRESS PAGE** (line 114) · `show()`
+**REVIEW PAGES: THE PROGRESS PAGE** (line 115) · `show()`
 GET /games/{id}/review: the progress page; the browser runs the engine
 and sends its facts.
 
-**REVIEW PAGES: THE REVIEW SCREEN** (line 151) · `screen()`
+**REVIEW PAGES: THE REVIEW SCREEN** (line 152) · `screen()`
 The review on the shared replay: every position of the game, the
 review's comments (as written once into the review board), the moments
 as stops with the tutor's mood, the lines a comment can play out
 , and the score after each move for the bar.
 
-**REVIEW PAGES: TAKE THE NEXT FACTS** (line 246) · `facts()`
+**REVIEW PAGES: TAKE THE NEXT FACTS** (line 247) · `facts()`
 POST /games/{id}/review/facts: checks and stores the next plies' facts;
 answers {pliesDone, notes, boardUrl}.
 
-**REVIEW PAGES: WRITING THE BOARDS** (line 320) · `finish()`, `writeReview()`
+**REVIEW PAGES: WRITING THE BOARDS** (line 321) · `finish()`, `writeReview()`
 
-**REVIEW PAGES: HELPERS** (line 378) · `analysisWriter()`, `lineOf()`, `titleAndTags()`, `modeFrom()`
+**REVIEW PAGES: HELPERS** (line 379) · `analysisWriter()`, `lineOf()`, `titleAndTags()`, `modeFrom()`
 
 ## src/Http/Web/Tournament/TournamentManageController.php
 
