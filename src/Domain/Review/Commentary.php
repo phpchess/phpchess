@@ -1,5 +1,9 @@
 <?php
 
+/********************
+ * WRITE THE REVIEW *
+ ********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -10,32 +14,36 @@ use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Study\MoveTree;
 
 /**
- * Writes the review into a study tree (Tutor-3, A128, A137); the analysis is
- * written by AnalysisWriter (Tutor-4).
+ * Called by ReviewController. Writes the review into a study tree; the
+ * analysis is written by AnalysisWriter.
  *
  * Review: only the moments ReviewMoments picked, each in the positive
- * pattern of A128: what was found first, then what else was possible.
+ * pattern: what was found first, then what else was possible.
  * Facts, never grades. Every text comes from the language file
  * (review.* keys), and none of them uses a grading word.
  *
+ * For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
  * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class Commentary
 {
-    /** The STOP letter for each kind of moment (A128). */
+    /** The STOP letter for each kind of moment. */
     private const array STOP_LETTERS = ['found' => 'O', 'missed' => 'O', 'answered' => 'T', 'threat' => 'T', 'safety' => 'S', 'plan' => 'P', 'swing' => 'S', 'turned' => 'P'];
 
-    public function __construct(private readonly Translator $translator)
-    {
+    public function __construct(
+        private readonly Translator $translator, // the texts of the comments, in the reader's language
+    ) {
     }
 
-    // ===== Review =====
+    /*******************************
+     * COMMENTARY: THE REVIEW TREE *
+     *******************************/
 
     /**
      * The review as a study tree: the game with only the chosen moments.
      *
-     * @param list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $moments
-     * @param list<PlyFacts> $facts  the analysis, for the turning points' lines (A157)
+     * @param list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $moments (PHPStan strict code check)
+     * @param list<PlyFacts> $facts  the analysis, for the turning points' lines (PHPStan strict code check)
      */
     public function reviewTree(GameLine $line, array $moments, array $facts = [], string $closingKey = ''): MoveTree
     {
@@ -49,7 +57,7 @@ final class Commentary
             $tree->setComment($nodes[$ply], $this->momentText($line, $moment, $facts[$ply] ?? null));
             $tree->setDrawings($nodes[$ply], $this->momentDrawings($moment));
         }
-        // A game that ended in mate gets a warm last word (A146, A180); it is
+        // A game that ended in mate gets a warm last word; it is
         // written into the board once, so it never changes afterwards.
         $lastNode = $nodes[$line->plyCount() - 1] ?? null;
         if ($closingKey !== '' && $lastNode !== null) {
@@ -60,11 +68,15 @@ final class Commentary
         return $tree;
     }
 
+    /*********************************
+     * COMMENTARY: ONE MOMENT'S TEXT *
+     *********************************/
+
     /**
      * One moment's comment: the STOP letter, then the text.
      *
-     * @param array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int} $moment
-     * @param PlyFacts|null $fact  the analysis of that move, for a turning point
+     * @param array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int} $moment (PHPStan strict code check)
+     * @param PlyFacts|null $fact  the analysis of that move, for a turning point (PHPStan strict code check)
      */
     public function momentText(GameLine $line, array $moment, ?array $fact = null): string
     {
@@ -88,11 +100,15 @@ final class Commentary
         return $this->translator->text('review.stop.' . $letter) . ': ' . $this->translator->text($key, $values);
     }
 
+    /***********************************
+     * COMMENTARY: ONE MOMENT'S ARROWS *
+     ***********************************/
+
     /**
-     * Green for what was found, yellow for what else was possible, red for a threat (A129).
+     * Green for what was found, yellow for what else was possible, red for a threat.
      *
-     * @param array{verdict: string, move: string, squares: list<int>} $moment
-     * @return list<string>
+     * @param array{verdict: string, move: string, squares: list<int>} $moment (PHPStan strict code check)
+     * @return list<string> (PHPStan strict code check)
      */
     public function momentDrawings(array $moment): array
     {
@@ -112,8 +128,12 @@ final class Commentary
         return $drawings;
     }
 
+    /******************************************
+     * COMMENTARY: THE LAST WORD AFTER A MATE *
+     ******************************************/
+
     /**
-     * The language key of the warm last word after a mate (A146, A180), or ''
+     * The language key of the warm last word after a mate, or ''
      * when the game did not end in mate. Five texts for a win, five for a
      * loss; the game's id picks one, so the same game always gets the same.
      */
@@ -132,13 +152,15 @@ final class Commentary
         return 'review.mate_' . ($playerWon ? 'win' : 'loss') . '.' . ($gameId % 5 + 1);
     }
 
-    // ===== Helpers =====
+    /***********************
+     * COMMENTARY: HELPERS *
+     ***********************/
 
     /**
-     * A turning point against the player (A157): what the move cost, read from the
+     * A turning point against the player: what the move cost, read from the
      * engine's line, then what else was possible.
      *
-     * @param PlyFacts $fact
+     * @param PlyFacts $fact (PHPStan strict code check)
      */
     private function swingText(GameLine $line, int $ply, array $fact): string
     {

@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * WRITE THE GAME ANALYSIS *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -10,28 +14,30 @@ use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Study\MoveTree;
 
 /**
- * Writes the game analysis: a comment on most moves (Tutor-4, A150-A156).
+ * Called by ReviewController when an analysis is finished, and by the study
+ * board for a move's note. Writes the game analysis: a comment on most moves.
  *
  * For each move, in this order:
- *   1. A move that cost 1 pawn or more (A152): its symbol, what it cost and
+ *   1. A move that cost 1 pawn or more: its symbol, what it cost and
  *      why, read from the engine's line ("After Bg4, hxg4 wins the bishop (−3)"),
  *      then the better move and what it would have done. No praise here.
  *   2. Otherwise: a pattern found (fork, pin ...), then up to two plain
  *      facts about the move (develops, castles, attacks, a piece without a
- *      defender and what it does there, a line opened ...), A155.
- *   3. Pressure (A156): pressure on the king building up, an open file
+ *      defender and what it does there, a line opened ...).
+ *   3. Pressure: pressure on the king building up, an open file
  *      towards the king; from the 1400 band also pieces with more
  *      attackers than defenders.
  *   4. The balance in words, when it changes ("White is now clearly better").
  *
- * Facts, never grades. Arrows (A129): green = what was found, red = the
+ * Facts, never grades. Arrows: green = what was found, red = the
  * reply that wins material, yellow = the better move.
  *
+ * For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
  * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class AnalysisWriter
 {
-    /** A move this much weaker than the best (centipawns) is explained (A152). */
+    /** A move this much weaker than the best (centipawns) is explained. */
     public const int EXPLAIN_FROM = 100;
 
     /** Centipawns weaker than the best move for each symbol ($4 ??, $2 ?, $6 ?!), strongest first. */
@@ -46,14 +52,20 @@ final class AnalysisWriter
     /** The balance in words: White's advantage from these centipawns on. */
     private const array BALANCE_LIMITS = ['winning' => 400, 'clearly_better' => 150, 'better' => 50];
 
-    public function __construct(private readonly Translator $translator, private readonly bool $fullPressure = true)
-    {
+    public function __construct(
+        private readonly Translator $translator,    // the texts of the comments, in the reader's language
+        private readonly bool $fullPressure = true, // true from the 1400 band on: also name pieces under pressure
+    ) {
     }
+
+    /**************************************
+     * ANALYSIS WRITER: THE ANALYSED TREE *
+     **************************************/
 
     /**
      * The whole game as an analysed study tree.
      *
-     * @param list<PlyFacts> $facts
+     * @param list<PlyFacts> $facts (PHPStan strict code check)
      */
     public function tree(GameLine $line, array $facts): MoveTree
     {
@@ -74,12 +86,16 @@ final class AnalysisWriter
         return $tree;
     }
 
+    /************************************
+     * ANALYSIS WRITER: ONE MOVE'S NOTE *
+     ************************************/
+
     /**
      * One move's note.
      *
-     * @param PlyFacts $fact
-     * @param string $balanceBefore  the balance in words after the previous move
-     * @return array{symbols: list<int>, comment: string, drawings: list<string>, balance: string}
+     * @param PlyFacts $fact (PHPStan strict code check)
+     * @param string $balanceBefore  the balance in words after the previous move (PHPStan strict code check)
+     * @return array{symbols: list<int>, comment: string, drawings: list<string>, balance: string} (PHPStan strict code check)
      */
     public function note(GameLine $line, int $ply, array $fact, string $balanceBefore = 'level'): array
     {
@@ -101,10 +117,10 @@ final class AnalysisWriter
         }
 
         if ($loss >= self::EXPLAIN_FROM) {
-            // 1. What it cost, and the better move (A151, A152).
+            // 1. What it cost, and the better move.
             $texts = array_merge($texts, $this->costTexts($before, $san, $fact, $note['drawings']));
         } else {
-            // 2. A pattern found, then plain facts (A155).
+            // 2. A pattern found, then plain facts.
             $found = $this->confirmedPattern($before, $played, $fact['tags'], 'played:');
             if ($found !== null) {
                 $texts[] = $this->translator->text('review.analysis.found', ['pattern' => $this->text('review.pattern.' . $found)]);
@@ -117,11 +133,11 @@ final class AnalysisWriter
             $texts = array_merge($texts, $this->factTexts($before, $played, $previous, $note['drawings']));
         }
 
-        // 3. Pressure (A156).
+        // 3. Pressure.
         $texts = array_merge($texts, $this->pressureTexts($line, $ply));
 
         // 4. The balance is no longer said in words: the evaluation bar beside
-        // the board shows it, with the move's swing (Tutor-7, A183). It is still
+        // the board shows it, with the move's swing. It is still
         // kept, so a later comment can compare.
         $note['balance'] = self::balanceOf(self::scoreAfter($fact, $before->sideToMove));
         $note['comment'] = implode(' ', $texts);
@@ -129,12 +145,16 @@ final class AnalysisWriter
         return $note;
     }
 
+    /*******************************************
+     * ANALYSIS WRITER: THE SCORE AFTER A MOVE *
+     *******************************************/
+
     /**
      * The score after the move from White's side: ['cp' => centipawns, 'mate' => moves or null]
-     * (positive: good for White). For the evaluation bar (A154).
+     * (positive: good for White). For the evaluation bar.
      *
-     * @param array{playedCp: int, playedMate: int|null} $fact
-     * @return array{cp: int, mate: int|null}
+     * @param array{playedCp: int, playedMate: int|null} $fact (PHPStan strict code check)
+     * @return array{cp: int, mate: int|null} (PHPStan strict code check)
      */
     public static function scoreAfter(array $fact, string $mover): array
     {
@@ -143,10 +163,14 @@ final class AnalysisWriter
         return ['cp' => $sign * $fact['playedCp'], 'mate' => $fact['playedMate'] === null ? null : $sign * $fact['playedMate']];
     }
 
+    /*****************************************
+     * ANALYSIS WRITER: THE BALANCE IN WORDS *
+     *****************************************/
+
     /**
      * The balance in words: level, white_better ... black_winning, white_mates, black_mates.
      *
-     * @param array{cp: int, mate: int|null} $score
+     * @param array{cp: int, mate: int|null} $score (PHPStan strict code check)
      */
     public static function balanceOf(array $score): string
     {
@@ -162,12 +186,14 @@ final class AnalysisWriter
         return 'level';
     }
 
-    // ===== 1. What a weaker move cost =====
+    /***********************************************
+     * ANALYSIS WRITER: 1. WHAT A WEAKER MOVE COST *
+     ***********************************************/
 
     /**
-     * @param PlyFacts $fact
-     * @param list<string> $drawings  red and yellow arrows are added here
-     * @return list<string>
+     * @param PlyFacts $fact (PHPStan strict code check)
+     * @param list<string> $drawings  red and yellow arrows are added here (PHPStan strict code check)
+     * @return list<string> (PHPStan strict code check)
      */
     private function costTexts(Position $before, string $san, array $fact, array &$drawings): array
     {
@@ -202,11 +228,13 @@ final class AnalysisWriter
         return $texts;
     }
 
-    // ===== 2. Plain facts =====
+    /***********************************
+     * ANALYSIS WRITER: 2. PLAIN FACTS *
+     ***********************************/
 
     /**
-     * @param list<string> $drawings  green marks are added here
-     * @return list<string>
+     * @param list<string> $drawings  green marks are added here (PHPStan strict code check)
+     * @return list<string> (PHPStan strict code check)
      */
     private function factTexts(Position $before, Move $played, string $previousUci, array &$drawings): array
     {
@@ -233,9 +261,11 @@ final class AnalysisWriter
         return $texts;
     }
 
-    // ===== 3. Pressure =====
+    /********************************
+     * ANALYSIS WRITER: 3. PRESSURE *
+     ********************************/
 
-    /** @return list<string> */
+    /** @return list<string> (PHPStan strict code check) */
     private function pressureTexts(GameLine $line, int $ply): array
     {
         $after = $line->after($ply);
@@ -276,12 +306,14 @@ final class AnalysisWriter
         return $texts;
     }
 
-    // ===== Helpers =====
+    /****************************
+     * ANALYSIS WRITER: HELPERS *
+     ****************************/
 
     /**
      * The first pattern a tag claims for the move that Detectors confirms.
      *
-     * @param list<string> $tags
+     * @param list<string> $tags (PHPStan strict code check)
      */
     private function confirmedPattern(Position $before, Move $move, array $tags, string $prefix): ?string
     {

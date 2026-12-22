@@ -633,6 +633,381 @@ How many vacation days the player still has this calendar year.
 
 Tables: vacation_days
 
+## src/Domain/Review/AnalysisFacts.php
+
+**CHECK THE BROWSER'S ANALYSIS FACTS** (line 3)
+Called by ReviewController for every batch the browser sends. Checks the
+facts the browser's analysis worker sends for one ply before they are
+stored: nothing from the browser is trusted.
+One ply's facts, as the worker sends them (the position is the one
+before the move; scores are from the moving side's point of view):
+ply        the ply number, 0 = the game's first move;
+book       true when the move was an opening book move (then nothing else is needed);
+best       the engine's best move ("g1f3"), or "";
+bestCp     its score in centipawns;
+bestMate   mate in N moves for the mover (negative: against), or null;
+playedCp, playedMate   the same for the move that was played;
+good       up to 3 other good moves, within GOOD_MARGIN of the best;
+tags       what the worker's detectors saw, from TAGS:
+"played:fork" (the played move forks), "best:pin" (the best move pins),
+"threat:mate" / "threat:hanging" (the opponent threatens this before the move);
+depth      the search depth used (4 to 6, the second pass up to 8);
+bestLine, playedLine   the engine's expected line after the best and the played move,
+the move first, at most LINE_PLIES moves. Each move is checked here;
+a line stops at its first illegal move.
+clean() keeps only what is legal and known; anything else is dropped,
+so a broken or forged browser can only lose its own comments.
+
+**ANALYSIS FACTS: CHECK ONE PLY'S FACTS** (line 66) · `clean()`
+One ply's facts, checked, or null when they don't belong to this ply.
+
+**ANALYSIS FACTS: EVERY KNOWN TAG** (line 126) · `allTags()`
+Every tag the worker may send.
+
+**ANALYSIS FACTS: WHAT THE MOVE COST** (line 149) · `loss()`
+How much worse the played move was than the best, in centipawns (0 or more).
+A mate counts as MAX_CENTIPAWNS, a little less for every move it takes.
+
+**ANALYSIS FACTS: HELPERS** (line 164) · `value()`, `legalUci()`, `legalLine()`, `depth()`, `centipawns()`, `mate()`
+
+## src/Domain/Review/AnalysisWriter.php
+
+**WRITE THE GAME ANALYSIS** (line 3)
+Called by ReviewController when an analysis is finished, and by the study
+board for a move's note. Writes the game analysis: a comment on most moves.
+For each move, in this order:
+1. A move that cost 1 pawn or more: its symbol, what it cost and
+why, read from the engine's line ("After Bg4, hxg4 wins the bishop (−3)"),
+then the better move and what it would have done. No praise here.
+2. Otherwise: a pattern found (fork, pin ...), then up to two plain
+facts about the move (develops, castles, attacks, a piece without a
+defender and what it does there, a line opened ...).
+3. Pressure: pressure on the king building up, an open file
+towards the king; from the 1400 band also pieces with more
+attackers than defenders.
+4. The balance in words, when it changes ("White is now clearly better").
+Facts, never grades. Arrows: green = what was found, red = the
+reply that wins material, yellow = the better move.
+
+**ANALYSIS WRITER: THE ANALYSED TREE** (line 60) · `tree()`
+The whole game as an analysed study tree.
+
+**ANALYSIS WRITER: ONE MOVE'S NOTE** (line 88) · `note()`
+One move's note.
+
+**ANALYSIS WRITER: THE SCORE AFTER A MOVE** (line 147) · `scoreAfter()`
+The score after the move from White's side: ['cp' => centipawns, 'mate' => moves or null]
+(positive: good for White). For the evaluation bar.
+
+**ANALYSIS WRITER: THE BALANCE IN WORDS** (line 165) · `balanceOf()`
+The balance in words: level, white_better ... black_winning, white_mates, black_mates.
+
+**ANALYSIS WRITER: 1. WHAT A WEAKER MOVE COST** (line 188) · `costTexts()`
+
+**ANALYSIS WRITER: 2. PLAIN FACTS** (line 230) · `factTexts()`
+
+**ANALYSIS WRITER: 3. PRESSURE** (line 263) · `pressureTexts()`
+
+**ANALYSIS WRITER: HELPERS** (line 308) · `confirmedPattern()`, `sanOf()`, `pieceOn()`, `text()`
+
+## src/Domain/Review/Commentary.php
+
+**WRITE THE REVIEW** (line 3)
+Called by ReviewController. Writes the review into a study tree; the
+analysis is written by AnalysisWriter.
+Review: only the moments ReviewMoments picked, each in the positive
+pattern: what was found first, then what else was possible.
+Facts, never grades. Every text comes from the language file
+(review.* keys), and none of them uses a grading word.
+
+**COMMENTARY: THE REVIEW TREE** (line 37) · `reviewTree()`
+The review as a study tree: the game with only the chosen moments.
+
+**COMMENTARY: ONE MOMENT'S TEXT** (line 70) · `momentText()`
+One moment's comment: the STOP letter, then the text.
+
+**COMMENTARY: ONE MOMENT'S ARROWS** (line 102) · `momentDrawings()`
+Green for what was found, yellow for what else was possible, red for a threat.
+
+**COMMENTARY: THE LAST WORD AFTER A MATE** (line 130) · `closingKeyFor()`
+The language key of the warm last word after a mate, or ''
+when the game did not end in mate. Five texts for a win, five for a
+loss; the game's id picks one, so the same game always gets the same.
+
+**COMMENTARY: HELPERS** (line 154) · `swingText()`, `patternName()`
+
+## src/Domain/Review/Detectors.php
+
+**THE PATTERN DETECTORS** (line 3)
+Called by ReviewMoments, AnalysisWriter, MoveFacts and LineReading. The
+game review's pattern detectors.
+Only proven, deterministic patterns, each with one clear rule:
+hanging piece: attacked, and either not defended or attacked by a cheaper piece;
+fork:          one piece attacks two or more targets, each the king, undefended,
+or worth more than the attacker; the forking piece is not itself hanging;
+pin:           a bishop, rook or queen attacks a piece that stands in front of
+the king (absolute) or of a more valuable piece (relative);
+skewer:        the same line, but the front piece is the king or the more valuable one;
+mate:          the move gives checkmate;
+mate threat:   if the same side could move again, it would have mate in one;
+material:      the piece values added up (PieceValues).
+The browser's worker (public/assets/js/review/detectors.js) uses the same
+rules to find candidates fast; this class checks every claim before a
+comment is written. Both are tested on the same positions
+(tests/Review/fixtures/patterns.json).
+
+**DETECTORS: MATERIAL OF ONE SIDE** (line 46) · `material()`
+The material of one side, in pawns.
+
+**DETECTORS: IS IT THE ENDGAME** (line 63) · `isEndgame()`
+True when neither side has a queen, or both have 13 or less (the endgame).
+
+**DETECTORS: ATTACKERS OF A SQUARE** (line 75) · `attackersOf()`
+The squares of the given colour's pieces that attack the square (pins are
+ignored: a pinned piece still "attacks", as players count it).
+
+**DETECTORS: IS A PIECE HANGING** (line 121) · `isHanging()`
+True when the piece on the square is hanging: the other side attacks it,
+and it is either not defended or attacked by a cheaper piece. Kings never hang.
+
+**DETECTORS: EVERY HANGING PIECE** (line 152) · `hangingPieces()`
+The squares of the given colour's hanging pieces.
+
+**DETECTORS: FORK TARGETS** (line 173) · `forkTargets()`
+The targets of a fork by the piece that just moved to $square, or [] when it is no fork.
+
+**DETECTORS: PINS AND SKEWERS** (line 206) · `linePatterns()`
+Pins and skewers by the sliding piece on $square, as
+['kind' => 'pin'|'skewer', 'front' => square, 'back' => square].
+
+**DETECTORS: DOES THE MOVE MATE** (line 253) · `givesMate()`
+True when the move gives checkmate.
+
+**DETECTORS: A MATE THREAT** (line 265) · `mateThreat()`
+The move that would mate if $colour could move again in this position,
+or null. A side in check has no "second move", so then null too.
+
+**DETECTORS: EVERY PATTERN OF A MOVE** (line 289) · `patternsOf()`
+Every pattern the move shows, as a list of ['kind' => ..., 'squares' => [...]].
+Kinds: mate, fork, pin, skewer, check, capture, wins_hanging (it takes a hanging piece).
+
+**DETECTORS: HELPERS** (line 327) · `squaresAttackedBy()`, `firstPieceOnLine()`, `weight()`, `squareAt()`
+
+## src/Domain/Review/GameLine.php
+
+**A FINISHED GAME MOVE BY MOVE** (line 3)
+Built by ReviewController; read by the analysis and the review. A
+finished game replayed move by move: the position before every ply, the
+moves and their SAN.
+Ply 0 is White's first move (or Black's, from a set position).
+Every move is checked again with our rules; an illegal move stops the
+line there (it can't happen for a stored game, but never trust it).
+
+**GAME LINE: NUMBER OF PLIES** (line 60) · `plyCount()`
+How many plies the line has (an illegal move ends it early).
+
+**GAME LINE: THE POSITION AFTER A PLY** (line 72) · `after()`
+The position after the ply.
+
+**GAME LINE: WHO PLAYS A PLY** (line 82) · `moverOf()`
+The side that plays the ply, 'w' or 'b'.
+
+**GAME LINE: A MOVE IN SAN** (line 92) · `sanIn()`
+The move's SAN in a position of this line (for "Nf3 was also possible").
+
+**GAME LINE: THE GAME AS A STUDY TREE** (line 105) · `toTree()`
+The game as a study tree, main line only; returns [tree, node number per ply].
+
+## src/Domain/Review/GameReviews.php
+
+**THE RULES OF ANALYSIS AND REVIEW** (line 3)
+Asked by ReviewController and the Lichess import. The rules of game
+analysis and review.
+- Only a player of the game may ask, and only after the game finished
+(nothing comments during play). Each player gets their own.
+- Each is made once: asking again opens the stored board.
+- An admin setting limits new analyses per member per day;
+opening a stored one never counts.
+
+**GAME REVIEWS: THE DAILY LIMIT** (line 49) · `dailyLimitIn()`
+New analyses a member may start per day, from the admin setting; 0 means
+no limit.
+
+**GAME REVIEWS: MAY THIS MEMBER ANALYSE** (line 62) · `checkMayAnalyse()`
+Refuses unless the member played the game and it is finished.
+
+**GAME REVIEWS: THE DEPTH OF AN ANALYSIS** (line 81) · `depthOf()`
+The depth the analysis runs at: the one stored with its first engine facts
+(the device's probe picked it), or 0 when none is stored yet (the page probes).
+
+**GAME REVIEWS: THE SECOND PASS'S DEPTH** (line 102) · `refineDepth()`
+The second pass's depth: a little deeper than the first, never beyond
+MAX_REFINE_DEPTH.
+
+**GAME REVIEWS: PLIES FOR THE SECOND PASS** (line 115) · `pliesToRefine()`
+The plies the second pass checks again: a swing of REFINE_SWING or more, or a mate,
+the biggest first, at most MAX_REFINE.
+
+**GAME REVIEWS: FACTS WITHOUT ENGINE LINES** (line 143) · `isFromBeforeLines()`
+True for stored facts from an older version without engine lines: such
+an analysis is redone once.
+
+**GAME REVIEWS: CHECK THE DAILY LIMIT** (line 164) · `checkDailyLimit()`
+Refuses when the member already started as many analyses today as the
+limit allows.
+
+## src/Domain/Review/LineReading.php
+
+**READ THE ENGINE'S LINE** (line 3)
+Called by AnalysisWriter and Commentary. Reads the engine's expected line
+after a move: what it wins or loses, and the move that does it, so a comment can say why
+("after Bg4, hxg4 wins the bishop: −3"). Delayed captures count too:
+the whole line (up to 6 plies) is played out.
+
+**LINE READING: WHAT A LINE WINS OR LOSES** (line 28) · `read()`
+What the line does to the mover's material:
+change    the mover's material difference at the end minus at the start (pawns);
+keyPly    the index in the line of the biggest capture by the side that gains, or -1;
+keySan    that capture in SAN ("hxg4"), or "";
+piece     the captured piece's letter (lower case), or "";
+sans      the line in SAN;
+mates     true when the line ends in checkmate.
+
+**LINE READING: MATERIAL BALANCE** (line 86) · `balance()`
+The side's material minus the other side's, in pawns.
+
+## src/Domain/Review/MoveFacts.php
+
+**PLAIN FACTS ABOUT ONE MOVE** (line 3)
+Called by AnalysisWriter. Plain, checkable facts about one move, for the
+analysis comments. Every fact is counted on the board, never guessed:
+develops      a knight or bishop leaves its starting square for the first time;
+castles       the king castles;
+open_file     a rook moves to a file without pawns (open) or without own pawns (half-open);
+check, capture, recapture (takes back on the square the opponent just took on);
+attacks       the moved piece now attacks an enemy piece that is unprotected or worth more;
+unprotected   the moved piece stands on a square no own piece defends;
+defends       the moved piece now defends an own piece that was attacked;
+opens_line    moving away opened a line for an own bishop, rook or queen
+(it attacks more squares than before: a discovered attack);
+leaves        an own piece is left hanging by this move;
+king_pressure the opponent's king: how many of the mover's pieces attack the
+squares around it (the king zone).
+Each fact is ['kind' => ..., 'squares' => [...]] with the squares to mark.
+
+**MOVE FACTS: EVERY FACT OF A MOVE** (line 42) · `of()`
+Every fact of the move, in the order the comment uses them.
+
+**MOVE FACTS: THE ATTACKED KING ZONE** (line 105) · `attackedKingZone()`
+The squares around the colour's king that the other side attacks (the king zone).
+
+**MOVE FACTS: AN OPEN FILE** (line 136) · `isOpenFileFor()`
+True when the file has no pawns of the colour (half-open or open).
+
+**MOVE FACTS: PIECES UNDER PRESSURE** (line 153) · `piecesUnderPressure()`
+Pieces of the side with more attackers than defenders (pressure on a piece).
+
+**MOVE FACTS: HELPERS** (line 178) · `isStartingSquare()`, `newTargets()`, `newlyDefended()`, `openedLines()`
+
+## src/Domain/Review/ReviewMoments.php
+
+**PICK THE MOMENTS OF A REVIEW** (line 3)
+Called by ReviewController and Commentary. Picks the teachable moments of
+a game for one player.
+Step 1, candidates. On each of the player's moves, checked with Detectors:
+found    the player played a mate, fork, pin, skewer or took a hanging piece (O);
+answered the opponent threatened mate or a piece, and the move dealt with it (T);
+threat   the opponent threatened it, and the move did not deal with it (T);
+missed   a good move had one of those patterns, the played move did not,
+and the played move was clearly weaker (O);
+safety   the move left one of the player's own pieces hanging (S);
+plan     countable plan facts (P): leaving the opening book, development
+and castling by move 10, the king walking forward in the endgame;
+swing    a turning point against the player: the move cost SWING_LOSS or more;
+turned   a turning point for the player: the balance turned clearly their way.
+Step 2, episodes. The same kind of candidate on the player's next move
+again is the same episode: only the first is kept ("mate in one was
+possible" is said once, not six times).
+Step 3, choice. The turning points first (the biggest swing and the biggest
+turn), then one moment per phase (opening, development, middle game,
+endgame) where a found one beats a missed one. At most MAX_MOMENTS, never the
+same kind or the same move twice, in game order; the mate that ends the game
+is always added.
+
+**REVIEW MOMENTS: PICK THE MOMENTS** (line 69) · `pick()`
+The moments, in game order.
+
+**REVIEW MOMENTS: LEAVING THE BOOK** (line 134) · `bookExitPly()`
+The first ply that is not in the opening book (0 from a set position or without a book).
+
+**REVIEW MOMENTS: THE PHASE OF A PLY** (line 166) · `phaseOf()`
+The phase of a ply: opening, development, middle game or endgame.
+
+**REVIEW MOMENTS: THE CANDIDATES** (line 186) · `candidates()`, `collect()`, `firstPattern()`, `threatBefore()`
+
+**REVIEW MOMENTS: STEP 2: EPISODES** (line 360) · `withoutRepeats()`
+Drops a candidate when the same kind came on the player's previous move.
+
+**REVIEW MOMENTS: STEP 3: CHOICE** (line 386) · `strongest()`, `keyOf()`, `isGoodFor()`
+
+**REVIEW MOMENTS: MINOR PIECES OUT** (line 422) · `minorPiecesOut()`
+How many of the side's four knights and bishops have left their starting squares.
+
+**REVIEW MOMENTS: HAS CASTLED** (line 440) · `hasCastled()`, `distanceToCentre()`
+
+## src/Domain/Review/Tutor.php
+
+**THE TUTOR WHO PRESENTS THE REVIEW** (line 3)
+Asked by the review screen, the game page, the Ladder and Preferences.
+Picks the tutor who presents the review.
+Four tutors, drawn by the site's author, each with 16 faces in
+public/assets/faces/computer/tutors/tutor1 to tutor4. The face matches
+the moment: a smile for something found, a thoughtful look for something
+missed, a sceptical look at a threat, a laugh for a won game, a kind
+smile after a lost one.
+Settings: "tutor.site" (1-4, the site's tutor, 4 by default),
+"tutor.players_choose" (on: players may pick their own on "Me"), and
+"tutor.user.<id>" (a player's own pick, 0 = the site's).
+
+Tables: settings
+
+**TUTOR: THE MOOD OF A VERDICT** (line 59) · `moodOf()`
+The mood for a moment's verdict, "neutral" for anything else.
+
+**TUTOR: THE ADDRESS OF A FACE** (line 69) · `facePath()`
+The address of a face, from the site's root: "/assets/faces/computer/tutors/tutor4/03-medium-smile.jpg".
+
+**TUTOR: THE SITE'S TUTOR** (line 79) · `siteTutor()`
+The site's tutor (1-4).
+
+Tables: settings
+
+**TUTOR: MAY PLAYERS CHOOSE** (line 91) · `playersMayChoose()`
+True when players may pick their own tutor on "Me".
+
+Tables: settings
+
+**TUTOR: A PLAYER'S OWN PICK** (line 103) · `ownPickOf()`
+A player's own pick (1-4), or 0 when they use the site's tutor.
+
+Tables: settings
+
+**TUTOR: THE TUTOR A PLAYER SEES** (line 115) · `tutorFor()`
+The tutor this player sees.
+
+Tables: settings
+
+**TUTOR: SAVE THE SITE'S CHOICE** (line 127) · `saveSiteChoice()`
+Saves the site's tutor (an unknown number becomes the default) and
+whether players may choose.
+
+Tables: settings
+
+**TUTOR: SAVE A PLAYER'S PICK** (line 141) · `saveOwnPick()`
+A player's pick; 0 goes back to the site's tutor.
+
+Tables: settings
+
 ## src/Domain/Tournament/BergerTables.php
 
 **THE ROUND ROBIN TABLES** (line 3)
@@ -1853,6 +2228,43 @@ POST /account/vacation: takes days off from a first day; a refusal comes back as
 **VACATION PAGE: CANCEL PLANNED DAYS** (line 73) · `cancel()`
 POST /account/vacation/cancel: cancels the planned days from tomorrow on.
 
+## src/Http/Web/ReviewController.php
+
+**THE ANALYSIS AND REVIEW PAGES** (line 3)
+Called by the router. Game analysis and review of an own finished game.
+Addresses, members only:
+POST /games/{id}/review/start   mode=analysis|review: opens the stored board,
+or starts a new analysis (daily limit)
+GET  /games/{id}/review         the progress page; review-page.js runs the
+engine worker in the browser
+GET  /games/{id}/review/screen  the review on the shared replay, with the tutor
+POST /games/{id}/review/facts   the next plies' facts (JSON in "facts"); the answer is
+{pliesDone, notes, boardUrl} (boardUrl once finished)
+The server only checks facts, picks the moments and writes the boards;
+all engine work runs in the player's browser.
+
+**REVIEW PAGES: START OR OPEN** (line 51) · `start()`
+POST /games/{id}/review/start: opens the stored board, or starts a new
+analysis within the daily limit.
+
+**REVIEW PAGES: THE PROGRESS PAGE** (line 114) · `show()`
+GET /games/{id}/review: the progress page; the browser runs the engine
+and sends its facts.
+
+**REVIEW PAGES: THE REVIEW SCREEN** (line 151) · `screen()`
+The review on the shared replay: every position of the game, the
+review's comments (as written once into the review board), the moments
+as stops with the tutor's mood, the lines a comment can play out
+, and the score after each move for the bar.
+
+**REVIEW PAGES: TAKE THE NEXT FACTS** (line 246) · `facts()`
+POST /games/{id}/review/facts: checks and stores the next plies' facts;
+answers {pliesDone, notes, boardUrl}.
+
+**REVIEW PAGES: WRITING THE BOARDS** (line 320) · `finish()`, `writeReview()`
+
+**REVIEW PAGES: HELPERS** (line 378) · `analysisWriter()`, `lineOf()`, `titleAndTags()`, `modeFrom()`
+
 ## src/Http/Web/Tournament/TournamentManageController.php
 
 **THE ORGANISER'S TOURNAMENT PAGES** (line 3)
@@ -2390,6 +2802,53 @@ Removes the player's vacation days from a date on (cancelling a planned vacation
 
 Tables: vacation_days
 
+## src/Infra/Review/GameAnalysisRepository.php
+
+**THE GAME ANALYSES TABLE** (line 3)
+Used by ReviewController through the services. All SQL for the game_analyses
+table: one row per player and game. The facts are the checked per-ply facts
+from AnalysisFacts::clean(), kept as JSON until the analysis is finished, so
+a closed page resumes where it stopped.
+A row is returned as an array: {id, user_id, game_id, created_at, facts
+(list), plies_done, analysis_board_id, review_board_id}.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: A PLAYER'S ANALYSIS OF A GAME** (line 24) · `find()`
+The analysis of this game by this player, or null.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: ANALYSES STARTED TODAY** (line 57) · `countStartedSince()`
+How many analyses the member started in the last 24 hours.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: CREATE AN ANALYSIS** (line 70) · `create()`
+A new, empty analysis.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: SAVE THE FACTS** (line 83) · `saveFacts()`
+Stores the facts so far.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: START AGAIN** (line 100) · `restart()`
+Starts an analysis again from nothing; created_at stays, so it is not a new one for the daily limit.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: LINK THE ANALYSIS BOARD** (line 113) · `setAnalysisBoard()`
+Notes the study board the analysis was written to.
+
+Tables: game_analyses
+
+**GAME ANALYSES TABLE: LINK THE REVIEW BOARD** (line 125) · `setReviewBoard()`
+Notes the study board the review was written to.
+
+Tables: game_analyses
+
 ## src/Infra/Tournament/TournamentRepository.php
 
 **THE TOURNAMENT TABLES** (line 3)
@@ -2753,8 +3212,8 @@ Run from the project root:  php tools/piece-values.php [--write]
 ## tools/rewritten-areas.php
 
 **FOLDERS ALREADY ON THE BANNER PATTERN** (line 3)
-Read by check-banners.php and check-headers.php. The folders listed here
-have been rewritten to the banner pattern, so the stricter rules apply to
-them: a banner on the file and on every public function, and no outside
-references in comments. A folder is added when its rewrite is done; once
+Read by check-banners.php and check-headers.php. The folders (and single
+files) listed here have been rewritten to the banner pattern, so the
+stricter rules apply to them: a banner on the file and on every public
+function, and no outside references in comments. A folder is added when its rewrite is done; once
 every folder is listed, this file goes and the rules apply everywhere.

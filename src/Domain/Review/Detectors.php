@@ -1,5 +1,9 @@
 <?php
 
+/*************************
+ * THE PATTERN DETECTORS *
+ *************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -10,7 +14,8 @@ use PhpChess\Domain\Chess\PieceValues;
 use PhpChess\Domain\Chess\Position;
 
 /**
- * The game review's pattern detectors (Tutor-3, A122, A139).
+ * Called by ReviewMoments, AnalysisWriter, MoveFacts and LineReading. The
+ * game review's pattern detectors.
  *
  * Only proven, deterministic patterns, each with one clear rule:
  *   hanging piece: attacked, and either not defended or attacked by a cheaper piece;
@@ -25,7 +30,7 @@ use PhpChess\Domain\Chess\Position;
  *
  * The browser's worker (public/assets/js/review/detectors.js) uses the same
  * rules to find candidates fast; this class checks every claim before a
- * comment is written (K1). Both are tested on the same positions
+ * comment is written. Both are tested on the same positions
  * (tests/Review/fixtures/patterns.json).
  */
 final class Detectors
@@ -38,7 +43,9 @@ final class Detectors
     private const array STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     private const array DIAGONAL = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-    // ===== Material =====
+    /***********************************
+     * DETECTORS: MATERIAL OF ONE SIDE *
+     ***********************************/
 
     /** The material of one side, in pawns. */
     public static function material(Position $position, string $colour): int
@@ -53,7 +60,11 @@ final class Detectors
         return $total;
     }
 
-    /** True when neither side has a queen, or both have 13 or less (A140: the endgame). */
+    /********************************
+     * DETECTORS: IS IT THE ENDGAME *
+     ********************************/
+
+    /** True when neither side has a queen, or both have 13 or less (the endgame). */
     public static function isEndgame(Position $position): bool
     {
         $hasQueen = in_array('Q', $position->board, true) || in_array('q', $position->board, true);
@@ -61,13 +72,15 @@ final class Detectors
         return !$hasQueen || (self::material($position, Position::WHITE) <= 13 && self::material($position, Position::BLACK) <= 13);
     }
 
-    // ===== Who attacks a square =====
+    /************************************
+     * DETECTORS: ATTACKERS OF A SQUARE *
+     ************************************/
 
     /**
      * The squares of the given colour's pieces that attack the square (pins are
      * ignored: a pinned piece still "attacks", as players count it).
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public static function attackersOf(Position $position, int $square, string $colour): array
     {
@@ -105,7 +118,9 @@ final class Detectors
         return $found;
     }
 
-    // ===== Hanging pieces =====
+    /*********************************
+     * DETECTORS: IS A PIECE HANGING *
+     *********************************/
 
     /**
      * True when the piece on the square is hanging: the other side attacks it,
@@ -134,10 +149,14 @@ final class Detectors
         return false;
     }
 
+    /**********************************
+     * DETECTORS: EVERY HANGING PIECE *
+     **********************************/
+
     /**
      * The squares of the given colour's hanging pieces.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public static function hangingPieces(Position $position, string $colour): array
     {
@@ -151,12 +170,14 @@ final class Detectors
         return $squares;
     }
 
-    // ===== Patterns of one move =====
+    /***************************
+     * DETECTORS: FORK TARGETS *
+     ***************************/
 
     /**
      * The targets of a fork by the piece that just moved to $square, or [] when it is no fork.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public static function forkTargets(Position $after, int $square): array
     {
@@ -182,11 +203,15 @@ final class Detectors
         return count($targets) >= 2 ? $targets : [];
     }
 
+    /*******************************
+     * DETECTORS: PINS AND SKEWERS *
+     *******************************/
+
     /**
      * Pins and skewers by the sliding piece on $square, as
      * ['kind' => 'pin'|'skewer', 'front' => square, 'back' => square].
      *
-     * @return list<array{kind: string, front: int, back: int}>
+     * @return list<array{kind: string, front: int, back: int}> (PHPStan strict code check)
      */
     public static function linePatterns(Position $after, int $square): array
     {
@@ -225,6 +250,10 @@ final class Detectors
         return $found;
     }
 
+    /*********************************
+     * DETECTORS: DOES THE MOVE MATE *
+     *********************************/
+
     /** True when the move gives checkmate. */
     public static function givesMate(Position $before, Move $move): bool
     {
@@ -232,6 +261,10 @@ final class Detectors
 
         return MoveGenerator::isInCheck($after, $after->sideToMove) && MoveGenerator::legalMoves($after) === [];
     }
+
+    /****************************
+     * DETECTORS: A MATE THREAT *
+     ****************************/
 
     /**
      * The move that would mate if $colour could move again in this position,
@@ -253,11 +286,15 @@ final class Detectors
         return null;
     }
 
+    /**************************************
+     * DETECTORS: EVERY PATTERN OF A MOVE *
+     **************************************/
+
     /**
      * Every pattern the move shows, as a list of ['kind' => ..., 'squares' => [...]].
      * Kinds: mate, fork, pin, skewer, check, capture, wins_hanging (it takes a hanging piece).
      *
-     * @return list<array{kind: string, squares: list<int>}>
+     * @return list<array{kind: string, squares: list<int>}> (PHPStan strict code check)
      */
     public static function patternsOf(Position $before, Move $move): array
     {
@@ -287,12 +324,14 @@ final class Detectors
         return $found;
     }
 
-    // ===== Helpers =====
+    /**********************
+     * DETECTORS: HELPERS *
+     **********************/
 
     /**
      * The squares the piece on $square attacks (empty or not).
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function squaresAttackedBy(Position $position, int $square): array
     {
@@ -346,7 +385,7 @@ final class Detectors
     /**
      * The first square with a piece on the line from (file, rank), not counting the start.
      *
-     * @param array<int, string> $board
+     * @param array<int, string> $board (PHPStan strict code check)
      */
     private static function firstPieceOnLine(array $board, int $file, int $rank, int $fileStep, int $rankStep): ?int
     {

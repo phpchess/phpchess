@@ -1,5 +1,9 @@
 <?php
 
+/********************************
+ * PICK THE MOMENTS OF A REVIEW *
+ ********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -8,7 +12,8 @@ use PhpChess\Domain\Chess\Move;
 use PhpChess\Domain\Chess\Position;
 
 /**
- * Picks the teachable moments of a game for one player (Tutor-3, A139, A140).
+ * Called by ReviewController and Commentary. Picks the teachable moments of
+ * a game for one player.
  *
  * Step 1, candidates. On each of the player's moves, checked with Detectors:
  *   found    the player played a mate, fork, pin, skewer or took a hanging piece (O);
@@ -19,19 +24,20 @@ use PhpChess\Domain\Chess\Position;
  *   safety   the move left one of the player's own pieces hanging (S);
  *   plan     countable plan facts (P): leaving the opening book, development
  *            and castling by move 10, the king walking forward in the endgame;
- *   swing    a turning point against the player: the move cost SWING_LOSS or more (A157);
- *   turned   a turning point for the player: the balance turned clearly their way (A157).
+ *   swing    a turning point against the player: the move cost SWING_LOSS or more;
+ *   turned   a turning point for the player: the balance turned clearly their way.
  *
  * Step 2, episodes. The same kind of candidate on the player's next move
  * again is the same episode: only the first is kept ("mate in one was
  * possible" is said once, not six times).
  *
  * Step 3, choice. The turning points first (the biggest swing and the biggest
- * turn, A157), then one moment per phase (opening, development, middle game,
+ * turn), then one moment per phase (opening, development, middle game,
  * endgame) where a found one beats a missed one. At most MAX_MOMENTS, never the
  * same kind or the same move twice, in game order; the mate that ends the game
- * is always added (A146).
+ * is always added.
  *
+ * For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
  * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class ReviewMoments
@@ -41,7 +47,7 @@ final class ReviewMoments
     /** A played move this much weaker than the best counts as "clearly weaker" (centipawns). */
     public const int MISSED_LOSS = 100;
 
-    /** A move this much weaker than the best is a turning point against the player (A157). */
+    /** A move this much weaker than the best is a turning point against the player. */
     public const int SWING_LOSS = 200;
 
     /** A threat that cost this much was not dealt with. */
@@ -50,10 +56,10 @@ final class ReviewMoments
     /** A threat dealt with costs at most this much. */
     public const int ANSWERED_LOSS = 50;
 
-    /** The opening phase lasts this many plies after the book ends (5 moves, A140). */
+    /** The opening phase lasts this many plies after the book ends (5 moves). */
     public const int PLIES_AFTER_BOOK = 10;
 
-    /** The development phase ends after this move (A140). */
+    /** The development phase ends after this move. */
     public const int DEVELOPMENT_UNTIL_MOVE = 12;
 
     public const array PHASES = ['opening', 'development', 'middle', 'endgame'];
@@ -61,12 +67,16 @@ final class ReviewMoments
     /** Some kinds teach more than others: a found pattern first. */
     private const array WEIGHTS = ['found' => 5, 'swing' => 4, 'turned' => 4, 'answered' => 4, 'threat' => 4, 'missed' => 3, 'safety' => 3, 'plan' => 1];
 
+    /************************************
+     * REVIEW MOMENTS: PICK THE MOMENTS *
+     ************************************/
+
     /**
      * The moments, in game order.
      *
-     * @param list<PlyFacts> $facts  one per ply
-     * @param array<string, mixed> $bookLines  the opening book's "lines" (book.json), or []
-     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
+     * @param list<PlyFacts> $facts  one per ply (PHPStan strict code check)
+     * @param array<string, mixed> $bookLines  the opening book's "lines" (book.json), or [] (PHPStan strict code check)
+     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> (PHPStan strict code check)
      */
     public static function pick(GameLine $line, array $facts, string $colour, array $bookLines): array
     {
@@ -77,7 +87,7 @@ final class ReviewMoments
         $usedKeys = [];
         $usedPlies = [];
 
-        // 1. The turning points first (A157): the biggest swing against the player,
+        // 1. The turning points first: the biggest swing against the player,
         //    and the biggest turn in the player's favour, both from the score graph.
         $turningPoints = [
             // the biggest loss of SWING_LOSS or more, whatever explains it (a threat, a miss, a swing)
@@ -94,7 +104,7 @@ final class ReviewMoments
             }
         }
 
-        // 2. One moment per phase, from what is left: a new kind, on a move not used yet (A140).
+        // 2. One moment per phase, from what is left: a new kind, on a move not used yet.
         foreach (self::PHASES as $phase) {
             if (count($chosen) >= self::MAX_MOMENTS) {
                 break;
@@ -109,7 +119,7 @@ final class ReviewMoments
             }
         }
 
-        // 3. The mate that ends the game is always a moment, even beyond the limit (A146).
+        // 3. The mate that ends the game is always a moment, even beyond the limit.
         foreach ($candidates as $moment) {
             $isClosingMate = $moment['verdict'] === 'found' && $moment['pattern'] === 'mate' && $moment['ply'] === $line->plyCount() - 1;
             if ($isClosingMate && !in_array($moment['ply'], $usedPlies, true)) {
@@ -122,10 +132,14 @@ final class ReviewMoments
         return $chosen;
     }
 
+    /************************************
+     * REVIEW MOMENTS: LEAVING THE BOOK *
+     ************************************/
+
     /**
      * The first ply that is not in the opening book (0 from a set position or without a book).
      *
-     * @param array<string, mixed> $bookLines
+     * @param array<string, mixed> $bookLines (PHPStan strict code check)
      */
     public static function bookExitPly(GameLine $line, array $bookLines): int
     {
@@ -150,7 +164,13 @@ final class ReviewMoments
         return $line->plyCount();
     }
 
-    /** The phase of a ply (A140). */
+    /**************************************
+     * REVIEW MOMENTS: THE PHASE OF A PLY *
+     **************************************/
+
+    /**
+     * The phase of a ply: opening, development, middle game or endgame.
+     */
     public static function phaseOf(GameLine $line, int $ply, int $bookExit): string
     {
         $position = $line->positions[$ply];
@@ -164,13 +184,15 @@ final class ReviewMoments
         return $position->fullmoveNumber <= self::DEVELOPMENT_UNTIL_MOVE ? 'development' : 'middle';
     }
 
-    // ===== Step 1: candidates =====
+    /**********************************
+     * REVIEW MOMENTS: THE CANDIDATES *
+     **********************************/
 
     /**
      * The candidates after step 2 (episodes), in game order; public for the tests.
      *
-     * @param list<PlyFacts> $facts
-     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
+     * @param list<PlyFacts> $facts (PHPStan strict code check)
+     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> (PHPStan strict code check)
      */
     public static function candidates(GameLine $line, array $facts, string $colour, int $bookExit): array
     {
@@ -178,8 +200,8 @@ final class ReviewMoments
     }
 
     /**
-     * @param list<PlyFacts> $facts
-     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
+     * @param list<PlyFacts> $facts (PHPStan strict code check)
+     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> (PHPStan strict code check)
      */
     private static function collect(GameLine $line, array $facts, string $colour, int $bookExit): array
     {
@@ -207,7 +229,7 @@ final class ReviewMoments
                 $add('plan', 'book_exit', $played->toUci(), $played->to);
             }
 
-            // The score graph (A157): a big swing against the player, or the game turning their way.
+            // The score graph: a big swing against the player, or the game turning their way.
             $balanceBefore = 'level';
             $previous = $facts[$ply - 1] ?? null;
             if ($previous !== null && !$previous['book'] && $previous['best'] !== '') {
@@ -217,13 +239,13 @@ final class ReviewMoments
             $candidatesBefore = count($candidates);
             $turnsTheGame = $loss <= self::ANSWERED_LOSS && self::isGoodFor($balanceAfter, $colour) && !self::isGoodFor($balanceBefore, $colour);
 
-            // O: a pattern the player found (only on a move that cost less than a pawn, A152),
+            // O: a pattern the player found (only on a move that cost less than a pawn),
             // or one a good move had.
             $foundPattern = $loss < AnalysisWriter::EXPLAIN_FROM ? self::firstPattern($before, $played, $fact['tags'], 'played:') : null;
             if ($foundPattern !== null) {
                 $add('found', $foundPattern['kind'], $played->toUci(), ...$foundPattern['squares']);
             } elseif ($turnsTheGame) {
-                // The game turned the player's way, with no pattern to name (A157).
+                // The game turned the player's way, with no pattern to name.
                 $add('turned', 'turned', $played->toUci());
             } elseif ($fact['best'] !== '' && $loss >= self::MISSED_LOSS) {
                 $bestMove = Move::fromUci($fact['best']);
@@ -252,7 +274,7 @@ final class ReviewMoments
                 }
             }
 
-            // A big swing that nothing above explains yet: a turning point of its own (A157).
+            // A big swing that nothing above explains yet: a turning point of its own.
             $explained = false;
             foreach (array_slice($candidates, $candidatesBefore) as $candidate) {
                 $explained = $explained || $candidate['loss'] > 0;
@@ -284,8 +306,8 @@ final class ReviewMoments
     /**
      * The first pattern a tag claims for the move that Detectors confirms, or null.
      *
-     * @param list<string> $tags
-     * @return array{kind: string, squares: list<int>}|null
+     * @param list<string> $tags (PHPStan strict code check)
+     * @return array{kind: string, squares: list<int>}|null (PHPStan strict code check)
      */
     private static function firstPattern(Position $before, Move $move, array $tags, string $prefix): ?array
     {
@@ -311,8 +333,8 @@ final class ReviewMoments
      * The threat against the player before their move, confirmed, or null:
      * ['kind' => 'mate_threat'|'hanging', 'move' => the threatening move or '', 'squares' => [...]].
      *
-     * @param list<string> $tags
-     * @return array{kind: string, move: string, squares: list<int>}|null
+     * @param list<string> $tags (PHPStan strict code check)
+     * @return array{kind: string, move: string, squares: list<int>}|null (PHPStan strict code check)
      */
     private static function threatBefore(Position $before, string $colour, array $tags): ?array
     {
@@ -336,13 +358,15 @@ final class ReviewMoments
         return null;
     }
 
-    // ===== Step 2: episodes =====
+    /************************************
+     * REVIEW MOMENTS: STEP 2: EPISODES *
+     ************************************/
 
     /**
      * Drops a candidate when the same kind came on the player's previous move.
      *
-     * @param list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $candidates
-     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}>
+     * @param list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $candidates (PHPStan strict code check)
+     * @return list<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> (PHPStan strict code check)
      */
     private static function withoutRepeats(array $candidates): array
     {
@@ -360,13 +384,15 @@ final class ReviewMoments
         return $kept;
     }
 
-    // ===== Step 3: choice =====
+    /**********************************
+     * REVIEW MOMENTS: STEP 3: CHOICE *
+     **********************************/
 
     /**
      * The strongest candidate: a found one if there is any, else the highest value.
      *
-     * @param array<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $candidates
-     * @return array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}|null
+     * @param array<array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}> $candidates (PHPStan strict code check)
+     * @return array{ply: int, phase: string, verdict: string, pattern: string, move: string, squares: list<int>, loss: int, value: int}|null (PHPStan strict code check)
      */
     private static function strongest(array $candidates): ?array
     {
@@ -380,7 +406,7 @@ final class ReviewMoments
         return $best;
     }
 
-    /** @param array{verdict: string, pattern: string} $moment */
+    /** @param array{verdict: string, pattern: string} $moment (PHPStan strict code check) */
     private static function keyOf(array $moment): string
     {
         return $moment['verdict'] . ':' . $moment['pattern'];
@@ -394,7 +420,9 @@ final class ReviewMoments
         return in_array($balance, [$side . 'clearly_better', $side . 'winning', $side . 'mates'], true);
     }
 
-    // ===== Plan facts =====
+    /************************************
+     * REVIEW MOMENTS: MINOR PIECES OUT *
+     ************************************/
 
     /** How many of the side's four knights and bishops have left their starting squares. */
     public static function minorPiecesOut(Position $position, string $colour): int
@@ -409,6 +437,10 @@ final class ReviewMoments
 
         return $out;
     }
+
+    /*******************************
+     * REVIEW MOMENTS: HAS CASTLED *
+     *******************************/
 
     /** True when the king stands on a castled square (g1/c1, g8/c8) and its rook moved next to it. */
     public static function hasCastled(Position $position, string $colour): bool

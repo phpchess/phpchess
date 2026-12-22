@@ -133,7 +133,8 @@ foreach ($foldersToCheck as $folder) {
             $missing[] = $path;
         }
         foreach ($rewrittenFolders as $rewrittenFolder) {
-            if (str_starts_with(str_replace('\\', '/', $path), $rewrittenFolder . '/')) {
+            $slashedPath = str_replace('\\', '/', $path);
+            if ($slashedPath === $rewrittenFolder || str_starts_with($slashedPath, $rewrittenFolder . '/')) {
                 $references = array_merge($references, outsideReferencesIn($path, $outsideReferences));
             }
         }

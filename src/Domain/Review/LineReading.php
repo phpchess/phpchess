@@ -1,5 +1,9 @@
 <?php
 
+/**************************
+ * READ THE ENGINE'S LINE *
+ **************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -11,8 +15,8 @@ use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Chess\San;
 
 /**
- * Reads the engine's expected line after a move (Tutor-4, A151): what it
- * wins or loses, and the move that does it, so a comment can say why
+ * Called by AnalysisWriter and Commentary. Reads the engine's expected line
+ * after a move: what it wins or loses, and the move that does it, so a comment can say why
  * ("after Bg4, hxg4 wins the bishop: −3"). Delayed captures count too:
  * the whole line (up to 6 plies) is played out.
  */
@@ -20,6 +24,10 @@ final class LineReading
 {
     /** A material change from this many pawns on is worth naming. */
     public const int NAMED_FROM = 2;
+
+    /*******************************************
+     * LINE READING: WHAT A LINE WINS OR LOSES *
+     *******************************************/
 
     /**
      * What the line does to the mover's material:
@@ -30,8 +38,8 @@ final class LineReading
      *   sans      the line in SAN;
      *   mates     true when the line ends in checkmate.
      *
-     * @param list<string> $line  UCI moves, the first one from $start
-     * @return array{change: int, keyPly: int, keySan: string, piece: string, sans: list<string>, mates: bool}
+     * @param list<string> $line  UCI moves, the first one from $start (PHPStan strict code check)
+     * @return array{change: int, keyPly: int, keySan: string, piece: string, sans: list<string>, mates: bool} (PHPStan strict code check)
      */
     public static function read(Position $start, array $line): array
     {
@@ -74,6 +82,10 @@ final class LineReading
             'mates' => $mates,
         ];
     }
+
+    /**********************************
+     * LINE READING: MATERIAL BALANCE *
+     **********************************/
 
     /** The side's material minus the other side's, in pawns. */
     private static function balance(Position $position, string $side): int

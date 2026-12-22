@@ -1,5 +1,9 @@
 <?php
 
+/***************************
+ * THE GAME ANALYSES TABLE *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Review;
@@ -7,18 +11,25 @@ namespace PhpChess\Infra\Review;
 use PhpChess\Infra\Repository;
 
 /**
- * Game analyses and reviews (Tutor-3, A137-A142): table game_analyses (migration 15).
+ * Used by ReviewController through the services. All SQL for the game_analyses
+ * table: one row per player and game. The facts are the checked per-ply facts
+ * from AnalysisFacts::clean(), kept as JSON until the analysis is finished, so
+ * a closed page resumes where it stopped.
  *
- * One row per player and game. The facts are the checked per-ply facts
- * from AnalysisFacts::clean(), kept as JSON until the analysis is finished,
- * so a closed page resumes where it stopped (A141).
- *
- * A row is returned as an array:
- * {id, user_id, game_id, created_at, facts (list), plies_done, analysis_board_id, review_board_id}.
+ * A row is returned as an array: {id, user_id, game_id, created_at, facts
+ * (list), plies_done, analysis_board_id, review_board_id}.
  */
 final class GameAnalysisRepository extends Repository
 {
-    /** @return array{id: int, user_id: int, game_id: int, created_at: int, facts: list<array<mixed>>, plies_done: int, analysis_board_id: int|null, review_board_id: int|null}|null */
+    /******************************************************
+     * GAME ANALYSES TABLE: A PLAYER'S ANALYSIS OF A GAME *
+     ******************************************************/
+
+    /**
+     * The analysis of this game by this player, or null.
+     *
+     * @return array{id: int, user_id: int, game_id: int, created_at: int, facts: list<array<mixed>>, plies_done: int, analysis_board_id: int|null, review_board_id: int|null}|null (PHPStan strict code check)
+     */
     public function find(int $userId, int $gameId): ?array
     {
         $row = $this->database->fetchRow(
@@ -43,7 +54,11 @@ final class GameAnalysisRepository extends Repository
         ];
     }
 
-    /** How many analyses the member started in the last 24 hours (A142). */
+    /***********************************************
+     * GAME ANALYSES TABLE: ANALYSES STARTED TODAY *
+     ***********************************************/
+
+    /** How many analyses the member started in the last 24 hours. */
     public function countStartedSince(int $userId, int $since): int
     {
         return self::intOf($this->database->fetchValue(
@@ -51,6 +66,10 @@ final class GameAnalysisRepository extends Repository
             [$userId, self::dateTime($since)],
         ));
     }
+
+    /*******************************************
+     * GAME ANALYSES TABLE: CREATE AN ANALYSIS *
+     *******************************************/
 
     /** A new, empty analysis. */
     public function create(int $userId, int $gameId): void
@@ -61,10 +80,14 @@ final class GameAnalysisRepository extends Repository
         );
     }
 
+    /***************************************
+     * GAME ANALYSES TABLE: SAVE THE FACTS *
+     ***************************************/
+
     /**
      * Stores the facts so far.
      *
-     * @param list<array<mixed>> $facts
+     * @param list<array<mixed>> $facts (PHPStan strict code check)
      */
     public function saveFacts(int $analysisId, array $facts): void
     {
@@ -74,7 +97,11 @@ final class GameAnalysisRepository extends Repository
         );
     }
 
-    /** Starts an analysis again from nothing (A147); created_at stays, so it is not a new one for the daily limit. */
+    /************************************
+     * GAME ANALYSES TABLE: START AGAIN *
+     ************************************/
+
+    /** Starts an analysis again from nothing; created_at stays, so it is not a new one for the daily limit. */
     public function restart(int $analysisId): void
     {
         $this->database->run(
@@ -83,11 +110,25 @@ final class GameAnalysisRepository extends Repository
         );
     }
 
+    /************************************************
+     * GAME ANALYSES TABLE: LINK THE ANALYSIS BOARD *
+     ************************************************/
+
+    /**
+     * Notes the study board the analysis was written to.
+     */
     public function setAnalysisBoard(int $analysisId, int $boardId): void
     {
         $this->database->run('UPDATE ' . $this->table('game_analyses') . ' SET analysis_board_id = ? WHERE id = ?', [$boardId, $analysisId]);
     }
 
+    /**********************************************
+     * GAME ANALYSES TABLE: LINK THE REVIEW BOARD *
+     **********************************************/
+
+    /**
+     * Notes the study board the review was written to.
+     */
     public function setReviewBoard(int $analysisId, int $boardId): void
     {
         $this->database->run('UPDATE ' . $this->table('game_analyses') . ' SET review_board_id = ? WHERE id = ?', [$boardId, $analysisId]);

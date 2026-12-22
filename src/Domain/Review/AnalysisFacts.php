@@ -1,5 +1,9 @@
 <?php
 
+/**************************************
+ * CHECK THE BROWSER'S ANALYSIS FACTS *
+ **************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -9,8 +13,9 @@ use PhpChess\Domain\Chess\MoveGenerator;
 use PhpChess\Domain\Chess\Position;
 
 /**
- * The facts the browser's analysis worker sends for one ply (Tutor-3, A138),
- * checked before they are stored (K1: nothing from the browser is trusted).
+ * Called by ReviewController for every batch the browser sends. Checks the
+ * facts the browser's analysis worker sends for one ply before they are
+ * stored: nothing from the browser is trusted.
  *
  * One ply's facts, as the worker sends them (the position is the one
  * before the move; scores are from the moving side's point of view):
@@ -24,19 +29,20 @@ use PhpChess\Domain\Chess\Position;
  *   tags       what the worker's detectors saw, from TAGS:
  *              "played:fork" (the played move forks), "best:pin" (the best move pins),
  *              "threat:mate" / "threat:hanging" (the opponent threatens this before the move);
- *   depth      the search depth used (A153: 4 to 6, the second pass up to 8);
+ *   depth      the search depth used (4 to 6, the second pass up to 8);
  *   bestLine, playedLine   the engine's expected line after the best and the played move,
- *              the move first, at most LINE_PLIES moves (A151). Each move is checked here;
+ *              the move first, at most LINE_PLIES moves. Each move is checked here;
  *              a line stops at its first illegal move.
  *
  * clean() keeps only what is legal and known; anything else is dropped,
  * so a broken or forged browser can only lose its own comments.
  *
+ * For the PHPStan strict code check, PlyFacts names the shape of one ply's facts:
  * @phpstan-type PlyFacts array{ply: int, depth: int, book: bool, best: string, bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null, good: list<string>, tags: list<string>, bestLine: list<string>, playedLine: list<string>}
  */
 final class AnalysisFacts
 {
-    /** "Good moves" are at most this many centipawns below the best (A138). */
+    /** "Good moves" are at most this many centipawns below the best. */
     public const int GOOD_MARGIN = 50;
 
     /** The most good moves kept per ply. */
@@ -45,24 +51,28 @@ final class AnalysisFacts
     /** Scores are clamped to this, so a forged score can't overflow anything. */
     public const int MAX_CENTIPAWNS = 10000;
 
-    /** The patterns a tag can name (A139). */
+    /** The patterns a tag can name. */
     public const array PATTERNS = ['mate', 'fork', 'pin', 'skewer', 'wins_hanging'];
 
-    /** The longest line kept (A151). */
+    /** The longest line kept. */
     public const int LINE_PLIES = 6;
 
-    /** The search depths accepted (A153). */
+    /** The search depths accepted. */
     public const int MIN_DEPTH = 1;
     public const int MAX_DEPTH = 8;
 
     /** The threats a tag can name. */
     public const array THREATS = ['mate', 'hanging'];
 
+    /*****************************************
+     * ANALYSIS FACTS: CHECK ONE PLY'S FACTS *
+     *****************************************/
+
     /**
      * One ply's facts, checked, or null when they don't belong to this ply.
      *
-     * @param array<mixed> $raw  what the browser sent for the ply
-     * @return PlyFacts|null
+     * @param array<mixed> $raw  what the browser sent for the ply (PHPStan strict code check)
+     * @return PlyFacts|null (PHPStan strict code check)
      */
     public static function clean(array $raw, int $ply, Position $before, Move $played): ?array
     {
@@ -114,10 +124,14 @@ final class AnalysisFacts
         return $facts;
     }
 
+    /***********************************
+     * ANALYSIS FACTS: EVERY KNOWN TAG *
+     ***********************************/
+
     /**
      * Every tag the worker may send.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function allTags(): array
     {
@@ -133,18 +147,24 @@ final class AnalysisFacts
         return $tags;
     }
 
+    /**************************************
+     * ANALYSIS FACTS: WHAT THE MOVE COST *
+     **************************************/
+
     /**
      * How much worse the played move was than the best, in centipawns (0 or more).
      * A mate counts as MAX_CENTIPAWNS, a little less for every move it takes.
      *
-     * @param array{bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null} $facts
+     * @param array{bestCp: int, bestMate: int|null, playedCp: int, playedMate: int|null} $facts (PHPStan strict code check)
      */
     public static function loss(array $facts): int
     {
         return max(0, self::value($facts['bestCp'], $facts['bestMate']) - self::value($facts['playedCp'], $facts['playedMate']));
     }
 
-    // ===== Helpers =====
+    /***************************
+     * ANALYSIS FACTS: HELPERS *
+     ***************************/
 
     private static function value(int $centipawns, ?int $mate): int
     {
@@ -174,7 +194,7 @@ final class AnalysisFacts
      * A line of moves as sent, checked move by move: it must start with $first,
      * and it stops at the first move that is not legal.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     private static function legalLine(Position $position, mixed $line, string $first): array
     {

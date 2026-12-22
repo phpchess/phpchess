@@ -75,14 +75,14 @@ function findFiles(string $folder, array $fileTypes, array $foldersToSkip): arra
 }
 
 /**
- * True when the path lies in one of the folders.
+ * True when the path is one of the entries, or lies in one of the folders.
  *
  * @param list<string> $folders (PHPStan strict code check)
  */
 function isInFolders(string $path, array $folders): bool
 {
     foreach ($folders as $folder) {
-        if (str_starts_with($path, rtrim($folder, '/') . '/')) {
+        if ($path === $folder || str_starts_with($path, rtrim($folder, '/') . '/')) {
             return true;
         }
     }

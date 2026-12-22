@@ -1,5 +1,9 @@
 <?php
 
+/******************************
+ * PLAIN FACTS ABOUT ONE MOVE *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Review;
@@ -10,21 +14,21 @@ use PhpChess\Domain\Chess\PieceValues;
 use PhpChess\Domain\Chess\Position;
 
 /**
- * Plain, checkable facts about one move, for the analysis comments
- * (Tutor-4, A155, A156). Every fact is counted on the board, never guessed:
+ * Called by AnalysisWriter. Plain, checkable facts about one move, for the
+ * analysis comments. Every fact is counted on the board, never guessed:
  *
  *   develops      a knight or bishop leaves its starting square for the first time;
  *   castles       the king castles;
  *   open_file     a rook moves to a file without pawns (open) or without own pawns (half-open);
  *   check, capture, recapture (takes back on the square the opponent just took on);
  *   attacks       the moved piece now attacks an enemy piece that is unprotected or worth more;
- *   unprotected   the moved piece stands on a square no own piece defends (A155);
+ *   unprotected   the moved piece stands on a square no own piece defends;
  *   defends       the moved piece now defends an own piece that was attacked;
  *   opens_line    moving away opened a line for an own bishop, rook or queen
  *                 (it attacks more squares than before: a discovered attack);
  *   leaves        an own piece is left hanging by this move;
  *   king_pressure the opponent's king: how many of the mover's pieces attack the
- *                 squares around it (the king zone), A156.
+ *                 squares around it (the king zone).
  *
  * Each fact is ['kind' => ..., 'squares' => [...]] with the squares to mark.
  */
@@ -35,11 +39,15 @@ final class MoveFacts
     /** From this many attacked squares around the king, the pressure is worth naming. */
     public const int KING_PRESSURE_FROM = 3;
 
+    /************************************
+     * MOVE FACTS: EVERY FACT OF A MOVE *
+     ************************************/
+
     /**
      * Every fact of the move, in the order the comment uses them.
      *
-     * @param string $previousUci  the opponent's last move ("" at the start), for "recapture"
-     * @return list<array{kind: string, squares: list<int>}>
+     * @param string $previousUci  the opponent's last move ("" at the start), for "recapture" (PHPStan strict code check)
+     * @return list<array{kind: string, squares: list<int>}> (PHPStan strict code check)
      */
     public static function of(Position $before, Move $move, string $previousUci = ''): array
     {
@@ -94,10 +102,14 @@ final class MoveFacts
         return $facts;
     }
 
+    /**************************************
+     * MOVE FACTS: THE ATTACKED KING ZONE *
+     **************************************/
+
     /**
-     * The squares around the colour's king that the other side attacks (the king zone, A156).
+     * The squares around the colour's king that the other side attacks (the king zone).
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public static function attackedKingZone(Position $position, string $kingColour): array
     {
@@ -121,6 +133,10 @@ final class MoveFacts
         return $attacked;
     }
 
+    /****************************
+     * MOVE FACTS: AN OPEN FILE *
+     ****************************/
+
     /** True when the file has no pawns of the colour (half-open or open). */
     public static function isOpenFileFor(Position $position, int $file, string $colour): bool
     {
@@ -134,10 +150,14 @@ final class MoveFacts
         return true;
     }
 
+    /*************************************
+     * MOVE FACTS: PIECES UNDER PRESSURE *
+     *************************************/
+
     /**
-     * Pieces of the side with more attackers than defenders (pressure on a piece, A156).
+     * Pieces of the side with more attackers than defenders (pressure on a piece).
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public static function piecesUnderPressure(Position $position, string $colour): array
     {
@@ -155,7 +175,9 @@ final class MoveFacts
         return $squares;
     }
 
-    // ===== Helpers =====
+    /***********************
+     * MOVE FACTS: HELPERS *
+     ***********************/
 
     private static function isStartingSquare(int $square, string $piece): bool
     {
@@ -168,7 +190,7 @@ final class MoveFacts
      * Enemy pieces the moved piece attacks now and did not before: unprotected ones,
      * or worth more than the attacker. The king counts as a check, not here.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function newTargets(Position $before, Position $after, Move $move): array
     {
@@ -197,7 +219,7 @@ final class MoveFacts
     /**
      * Own pieces that were attacked and that the moved piece now defends.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function newlyDefended(Position $before, Position $after, Move $move): array
     {
@@ -222,7 +244,7 @@ final class MoveFacts
      * Own bishops, rooks and queens that attack an enemy piece through the square the moved
      * piece left (a discovered attack). Returns the slider's square and its target.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function openedLines(Position $before, Position $after, Move $move): array
     {

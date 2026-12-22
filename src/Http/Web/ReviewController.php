@@ -1,5 +1,9 @@
 <?php
 
+/*********************************
+ * THE ANALYSIS AND REVIEW PAGES *
+ *********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
@@ -20,33 +24,41 @@ use PhpChess\Http\Response;
 use PhpChess\Kernel\Services;
 
 /**
- * Game analysis and review of an own finished game (Tutor-3, A126, A137-A142).
+ * Called by the router. Game analysis and review of an own finished game.
  *
- * Addresses (Routes.php), members only:
+ * Addresses, members only:
  *   POST /games/{id}/review/start   mode=analysis|review: opens the stored board,
- *                                   or starts a new analysis (daily limit, A142)
+ *                                   or starts a new analysis (daily limit)
  *   GET  /games/{id}/review         the progress page; review-page.js runs the
- *                                   engine worker in the browser (A138, A141)
- *   GET  /games/{id}/review/screen  the review on the shared replay, with the tutor (A145, A179)
+ *                                   engine worker in the browser
+ *   GET  /games/{id}/review/screen  the review on the shared replay, with the tutor
  *   POST /games/{id}/review/facts   the next plies' facts (JSON in "facts"); the answer is
  *                                   {pliesDone, notes, boardUrl} (boardUrl once finished)
  *
  * The server only checks facts, picks the moments and writes the boards;
  * all engine work runs in the player's browser.
  *
+ * For the PHPStan strict code check, PlyFacts is one ply's facts (see AnalysisFacts):
  * @phpstan-import-type PlyFacts from AnalysisFacts
  */
 final class ReviewController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly MemberPages $pages,
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages, // the logged-in member, texts, notices and the error pages
     ) {
     }
 
-    // ===== Start or open =====
+    /*******************************
+     * REVIEW PAGES: START OR OPEN *
+     *******************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * POST /games/{id}/review/start: opens the stored board, or starts a new
+     * analysis within the daily limit.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function start(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -59,7 +71,7 @@ final class ReviewController
             $analyses = $this->services->gameAnalyses();
             $analysis = $analyses->find($user->id, $gameId);
             if ($analysis === null) {
-                // A new analysis: the daily limit counts these only (A142).
+                // A new analysis: the daily limit counts these only.
                 GameReviews::checkDailyLimit(
                     $analyses->countStartedSince($user->id, time() - 86400),
                     GameReviews::dailyLimitIn($this->services->settings()),
@@ -71,7 +83,7 @@ final class ReviewController
                 $analyses->create($user->id, $gameId);
                 $analysis = $analyses->find($user->id, $gameId);
             } elseif (GameReviews::isFromBeforeLines($analysis['facts'])) {
-                // Made before Tutor-4: redone once, free of the daily limit (A147). The old boards go.
+                // Made by an older version without engine lines: redone once, free of the daily limit. The old boards go.
                 foreach ([$analysis['analysis_board_id'], $analysis['review_board_id']] as $oldBoard) {
                     if ($oldBoard !== null) {
                         $this->services->studyBoards()->remove($oldBoard);
@@ -80,10 +92,10 @@ final class ReviewController
                 $analyses->restart($analysis['id']);
                 $analysis = $analyses->find($user->id, $gameId);
             }
-            // A finished analysis: the review needs no engine run, only the choice (A137).
+            // A finished analysis: the review needs no engine run, only the choice.
             if ($analysis !== null && $analysis['analysis_board_id'] !== null && $game !== null) {
                 if ($mode === GameReviews::MODE_REVIEW) {
-                    // The review has its own screen (A179); its board is written once.
+                    // The review has its own screen; its board is written once.
                     if ($analysis['review_board_id'] === null) {
                         $this->writeReview($user, $game, $analysis);
                     }
@@ -100,9 +112,16 @@ final class ReviewController
         return Response::redirect($request->basePath . $gamePath . '/review?mode=' . $mode);
     }
 
-    // ===== The progress page =====
+    /***********************************
+     * REVIEW PAGES: THE PROGRESS PAGE *
+     ***********************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * GET /games/{id}/review: the progress page; the browser runs the engine
+     * and sends its facts.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function show(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -130,15 +149,17 @@ final class ReviewController
         ]);
     }
 
-    // ===== The review screen (A145, A179) =====
+    /***********************************
+     * REVIEW PAGES: THE REVIEW SCREEN *
+     ***********************************/
 
     /**
      * The review on the shared replay: every position of the game, the
      * review's comments (as written once into the review board), the moments
      * as stops with the tutor's mood, the lines a comment can play out
-     * (A181), and the score after each move for the bar (Tutor-7).
+     *, and the score after each move for the bar.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function screen(Request $request, array $parts): Response
     {
@@ -151,7 +172,7 @@ final class ReviewController
         }
         $line = $this->lineOf($game);
         $colour = $game->colourOf($user->id) ?? 'w';
-        /** @var list<PlyFacts> $facts */
+        /** @var list<PlyFacts> $facts (PHPStan strict code check) */
         $facts = $analysis['facts'];
 
         // The comments and drawings as written into the review board, by position.
@@ -164,7 +185,7 @@ final class ReviewController
             $drawings[$ply + 1] = $node->drawings ?? [];
         }
 
-        // The moments' moods, so the tutor's face matches (A182).
+        // The moments' moods, so the tutor's face matches.
         $moods = [];
         foreach (ReviewMoments::pick($line, $facts, $colour, $this->services->openingBookLines()) as $moment) {
             $moods[$moment['ply'] + 1] = Tutor::moodOf($moment['verdict']);
@@ -186,7 +207,7 @@ final class ReviewController
             $index = $ply + 1;
             $lines = [];
             if (isset($moods[$index]) && $fact !== null && !$fact['book']) {
-                // The lines a comment can play out (A181), from the position before this move.
+                // The lines a comment can play out, from the position before this move.
                 if ($fact['playedLine'] !== []) {
                     $lines[] = ['kind' => 'played', 'moves' => $fact['playedLine']];
                 }
@@ -223,9 +244,16 @@ final class ReviewController
         ]);
     }
 
-    // ===== Facts from the browser =====
+    /*************************************
+     * REVIEW PAGES: TAKE THE NEXT FACTS *
+     *************************************/
 
-    /** @param array<string, string> $parts */
+    /**
+     * POST /games/{id}/review/facts: checks and stores the next plies' facts;
+     * answers {pliesDone, notes, boardUrl}.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
+     */
     public function facts(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
@@ -241,7 +269,7 @@ final class ReviewController
             return Response::json(['error' => $this->pages->text('review.bad_facts')], 400);
         }
 
-        // Each ply's facts in order, from where the stored ones end; anything else is dropped (K1).
+        // Each ply's facts in order, from where the stored ones end; anything else is dropped.
         $line = $this->lineOf($game);
         $facts = $analysis['facts'];
         $writer = $this->analysisWriter($user);
@@ -259,7 +287,7 @@ final class ReviewController
             $note = $writer->note($line, $ply, $clean);
             $notes[] = ['ply' => $ply, 'san' => $line->sans[$ply], 'symbols' => $note['symbols'], 'comment' => $note['comment']];
         }
-        // The second pass (A153): deeper facts for plies already stored replace them.
+        // The second pass: deeper facts for plies already stored replace them.
         $refined = json_decode($request->formValue('refined', '[]'), true);
         foreach (is_array($refined) ? array_slice($refined, 0, GameReviews::MAX_REFINE) : [] as $raw) {
             if (!is_array($raw) || !is_int($raw['ply'] ?? null) || !isset($facts[$raw['ply']])) {
@@ -276,7 +304,7 @@ final class ReviewController
         $boardUrl = null;
         $refinePlies = [];
         if (count($facts) >= $line->plyCount() && $analysis['analysis_board_id'] === null) {
-            /** @var list<PlyFacts> $facts */
+            /** @var list<PlyFacts> $facts (PHPStan strict code check) */
             if ($request->formValue('final') === '1') {
                 $boardUrl = $this->finish($request, $user, $game, $analysis['id'], $facts, self::modeFrom($request->formValue('mode')));
             } else {
@@ -290,19 +318,21 @@ final class ReviewController
         ]);
     }
 
-    // ===== Writing the boards =====
+    /************************************
+     * REVIEW PAGES: WRITING THE BOARDS *
+     ************************************/
 
     /**
      * Writes the analysis board, and the review board when that was asked for.
      *
-     * @param list<array<mixed>> $facts
+     * @param list<array<mixed>> $facts (PHPStan strict code check)
      */
     private function finish(Request $request, User $user, Game $game, int $analysisId, array $facts, string $mode): string
     {
         $line = $this->lineOf($game);
         $boards = $this->services->studyBoards();
         [$title, $tags] = $this->titleAndTags($game);
-        /** @var list<PlyFacts> $facts */
+        /** @var list<PlyFacts> $facts (PHPStan strict code check) */
         $analysisBoard = $boards->create(
             $user->id, $this->pages->text('review.analysis_title', ['game' => $title]), 'review', 'analysis', $game->id,
             $this->analysisWriter($user)->tree($line, $facts), $game->pgnResult(), $tags,
@@ -325,13 +355,13 @@ final class ReviewController
     /**
      * Picks the moments and writes the review board; returns its id.
      *
-     * @param array{id: int, facts: list<array<mixed>>} $analysis
+     * @param array{id: int, facts: list<array<mixed>>} $analysis (PHPStan strict code check)
      */
     private function writeReview(User $user, Game $game, array $analysis): int
     {
         $line = $this->lineOf($game);
         $colour = $game->colourOf($user->id) ?? 'w';
-        /** @var list<PlyFacts> $facts */
+        /** @var list<PlyFacts> $facts (PHPStan strict code check) */
         $facts = $analysis['facts'];
         $moments = ReviewMoments::pick($line, $facts, $colour, $this->services->openingBookLines());
         [$title, $tags] = $this->titleAndTags($game);
@@ -346,9 +376,11 @@ final class ReviewController
         return $boardId;
     }
 
-    // ===== Helpers =====
+    /*************************
+     * REVIEW PAGES: HELPERS *
+     *************************/
 
-    /** The analysis writer; pieces under pressure are named from the 1400 band (A156). */
+    /** The analysis writer; pieces under pressure are named from the 1400 band. */
     private function analysisWriter(User $user): AnalysisWriter
     {
         $best = 0;
@@ -366,7 +398,7 @@ final class ReviewController
         return new GameLine($game->startFen, $moves);
     }
 
-    /** @return array{0: string, 1: array<string, string>} */
+    /** @return array{0: string, 1: array<string, string>} (PHPStan strict code check) */
     private function titleAndTags(Game $game): array
     {
         $names = $this->services->users()->usernamesOf([$game->whiteId, $game->blackId]);
