@@ -1,5 +1,9 @@
 <?php
 
+/************************
+ * THE LEAGUE DIVISIONS *
+ ************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -9,8 +13,9 @@ use PhpChess\Domain\Identity\User;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * The League's divisions (T-05, A15, A103): placing players with the
- * drag-and-drop editor, and the next season with promotion and relegation.
+ * Called by the League editor on the manage page. Places players in the
+ * divisions with the drag-and-drop editor, and makes the next season with
+ * promotion and relegation.
  *
  * A League season is one tournament of the format "league". Division 1 is
  * the top. Each division plays a Round Robin (RoundPairing). When a
@@ -19,7 +24,7 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  * relegate_count), and the new season opens for changes in the editor
  * before it starts.
  *
- * The editor (templates/tournaments/league.php, league-editor.js) sends the
+ * The editor sends the
  * whole placement after every change; save() checks it on the server: every
  * player exactly once, only players of this tournament, no more divisions
  * than set, and only before the season starts.
@@ -29,17 +34,21 @@ final class LeagueDivisions
     public const int MOST_DIVISIONS = 20;
 
     public function __construct(
-        private readonly TournamentRepository $tournaments,
-        private readonly TournamentAccess $access,
-        private readonly RoundPairing $pairing,
+        private readonly TournamentRepository $tournaments, // the tournaments and tournament_players tables
+        private readonly TournamentAccess $access,          // who may manage the tournament
+        private readonly RoundPairing $pairing,             // groups the players by division
     ) {
     }
+
+    /**************************************************
+     * LEAGUE DIVISIONS: THE PLACEMENT FOR THE EDITOR *
+     **************************************************/
 
     /**
      * The placement for the editor: each division's players in seed order,
      * and the players not placed yet.
      *
-     * @return array{divisions: array<int, list<TournamentPlayer>>, unplaced: list<TournamentPlayer>}
+     * @return array{divisions: array<int, list<TournamentPlayer>>, unplaced: list<TournamentPlayer>} (PHPStan strict code check)
      */
     public function placement(Tournament $tournament): array
     {
@@ -59,11 +68,15 @@ final class LeagueDivisions
         return ['divisions' => $divisions, 'unplaced' => $unplaced];
     }
 
+    /**************************************
+     * LEAGUE DIVISIONS: SAVE A PLACEMENT *
+     **************************************/
+
     /**
      * Saves a placement from the editor, checked on the server.
      *
-     * @param list<list<int>> $divisions  division 1 first; each a list of user ids, top seed first
-     * @param list<int> $unplaced
+     * @param list<list<int>> $divisions  division 1 first; each a list of user ids, top seed first (PHPStan strict code check)
+     * @param list<int> $unplaced (PHPStan strict code check)
      */
     public function save(Tournament $tournament, User $manager, array $divisions, array $unplaced, int $now): void
     {
@@ -96,6 +109,10 @@ final class LeagueDivisions
         $this->tournaments->log($tournament->id, $manager->id, 'league_placement', count($seen) . ' players placed', $now);
     }
 
+    /************************************
+     * LEAGUE DIVISIONS: ADD A DIVISION *
+     ************************************/
+
     /** One more division at the bottom. */
     public function addDivision(Tournament $tournament, User $manager, int $now): void
     {
@@ -106,6 +123,10 @@ final class LeagueDivisions
         $this->tournaments->updateSettings($tournament->id, ['divisions' => $tournament->divisions + 1]);
         $this->tournaments->log($tournament->id, $manager->id, 'league_division_added', (string) ($tournament->divisions + 1), $now);
     }
+
+    /************************************************
+     * LEAGUE DIVISIONS: REMOVE THE BOTTOM DIVISION *
+     ************************************************/
 
     /** Removes the bottom division; its players become unplaced. */
     public function removeDivision(Tournament $tournament, User $manager, int $now): void
@@ -123,7 +144,9 @@ final class LeagueDivisions
         $this->tournaments->log($tournament->id, $manager->id, 'league_division_removed', (string) $tournament->divisions, $now);
     }
 
-    // --- The next season (A103) ---
+    /******************************************
+     * LEAGUE DIVISIONS: MAKE THE NEXT SEASON *
+     ******************************************/
 
     /**
      * Makes the next season of a finished League: same settings, the
@@ -172,16 +195,20 @@ final class LeagueDivisions
         return $newId;
     }
 
+    /**********************************************
+     * LEAGUE DIVISIONS: PROMOTION AND RELEGATION *
+     **********************************************/
+
     /**
-     * Promotion and relegation (A103), pure: from each division's final
+     * Promotion and relegation, pure: from each division's final
      * order, the top $promote of division d (d > 1) go up to d - 1 and the
      * bottom $relegate of division d (d < last) go down to d + 1.
      *
      * In the new division, those coming down from above are seeded first,
      * then those who stayed, in their order, then those coming up from below.
      *
-     * @param array<int, list<int>> $finalOrder  division => user ids, winner first (players who left are not in it)
-     * @return array<int, list<int>>
+     * @param array<int, list<int>> $finalOrder  division => user ids, winner first (players who left are not in it) (PHPStan strict code check)
+     * @return array<int, list<int>> (PHPStan strict code check)
      */
     public static function nextPlacement(array $finalOrder, int $divisionCount, int $promote, int $relegate): array
     {
@@ -209,10 +236,14 @@ final class LeagueDivisions
         return $placement;
     }
 
+    /**************************************************
+     * LEAGUE DIVISIONS: FINAL ORDER OF EACH DIVISION *
+     **************************************************/
+
     /**
      * Each division's final order (user ids, winner first), without players who left.
      *
-     * @return array<int, list<int>>
+     * @return array<int, list<int>> (PHPStan strict code check)
      */
     public function standingsByDivision(Tournament $season): array
     {
@@ -232,6 +263,10 @@ final class LeagueDivisions
 
         return $order;
     }
+
+    /**********************************************
+     * LEAGUE DIVISIONS: MAY THE PLACEMENT CHANGE *
+     **********************************************/
 
     private function checkEditable(Tournament $tournament, User $manager): void
     {

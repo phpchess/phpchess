@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * THE TOURNAMENT PAGES FOR PLAYERS *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Tournament;
@@ -14,13 +18,13 @@ use PhpChess\Http\Web\Play\PlayPages;
 use PhpChess\Kernel\Services;
 
 /**
- * The tournament pages for players and watchers (T-01, T-06 to T-08, A106 to A108).
+ * Called by the router. The tournament pages for players and watchers.
  *
  *   GET  /tournaments                         the list: my tournaments, open for joining, running, finished
  *   GET  /tournaments/{id}                    one tournament; ?view= overview, standings, rounds, table, calendar, log
- *   GET  /tournaments/{id}/calendar.ics       the calendar for phones and calendar programs (A117)
- *   POST /tournaments/{id}/check-in           check in for the next round (A117)
- *   GET  /tournaments/{id}/pgn                every finished game as one PGN file (T-07)
+ *   GET  /tournaments/{id}/calendar.ics       the calendar for phones and calendar programs
+ *   POST /tournaments/{id}/check-in           check in for the next round
+ *   GET  /tournaments/{id}/pgn                every finished game as one PGN file
  *   GET  /tournaments/invite/{token}          the invitation page of an invite-only tournament
  *   POST /tournaments/{id}/join               join (open, or with the invitation token)
  *   POST /tournaments/{id}/leave              leave before the start
@@ -29,19 +33,25 @@ use PhpChess\Kernel\Services;
  *   POST /tournaments/{id}/boards/{board}/dispute   ask the organiser to look at a game
  *
  * Every page first calls TournamentRounds::tick(), so a round that is due
- * moves on when someone looks, without waiting for the job runner (A104).
- * Closed tournaments answer 404 to members who are not part of them (A106).
+ * moves on when someone looks, without waiting for the job runner.
+ * Closed tournaments answer 404 to members who are not part of them.
  */
 final class TournamentsController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly TournamentPages $pages,
+        private readonly Services $services,     // every service of the site, built on first use
+        private readonly TournamentPages $pages, // the logged-in member, texts, notices and the access checks for tournament pages
     ) {
     }
 
-    // --- The list ---
+    /******************************
+     * TOURNAMENT PAGES: THE LIST *
+     ******************************/
 
+    /**
+     * GET /tournaments: my tournaments, those open for joining, running and
+     * finished.
+     */
     public function list(Request $request): Response
     {
         $user = $this->pages->user();
@@ -65,10 +75,15 @@ final class TournamentsController
         ]);
     }
 
-    // --- One tournament ---
+    /************************************
+     * TOURNAMENT PAGES: ONE TOURNAMENT *
+     ************************************/
 
     /**
-     * @param array<string, string> $parts
+     * GET /tournaments/{id}: one tournament; ?view= overview, standings,
+     * rounds, table, calendar or log. 404 when the member may not see it.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function show(Request $request, array $parts): Response
     {
@@ -97,10 +112,14 @@ final class TournamentsController
         ] + $this->calendarParts($tournament, count($this->services->tournaments()->repository()->players($tournament->id)), $user->id));
     }
 
+    /*****************************************
+     * TOURNAMENT PAGES: THE INVITATION PAGE *
+     *****************************************/
+
     /**
      * The page an invitation link opens: the tournament with a "Join" button.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function invitation(Request $request, array $parts): Response
     {
@@ -123,9 +142,9 @@ final class TournamentsController
     }
 
     /**
-     * The calendar (A114) and the check-in window (A117) for the tournament page.
+     * The calendar and the check-in window for the tournament page.
      *
-     * @return array{calendarRounds: list<array{round: int, start: int, deadline: int, isActual: bool}>, checkIn: array{round: int, closesAt: int, isCheckedIn: bool}|null}
+     * @return array{calendarRounds: list<array{round: int, start: int, deadline: int, isActual: bool}>, checkIn: array{round: int, closesAt: int, isCheckedIn: bool}|null} (PHPStan strict code check)
      */
     private function calendarParts(Tournament $tournament, int $playerCount, int $viewerId): array
     {
@@ -144,10 +163,14 @@ final class TournamentsController
         ];
     }
 
+    /***************************************
+     * TOURNAMENT PAGES: THE CALENDAR FILE *
+     ***************************************/
+
     /**
-     * The calendar as an .ics file for phones and calendar programs (A117).
+     * The calendar as an .ics file for phones and calendar programs.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function calendarFile(Request $request, array $parts): Response
     {
@@ -166,10 +189,14 @@ final class TournamentsController
         ]);
     }
 
+    /******************************
+     * TOURNAMENT PAGES: CHECK IN *
+     ******************************/
+
     /**
-     * A player checks in for the next round (A117).
+     * A player checks in for the next round.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function checkIn(Request $request, array $parts): Response
     {
@@ -188,10 +215,14 @@ final class TournamentsController
         });
     }
 
+    /**************************************
+     * TOURNAMENT PAGES: ALL GAMES AS PGN *
+     **************************************/
+
     /**
-     * Every finished game of the tournament as one PGN file (T-07).
+     * Every finished game of the tournament as one PGN file.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function pgn(Request $request, array $parts): Response
     {
@@ -236,10 +267,15 @@ final class TournamentsController
         ]);
     }
 
-    // --- Buttons for players ---
+    /**************************
+     * TOURNAMENT PAGES: JOIN *
+     **************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/join: joins an open tournament, or an invite-only
+     * one with the invitation token.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function join(Request $request, array $parts): Response
     {
@@ -257,8 +293,14 @@ final class TournamentsController
         });
     }
 
+    /***************************
+     * TOURNAMENT PAGES: LEAVE *
+     ***************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/leave: leaves before the start.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function leave(Request $request, array $parts): Response
     {
@@ -272,8 +314,15 @@ final class TournamentsController
         });
     }
 
+    /**************************************
+     * TOURNAMENT PAGES: AWAY FOR A ROUND *
+     **************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/absence: "I will be away in round N", or back
+     * again.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function absence(Request $request, array $parts): Response
     {
@@ -292,8 +341,14 @@ final class TournamentsController
         });
     }
 
+    /******************************
+     * TOURNAMENT PAGES: WITHDRAW *
+     ******************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/withdraw: leaves a running tournament.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function withdraw(Request $request, array $parts): Response
     {
@@ -308,8 +363,15 @@ final class TournamentsController
         });
     }
 
+    /***************************************
+     * TOURNAMENT PAGES: ASK THE ORGANISER *
+     ***************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/boards/{board}/dispute: asks the organiser to
+     * look at a game.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function dispute(Request $request, array $parts): Response
     {

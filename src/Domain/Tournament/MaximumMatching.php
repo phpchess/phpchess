@@ -1,47 +1,52 @@
 <?php
 
+/****************************
+ * THE LARGEST SET OF PAIRS *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * The largest set of pairs in a graph: Edmonds' blossom algorithm (A112).
+ * Called by DutchPairing. Finds the largest set of pairs in a graph with
+ * Edmonds' blossom algorithm, to answer two questions exactly: how many boards
+ * can a score group make at most, and can everyone still unpaired be paired at
+ * once?
  *
- * Used by the Swiss pairing to answer two questions exactly:
- * - how many boards can a bracket make at most (MaxPairs, FIDE C.04.3 art. 3.1)?
- * - can everyone still unpaired be paired (the completion criterion C4)?
- *
- * The players are numbered 0 .. n-1; $mayMeet[a] lists who a may play.
- * The algorithm grows a search tree from each unmatched player; an edge to
- * an unmatched player gives an "augmenting path" (one more pair). An odd
- * cycle (a "blossom") is shrunk to a single point, so the search can go on
- * through it. Each search is O(n²), so the whole is O(n³): about 200 players
- * take a fraction of a second.
- *
- * Pure code, no database.
+ * The players are numbered 0 .. n-1; $mayMeet[a] lists who a may play. The
+ * algorithm grows a search tree from each unmatched player; an edge to an
+ * unmatched player gives an "augmenting path" (one more pair). An odd cycle (a
+ * "blossom") is shrunk to a single point, so the search can go on through it.
+ * Each search is O(n²), so the whole is O(n³): about 200 players take a
+ * fraction of a second. Pure code, no database.
  */
 final class MaximumMatching
 {
-    /** @var array<int, list<int>> */
+    /** @var array<int, list<int>> (PHPStan strict code check) */
     private array $mayMeet;
     private int $count;
-    /** @var array<int, int> partner of each player, -1 for none */
+    /** @var array<int, int> partner of each player, -1 for none (PHPStan strict code check) */
     private array $partner = [];
-    /** @var array<int, int> the tree parent on the search path, -1 for none */
+    /** @var array<int, int> the tree parent on the search path, -1 for none (PHPStan strict code check) */
     private array $parent = [];
-    /** @var array<int, int> the base of the blossom each player is in */
+    /** @var array<int, int> the base of the blossom each player is in (PHPStan strict code check) */
     private array $base = [];
-    /** @var array<int, bool> */
+    /** @var array<int, bool> (PHPStan strict code check) */
     private array $inTree = [];
-    /** @var array<int, bool> */
+    /** @var array<int, bool> (PHPStan strict code check) */
     private array $inBlossom = [];
-    /** @var list<int> */
+    /** @var list<int> (PHPStan strict code check) */
     private array $queue = [];
+
+    /********************************************
+     * MAXIMUM MATCHING: HOW MANY PAIRS AT MOST *
+     ********************************************/
 
     /**
      * The number of pairs in a largest matching.
      *
-     * @param array<int, list<int>> $mayMeet  player => players they may meet (both directions listed)
+     * @param array<int, list<int>> $mayMeet  player => players they may meet (both directions listed) (PHPStan strict code check)
      */
     public static function size(int $count, array $mayMeet): int
     {
@@ -50,10 +55,14 @@ final class MaximumMatching
         return $matching->run();
     }
 
+    /********************************************
+     * MAXIMUM MATCHING: CAN EVERYONE BE PAIRED *
+     ********************************************/
+
     /**
      * True when everyone can be paired at once (a perfect matching).
      *
-     * @param array<int, list<int>> $mayMeet
+     * @param array<int, list<int>> $mayMeet (PHPStan strict code check)
      */
     public static function isPerfect(int $count, array $mayMeet): bool
     {
@@ -65,13 +74,17 @@ final class MaximumMatching
     }
 
     /**
-     * @param array<int, list<int>> $mayMeet
+     * @param array<int, list<int>> $mayMeet (PHPStan strict code check)
      */
     private function __construct(int $count, array $mayMeet)
     {
         $this->count = $count;
         $this->mayMeet = $mayMeet;
     }
+
+    /********************************
+     * MAXIMUM MATCHING: THE SEARCH *
+     ********************************/
 
     private function run(): int
     {

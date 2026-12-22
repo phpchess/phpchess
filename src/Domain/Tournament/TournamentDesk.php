@@ -1,5 +1,9 @@
 <?php
 
+/************************
+ * THE ORGANISER'S DESK *
+ ************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -14,7 +18,8 @@ use PhpChess\Infra\Play\GameRepository;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * The organiser's desk: real life in a tournament (A107, A108, ADM-06).
+ * Called by the tournament's manage page and by the players' own buttons.
+ * Handles real life in a tournament.
  *
  * Tournaments do not always go to plan. From the tournament's manage page
  * the organiser (or an admin) can:
@@ -23,13 +28,13 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  * - replace a player who has not played yet (Round Robin, League);
  * - give a board more time (postpone its deadline), or start a postponed board now;
  * - decide a board: a running game, an aborted one, or one never started;
- * - correct the result of a finished game (through Games, K3), or order a replay;
+ * - correct the result of a finished game (through Games), or order a replay;
  * - answer disputes: a player asks the organiser to look at a game;
  * - pause and resume the tournament.
  *
  * Every action is written to the tournament log with who did it, and the
  * players see the log on the tournament page. Results always go through
- * GameEndings::end() or GameEndings::correctResult() when a game exists (K3); only
+ * GameEndings::end() or GameEndings::correctResult() when a game exists; only
  * boards without a game (forfeits) are written here directly.
  */
 final class TournamentDesk
@@ -50,16 +55,18 @@ final class TournamentDesk
     public const int MOST_POSTPONE_DAYS = 60;
 
     public function __construct(
-        private readonly TournamentRepository $tournaments,
-        private readonly TournamentAccess $access,
-        private readonly TournamentRounds $rounds,
-        private readonly GameEndings $endings,
-        private readonly GameRepository $gameRecords,
-        private readonly UserRepository $users,
+        private readonly TournamentRepository $tournaments, // the tournament_* tables: players, pairings, absences, disputes, log
+        private readonly TournamentAccess $access,          // who may manage the tournament
+        private readonly TournamentRounds $rounds,          // starts boards and their games
+        private readonly GameEndings $endings,              // ends or corrects a game (games table)
+        private readonly GameRepository $gameRecords,       // reads the games table
+        private readonly UserRepository $users,             // finds members by name (users table)
     ) {
     }
 
-    // --- Absence (A108) ---
+    /***************************************
+     * TOURNAMENT DESK: MARK A PLAYER AWAY *
+     ***************************************/
 
     /**
      * Marks a player away for a coming round. The player may do it for
@@ -82,6 +89,10 @@ final class TournamentDesk
         $this->log($tournament, $actor, $isAway ? 'absent' : 'absence_removed', $this->nameOf($userId) . ', round ' . $round, $now);
     }
 
+    /**********************************************************
+     * TOURNAMENT DESK: THE FIRST ROUND AN ABSENCE CAN CHANGE *
+     **********************************************************/
+
     /** The first round an absence can still change: the current one while only paired, else the next. */
     public function firstOpenRound(Tournament $tournament): int
     {
@@ -94,7 +105,9 @@ final class TournamentDesk
         return $tournament->currentRound + 1;
     }
 
-    // --- Withdrawal (A108) ---
+    /**************************************
+     * TOURNAMENT DESK: WITHDRAW A PLAYER *
+     **************************************/
 
     /**
      * A player leaves a running tournament. Their running games are lost
@@ -137,7 +150,7 @@ final class TournamentDesk
     }
 
     /**
-     * @param list<Pairing> $pairings  the player's boards (no byes)
+     * @param list<Pairing> $pairings  the player's boards (no byes) (PHPStan strict code check)
      */
     private function playedLessThanHalf(Tournament $tournament, int $userId, array $pairings): bool
     {
@@ -170,7 +183,9 @@ final class TournamentDesk
         }
     }
 
-    // --- Replacement (A108) ---
+    /*************************************
+     * TOURNAMENT DESK: REPLACE A PLAYER *
+     *************************************/
 
     /**
      * Puts a new player in the place of one who has not played yet: Round
@@ -200,7 +215,9 @@ final class TournamentDesk
         $this->log($tournament, $manager, 'replaced', $this->nameOf($oldUserId) . ' -> ' . $newUser->username, $now);
     }
 
-    // --- Boards: more time, start now, decide, replay ---
+    /*******************************************
+     * TOURNAMENT DESK: GIVE A BOARD MORE TIME *
+     *******************************************/
 
     /** Gives a running board more days before its deadline. */
     public function postpone(Tournament $tournament, User $manager, int $pairingId, int $days, int $now): void
@@ -215,6 +232,10 @@ final class TournamentDesk
         $this->log($tournament, $manager, 'postponed', 'Board ' . $pairing->board . ', round ' . $pairing->round . ': +' . $days . ' days', $now);
     }
 
+    /************************************************
+     * TOURNAMENT DESK: START A POSTPONED BOARD NOW *
+     ************************************************/
+
     /** Starts a postponed board now, whatever the absences say. */
     public function startNow(Tournament $tournament, User $manager, int $pairingId, int $now): void
     {
@@ -228,9 +249,13 @@ final class TournamentDesk
         $this->log($tournament, $manager, 'board_started', 'Board ' . $pairing->board . ', round ' . $pairing->round, $now);
     }
 
+    /***********************************
+     * TOURNAMENT DESK: DECIDE A BOARD *
+     ***********************************/
+
     /**
      * Decides a board. A running game ends through GameEndings::end(), unrated;
-     * a finished game is corrected through GameEndings::correctResult() (K3); a
+     * a finished game is corrected through GameEndings::correctResult(); a
      * board without a game (never started, aborted, postponed) gets the
      * decision written as a forfeit.
      */
@@ -286,6 +311,10 @@ final class TournamentDesk
         return $boardWhiteWins === $sameColours ? Game::RESULT_WHITE_WON : Game::RESULT_BLACK_WON;
     }
 
+    /***********************************
+     * TOURNAMENT DESK: ORDER A REPLAY *
+     ***********************************/
+
     /** Orders the board to be played again: a new game, the old one is kept but no longer counts. */
     public function replay(Tournament $tournament, User $manager, int $pairingId, int $now): void
     {
@@ -307,7 +336,9 @@ final class TournamentDesk
         $this->log($tournament, $manager, 'replay', 'Board ' . $pairing->board . ', round ' . $pairing->round, $now);
     }
 
-    // --- Disputes (A108) ---
+    /************************************
+     * TOURNAMENT DESK: RAISE A DISPUTE *
+     ************************************/
 
     /** A player of the board asks the organiser to look at it. */
     public function raiseDispute(Tournament $tournament, User $player, int $pairingId, string $reason, int $now): int
@@ -325,6 +356,10 @@ final class TournamentDesk
 
         return $disputeId;
     }
+
+    /*************************************
+     * TOURNAMENT DESK: ANSWER A DISPUTE *
+     *************************************/
 
     /**
      * Answers a dispute: keep the result, correct it (with a decision for
@@ -353,8 +388,14 @@ final class TournamentDesk
         $this->log($tournament, $manager, 'dispute_answered', $answer, $now);
     }
 
-    // --- Pause and resume ---
+    /************************************
+     * TOURNAMENT DESK: PAUSE OR RESUME *
+     ************************************/
 
+    /**
+     * Pauses or resumes the tournament: while paused, nothing in it moves on
+     * by itself (no pairing, starts or deadlines). Only for its organisers.
+     */
     public function setPaused(Tournament $tournament, User $manager, bool $isPaused, int $now): void
     {
         $this->checkManager($tournament, $manager);
@@ -362,7 +403,9 @@ final class TournamentDesk
         $this->log($tournament, $manager, $isPaused ? 'paused' : 'resumed', '', $now);
     }
 
-    // --- Helpers ---
+    /****************************
+     * TOURNAMENT DESK: HELPERS *
+     ****************************/
 
     private function pairingOf(Tournament $tournament, int $pairingId): Pairing
     {
@@ -375,7 +418,7 @@ final class TournamentDesk
     }
 
     /**
-     * @return array{0: TournamentPlayer, 1: TournamentPlayer}
+     * @return array{0: TournamentPlayer, 1: TournamentPlayer} (PHPStan strict code check)
      */
     private function playersOf(Tournament $tournament, Pairing $pairing): array
     {

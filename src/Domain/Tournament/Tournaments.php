@@ -1,5 +1,9 @@
 <?php
 
+/***********************
+ * SET UP A TOURNAMENT *
+ ***********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -15,43 +19,45 @@ use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * Setting up a tournament (T-01, ADM-06, A97, A98, A105, A109): creating it
- * with simple defaults, its settings, joining and leaving, the organisers,
- * computer players, guest logins and cancelling.
+ * Called by the tournament pages and the API. Sets up a tournament: creating
+ * it with simple defaults, its settings, joining and leaving, the
+ * organisers, computer players, guest logins and cancelling.
  *
  * What happens once it runs (pairing, rounds, deadlines) is in
  * TournamentRounds; the organiser's tools for real life (absence,
  * withdrawal, replacement, disputes, corrections) are in TournamentDesk.
  *
  * Every method that changes something takes the acting user and checks
- * their right again (K14), throws ActionRefused with a language key when
+ * their right again, throws ActionRefused with a language key when
  * it refuses, and writes a line to the tournament log.
  */
 final class Tournaments
 {
-    /** Guest logins made at once, at most (A109). */
+    /** Guest logins made at once, at most. */
     public const int MOST_GUESTS = 40;
 
     /** Players in one tournament, at most (keeps pairing and pages quick on shared hosting). */
     public const int MOST_PLAYERS = 200;
 
     public function __construct(
-        private readonly TournamentRepository $tournaments,
-        private readonly TournamentAccess $access,
-        private readonly PlayLimits $limits,
-        private readonly GameEndings $endings,
-        private readonly UserRepository $users,
-        private readonly ?ComputerGames $computerGames = null,
+        private readonly TournamentRepository $tournaments,    // the tournaments table and tournament_players, _organisers, _check_ins, _log
+        private readonly TournamentAccess $access,             // who may create and manage tournaments
+        private readonly PlayLimits $limits,                   // the admin's allowed time controls (settings table)
+        private readonly GameEndings $endings,                 // ends running games when a tournament is cancelled (games table)
+        private readonly UserRepository $users,                // members and guest logins (users table)
+        private readonly ?ComputerGames $computerGames = null, // the computer players, when the site has them
     ) {
     }
 
-    // --- Creating and changing ---
+    /************************************
+     * TOURNAMENTS: CREATE A TOURNAMENT *
+     ************************************/
 
     /**
      * Creates a tournament from the organiser's form and returns its id.
-     * Everything not filled in gets a sensible default (A107: easy creation).
+     * Everything not filled in gets a sensible default (easy creation).
      *
-     * @param array<string, string> $input  the form fields
+     * @param array<string, string> $input  the form fields (PHPStan strict code check)
      */
     public function create(User $organiser, array $input, int $now): int
     {
@@ -68,11 +74,15 @@ final class Tournaments
         return $tournamentId;
     }
 
+    /**************************************
+     * TOURNAMENTS: SAVE CHANGED SETTINGS *
+     **************************************/
+
     /**
      * Saves changed settings. Allowed until the tournament starts; after
      * that only the name, description and calendar may change.
      *
-     * @param array<string, string> $input
+     * @param array<string, string> $input (PHPStan strict code check)
      */
     public function updateSettings(Tournament $tournament, User $manager, array $input, int $now): void
     {
@@ -82,7 +92,7 @@ final class Tournaments
         }
         $settings = $this->checkedSettings($input + ['format' => $tournament->format]);
         if (!$tournament->isOpenForRegistration()) {
-            // Once it runs: the name, the description and the calendar of the rounds still to come (A114).
+            // Once it runs: the name, the description and the calendar of the rounds still to come.
             $settings = array_intersect_key($settings, array_flip(['name', 'description', 'round_days', 'round_gap_days', 'rest_weekdays', 'blocked_dates', 'early_rounds']));
         }
         $this->tournaments->updateSettings($tournament->id, $settings);
@@ -92,11 +102,15 @@ final class Tournaments
         $this->tournaments->log($tournament->id, $manager->id, 'settings', 'Settings saved.', $now);
     }
 
+    /***********************************
+     * TOURNAMENTS: CHECK THE SETTINGS *
+     ***********************************/
+
     /**
      * Turns the form fields into checked settings, with defaults.
      *
-     * @param array<string, string> $input
-     * @return array<string, string|int|bool|null>
+     * @param array<string, string> $input (PHPStan strict code check)
+     * @return array<string, string|int|bool|null> (PHPStan strict code check)
      */
     public function checkedSettings(array $input): array
     {
@@ -113,7 +127,7 @@ final class Tournaments
             $registration = Tournament::REGISTRATION_OPEN;
         }
 
-        // --- Pace (A104) ---
+        // --- Pace ---
         $pace = ($input['pace'] ?? '') === Tournament::PACE_TIMED ? Tournament::PACE_TIMED : Tournament::PACE_CORRESPONDENCE;
         $timeControl = '';
         if ($pace === Tournament::PACE_TIMED) {
@@ -125,7 +139,7 @@ final class Tournaments
         }
         $daysPerMove = self::between((int) ($input['days_per_move'] ?? 3), 1, $this->limits->maximumDays());
 
-        // --- Tie-breaks: the organiser's order, or the format's defaults (A101) ---
+        // --- Tie-breaks: the organiser's order, or the format's defaults ---
         $tieBreaks = [];
         foreach (explode(',', $input['tie_breaks'] ?? '') as $key) {
             $key = trim($key);
@@ -142,7 +156,7 @@ final class Tournaments
             $forfeitRule = TournamentRounds::FORFEIT_LOSS_ON_TIME;
         }
 
-        // --- Calendar (A114): the planned start is a date and time in the server's time zone ---
+        // --- Calendar: the planned start is a date and time in the server's time zone ---
         $startsAtText = trim($input['starts_at'] ?? '');
         $startsAt = null;
         if ($startsAtText !== '') {
@@ -150,7 +164,7 @@ final class Tournaments
             if ($parsed === false) {
                 throw new ActionRefused('tournament.start_date_unknown');
             }
-            // Planned starts are on the quarter hour (A120).
+            // Planned starts are on the quarter hour.
             $startsAt = $parsed - $parsed % (15 * 60);
         }
 
@@ -178,27 +192,29 @@ final class Tournaments
             'divisions' => self::between((int) ($input['divisions'] ?? 1), 1, 20),
             'promote_count' => self::between((int) ($input['promote_count'] ?? 2), 0, 10),
             'relegate_count' => self::between((int) ($input['relegate_count'] ?? 2), 0, 10),
-            // --- Calendar (A114, A115) ---
+            // --- Calendar ---
             'starts_at' => $startsAt,
             'round_gap_days' => self::between((int) ($input['round_gap_days'] ?? 0), 0, 60),
             'rest_weekdays' => implode(',', TournamentCalendar::weekdaysFrom($input['rest_weekdays'] ?? '')),
             'blocked_dates' => mb_substr(implode(',', TournamentCalendar::datesFrom($input['blocked_dates'] ?? '')), 0, 2000),
             'early_rounds' => ($input['early_rounds'] ?? '') === 'yes',
-            // --- Rule options (A113); the form always sends them, a missing field keeps the default ---
+            // --- Rule options; the form always sends them, a missing field keeps the default ---
             'forfeits_rated' => ($input['forfeits_rated'] ?? 'no') === 'yes',
             'armageddon_higher_black' => ($input['armageddon_higher_black'] ?? 'yes') === 'yes',
             'withdrawal_removes' => ($input['withdrawal_removes'] ?? 'yes') === 'yes',
-            // --- Check-in (A117): timed tournaments only ---
+            // --- Check-in: timed tournaments only ---
             'check_in_minutes' => ($pace === Tournament::PACE_TIMED && $format === Tournament::FORMAT_SWISS) ? self::between((int) ($input['check_in_minutes'] ?? 0), 0, 120) : 0,
         ];
     }
 
-    // --- Joining and leaving ---
+    /*********************
+     * TOURNAMENTS: JOIN *
+     *********************/
 
     /**
      * A member joins: an open tournament, or an invite-only one with the
      * right invitation token. Swiss also takes late entries while running
-     * (A99); they start with no points.
+     *; they start with no points.
      */
     public function join(Tournament $tournament, User $member, int $now, string $inviteToken = ''): void
     {
@@ -216,6 +232,10 @@ final class Tournaments
         $this->tournaments->log($tournament->id, $member->id, 'joined', $member->username, $now);
     }
 
+    /***************************************
+     * TOURNAMENTS: LEAVE BEFORE THE START *
+     ***************************************/
+
     /** A member leaves before the start. Once it runs, leaving is a withdrawal (TournamentDesk). */
     public function leave(Tournament $tournament, User $member, int $now): void
     {
@@ -225,6 +245,10 @@ final class Tournaments
         $this->tournaments->removePlayer($tournament->id, $member->id);
         $this->tournaments->log($tournament->id, $member->id, 'left', $member->username, $now);
     }
+
+    /*************************************
+     * TOURNAMENTS: ADD A PLAYER BY NAME *
+     *************************************/
 
     /** The organiser adds a member by name. */
     public function addPlayerByName(Tournament $tournament, User $manager, string $username, int $now): void
@@ -238,8 +262,12 @@ final class Tournaments
         $this->tournaments->log($tournament->id, $manager->id, 'player_added', $user->username, $now);
     }
 
+    /**************************************
+     * TOURNAMENTS: ADD A COMPUTER PLAYER *
+     **************************************/
+
     /**
-     * The organiser adds a computer player (A105): only when the tournament
+     * The organiser adds a computer player: only when the tournament
      * allows it, never in a League, and at most one, so a computer never
      * has to play a computer (their moves are made in the opponent's browser).
      */
@@ -261,6 +289,10 @@ final class Tournaments
         $this->addPlayer($tournament, $this->computerGames->accountFor($computer), $now);
         $this->tournaments->log($tournament->id, $manager->id, 'computer_added', $computer->name, $now);
     }
+
+    /*******************************************
+     * TOURNAMENTS: TAKE A PLAYER OFF THE LIST *
+     *******************************************/
 
     /** The organiser takes a player off the list before the start. */
     public function removePlayer(Tournament $tournament, User $manager, int $userId, int $now): void
@@ -295,13 +327,15 @@ final class Tournaments
         $this->tournaments->addPlayer($tournament->id, $userId, count($players) + 1, 0, 0, $joinedRound, $now);
     }
 
-    // --- Finding and adding many players (A116) ---
+    /************************************
+     * TOURNAMENTS: FIND PLAYERS TO ADD *
+     ************************************/
 
     /**
      * The members a player query finds (strongest first), not yet in the
      * tournament, with the place in the field applied.
      *
-     * @return list<array{id: int, username: string, rating: int, games: int, joinedAt: int}>
+     * @return list<array{id: int, username: string, rating: int, games: int, joinedAt: int}> (PHPStan strict code check)
      */
     public function findPlayers(Tournament $tournament, User $manager, PlayerQuery $query, int $startRating, int $now): array
     {
@@ -310,12 +344,16 @@ final class Tournaments
         return $query->apply($this->tournaments->findPlayers($query, $tournament->id, $tournament->ratingSpeed(), $startRating, $now));
     }
 
+    /*********************************
+     * TOURNAMENTS: ADD MANY PLAYERS *
+     *********************************/
+
     /**
      * Adds the given members; stops quietly when the tournament is full.
      * Returns how many were added and how many were not (already in, full).
      *
-     * @param list<int> $userIds
-     * @return array{added: int, skipped: int}
+     * @param list<int> $userIds (PHPStan strict code check)
+     * @return array{added: int, skipped: int} (PHPStan strict code check)
      */
     public function addPlayers(Tournament $tournament, User $manager, array $userIds, int $now): array
     {
@@ -335,7 +373,9 @@ final class Tournaments
         return ['added' => $added, 'skipped' => $skipped];
     }
 
-    // --- Check-in (A117) ---
+    /********************************************
+     * TOURNAMENTS: CHECK IN FOR THE NEXT ROUND *
+     ********************************************/
 
     /**
      * A player checks in for the next round of a timed tournament with
@@ -356,8 +396,14 @@ final class Tournaments
         $this->tournaments->checkIn($tournament->id, $player->id, $round, $now);
     }
 
-    // --- Organisers (A98) ---
+    /***********************************
+     * TOURNAMENTS: ADD A CO-ORGANISER *
+     ***********************************/
 
+    /**
+     * Adds a co-organiser by name. Refuses an unknown or inactive member; only
+     * for organisers.
+     */
     public function addOrganiser(Tournament $tournament, User $manager, string $username, int $now): void
     {
         $this->checkManager($tournament, $manager);
@@ -369,12 +415,23 @@ final class Tournaments
         $this->tournaments->log($tournament->id, $manager->id, 'organiser_added', $user->username, $now);
     }
 
+    /**************************************
+     * TOURNAMENTS: REMOVE A CO-ORGANISER *
+     **************************************/
+
+    /**
+     * Takes a co-organiser off the tournament. Only for organisers.
+     */
     public function removeOrganiser(Tournament $tournament, User $manager, int $userId, int $now): void
     {
         $this->checkManager($tournament, $manager);
         $this->tournaments->removeOrganiser($tournament->id, $userId);
         $this->tournaments->log($tournament->id, $manager->id, 'organiser_removed', (string) $userId, $now);
     }
+
+    /**************************************
+     * TOURNAMENTS: A NEW INVITATION LINK *
+     **************************************/
 
     /** A new invitation link; the old one stops working. */
     public function renewInvitation(Tournament $tournament, User $manager, int $now): void
@@ -384,7 +441,9 @@ final class Tournaments
         $this->tournaments->log($tournament->id, $manager->id, 'invitation_renewed', '', $now);
     }
 
-    // --- Guest logins (A109) ---
+    /**********************************
+     * TOURNAMENTS: MAKE GUEST LOGINS *
+     **********************************/
 
     /**
      * Makes guest logins for this tournament, for example for a visiting
@@ -392,7 +451,7 @@ final class Tournaments
      * can play only in this tournament. Returns name => password, shown once
      * to the organiser to hand out.
      *
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     public function createGuests(Tournament $tournament, User $manager, string $namePrefix, int $count, int $now): array
     {
@@ -424,7 +483,9 @@ final class Tournaments
         return $logins;
     }
 
-    // --- Cancelling ---
+    /**************************************
+     * TOURNAMENTS: CANCEL THE TOURNAMENT *
+     **************************************/
 
     /** Cancels the tournament; its running games end as aborted and count for nothing. */
     public function cancel(Tournament $tournament, User $manager, int $now): void
@@ -442,7 +503,9 @@ final class Tournaments
         $this->tournaments->log($tournament->id, $manager->id, 'cancelled', '', $now);
     }
 
-    // --- Helpers ---
+    /************************
+     * TOURNAMENTS: HELPERS *
+     ************************/
 
     private function checkManager(Tournament $tournament, User $user): void
     {

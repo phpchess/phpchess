@@ -1,5 +1,9 @@
 <?php
 
+/************************************
+ * THE ORGANISER'S TOURNAMENT PAGES *
+ ************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Tournament;
@@ -16,42 +20,49 @@ use PhpChess\Http\Web\Play\PlayPages;
 use PhpChess\Kernel\Services;
 
 /**
- * The organiser's pages (T-01 to T-08, ADM-06, A98, A103, A107 to A109).
+ * Called by the router. The organiser's pages: creating a tournament, the
+ * desk with its players, rounds, boards and disputes, and the League editor.
  *
  *   GET/POST /tournaments/new                       create a tournament: name, format, pace; the rest has defaults
  *   GET  /tournaments/{id}/manage                   the organiser's desk; ?view= players, rounds, disputes, settings
  *   POST /tournaments/{id}/settings                 change the settings (until the start)
  *   POST /tournaments/{id}/players/add              add a member by name
- *   POST /tournaments/{id}/players/add-found        add the members a player query found (A116)
- *   POST /tournaments/{id}/players/computer         add a computer player (A105)
+ *   POST /tournaments/{id}/players/add-found        add the members a player query found
+ *   POST /tournaments/{id}/players/computer         add a computer player
  *   POST /tournaments/{id}/players/{user}/remove    take off the list (before the start)
- *   POST /tournaments/{id}/players/{user}/withdraw  withdraw a player (A108)
- *   POST /tournaments/{id}/players/{user}/replace   replace a player who has not played (A108)
- *   POST /tournaments/{id}/organisers/add | /organisers/{user}/remove   co-organisers (A98)
+ *   POST /tournaments/{id}/players/{user}/withdraw  withdraw a player
+ *   POST /tournaments/{id}/players/{user}/replace   replace a player who has not played
+ *   POST /tournaments/{id}/organisers/add | /organisers/{user}/remove   co-organisers
  *   POST /tournaments/{id}/invitation               a new invitation link
- *   POST /tournaments/{id}/guests                   guest logins for this tournament (A109)
+ *   POST /tournaments/{id}/guests                   guest logins for this tournament
  *   POST /tournaments/{id}/start                    start: seed and pair round 1
  *   POST /tournaments/{id}/round/start | /round/repair | /round/close   the current round
- *   POST /tournaments/{id}/boards/{board}/decide | /postpone | /start | /replay   one board (A108)
- *   POST /tournaments/{id}/disputes/{dispute}/answer   answer a dispute (A108)
+ *   POST /tournaments/{id}/boards/{board}/decide | /postpone | /start | /replay   one board
+ *   POST /tournaments/{id}/disputes/{dispute}/answer   answer a dispute
  *   POST /tournaments/{id}/pause | /cancel
- *   GET/POST /tournaments/{id}/league               the League editor (A103); POST saves a placement
+ *   GET/POST /tournaments/{id}/league               the League editor; POST saves a placement
  *   POST /tournaments/{id}/league/divisions/add | /league/divisions/remove
  *   POST /tournaments/{id}/next-season              the next League season
  *
  * Only the tournament's organisers and admins get these pages; everyone
- * else gets 404 (K14). The services check the right again.
+ * else gets 404. The services check the right again.
  */
 final class TournamentManageController
 {
     public function __construct(
-        private readonly Services $services,
-        private readonly TournamentPages $pages,
+        private readonly Services $services,     // every service of the site, built on first use
+        private readonly TournamentPages $pages, // the logged-in member, texts, notices and the access checks for tournament pages
     ) {
     }
 
-    // --- Creating ---
+    /********************************************
+     * TOURNAMENT MANAGE PAGES: THE CREATE FORM *
+     ********************************************/
 
+    /**
+     * GET /tournaments/new: the create form, for members who may organise;
+     * others get 404.
+     */
     public function showCreate(Request $request): Response
     {
         if (!$this->services->tournaments()->access()->mayCreate($this->pages->user())) {
@@ -67,6 +78,14 @@ final class TournamentManageController
         ]);
     }
 
+    /************************************************
+     * TOURNAMENT MANAGE PAGES: CREATE A TOURNAMENT *
+     ************************************************/
+
+    /**
+     * POST /tournaments/new: creates the tournament and opens its desk; a
+     * refused form comes back with the reason.
+     */
     public function create(Request $request): Response
     {
         $user = $this->pages->user();
@@ -83,7 +102,7 @@ final class TournamentManageController
     }
 
     /**
-     * "Propose from dates" on the create page (A114): the form comes back
+     * "Propose from dates" on the create page: the form comes back
      * with round days and a break that fit between the start and finish
      * date, and the calendar they give. Nothing is saved yet.
      */
@@ -123,10 +142,10 @@ final class TournamentManageController
     }
 
     /**
-     * "Propose from dates" on the settings view (A114): works out round days
+     * "Propose from dates" on the settings view: works out round days
      * and a break that fit, saves them with the other settings, and says so.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     private function proposeForTournament(Request $request, array $parts): Response
     {
@@ -160,7 +179,7 @@ final class TournamentManageController
     /**
      * The settings fields of the create and settings forms.
      *
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     private static function settingsFrom(Request $request): array
     {
@@ -174,7 +193,7 @@ final class TournamentManageController
         ] as $field) {
             $settings[$field] = $request->formValue($field);
         }
-        // The planned start: a date field and a time list in quarter hours (A120).
+        // The planned start: a date field and a time list in quarter hours.
         $startDate = trim($request->formValue('starts_at_date'));
         if ($startDate !== '') {
             $settings['starts_at'] = $startDate . 'T' . $request->formValue('starts_at_time', '00:00');
@@ -182,7 +201,7 @@ final class TournamentManageController
         // Checkboxes send nothing when off.
         $settings['is_rated'] = $request->formValue('is_rated', 'no');
 
-        // Rest weekdays: one box per day, "rest_day_6" = Saturday (A114).
+        // Rest weekdays: one box per day, "rest_day_6" = Saturday.
         $restDays = [];
         for ($weekday = 1; $weekday <= 7; $weekday++) {
             if ($request->formValue('rest_day_' . $weekday) === 'yes') {
@@ -204,10 +223,15 @@ final class TournamentManageController
         return $settings;
     }
 
-    // --- The desk ---
+    /*************************************
+     * TOURNAMENT MANAGE PAGES: THE DESK *
+     *************************************/
 
     /**
-     * @param array<string, string> $parts
+     * GET /tournaments/{id}/manage: the organiser's desk; ?view= players,
+     * rounds, disputes or settings.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function show(Request $request, array $parts): Response
     {
@@ -247,10 +271,10 @@ final class TournamentManageController
     }
 
     /**
-     * The player query (A116) on the players view: the query box's values,
+     * The player query on the players view: the query box's values,
      * and what it found when the organiser pressed "Find" (?find=1).
      *
-     * @return array{query: array<string, string>, queryFound: list<array{id: int, username: string, rating: int, games: int, joinedAt: int}>|null, classes: list<array{id: int, name: string}>}
+     * @return array{query: array<string, string>, queryFound: list<array{id: int, username: string, rating: int, games: int, joinedAt: int}>|null, classes: list<array{id: int, name: string}>} (PHPStan strict code check)
      */
     private function queryParts(Request $request, Tournament $tournament): array
     {
@@ -264,10 +288,15 @@ final class TournamentManageController
         return ['query' => $query->toInput(), 'queryFound' => $found, 'classes' => $classes];
     }
 
-    // --- Settings and players ---
+    /**********************************************
+     * TOURNAMENT MANAGE PAGES: SAVE THE SETTINGS *
+     **********************************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/settings: saves changed settings (most only until
+     * the start).
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function saveSettings(Request $request, array $parts): Response
     {
@@ -280,8 +309,14 @@ final class TournamentManageController
         });
     }
 
+    /*************************************************
+     * TOURNAMENT MANAGE PAGES: ADD A PLAYER BY NAME *
+     *************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/players/add: adds a member by name.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addPlayer(Request $request, array $parts): Response
     {
@@ -290,12 +325,16 @@ final class TournamentManageController
         });
     }
 
+    /**********************************************************
+     * TOURNAMENT MANAGE PAGES: ADD THE PLAYERS A QUERY FOUND *
+     **********************************************************/
+
     /**
-     * "Add all N" or "Add ticked" from the player query (A116). The query
+     * "Add all N" or "Add ticked" from the player query. The query
      * runs again here, so only members it really finds are added; with
      * "ticked", only the ticked ones among them.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addFoundPlayers(Request $request, array $parts): Response
     {
@@ -326,8 +365,15 @@ final class TournamentManageController
         );
     }
 
+    /**************************************************
+     * TOURNAMENT MANAGE PAGES: ADD A COMPUTER PLAYER *
+     **************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/players/computer: adds a computer player, when
+     * the tournament allows it.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addComputer(Request $request, array $parts): Response
     {
@@ -336,8 +382,15 @@ final class TournamentManageController
         });
     }
 
+    /*******************************************************
+     * TOURNAMENT MANAGE PAGES: TAKE A PLAYER OFF THE LIST *
+     *******************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/players/{user}/remove: takes a player off the
+     * list before the start.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function removePlayer(Request $request, array $parts): Response
     {
@@ -348,8 +401,15 @@ final class TournamentManageController
         });
     }
 
+    /**********************************************
+     * TOURNAMENT MANAGE PAGES: WITHDRAW A PLAYER *
+     **********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/players/{user}/withdraw: withdraws a player from
+     * a running tournament.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function withdrawPlayer(Request $request, array $parts): Response
     {
@@ -360,8 +420,15 @@ final class TournamentManageController
         });
     }
 
+    /*********************************************
+     * TOURNAMENT MANAGE PAGES: REPLACE A PLAYER *
+     *********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/players/{user}/replace: puts a new player in the
+     * place of one who has not played yet.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function replacePlayer(Request $request, array $parts): Response
     {
@@ -372,8 +439,14 @@ final class TournamentManageController
         });
     }
 
+    /***********************************************
+     * TOURNAMENT MANAGE PAGES: ADD A CO-ORGANISER *
+     ***********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/organisers/add: adds a co-organiser by name.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addOrganiser(Request $request, array $parts): Response
     {
@@ -382,8 +455,15 @@ final class TournamentManageController
         });
     }
 
+    /**************************************************
+     * TOURNAMENT MANAGE PAGES: REMOVE A CO-ORGANISER *
+     **************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/organisers/{user}/remove: takes a co-organiser
+     * off.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function removeOrganiser(Request $request, array $parts): Response
     {
@@ -394,8 +474,15 @@ final class TournamentManageController
         });
     }
 
+    /**************************************************
+     * TOURNAMENT MANAGE PAGES: A NEW INVITATION LINK *
+     **************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/invitation: makes a new invitation link; the old
+     * one stops working.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function renewInvitation(Request $request, array $parts): Response
     {
@@ -404,10 +491,14 @@ final class TournamentManageController
         });
     }
 
+    /**********************************************
+     * TOURNAMENT MANAGE PAGES: MAKE GUEST LOGINS *
+     **********************************************/
+
     /**
-     * Makes guest logins and shows them once, to print or hand out (A109).
+     * Makes guest logins and shows them once, to print or hand out.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function createGuests(Request $request, array $parts): Response
     {
@@ -434,10 +525,14 @@ final class TournamentManageController
         ]);
     }
 
-    // --- Rounds ---
+    /*************************************************
+     * TOURNAMENT MANAGE PAGES: START THE TOURNAMENT *
+     *************************************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/start: seeds the players and pairs round 1.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function start(Request $request, array $parts): Response
     {
@@ -446,8 +541,15 @@ final class TournamentManageController
         });
     }
 
+    /*************************************************
+     * TOURNAMENT MANAGE PAGES: CONFIRM THE PAIRINGS *
+     *************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/round/start: starts the paired round after the
+     * organiser checked it.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function startRound(Request $request, array $parts): Response
     {
@@ -456,8 +558,15 @@ final class TournamentManageController
         });
     }
 
+    /*************************************************
+     * TOURNAMENT MANAGE PAGES: PAIR THE ROUND AGAIN *
+     *************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/round/repair: pairs a round again that has not
+     * started.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function repairRound(Request $request, array $parts): Response
     {
@@ -466,8 +575,15 @@ final class TournamentManageController
         });
     }
 
+    /************************************************
+     * TOURNAMENT MANAGE PAGES: CLOSE THE ROUND NOW *
+     ************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/round/close: decides every running board by the
+     * forfeit rule and closes the round.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function closeRound(Request $request, array $parts): Response
     {
@@ -476,10 +592,14 @@ final class TournamentManageController
         });
     }
 
-    // --- Boards ---
+    /*******************************************
+     * TOURNAMENT MANAGE PAGES: DECIDE A BOARD *
+     *******************************************/
 
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/boards/{board}/decide: gives a board a result.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function decideBoard(Request $request, array $parts): Response
     {
@@ -490,8 +610,15 @@ final class TournamentManageController
         });
     }
 
+    /***************************************************
+     * TOURNAMENT MANAGE PAGES: GIVE A BOARD MORE TIME *
+     ***************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/boards/{board}/postpone: moves the board's
+     * deadline by some days.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function postponeBoard(Request $request, array $parts): Response
     {
@@ -502,8 +629,15 @@ final class TournamentManageController
         });
     }
 
+    /****************************************************
+     * TOURNAMENT MANAGE PAGES: START A POSTPONED BOARD *
+     ****************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/boards/{board}/start: starts a postponed board
+     * now.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function startBoard(Request $request, array $parts): Response
     {
@@ -514,8 +648,15 @@ final class TournamentManageController
         });
     }
 
+    /*******************************************
+     * TOURNAMENT MANAGE PAGES: ORDER A REPLAY *
+     *******************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/boards/{board}/replay: the board is played again
+     * in a new game.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function replayBoard(Request $request, array $parts): Response
     {
@@ -526,8 +667,15 @@ final class TournamentManageController
         });
     }
 
+    /*********************************************
+     * TOURNAMENT MANAGE PAGES: ANSWER A DISPUTE *
+     *********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/disputes/{dispute}/answer: keeps, corrects or
+     * replays the board in dispute.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function answerDispute(Request $request, array $parts): Response
     {
@@ -546,8 +694,15 @@ final class TournamentManageController
         });
     }
 
+    /********************************************
+     * TOURNAMENT MANAGE PAGES: PAUSE OR RESUME *
+     ********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/pause: pauses the tournament, or resumes it when
+     * paused.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function pause(Request $request, array $parts): Response
     {
@@ -558,8 +713,15 @@ final class TournamentManageController
         });
     }
 
+    /**************************************************
+     * TOURNAMENT MANAGE PAGES: CANCEL THE TOURNAMENT *
+     **************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/cancel: cancels the tournament; its running games
+     * end as aborted.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function cancel(Request $request, array $parts): Response
     {
@@ -568,10 +730,15 @@ final class TournamentManageController
         });
     }
 
-    // --- The League editor (A103) ---
+    /**********************************************
+     * TOURNAMENT MANAGE PAGES: THE LEAGUE EDITOR *
+     **********************************************/
 
     /**
-     * @param array<string, string> $parts
+     * GET /tournaments/{id}/league: the drag-and-drop editor for the League
+     * divisions.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function showLeague(Request $request, array $parts): Response
     {
@@ -587,12 +754,16 @@ final class TournamentManageController
         ]);
     }
 
+    /****************************************************
+     * TOURNAMENT MANAGE PAGES: SAVE A LEAGUE PLACEMENT *
+     ****************************************************/
+
     /**
      * Saves a placement. The editor sends one hidden field per division
      * ("division_1" = "12,7,30") and "unplaced"; it asks for JSON, a form
      * without JavaScript gets the page back.
      *
-     * @param array<string, string> $parts
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function saveLeague(Request $request, array $parts): Response
     {
@@ -622,8 +793,15 @@ final class TournamentManageController
         return $this->services->pages()->redirectWithMessage($request, '/tournaments/' . $tournament->id . '/league', 'success', $this->pages->text('league.saved'));
     }
 
+    /*******************************************
+     * TOURNAMENT MANAGE PAGES: ADD A DIVISION *
+     *******************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/league/divisions/add: one more division at the
+     * bottom.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function addDivision(Request $request, array $parts): Response
     {
@@ -632,8 +810,15 @@ final class TournamentManageController
         });
     }
 
+    /**********************************************
+     * TOURNAMENT MANAGE PAGES: REMOVE A DIVISION *
+     **********************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/league/divisions/remove: removes the bottom
+     * division.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function removeDivision(Request $request, array $parts): Response
     {
@@ -642,8 +827,15 @@ final class TournamentManageController
         });
     }
 
+    /*************************************************
+     * TOURNAMENT MANAGE PAGES: MAKE THE NEXT SEASON *
+     *************************************************/
+
     /**
-     * @param array<string, string> $parts
+     * POST /tournaments/{id}/next-season: makes the next League season and
+     * opens its editor.
+     *
+     * @param array<string, string> $parts (PHPStan strict code check)
      */
     public function nextSeason(Request $request, array $parts): Response
     {
@@ -660,13 +852,15 @@ final class TournamentManageController
         return $this->services->pages()->redirectWithMessage($request, '/tournaments/' . $newId . '/league', 'success', $this->pages->text('league.season_created'));
     }
 
-    // --- Helpers ---
+    /************************************
+     * TOURNAMENT MANAGE PAGES: HELPERS *
+     ************************************/
 
     /**
      * Runs one organiser button and goes back to the desk's view.
      *
-     * @param array<string, string> $parts
-     * @param callable(Tournament): void $action
+     * @param array<string, string> $parts (PHPStan strict code check)
+     * @param callable(Tournament): void $action (PHPStan strict code check)
      */
     private function act(Request $request, array $parts, string $view, string $doneKey, callable $action): Response
     {
@@ -679,8 +873,8 @@ final class TournamentManageController
     }
 
     /**
-     * @param array<string, string> $parts
-     * @param callable(Tournament): void $action
+     * @param array<string, string> $parts (PHPStan strict code check)
+     * @param callable(Tournament): void $action (PHPStan strict code check)
      */
     private function actOnLeague(Request $request, array $parts, callable $action): Response
     {
@@ -695,7 +889,7 @@ final class TournamentManageController
     /**
      * "12,7,30" -> [12, 7, 30]; anything that is not a positive number is dropped.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     private static function idsFrom(string $text): array
     {

@@ -1,21 +1,31 @@
 <?php
 
+/******************************
+ * A TOURNAMENT CALENDAR FILE *
+ ******************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * A tournament calendar as an .ics file (A117), the standard calendar
- * format (RFC 5545) that phones and calendar programs import.
- *
- * One event per round, from its start to its deadline, with a link to the
- * tournament. Made by our own server: no outside service (A16).
- * Pure code, no database.
+ * Called by the tournament page's calendar link. Writes the tournament's
+ * rounds as an .ics file, the standard calendar format (RFC 5545) that phones
+ * and calendar programs import: one event per round, from its start to its
+ * deadline, with a link to the tournament. Made by our own server, with no
+ * outside service. Pure code, no database.
  */
 final class IcsCalendar
 {
+    /***************************************************
+     * ICS CALENDAR: THE CALENDAR FILE OF A TOURNAMENT *
+     ***************************************************/
+
     /**
-     * @param list<array{round: int, start: int, deadline: int}> $rounds
+     * The whole .ics file for the rounds given. Each event keeps a stable id,
+     * so importing the file again updates the events instead of doubling them.
+     *
+     * @param list<array{round: int, start: int, deadline: int}> $rounds (PHPStan strict code check)
      */
     public static function of(string $tournamentName, int $tournamentId, array $rounds, string $tournamentUrl, string $host, int $now): string
     {
@@ -41,6 +51,10 @@ final class IcsCalendar
         // The format wants CR LF line ends and lines of at most 75 bytes.
         return implode("\r\n", array_map(self::fold(...), $lines)) . "\r\n";
     }
+
+    /************************************
+     * ICS CALENDAR: THE FORMAT'S RULES *
+     ************************************/
 
     /** A time in UTC, as the format writes it: 20261201T180000Z. */
     private static function utc(int $time): string

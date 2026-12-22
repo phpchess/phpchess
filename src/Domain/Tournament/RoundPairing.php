@@ -52,7 +52,7 @@ final class RoundPairing
 
     /**
      * What a bye is worth: in Round Robin and League nothing, it is not a
-     * game (A100); in a knockout the player goes through; in Swiss the
+     * game; in a knockout the player goes through; in Swiss the
      * organiser's setting (a full point by default; an absence half a point).
      */
     public function byeHalves(Tournament $tournament, string $byeKind): int
@@ -225,7 +225,7 @@ final class RoundPairing
         if ($armageddon === []) {
             return ['decided' => false, 'winner' => null, 'loser' => null, 'needs' => 'armageddon'];
         }
-        // Armageddon: a draw counts as a win for Black (A100).
+        // Armageddon: a draw counts as a win for Black.
         $decider = $armageddon[count($armageddon) - 1];
         $winner = $decider->whiteHalves === 2 ? $decider->whiteId : (int) $decider->blackId;
 
@@ -237,7 +237,7 @@ final class RoundPairing
      ******************************************/
 
     /**
-     * Round Robin and League: the Berger tables, per division (T-02, T-05).
+     * Round Robin and League: the Berger tables, per division.
      *
      * @return list<array{division: int, board: int, white: int, black: ?int, match: int, bye: string}>|null
      */
@@ -256,7 +256,7 @@ final class RoundPairing
             foreach ($rounds[$number - 1] as [$whiteSeed, $blackSeed]) {
                 $white = $divisionPlayers[$whiteSeed - 1];
                 $black = $blackSeed === null ? null : $divisionPlayers[$blackSeed - 1];
-                // A player removed from the tournament (A108) is as if they never played.
+                // A player removed from the tournament is as if they never played.
                 if ($white->state === TournamentPlayer::STATE_REMOVED || ($black !== null && $black->state === TournamentPlayer::STATE_REMOVED)) {
                     continue;
                 }
@@ -276,7 +276,7 @@ final class RoundPairing
 
     /**
      * Swiss: the Dutch system for the players still in, absence byes for
-     * those away this round (T-03, A99, A108).
+     * those away this round.
      *
      * @return list<array{division: int, board: int, white: int, black: ?int, match: int, bye: string}>|null
      */
@@ -361,9 +361,9 @@ final class RoundPairing
     }
 
     /**
-     * Knockout: round 1 from the bracket, later rounds from the winners
-     * (T-04, A100). The final round also gets the match for third place
-     * when the organiser wants one.
+     * Knockout: round 1 from the bracket, later rounds from the winners.
+     * The final round also gets the match for third place when the
+     * organiser wants one.
      *
      * @return list<array{division: int, board: int, white: int, black: ?int, match: int, bye: string}>|null
      */
@@ -405,7 +405,7 @@ final class RoundPairing
             $matchNumber++;
         }
 
-        // --- The match for third place, beside the final (A100) ---
+        // --- The match for third place, beside the final ---
         $isFinal = count($slots) === 2;
         if ($isFinal && $tournament->hasThirdPlaceMatch && count($losers) === 2 && $losers[0] !== null && $losers[1] !== null) {
             $boards = [...$boards, ...self::knockoutMatch($losers[0], $losers[1], $matchNumber, $seedOf)];

@@ -633,6 +633,291 @@ How many vacation days the player still has this calendar year.
 
 Tables: vacation_days
 
+## src/Domain/Tournament/BergerTables.php
+
+**THE ROUND ROBIN TABLES** (line 3)
+Called by RoundPairing for Round Robin and for each League division. Says
+who plays whom, with which colour, in every round. Players are given as seed
+numbers 1..n. With an odd number of players a dummy player n+1 is added;
+whoever meets the dummy has a bye that round (no points, not a game). The
+result is the same as FIDE's published Berger tables, for example for 6
+players:
+Round 1:  1-6  2-5  3-4
+Round 2:  6-4  5-3  1-2
+Round 3:  2-6  3-1  4-5
+How it is built: player n stays in place; the others turn around a circle.
+In round k (counting from 0) the circle starts at player 1 + k*(n/2),
+counted around the n-1 others. The first of the circle meets player n
+(colours alternate by round); the others meet from the outside in. Pure
+code, no database.
+
+**BERGER TABLES: EVERY ROUND FOR A NUMBER OF PLAYERS** (line 31) · `rounds()`
+Every round's boards for a number of players, as pairs of seeds (black
+null for a bye). A double round plays everything twice, colours swapped.
+
+**BERGER TABLES: TURN THE DUMMY INTO A BYE** (line 86) · `withByes()`
+Turns a board against the dummy into a bye for the real player, and
+puts the bye last so the real boards are numbered 1, 2, 3 ...
+
+## src/Domain/Tournament/DutchPairing.php
+
+**THE SWISS PAIRING** (line 3)
+Called by RoundPairing for every Swiss round. Pairs by the FIDE Dutch
+system, as in FIDE Handbook C.04.3 in force from 1 February 2026. The article numbers below
+are the handbook's.
+Input: the players still in the tournament (SwissPlayer) with their
+score, colours, past opponents and floats. Output: the boards of the next
+round and the player who gets the pairing-allocated bye (PAB).
+How a round is paired:
+1. **Ranking (1.2)**: by score, then by pairing number.
+2. **Brackets (1.3)**: players with the same score form a bracket, from
+the top. Players left unpaired in a bracket "float down" into the next
+one as moved-down players (MDPs) and are paired first there.
+3. **Candidates (3.2 to 3.7, 4)**: in each bracket the upper half S1 meets
+the lower half S2: S1[1] - S2[1], S1[2] - S2[2] ... Other candidates
+come in FIDE's fixed order: S2 reordered (transpositions), then players
+swapped between S1 and S2 (exchanges); in a bracket with MDPs, also the
+choice of which MDPs are paired.
+4. **Absolute criteria (C1 to C3)**: no rematch, no second PAB, and no two
+non-topscorers who both must have the same colour.
+5. **Completion (C4)**: a candidate is only taken when everyone still
+unpaired can be paired after it. MaximumMatching answers that exactly.
+6. **Quality (C5 to C21)**: the bye to the lowest score possible; as few
+floaters as possible, with the lowest scores; colours as wished; and
+nobody floating twice in a row. C8 (what the floaters leave the next
+bracket) counts the boards the next bracket cannot make. The first candidate that meets them
+all is taken; if none does, the best one (3.8): compared criterion by
+criterion, the earlier one on a tie.
+7. **Colours (5)**: both wishes where possible, else the stronger one,
+then alternation, then the higher-ranked player's wish.
+A work limit per bracket keeps a page quick: in a very large bracket the
+best candidate found within the limit is taken. Pure code, no database.
+
+**DUTCH PAIRING: PAIR ONE ROUND** (line 68) · `pair()`
+Pairs one round.
+
+**DUTCH PAIRING: RANKING AND SCORE GROUPS (1.2, 1.3)** (line 120)
+
+**DUTCH PAIRING: RANK THE PLAYERS** (line 124) · `ranked()`, `scoreGroups()`
+
+**DUTCH PAIRING: ABSOLUTE CRITERIA (C1 TO C3)** (line 162)
+
+**DUTCH PAIRING: MAY TWO PLAYERS MEET** (line 166) · `mayMeet()`, `mayGetBye()`
+
+**DUTCH PAIRING: COMPLETION (C4) AND THE BYE'S SCORE (C5)** (line 189) · `canComplete()`, `lowestPossibleByeScore()`, `graphOf()`
+
+**DUTCH PAIRING: ONE BRACKET (3)** (line 259) · `pairBracket()`
+Pairs one bracket: the best candidate that lets everyone below be
+paired. Returns the pairs and the players floating down.
+
+**DUTCH PAIRING: CANDIDATES IN FIDE'S ORDER (3.6, 3.7, 4)** (line 313) · `candidates()`, `homogeneousCandidates()`, `transpositions()`, `exchanges()`, `combinations()`, `mostMdpPairs()`
+
+**DUTCH PAIRING: QUALITY (C6 TO C21)** (line 514) · `quality()`, `nextBracketShortfall()`, `idealQuality()`, `compareQuality()`
+
+**DUTCH PAIRING: COLOURS (5)** (line 694) · `boardsWithColours()`, `colours()`, `otherColour()`, `alternationWinner()`
+
+## src/Domain/Tournament/IcsCalendar.php
+
+**A TOURNAMENT CALENDAR FILE** (line 3)
+Called by the tournament page's calendar link. Writes the tournament's
+rounds as an .ics file, the standard calendar format (RFC 5545) that phones
+and calendar programs import: one event per round, from its start to its
+deadline, with a link to the tournament. Made by our own server, with no
+outside service. Pure code, no database.
+
+**ICS CALENDAR: THE CALENDAR FILE OF A TOURNAMENT** (line 20) · `of()`
+The whole .ics file for the rounds given. Each event keeps a stable id,
+so importing the file again updates the events instead of doubling them.
+
+**ICS CALENDAR: THE FORMAT'S RULES** (line 55) · `utc()`, `escape()`, `fold()`
+
+## src/Domain/Tournament/KnockoutBracket.php
+
+**THE KNOCKOUT BRACKET** (line 3)
+Called by RoundPairing and the tournament page. Knows the shape of a
+knockout: seeded by rating, filled up with byes to a power of 2, so the
+strongest players get the byes and only meet late. Example for 6 players:
+the bracket has 8 places, so seeds 1 and 2 have a bye in round 1:
+match 1: 1 - (bye)     match 2: 4 - 5
+match 3: 2 - (bye)     match 4: 3 - 6
+Winners of matches 1 and 2 meet in round 2, then 3 and 4, and so on. Who
+wins a match (games, armageddon) is worked out by RoundPairing. Pure code,
+no database.
+
+**KNOCKOUT BRACKET: BRACKET SIZE** (line 26) · `size()`
+The bracket size for a number of players: the next power of 2.
+
+**KNOCKOUT BRACKET: NUMBER OF ROUNDS** (line 41) · `roundCount()`
+The number of rounds: 8 players -> 3 rounds (quarter-final, semi-final, final).
+
+**KNOCKOUT BRACKET: THE FIRST ROUND** (line 51) · `firstRound()`
+The first-round matches as seed pairs, in bracket order. A missing
+seed (beyond the number of players) is a bye: null.
+
+**KNOCKOUT BRACKET: ORDER OF SEEDS DOWN THE BRACKET** (line 75) · `seedOrder()`
+The order of seeds down the bracket, so that 1 and 2 can only meet in
+the final: size 4 -> 1, 4, 2, 3; size 8 -> 1, 8, 4, 5, 2, 7, 3, 6.
+Built by doubling: each seed s of the smaller bracket is followed by
+its opponent (new size + 1 - s).
+
+**KNOCKOUT BRACKET: NAME OF A ROUND** (line 105) · `roundName()`
+The round names shown on the page: "final", "semi_final", "quarter_final" or "round".
+
+## src/Domain/Tournament/LeagueDivisions.php
+
+**THE LEAGUE DIVISIONS** (line 3)
+Called by the League editor on the manage page. Places players in the
+divisions with the drag-and-drop editor, and makes the next season with
+promotion and relegation.
+A League season is one tournament of the format "league". Division 1 is
+the top. Each division plays a Round Robin (RoundPairing). When a
+season is finished, the organiser makes the next one: the top players of
+each division move up, the bottom ones move down (promote_count and
+relegate_count), and the new season opens for changes in the editor
+before it starts.
+The editor sends the
+whole placement after every change; save() checks it on the server: every
+player exactly once, only players of this tournament, no more divisions
+than set, and only before the season starts.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: THE PLACEMENT FOR THE EDITOR** (line 43) · `placement()`
+The placement for the editor: each division's players in seed order,
+and the players not placed yet.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: SAVE A PLACEMENT** (line 71) · `save()`
+Saves a placement from the editor, checked on the server.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: ADD A DIVISION** (line 112) · `addDivision()`
+One more division at the bottom.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: REMOVE THE BOTTOM DIVISION** (line 127) · `removeDivision()`
+Removes the bottom division; its players become unplaced.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: MAKE THE NEXT SEASON** (line 147) · `createNextSeason()`
+Makes the next season of a finished League: same settings, the
+players placed by promotion and relegation. Returns its id.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: PROMOTION AND RELEGATION** (line 198) · `nextPlacement()`
+Promotion and relegation, pure: from each division's final
+order, the top $promote of division d (d > 1) go up to d - 1 and the
+bottom $relegate of division d (d < last) go down to d + 1.
+In the new division, those coming down from above are seeded first,
+then those who stayed, in their order, then those coming up from below.
+
+**LEAGUE DIVISIONS: FINAL ORDER OF EACH DIVISION** (line 239) · `standingsByDivision()`
+Each division's final order (user ids, winner first), without players who left.
+
+Tables: tournament_players, tournaments
+
+**LEAGUE DIVISIONS: MAY THE PLACEMENT CHANGE** (line 267) · `checkEditable()`
+
+## src/Domain/Tournament/MaximumMatching.php
+
+**THE LARGEST SET OF PAIRS** (line 3)
+Called by DutchPairing. Finds the largest set of pairs in a graph with
+Edmonds' blossom algorithm, to answer two questions exactly: how many boards
+can a score group make at most, and can everyone still unpaired be paired at
+once?
+The players are numbered 0 .. n-1; $mayMeet[a] lists who a may play. The
+algorithm grows a search tree from each unmatched player; an edge to an
+unmatched player gives an "augmenting path" (one more pair). An odd cycle (a
+"blossom") is shrunk to a single point, so the search can go on through it.
+Each search is O(n²), so the whole is O(n³): about 200 players take a
+fraction of a second. Pure code, no database.
+
+**MAXIMUM MATCHING: HOW MANY PAIRS AT MOST** (line 42) · `size()`
+The number of pairs in a largest matching.
+
+**MAXIMUM MATCHING: CAN EVERYONE BE PAIRED** (line 58) · `isPerfect()`
+True when everyone can be paired at once (a perfect matching).
+
+**MAXIMUM MATCHING: THE SEARCH** (line 85) · `run()`, `findAugmentingPath()`, `shrinkBlossom()`, `lowestCommonBase()`, `markPath()`, `flipPath()`
+
+## src/Domain/Tournament/Pairing.php
+
+**ONE BOARD OF A TOURNAMENT ROUND** (line 3)
+Built by TournamentRepository from the tournament_pairings table. One board
+of a round, or one bye. A board is waiting (paired, no game yet), playing
+(its game runs), postponed (an absent player) or done. A bye has no Black
+player.
+The outcome says how the board was decided; the scores are in half points
+(win 2, draw 1). Played boards copy their score from the game's result
+(TournamentResults, called when a game ends); forfeits and byes are written
+by the round services and are never rated.
+
+**PAIRING: A BYE** (line 70) · `isBye()`
+True when the board has no Black player: a bye.
+
+**PAIRING: DECIDED** (line 82) · `isDone()`
+True once the board has its outcome.
+
+**PAIRING: COUNTS FOR THE SCORES** (line 94) · `counts()`
+Counts for scores and tie-breaks: done, not voided, and not an aborted game waiting for the organiser.
+
+**PAIRING: WAITS FOR THE ORGANISER** (line 104) · `needsOrganiser()`
+Needs the organiser: an aborted game (replay it or give a result).
+
+**PAIRING: REALLY PLAYED** (line 114) · `wasPlayed()`
+A game was really played to a result on the board (not a forfeit, bye or adjudication).
+
+**PAIRING: A PLAYER OF THIS BOARD** (line 124) · `involves()`
+True when the player is White or Black on this board.
+
+**PAIRING: THE OPPONENT OF A PLAYER** (line 136) · `opponentOf()`
+The other player of the board, or null for a bye (or someone not on it).
+
+**PAIRING: HALF POINTS OF A PLAYER** (line 148) · `halvesOf()`
+The half points a player got from this board.
+
+**PAIRING: COLOUR OF A PLAYER** (line 158) · `colourOf()`
+The colour a player had: "w", "b", or "" for a bye.
+
+**PAIRING: THE SCORE AS TEXT** (line 172) · `scoreText()`
+"1-0", "0-1", "½-½", "+/-" (forfeit), "0-0", or "" while not decided.
+
+**PAIRING: HALF POINTS AS TEXT** (line 193) · `halvesText()`
+Half points as text: 3 -> "1½".
+
+## src/Domain/Tournament/PlayerQuery.php
+
+**FIND PLAYERS TO ADD TO A TOURNAMENT** (line 3)
+Built from the query box on the tournament's manage page and read by
+TournamentRepository::findPlayers(). Finds players by what they are, not by
+name. Every filter is optional; an empty query finds everyone:
+- ratingFrom, ratingTo:   rating range (the tournament's speed; unrated players count with the start rating);
+- place:                  place in the field by rating, among everyone the other filters find:
+top or bottom half, top or bottom quarter;
+- gamesFrom, gamesTo:     games played at that speed;
+- joinedAfter, joinedBefore: member since, "2026-01-31";
+- activeDays:             seen on the site in the last N days;
+- classId:                in this school class;
+- nameContains:           letters in the user name.
+The database applies every filter but the place; apply() then keeps the
+wanted part of the field. Pure code, no database.
+
+**PLAYER QUERY: READ THE QUERY BOX** (line 54) · `fromInput()`
+Reads the query box. Empty or unreadable fields are no filter.
+
+**PLAYER QUERY: THE QUERY BOX AS FILLED IN** (line 94) · `toInput()`
+The query box's fields as they were filled in (for the form and the "Add all" button).
+
+**PLAYER QUERY: KEEP THE WANTED PLACE IN THE FIELD** (line 119) · `apply()`
+Keeps the wanted place in the field. $found must be sorted by rating,
+strongest first (as findPlayers returns it). A half of an odd number
+rounds up: the bottom half of 7 players is 4 players.
+
 ## src/Domain/Tournament/RoundPairing.php
 
 **PAIR A ROUND OF A TOURNAMENT** (line 3)
@@ -655,7 +940,7 @@ Tables: tournament_pairings, tournament_players, tournaments
 
 **ROUND PAIRING: WHAT A BYE IS WORTH** (line 49) · `byeHalves()`
 What a bye is worth: in Round Robin and League nothing, it is not a
-game (A100); in a knockout the player goes through; in Swiss the
+game; in a knockout the player goes through; in Swiss the
 organiser's setting (a full point by default; an absence half a point).
 
 **ROUND PAIRING: THE PLAYERS OF EACH DIVISION** (line 70) · `divisionsOf()`
@@ -691,7 +976,7 @@ The time is passed in, never read here.
 Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
 
 **ROUND SCHEDULE: THE CALENDAR OF A TOURNAMENT** (line 28) · `calendarOf()`
-The calendar of a tournament (A114): the rounds already started with
+The calendar of a tournament: the rounds already started with
 their real dates, then the rest as planned from there. Before the
 start it is planned from the planned start ($startOverride for a
 preview on the form). Timed tournaments have no deadlines: empty.
@@ -699,7 +984,7 @@ preview on the form). Timed tournaments have no deadlines: empty.
 Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
 
 **ROUND SCHEDULE: WHEN A PAIRED ROUND MAY START** (line 68) · `plannedStartOf()`
-When a paired round may start (A115). Round 1: at once (the
+When a paired round may start. Round 1: at once (the
 tournament has just started). Later rounds: after the previous
 round's deadline plus the break, on a playable day; with "early
 rounds" on, or in timed tournaments, as soon as the last one ends.
@@ -707,13 +992,13 @@ rounds" on, or in timed tournaments, as soon as the last one ends.
 Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
 
 **ROUND SCHEDULE: THE OPEN CHECK-IN WINDOW** (line 91) · `checkInWindow()`
-When check-in for the next round is open, and until when (A117);
+When check-in for the next round is open, and until when;
 null when there is none open now.
 
 Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
 
 **ROUND SCHEDULE: CLOSE THE CHECK-IN** (line 121) · `closeCheckIn()`
-Check-in (A117, timed Swiss with check-in only): after a round closes
+Check-in (timed Swiss with check-in only): after a round closes
 the players have check_in_minutes to check in for the next one; for
 round 1 the window ends at the start. When it is over, everyone who
 did not check in is marked away for that round, so the pairing leaves
@@ -727,6 +1012,558 @@ One round of the tournament with its state and times, or null when
 it has not been paired.
 
 Tables: tournament_absences, tournament_players, tournament_rounds, tournaments
+
+## src/Domain/Tournament/StandingRow.php
+
+**ONE LINE OF THE STANDINGS** (line 3)
+Made by TieBreaks::standings() and shown in the standings table. One
+player's line: their points (in half points), each tie-break value (in
+points), the games they played and their rank.
+
+**STANDING ROW: THE SAME LINE WITH A RANK** (line 30) · `withRank()`
+The same line with its rank filled in; the line itself stays as it was.
+
+**STANDING ROW: A TIE-BREAK VALUE AS TEXT** (line 42) · `valueText()`
+A tie-break value as text: 7.5 -> "7½", 7.25 -> "7.25".
+
+## src/Domain/Tournament/SwissPlayer.php
+
+**A PLAYER AS THE SWISS PAIRING SEES THEM** (line 3)
+Built by RoundPairing from the pairings before each Swiss round; read by
+DutchPairing. Everything the pairing needs to know about one player:
+- pairingNumber: the starting rank, 1 for the highest rating;
+- halves:        the score so far in half points (a win is 2);
+- colours:       the colour of every game really played, oldest first ("w" or "b");
+byes and forfeits are left out, as the FIDE rules say;
+- opponents:     everyone this player has played (a forfeit does not count), never paired again;
+- hadPairingBye: a player gets the pairing-bye at most once;
+- unplayedRounds: rounds without a game (byes, absences, forfeits); the
+bye goes to the player with the fewest;
+- floatLastRound, floatTwoRoundsAgo: "down", "up" or "": who played a
+lower-scored opponent (down) or a higher one (up), or
+scored without playing (down).
+
+**SWISS PLAYER: COLOUR DIFFERENCE** (line 56) · `colourDifference()`
+Whites minus blacks of the games played.
+
+**SWISS PLAYER: THE COLOUR WANTED NEXT** (line 71) · `preferredColour()`
+The colour this player should get next: "w", "b", or "" when they have no wish.
+
+**SWISS PLAYER: HOW STRONG THE COLOUR WISH IS** (line 98) · `preferenceStrength()`
+How strong the colour wish is: absolute when the colour difference is
+beyond one, or the last two games had the same colour; strong at a
+difference of one; mild when even.
+
+**SWISS PLAYER: THE LAST COLOUR PLAYED** (line 125) · `lastColour()`
+The colour of the last game really played, or "" before the first.
+
+**SWISS PLAYER: PLAYED THIS OPPONENT BEFORE** (line 137) · `hasMet()`
+True when the two have played a game against each other.
+
+## src/Domain/Tournament/TieBreaks.php
+
+**TIE-BREAKS AND STANDINGS** (line 3)
+Called by the tournament page and the round services for the standings.
+Works out tie-breaks as in FIDE Handbook C.07 (2023).
+The tie-breaks, by their key:
+- buchholz_cut1:      Buchholz without the lowest opponent score;
+- buchholz:           the sum of the final scores of every opponent;
+- sonneborn_berger:   the sum of the scores of the opponents beaten, plus
+half the scores of the opponents drawn;
+- direct_encounter:   among players with the same points who have all met
+each other: the points scored in those games;
+- wins:               the number of games won on the board;
+- koya:               the points scored against the players who finished
+with at least half the possible points (Round Robin).
+Unplayed games (byes and forfeits) count, as in FIDE's 2023 rules, as a
+game against a virtual opponent who has the player's own final score.
+The standings sort by points, then by the tie-breaks in the organiser's
+order. Players still level share a rank. Pure code, no database.
+
+**TIE BREAKS: THE DEFAULT ORDER** (line 42) · `defaultsFor()`
+The default order per format. Knockout has none.
+
+**TIE BREAKS: THE STANDINGS** (line 61) · `standings()`
+The standings of a group of players (a whole tournament, or one
+League division).
+
+**TIE BREAKS: ONE TIE-BREAK VALUE** (line 129) · `value()`
+One tie-break value (all but direct encounter), in points (not halves).
+
+**TIE BREAKS: SORTING AND COUNTING** (line 177) · `compare()`, `directEncounters()`, `gamesOf()`, `roundsOf()`
+
+## src/Domain/Tournament/Tournament.php
+
+**ONE TOURNAMENT** (line 3)
+Built by TournamentRepository from the tournaments table; read by the
+tournament services and pages. Every format uses this one model: Round
+Robin, Swiss, knockout and League. The fields are the organiser's settings;
+the status says where the tournament is in its life:
+registration -> running -> finished      (or cancelled at any time)
+Scores are in half points: a win is 2, a draw 1 (bye_halves 2 = a full
+point).
+
+**TOURNAMENT: RUNNING** (line 106) · `isRunning()`
+True while the tournament is being played.
+
+**TOURNAMENT: OPEN FOR REGISTRATION** (line 118) · `isOpenForRegistration()`
+True before the start, while players may still join.
+
+**TOURNAMENT: OVER** (line 130) · `isOver()`
+True once the tournament is finished or cancelled.
+
+**TOURNAMENT: CLOSED TO WATCHERS** (line 142) · `isClosed()`
+A closed tournament: only its players and organisers may watch its
+games. Open tournaments may be watched by every member.
+
+**TOURNAMENT: TIMED** (line 155) · `isTimed()`
+True for a tournament played with clocks, false for correspondence.
+
+**TOURNAMENT: A PREVIEW FROM THE FORM** (line 167) · `preview()`
+A tournament not saved yet, from checked settings
+(Tournaments::checkedSettings): for the calendar preview on the
+create page.
+
+**TOURNAMENT: THE SETTINGS FOR THE FORM** (line 202) · `settingsValues()`
+The settings as the settings form shows them (templates/tournaments/settings_fields.php).
+
+**TOURNAMENT: USES CHECK-IN** (line 231) · `usesCheckIn()`
+Check-in before each round: timed Swiss tournaments with check-in minutes set.
+
+**TOURNAMENT: THE RATING LIST IT COUNTS FOR** (line 241) · `ratingSpeed()`
+The rating list this tournament's games count for: correspondence, or the speed of its time control.
+
+**TOURNAMENT: ITS CALENDAR** (line 253) · `calendar()`
+The calendar of this tournament: which days are playable.
+
+**TOURNAMENT: PLAYED FROM FIXED TABLES** (line 263) · `hasFixedTables()`
+Round Robin and League are played from fixed tables, so all their games are known at the start.
+
+## src/Domain/Tournament/TournamentAccess.php
+
+**WHO MAY DO WHAT WITH A TOURNAMENT** (line 3)
+Asked by the tournament pages before a service runs, by the services again
+where it protects data, and by the game pages for the games of a closed
+tournament.
+- Create: admins, and members an admin allowed to organise.
+- Manage: admins, the creator and the co-organisers.
+- See and watch: every member for an open tournament; only its players
+and organisers (and admins) for a closed one.
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT ACCESS: MAY CREATE A TOURNAMENT** (line 31) · `mayCreate()`
+True for admins and for members an admin allowed to organise.
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT ACCESS: MAY MANAGE A TOURNAMENT** (line 43) · `mayManage()`
+True for admins, the creator and the co-organisers.
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT ACCESS: PLAYS IN A TOURNAMENT** (line 59) · `isPlayer()`
+True when the member is on the tournament's player list.
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT ACCESS: MAY SEE A TOURNAMENT** (line 77) · `maySee()`
+May this member see the tournament page and watch its games?
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT ACCESS: MAY WATCH A GAME** (line 93) · `mayWatchGame()`
+For the game pages: may this member watch this game? True for games
+outside tournaments (the normal rules apply then).
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+## src/Domain/Tournament/TournamentCalendar.php
+
+**THE TOURNAMENT CALENDAR** (line 3)
+Called by RoundSchedule, the tournament services and the create page's
+preview. Knows which days are playable, and when each round starts and ends.
+A day is playable unless it is a rest weekday (for example Saturday and
+Sunday) or a blocked date (for example a school holiday). There is no built-
+in holiday list: holidays differ by country and region, so the organiser
+lists them (no outside requests).
+Round days and breaks count playable days only: a 5-day round that starts on
+a Monday with weekends off ends the next Monday. Two ways in:
+- plan():    start, round count, round days and break  ->  every round's dates;
+- propose(): start, finish and round count             ->  round days and break.
+Times are Unix timestamps; days follow the server's time zone. Pure code, no
+database.
+
+**TOURNAMENT CALENDAR: A PLAYABLE DAY** (line 43) · `isPlayable()`
+True unless the day is a rest weekday or a blocked date.
+
+**TOURNAMENT CALENDAR: THE FIRST PLAYABLE DAY** (line 59) · `firstPlayableFrom()`
+The same time of day on the first playable day from $time on (itself when playable).
+
+**TOURNAMENT CALENDAR: ADD PLAYABLE DAYS** (line 73) · `addPlayableDays()`
+$time moved on by $days playable days (rest days in between do not count).
+
+**TOURNAMENT CALENDAR: PLAYABLE DAYS BETWEEN TWO TIMES** (line 91) · `playableDaysBetween()`
+Playable days from $from up to (not including) $until.
+
+**TOURNAMENT CALENDAR: PLAN EVERY ROUND** (line 108) · `plan()`
+Every round's start and deadline. Round 1 starts on the first playable
+day from $start; each deadline is $roundDays playable days after its
+start; the next round starts $gapDays playable days after that.
+
+**TOURNAMENT CALENDAR: WHEN THE NEXT ROUND STARTS** (line 132) · `nextRoundStart()`
+When the round after one ending at $deadline starts: after the break, on a playable day.
+
+**TOURNAMENT CALENDAR: PROPOSE ROUND DAYS AND A BREAK** (line 142) · `propose()`
+Round days and a break that fit $roundCount rounds between $start and
+$finish; null when there are fewer playable days than rounds.
+Short rounds get no break; rounds of a week or more get one day.
+
+**TOURNAMENT CALENDAR: HOW MANY ROUNDS** (line 169) · `roundCount()`
+The number of rounds a tournament will have with $playerCount players
+(the calendar needs it before pairing). Knockout: one round per
+stage; extra match games are played inside the round.
+
+**TOURNAMENT CALENDAR: READ THE REST WEEKDAYS** (line 196) · `weekdaysFrom()`
+"6,7" -> [6, 7]; anything that is not a weekday number is dropped.
+
+**TOURNAMENT CALENDAR: READ THE BLOCKED DATES** (line 219) · `datesFrom()`
+Dates separated by commas, spaces or new lines -> ["2026-12-24", ...];
+anything that is not a real date is dropped.
+
+**TOURNAMENT CALENDAR: THE NEXT DAY** (line 244) · `sameTimeNextDay()`
+The same clock time one day later (correct across summer-time changes).
+
+## src/Domain/Tournament/TournamentDesk.php
+
+**THE ORGANISER'S DESK** (line 3)
+Called by the tournament's manage page and by the players' own buttons.
+Handles real life in a tournament.
+Tournaments do not always go to plan. From the tournament's manage page
+the organiser (or an admin) can:
+- mark a player away for a round (players can do this themselves);
+- withdraw a player (players can withdraw themselves);
+- replace a player who has not played yet (Round Robin, League);
+- give a board more time (postpone its deadline), or start a postponed board now;
+- decide a board: a running game, an aborted one, or one never started;
+- correct the result of a finished game (through Games), or order a replay;
+- answer disputes: a player asks the organiser to look at a game;
+- pause and resume the tournament.
+Every action is written to the tournament log with who did it, and the
+players see the log on the tournament page. Results always go through
+GameEndings::end() or GameEndings::correctResult() when a game exists; only
+boards without a game (forfeits) are written here directly.
+
+Tables: games, users
+
+**TOURNAMENT DESK: MARK A PLAYER AWAY** (line 67) · `setAbsent()`
+Marks a player away for a coming round. The player may do it for
+themselves; the organiser for anyone. Only rounds not yet started.
+
+Tables: users
+
+**TOURNAMENT DESK: THE FIRST ROUND AN ABSENCE CAN CHANGE** (line 92) · `firstOpenRound()`
+The first round an absence can still change: the current one while only paired, else the next.
+
+**TOURNAMENT DESK: WITHDRAW A PLAYER** (line 108) · `withdraw()`, `playedLessThanHalf()`, `writeForfeitAgainst()`
+
+Tables: games, users
+
+**TOURNAMENT DESK: REPLACE A PLAYER** (line 186) · `replace()`
+Puts a new player in the place of one who has not played yet: Round
+Robin and League only (in Swiss, everyone else is simply paired on).
+
+Tables: users
+
+**TOURNAMENT DESK: GIVE A BOARD MORE TIME** (line 218) · `postpone()`
+Gives a running board more days before its deadline.
+
+**TOURNAMENT DESK: START A POSTPONED BOARD NOW** (line 235) · `startNow()`
+Starts a postponed board now, whatever the absences say.
+
+**TOURNAMENT DESK: DECIDE A BOARD** (line 252) · `decide()`, `gameResult()`
+
+Tables: games
+
+**TOURNAMENT DESK: ORDER A REPLAY** (line 314) · `replay()`
+Orders the board to be played again: a new game, the old one is kept but no longer counts.
+
+Tables: games
+
+**TOURNAMENT DESK: RAISE A DISPUTE** (line 339) · `raiseDispute()`
+A player of the board asks the organiser to look at it.
+
+**TOURNAMENT DESK: ANSWER A DISPUTE** (line 360) · `answerDispute()`
+Answers a dispute: keep the result, correct it (with a decision for
+the board), or replay the board. The note is shown to the players.
+
+Tables: games
+
+**TOURNAMENT DESK: PAUSE OR RESUME** (line 391) · `setPaused()`
+Pauses or resumes the tournament: while paused, nothing in it moves on
+by itself (no pairing, starts or deadlines). Only for its organisers.
+
+**TOURNAMENT DESK: HELPERS** (line 406) · `pairingOf()`, `playersOf()`, `checkManager()`, `checkSelfOrManager()`, `nameOf()`, `log()`
+
+Tables: users
+
+## src/Domain/Tournament/TournamentPlayer.php
+
+**ONE PLAYER OF A TOURNAMENT** (line 3)
+Built by TournamentRepository from the tournament_players table. One player
+of a tournament: their seed, their division (League) and whether they still
+play. The seed orders the players, 1 being the strongest. It is set from the
+rating when the tournament starts, or by the organiser in the League editor.
+
+**TOURNAMENT PLAYER: STILL PLAYING** (line 40) · `isActive()`
+True while the player has not withdrawn or been removed.
+
+## src/Domain/Tournament/TournamentReminders.php
+
+**REMIND PLAYERS ABOUT THEIR TOURNAMENT** (line 3)
+Called by the round job every minute. Tells the players when the tournament
+starts in an hour (it has a planned start), when a round is paired, and when
+the round's deadline is 24 hours away (correspondence). They are ordinary
+notices: the badge in the menu, and email or push as each player chose; the
+link opens the tournament list. The tournament_reminders table remembers
+what was sent, so each notice goes out once, however often the job runs.
+
+Tables: notices, tournament_reminders, tournament_rounds, tournaments
+
+**TOURNAMENT REMINDERS: SEND WHAT IS DUE** (line 36) · `sendDue()`
+Sends what is due for one tournament; returns how many players were told.
+
+Tables: notices, tournament_reminders, tournament_rounds, tournaments
+
+**TOURNAMENT REMINDERS: TELL THE PLAYERS** (line 65) · `tellPlayers()`
+One notice to every active person in the tournament, once per kind and round.
+
+Tables: notices, tournament_reminders, tournament_rounds, tournaments
+
+## src/Domain/Tournament/TournamentResults.php
+
+**COPY A GAME RESULT TO ITS TOURNAMENT BOARD** (line 3)
+Called by GameEndings for every game that ends (inside the game's lock) and
+when an organiser or admin corrects a result. So a tournament never writes a
+result itself: its scores always come from the games. A game that is not a
+tournament game is simply ignored.
+The reason tells forfeits apart from games played to the end: a game ended
+at the round deadline (by the forfeit rule) or by a withdrawal is a forfeit,
+not a win on the board. Works only with the tournament tables, so
+GameEndings can call it without a circle (the round services call the game
+services, which call this).
+
+Tables: tournament_pairings
+
+**TOURNAMENT RESULTS: A GAME HAS ENDED** (line 43) · `gameEnded()`
+Writes the board's outcome and score from the game's result. Called
+inside the game's transaction, so the game and its board are saved
+together.
+
+Tables: tournament_pairings
+
+**TOURNAMENT RESULTS: THE OTHER SIDE'S OUTCOME** (line 80) · `swappedOutcome()`
+The same outcome seen from the other side, for a game played with the colours reversed.
+
+## src/Domain/Tournament/TournamentRounds.php
+
+**RUN A TOURNAMENT ROUND BY ROUND** (line 3)
+Called by the round job every minute, by the tournament pages and by the
+organiser's buttons. Runs a tournament round by round.
+The life of a round:
+paired  -> running -> closed
+1. **Pairing**: the boards of the next round are made for the format:
+Berger tables (Round Robin, each League division), the Dutch system
+(Swiss) or the bracket (knockout). Byes are decided at once.
+2. **Start**: every board gets a real game (Games::startForTournament).
+When the organiser wants to check the pairings first (confirm
+pairings), the round waits as "paired" and may be paired again.
+3. **Deadline** (correspondence): a board still running at its deadline
+is decided by the tournament's forfeit rule, shown on its page,
+through GameEndings::end and unrated. Timed games end by their clocks.
+4. **Close**: when every board is decided the round closes and the next
+one is paired; after the last round the tournament is finished.
+Who plays whom is worked out by RoundPairing; when rounds happen
+(calendar, check-in, planned starts) by RoundSchedule.
+tick() does whatever is due. The job runner calls it every minute, and
+every tournament page calls it too, so nothing waits for the job runner.
+A named database lock per tournament makes sure two requests
+never pair the same round twice.
+Absent players: in Swiss they get an absence bye; in Round Robin
+and League their board is postponed and starts when they are back.
+
+Tables: games, ratings
+
+**TOURNAMENT ROUNDS: START THE TOURNAMENT** (line 84) · `start()`, `begin()`
+
+Tables: games, ratings
+
+**TOURNAMENT ROUNDS: START AT THE PLANNED TIME** (line 130) · `startScheduled()`, `seedPlayers()`, `checkClassRules()`
+
+Tables: games, ratings
+
+**TOURNAMENT ROUNDS: DO WHAT IS DUE** (line 227) · `tick()`, `nextStep()`
+
+Tables: games
+
+**TOURNAMENT ROUNDS: PAIRING A ROUND** (line 313) · `pairNextRound()`
+Makes the boards of the next round; false when the tournament has no more rounds.
+
+**TOURNAMENT ROUNDS: START A PAIRED ROUND** (line 338) · `startRound()`, `startBoard()`
+
+Tables: games
+
+**TOURNAMENT ROUNDS: START THE GAME OF A BOARD** (line 399) · `startGameFor()`, `startPostponedBoards()`
+
+Tables: games
+
+**TOURNAMENT ROUNDS: DEADLINES AND THE FORFEIT RULE** (line 452) · `applyDeadlines()`
+Decides the boards past their deadline by the tournament's forfeit rule; returns how many.
+
+Tables: games
+
+**TOURNAMENT ROUNDS: END A GAME BY THE FORFEIT RULE** (line 479) · `forfeitByRule()`
+Ends one running game by the rule through GameEndings::end: nobody
+moved -> double forfeit (never rated); otherwise the player to move
+loses (loss on time) or it is a draw. Unrated unless the tournament's
+rule option says forfeits are rated.
+
+Tables: games
+
+**TOURNAMENT ROUNDS: CLOSING A ROUND AND FINISHING** (line 506) · `isRoundComplete()`, `hasOpenBoards()`, `finish()`
+
+**TOURNAMENT ROUNDS: KNOCKOUT MATCHES** (line 554) · `addKnockoutGames()`
+Adds the second game, or the armageddon game, to matches that need
+one, and starts it at once. Game 2 swaps the colours; in armageddon
+the higher seed takes Black, with draw odds.
+
+Tables: games
+
+**TOURNAMENT ROUNDS: CONFIRM THE PAIRINGS** (line 592) · `startPairedRound()`
+The organiser has checked the pairings and starts the round (confirm pairings).
+
+Tables: games
+
+**TOURNAMENT ROUNDS: PAIR A ROUND AGAIN** (line 608) · `repairRound()`
+Pairs a round again that has not started yet (re-pair an unstarted round).
+
+**TOURNAMENT ROUNDS: CLOSE THE ROUND NOW** (line 629) · `closeRoundNow()`
+The organiser closes the round now: every board still running is
+decided by the forfeit rule, as at the deadline. With the rule
+"organiser decides", they decide each board in TournamentDesk instead.
+
+Tables: games
+
+**TOURNAMENT ROUNDS: HELPERS** (line 653) · `checkManager()`, `seeds()`, `playersById()`
+
+## src/Domain/Tournament/Tournaments.php
+
+**SET UP A TOURNAMENT** (line 3)
+Called by the tournament pages and the API. Sets up a tournament: creating
+it with simple defaults, its settings, joining and leaving, the
+organisers, computer players, guest logins and cancelling.
+What happens once it runs (pairing, rounds, deadlines) is in
+TournamentRounds; the organiser's tools for real life (absence,
+withdrawal, replacement, disputes, corrections) are in TournamentDesk.
+Every method that changes something takes the acting user and checks
+their right again, throws ActionRefused with a language key when
+it refuses, and writes a line to the tournament log.
+
+Tables: games, settings, tournaments, users
+
+**TOURNAMENTS: CREATE A TOURNAMENT** (line 52) · `create()`
+Creates a tournament from the organiser's form and returns its id.
+Everything not filled in gets a sensible default (easy creation).
+
+Tables: settings, tournaments
+
+**TOURNAMENTS: SAVE CHANGED SETTINGS** (line 77) · `updateSettings()`
+Saves changed settings. Allowed until the tournament starts; after
+that only the name, description and calendar may change.
+
+Tables: settings, tournaments
+
+**TOURNAMENTS: CHECK THE SETTINGS** (line 105) · `checkedSettings()`
+Turns the form fields into checked settings, with defaults.
+
+Tables: settings
+
+**TOURNAMENTS: JOIN** (line 210) · `join()`
+A member joins: an open tournament, or an invite-only one with the
+right invitation token. Swiss also takes late entries while running
+; they start with no points.
+
+Tables: tournaments
+
+**TOURNAMENTS: LEAVE BEFORE THE START** (line 235) · `leave()`
+A member leaves before the start. Once it runs, leaving is a withdrawal (TournamentDesk).
+
+Tables: tournaments
+
+**TOURNAMENTS: ADD A PLAYER BY NAME** (line 249) · `addPlayerByName()`
+The organiser adds a member by name.
+
+Tables: tournaments, users
+
+**TOURNAMENTS: ADD A COMPUTER PLAYER** (line 265) · `addComputer()`
+The organiser adds a computer player: only when the tournament
+allows it, never in a League, and at most one, so a computer never
+has to play a computer (their moves are made in the opponent's browser).
+
+Tables: tournaments
+
+**TOURNAMENTS: TAKE A PLAYER OFF THE LIST** (line 293) · `removePlayer()`, `addPlayer()`
+
+Tables: tournaments, users
+
+**TOURNAMENTS: FIND PLAYERS TO ADD** (line 330) · `findPlayers()`
+The members a player query finds (strongest first), not yet in the
+tournament, with the place in the field applied.
+
+Tables: tournaments
+
+**TOURNAMENTS: ADD MANY PLAYERS** (line 347) · `addPlayers()`
+Adds the given members; stops quietly when the tournament is full.
+Returns how many were added and how many were not (already in, full).
+
+Tables: tournaments
+
+**TOURNAMENTS: CHECK IN FOR THE NEXT ROUND** (line 376) · `checkIn()`
+A player checks in for the next round of a timed tournament with
+check-in. Open from check_in_minutes before the round until it starts.
+
+Tables: tournaments
+
+**TOURNAMENTS: ADD A CO-ORGANISER** (line 399) · `addOrganiser()`
+Adds a co-organiser by name. Refuses an unknown or inactive member; only
+for organisers.
+
+Tables: tournaments, users
+
+**TOURNAMENTS: REMOVE A CO-ORGANISER** (line 418) · `removeOrganiser()`
+Takes a co-organiser off the tournament. Only for organisers.
+
+Tables: tournaments
+
+**TOURNAMENTS: A NEW INVITATION LINK** (line 432) · `renewInvitation()`
+A new invitation link; the old one stops working.
+
+Tables: tournaments
+
+**TOURNAMENTS: MAKE GUEST LOGINS** (line 444) · `createGuests()`
+Makes guest logins for this tournament, for example for a visiting
+class: each gets a name and a password, is put on the player list and
+can play only in this tournament. Returns name => password, shown once
+to the organiser to hand out.
+
+Tables: tournaments, users
+
+**TOURNAMENTS: CANCEL THE TOURNAMENT** (line 486) · `cancel()`
+Cancels the tournament; its running games end as aborted and count for nothing.
+
+Tables: games, tournaments
+
+**TOURNAMENTS: HELPERS** (line 506) · `checkManager()`, `between()`, `newToken()`, `readablePassword()`
 
 ## src/Http/Web/Play/ChallengeController.php
 
@@ -1016,6 +1853,264 @@ POST /account/vacation: takes days off from a first day; a refusal comes back as
 **VACATION PAGE: CANCEL PLANNED DAYS** (line 73) · `cancel()`
 POST /account/vacation/cancel: cancels the planned days from tomorrow on.
 
+## src/Http/Web/Tournament/TournamentManageController.php
+
+**THE ORGANISER'S TOURNAMENT PAGES** (line 3)
+Called by the router. The organiser's pages: creating a tournament, the
+desk with its players, rounds, boards and disputes, and the League editor.
+GET/POST /tournaments/new                       create a tournament: name, format, pace; the rest has defaults
+GET  /tournaments/{id}/manage                   the organiser's desk; ?view= players, rounds, disputes, settings
+POST /tournaments/{id}/settings                 change the settings (until the start)
+POST /tournaments/{id}/players/add              add a member by name
+POST /tournaments/{id}/players/add-found        add the members a player query found
+POST /tournaments/{id}/players/computer         add a computer player
+POST /tournaments/{id}/players/{user}/remove    take off the list (before the start)
+POST /tournaments/{id}/players/{user}/withdraw  withdraw a player
+POST /tournaments/{id}/players/{user}/replace   replace a player who has not played
+POST /tournaments/{id}/organisers/add | /organisers/{user}/remove   co-organisers
+POST /tournaments/{id}/invitation               a new invitation link
+POST /tournaments/{id}/guests                   guest logins for this tournament
+POST /tournaments/{id}/start                    start: seed and pair round 1
+POST /tournaments/{id}/round/start | /round/repair | /round/close   the current round
+POST /tournaments/{id}/boards/{board}/decide | /postpone | /start | /replay   one board
+POST /tournaments/{id}/disputes/{dispute}/answer   answer a dispute
+POST /tournaments/{id}/pause | /cancel
+GET/POST /tournaments/{id}/league               the League editor; POST saves a placement
+POST /tournaments/{id}/league/divisions/add | /league/divisions/remove
+POST /tournaments/{id}/next-season              the next League season
+Only the tournament's organisers and admins get these pages; everyone
+else gets 404. The services check the right again.
+
+**TOURNAMENT MANAGE PAGES: THE CREATE FORM** (line 58) · `showCreate()`
+GET /tournaments/new: the create form, for members who may organise;
+others get 404.
+
+**TOURNAMENT MANAGE PAGES: CREATE A TOURNAMENT** (line 81) · `create()`, `showProposal()`, `proposeForTournament()`, `settingsFrom()`
+
+**TOURNAMENT MANAGE PAGES: THE DESK** (line 226) · `show()`, `queryParts()`
+
+**TOURNAMENT MANAGE PAGES: SAVE THE SETTINGS** (line 291) · `saveSettings()`
+POST /tournaments/{id}/settings: saves changed settings (most only until
+the start).
+
+**TOURNAMENT MANAGE PAGES: ADD A PLAYER BY NAME** (line 312) · `addPlayer()`
+POST /tournaments/{id}/players/add: adds a member by name.
+
+**TOURNAMENT MANAGE PAGES: ADD THE PLAYERS A QUERY FOUND** (line 328) · `addFoundPlayers()`
+"Add all N" or "Add ticked" from the player query. The query
+runs again here, so only members it really finds are added; with
+"ticked", only the ticked ones among them.
+
+**TOURNAMENT MANAGE PAGES: ADD A COMPUTER PLAYER** (line 368) · `addComputer()`
+POST /tournaments/{id}/players/computer: adds a computer player, when
+the tournament allows it.
+
+**TOURNAMENT MANAGE PAGES: TAKE A PLAYER OFF THE LIST** (line 385) · `removePlayer()`
+POST /tournaments/{id}/players/{user}/remove: takes a player off the
+list before the start.
+
+**TOURNAMENT MANAGE PAGES: WITHDRAW A PLAYER** (line 404) · `withdrawPlayer()`
+POST /tournaments/{id}/players/{user}/withdraw: withdraws a player from
+a running tournament.
+
+**TOURNAMENT MANAGE PAGES: REPLACE A PLAYER** (line 423) · `replacePlayer()`
+POST /tournaments/{id}/players/{user}/replace: puts a new player in the
+place of one who has not played yet.
+
+**TOURNAMENT MANAGE PAGES: ADD A CO-ORGANISER** (line 442) · `addOrganiser()`
+POST /tournaments/{id}/organisers/add: adds a co-organiser by name.
+
+**TOURNAMENT MANAGE PAGES: REMOVE A CO-ORGANISER** (line 458) · `removeOrganiser()`
+POST /tournaments/{id}/organisers/{user}/remove: takes a co-organiser
+off.
+
+**TOURNAMENT MANAGE PAGES: A NEW INVITATION LINK** (line 477) · `renewInvitation()`
+POST /tournaments/{id}/invitation: makes a new invitation link; the old
+one stops working.
+
+**TOURNAMENT MANAGE PAGES: MAKE GUEST LOGINS** (line 494) · `createGuests()`
+Makes guest logins and shows them once, to print or hand out.
+
+**TOURNAMENT MANAGE PAGES: START THE TOURNAMENT** (line 528) · `start()`
+POST /tournaments/{id}/start: seeds the players and pairs round 1.
+
+**TOURNAMENT MANAGE PAGES: CONFIRM THE PAIRINGS** (line 544) · `startRound()`
+POST /tournaments/{id}/round/start: starts the paired round after the
+organiser checked it.
+
+**TOURNAMENT MANAGE PAGES: PAIR THE ROUND AGAIN** (line 561) · `repairRound()`
+POST /tournaments/{id}/round/repair: pairs a round again that has not
+started.
+
+**TOURNAMENT MANAGE PAGES: CLOSE THE ROUND NOW** (line 578) · `closeRound()`
+POST /tournaments/{id}/round/close: decides every running board by the
+forfeit rule and closes the round.
+
+**TOURNAMENT MANAGE PAGES: DECIDE A BOARD** (line 595) · `decideBoard()`
+POST /tournaments/{id}/boards/{board}/decide: gives a board a result.
+
+**TOURNAMENT MANAGE PAGES: GIVE A BOARD MORE TIME** (line 613) · `postponeBoard()`
+POST /tournaments/{id}/boards/{board}/postpone: moves the board's
+deadline by some days.
+
+**TOURNAMENT MANAGE PAGES: START A POSTPONED BOARD** (line 632) · `startBoard()`
+POST /tournaments/{id}/boards/{board}/start: starts a postponed board
+now.
+
+**TOURNAMENT MANAGE PAGES: ORDER A REPLAY** (line 651) · `replayBoard()`
+POST /tournaments/{id}/boards/{board}/replay: the board is played again
+in a new game.
+
+**TOURNAMENT MANAGE PAGES: ANSWER A DISPUTE** (line 670) · `answerDispute()`
+POST /tournaments/{id}/disputes/{dispute}/answer: keeps, corrects or
+replays the board in dispute.
+
+**TOURNAMENT MANAGE PAGES: PAUSE OR RESUME** (line 697) · `pause()`
+POST /tournaments/{id}/pause: pauses the tournament, or resumes it when
+paused.
+
+**TOURNAMENT MANAGE PAGES: CANCEL THE TOURNAMENT** (line 716) · `cancel()`
+POST /tournaments/{id}/cancel: cancels the tournament; its running games
+end as aborted.
+
+**TOURNAMENT MANAGE PAGES: THE LEAGUE EDITOR** (line 733) · `showLeague()`
+GET /tournaments/{id}/league: the drag-and-drop editor for the League
+divisions.
+
+**TOURNAMENT MANAGE PAGES: SAVE A LEAGUE PLACEMENT** (line 757) · `saveLeague()`
+Saves a placement. The editor sends one hidden field per division
+("division_1" = "12,7,30") and "unplaced"; it asks for JSON, a form
+without JavaScript gets the page back.
+
+**TOURNAMENT MANAGE PAGES: ADD A DIVISION** (line 796) · `addDivision()`
+POST /tournaments/{id}/league/divisions/add: one more division at the
+bottom.
+
+**TOURNAMENT MANAGE PAGES: REMOVE A DIVISION** (line 813) · `removeDivision()`
+POST /tournaments/{id}/league/divisions/remove: removes the bottom
+division.
+
+**TOURNAMENT MANAGE PAGES: MAKE THE NEXT SEASON** (line 830) · `nextSeason()`
+POST /tournaments/{id}/next-season: makes the next League season and
+opens its editor.
+
+**TOURNAMENT MANAGE PAGES: HELPERS** (line 855) · `act()`, `actOnLeague()`, `idsFrom()`
+
+## src/Http/Web/Tournament/TournamentPages.php
+
+**HELPERS FOR THE TOURNAMENT PAGES** (line 3)
+Used by TournamentsController (players) and TournamentManageController
+(organisers). Finds the tournament of an address with the access check, and
+answers after a button (back to the page with a notice). A tournament the
+member may not see answers 404, so a hidden tournament is not revealed.
+
+**TOURNAMENT PAGE HELPERS: THE LOGGED-IN MEMBER** (line 34) · `user()`
+The member looking at the page.
+
+**TOURNAMENT PAGE HELPERS: A TOURNAMENT THE MEMBER MAY SEE** (line 46) · `visibleTournament()`
+The tournament of /tournaments/{id}, or null when it does not exist or
+the member may not see it (a closed tournament): both answer
+404, so a hidden tournament is not revealed.
+
+**TOURNAMENT PAGE HELPERS: A TOURNAMENT THE MEMBER MANAGES** (line 67) · `managedTournament()`
+The tournament for a manage page: only for its organisers and admins.
+
+**TOURNAMENT PAGE HELPERS: RUN A BUTTON** (line 86) · `run()`
+Runs one button and goes back to $path with "done" or the refusal.
+
+**TOURNAMENT PAGE HELPERS: SHOW A PAGE** (line 106) · `render()`
+Shows a template inside the site layout with the given title and
+variables.
+
+**TOURNAMENT PAGE HELPERS: NOT FOUND** (line 121) · `notFound()`
+The 404 page.
+
+**TOURNAMENT PAGE HELPERS: A TEXT IN THE MEMBER'S LANGUAGE** (line 133) · `text()`
+The text of a language key, with its {placeholders} filled in.
+
+## src/Http/Web/Tournament/TournamentView.php
+
+**WHAT THE TOURNAMENT PAGE SHOWS** (line 3)
+Prepares what the tournament page shows: standings with
+tie-breaks, the rounds with their boards, the crosstable, and the
+knockout bracket. Plain arrays for the templates; no HTML here.
+Used by TournamentsController::show() and the manage page.
+
+**TOURNAMENT VIEW: EVERYTHING FOR ONE TOURNAMENT** (line 33) · `of()`
+Everything the page needs about one tournament.
+
+**TOURNAMENT VIEW: THE CROSSTABLE** (line 115) · `crosstable()`
+The Round Robin crosstable of one group: for each pair of players the
+scores from the row player's point of view ("1", "½", "0", "+", "-").
+
+**TOURNAMENT VIEW: ONE SCORE FROM A PLAYER'S SIDE** (line 153) · `scoreFor()`
+One score from a player's point of view: "1", "½", "0", or "+" / "-" for a forfeit.
+
+**TOURNAMENT VIEW: THE SWISS TABLE** (line 168) · `roundByRound()`
+The Swiss table: for each player (in standings order) and each round,
+the opponent's place, the colour and the score, like "5w1".
+
+**TOURNAMENT VIEW: THE FORFEIT RULE AS A TEXT KEY** (line 206) · `forfeitRuleKey()`
+The forfeit rule as a language key, for the visible rule box.
+
+**TOURNAMENT VIEW: THE BRACKET AND PLAYER STATES** (line 216) · `knockout()`, `stateOf()`
+
+## src/Http/Web/Tournament/TournamentsController.php
+
+**THE TOURNAMENT PAGES FOR PLAYERS** (line 3)
+Called by the router. The tournament pages for players and watchers.
+GET  /tournaments                         the list: my tournaments, open for joining, running, finished
+GET  /tournaments/{id}                    one tournament; ?view= overview, standings, rounds, table, calendar, log
+GET  /tournaments/{id}/calendar.ics       the calendar for phones and calendar programs
+POST /tournaments/{id}/check-in           check in for the next round
+GET  /tournaments/{id}/pgn                every finished game as one PGN file
+GET  /tournaments/invite/{token}          the invitation page of an invite-only tournament
+POST /tournaments/{id}/join               join (open, or with the invitation token)
+POST /tournaments/{id}/leave              leave before the start
+POST /tournaments/{id}/absence            "I will be away in round N" (or back again)
+POST /tournaments/{id}/withdraw           leave a running tournament
+POST /tournaments/{id}/boards/{board}/dispute   ask the organiser to look at a game
+Every page first calls TournamentRounds::tick(), so a round that is due
+moves on when someone looks, without waiting for the job runner.
+Closed tournaments answer 404 to members who are not part of them.
+
+**TOURNAMENT PAGES: THE LIST** (line 47) · `list()`
+GET /tournaments: my tournaments, those open for joining, running and
+finished.
+
+**TOURNAMENT PAGES: ONE TOURNAMENT** (line 78) · `show()`
+GET /tournaments/{id}: one tournament; ?view= overview, standings,
+rounds, table, calendar or log. 404 when the member may not see it.
+
+**TOURNAMENT PAGES: THE INVITATION PAGE** (line 115) · `invitation()`, `calendarParts()`
+
+**TOURNAMENT PAGES: THE CALENDAR FILE** (line 166) · `calendarFile()`
+The calendar as an .ics file for phones and calendar programs.
+
+**TOURNAMENT PAGES: CHECK IN** (line 192) · `checkIn()`
+A player checks in for the next round.
+
+**TOURNAMENT PAGES: ALL GAMES AS PGN** (line 218) · `pgn()`
+Every finished game of the tournament as one PGN file.
+
+**TOURNAMENT PAGES: JOIN** (line 270) · `join()`
+POST /tournaments/{id}/join: joins an open tournament, or an invite-only
+one with the invitation token.
+
+**TOURNAMENT PAGES: LEAVE** (line 296) · `leave()`
+POST /tournaments/{id}/leave: leaves before the start.
+
+**TOURNAMENT PAGES: AWAY FOR A ROUND** (line 317) · `absence()`
+POST /tournaments/{id}/absence: "I will be away in round N", or back
+again.
+
+**TOURNAMENT PAGES: WITHDRAW** (line 344) · `withdraw()`
+POST /tournaments/{id}/withdraw: leaves a running tournament.
+
+**TOURNAMENT PAGES: ASK THE ORGANISER** (line 366) · `dispute()`
+POST /tournaments/{id}/boards/{board}/dispute: asks the organiser to
+look at a game.
+
 ## src/Infra/Play/ChallengeRepository.php
 
 **THE CHALLENGES TABLE** (line 3)
@@ -1294,6 +2389,317 @@ Tables: vacation_days
 Removes the player's vacation days from a date on (cancelling a planned vacation).
 
 Tables: vacation_days
+
+## src/Infra/Tournament/TournamentRepository.php
+
+**THE TOURNAMENT TABLES** (line 3)
+Used by the services of Domain/Tournament, the tournament pages and the
+round job. All SQL for the tournament tables is here: tournaments,
+tournament_organisers, tournament_players, tournament_rounds,
+tournament_pairings, tournament_absences, tournament_disputes,
+tournament_log, tournament_check_ins and tournament_reminders; also the two
+tournament columns of users (can_organise and guest_tournament_id).
+Plain reads and writes with prepared statements; the rules live in the
+services. A pairing's score is written only by TournamentResults (from a
+game's result) and the round services (byes and forfeits).
+
+Tables: ratings, school_class_members, tournament_absences, tournament_check_ins, tournament_disputes, tournament_log, tournament_organisers, tournament_pairings, tournament_players, tournament_reminders, tournament_rounds, tournaments, users
+
+**TOURNAMENT TABLES: CREATE A TOURNAMENT** (line 56) · `create()`
+Creates a tournament from its settings and returns its id.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: SAVE CHANGED SETTINGS** (line 86) · `updateSettings()`
+Saves changed settings. Only columns from SETTING_COLUMNS are written.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: FIND A TOURNAMENT** (line 112) · `find()`
+The tournament with this id, or null.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: FIND BY INVITATION TOKEN** (line 126) · `findByInviteToken()`
+The tournament whose invitation link has this token, or null.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: LIST BY STATE** (line 140) · `listByStatus()`
+Tournaments with one of the given states, newest first.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: DUE TO START** (line 165) · `scheduledToStartIds()`
+The ids of tournaments still open for players whose planned start has
+come.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: RUNNING AND NOT PAUSED** (line 188) · `runningTournamentIds()`
+The ids of the running tournaments that are not paused, for the round
+job.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: SET THE STATE** (line 205) · `setStatus()`
+Sets the tournament's state; running notes the start time, finished or
+cancelled the end time.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: SET PAUSED** (line 231) · `setPaused()`
+Marks the tournament paused or not.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: SET THE CURRENT ROUND** (line 243) · `setCurrentRound()`
+Notes which round the tournament is in.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: SET THE INVITATION TOKEN** (line 255) · `setInviteToken()`
+Saves the invitation link's token; null takes the link away.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: THE NEXT SEASON** (line 267) · `nextSeasonId()`
+The next season of a League, if one was made already.
+
+Tables: tournaments
+
+**TOURNAMENT TABLES: ADD AN ORGANISER** (line 277) · `addOrganiser()`
+Adds a co-organiser; adding one twice changes nothing.
+
+Tables: tournament_organisers
+
+**TOURNAMENT TABLES: REMOVE AN ORGANISER** (line 289) · `removeOrganiser()`
+Takes a co-organiser off the tournament.
+
+Tables: tournament_organisers
+
+**TOURNAMENT TABLES: ORGANISER IDS** (line 301) · `organiserIds()`
+The user ids of the co-organisers (the creator is in the tournaments
+table).
+
+Tables: tournament_organisers
+
+**TOURNAMENT TABLES: ADD A PLAYER** (line 318) · `addPlayer()`
+Puts a member on the player list with seed, division, rating and the
+round they joined in.
+
+Tables: tournament_players
+
+**TOURNAMENT TABLES: REMOVE A PLAYER** (line 335) · `removePlayer()`
+Takes a player off the list.
+
+Tables: tournament_players
+
+**TOURNAMENT TABLES: EVERY PLAYER** (line 347) · `players()`
+Every player of a tournament, by seed (then name).
+
+Tables: tournament_players, users
+
+**TOURNAMENT TABLES: SET SEED AND DIVISION** (line 381) · `setSeedAndDivision()`
+Saves a player's seed and division (at the start, or from the League
+editor).
+
+Tables: tournament_players
+
+**TOURNAMENT TABLES: SET THE RATING** (line 397) · `setRating()`
+Saves the rating a player had at the start.
+
+Tables: tournament_players
+
+**TOURNAMENT TABLES: MARK WITHDRAWN** (line 409) · `markWithdrawn()`
+Marks a player as withdrawn or removed (TournamentPlayer::STATE_*), from a round on.
+
+Tables: tournament_players
+
+**TOURNAMENT TABLES: REPLACE A PLAYER** (line 422) · `replacePlayer()`
+Puts a new player in the place of another: in the player list and in
+every pairing that has no game yet (replacement).
+
+Tables: tournament_pairings, tournament_players
+
+**TOURNAMENT TABLES: TOURNAMENTS OF A MEMBER** (line 444) · `tournamentIdsOf()`
+The tournaments a user plays in or organises, newest first.
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT TABLES: CREATE A ROUND** (line 466) · `createRound()`
+Makes a round row with its first state ("paired" or "running").
+
+Tables: tournament_rounds
+
+**TOURNAMENT TABLES: DELETE A ROUND** (line 481) · `deleteRound()`
+Deletes a round that has not started, with its boards that have no game.
+
+Tables: tournament_pairings, tournament_rounds
+
+**TOURNAMENT TABLES: START A ROUND** (line 494) · `startRound()`
+Marks a round running, with its start time and deadline (null for timed
+play).
+
+Tables: tournament_rounds
+
+**TOURNAMENT TABLES: CLOSE A ROUND** (line 510) · `closeRound()`
+Marks a round closed, with the time.
+
+Tables: tournament_rounds
+
+**TOURNAMENT TABLES: EVERY ROUND** (line 525) · `rounds()`
+The rounds of a tournament.
+
+Tables: tournament_rounds
+
+**TOURNAMENT TABLES: ADD A BOARD** (line 550) · `addPairing()`
+Adds one board (or a bye, with no Black player) to a round and returns
+its id.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: EVERY BOARD** (line 570) · `pairings()`
+Every board of a tournament, round by round.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: FIND A BOARD** (line 590) · `findPairing()`
+The board with this id, or null.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: FIND THE BOARD OF A GAME** (line 604) · `findPairingByGame()`
+The board a game is played on, or null.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: LINK A BOARD TO ITS GAME** (line 618) · `setPairingGame()`
+Puts a board in play with its game and deadline; the score starts again
+at nothing.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: WRITE THE OUTCOME** (line 634) · `writeOutcome()`
+Writes how a board was decided and its score in half points.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: SET A BOARD'S STATE** (line 647) · `setPairingState()`
+Sets a board's state (waiting, playing, postponed, done or void).
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: SET A BOARD'S DEADLINE** (line 659) · `setPairingDeadline()`
+Moves a board's deadline; null for none.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: RESET A BOARD FOR A REPLAY** (line 674) · `resetPairing()`
+Takes a pairing back to "waiting" with no game, for a replay.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: THE TOURNAMENT OF A GAME** (line 687) · `tournamentIdOfGame()`
+The tournament a game belongs to, or null. Used by the game pages for
+watching and by GameEndings::end() through TournamentResults. Before
+migration 12 has run the table does not exist; then no game belongs
+to a tournament, and the game pages keep working.
+
+Tables: tournament_pairings
+
+**TOURNAMENT TABLES: ADD AN ABSENCE** (line 706) · `addAbsence()`
+Notes that a player will be away in a round; noting it twice changes
+nothing.
+
+Tables: tournament_absences
+
+**TOURNAMENT TABLES: REMOVE AN ABSENCE** (line 719) · `removeAbsence()`
+The player will play in that round after all.
+
+Tables: tournament_absences
+
+**TOURNAMENT TABLES: EVERY ABSENCE** (line 731) · `absences()`
+user id => list of rounds they will miss.
+
+Tables: tournament_absences
+
+**TOURNAMENT TABLES: CREATE A DISPUTE** (line 751) · `createDispute()`
+Notes a player's request to look at a board and returns its id.
+
+Tables: tournament_disputes
+
+**TOURNAMENT TABLES: THE DISPUTES** (line 768) · `disputes()`
+Disputes, the open ones first; for one tournament, or all when $tournamentId is null.
+
+Tables: tournament_disputes
+
+**TOURNAMENT TABLES: DECIDE A DISPUTE** (line 809) · `decideDispute()`
+Writes the organiser's answer to an open dispute; one already decided
+stays as it is.
+
+Tables: tournament_disputes
+
+**TOURNAMENT TABLES: WRITE A LOG LINE** (line 825) · `log()`
+Adds a line to the tournament log: who did what (details cut to 500
+letters).
+
+Tables: tournament_log
+
+**TOURNAMENT TABLES: THE NEWEST LOG LINES** (line 841) · `logOf()`
+The newest log lines of a tournament.
+
+Tables: tournament_log
+
+**TOURNAMENT TABLES: MAY ORGANISE** (line 865) · `canOrganise()`
+True when an admin allowed this member to create tournaments.
+
+Tables: users
+
+**TOURNAMENT TABLES: SET MAY ORGANISE** (line 877) · `setCanOrganise()`
+Allows a member to create tournaments, or takes it back.
+
+Tables: users
+
+**TOURNAMENT TABLES: MEMBERS WHO MAY ORGANISE** (line 889) · `organiserNames()`
+Every member allowed to create tournaments: id and name, by name.
+
+Tables: users
+
+**TOURNAMENT TABLES: LINK A GUEST TO A TOURNAMENT** (line 909) · `setGuestTournament()`
+Notes the tournament a guest login was made for.
+
+Tables: users
+
+**TOURNAMENT TABLES: THE TOURNAMENT OF A GUEST** (line 921) · `guestTournamentOf()`, `settingValue()`
+
+Tables: users
+
+**TOURNAMENT TABLES: FIND PLAYERS TO ADD** (line 944) · `findPlayers()`
+Members who match a player query and are not in this tournament yet,
+strongest first. Only active people: no computer players, no guest
+logins of other tournaments. The place in the field is applied
+afterwards by PlayerQuery::apply().
+
+Tables: ratings, school_class_members, tournament_players, users
+
+**TOURNAMENT TABLES: CHECK A PLAYER IN** (line 1016) · `checkIn()`
+Notes that a player checked in for a round; checking in twice changes
+nothing.
+
+Tables: tournament_check_ins
+
+**TOURNAMENT TABLES: WHO CHECKED IN** (line 1032) · `checkedIn()`
+The players who checked in for one round.
+
+Tables: tournament_check_ins
+
+**TOURNAMENT TABLES: MARK A REMINDER SENT** (line 1051) · `markReminderSent()`
+Marks a notice as sent; false when it was sent before (each goes out once).
+
+Tables: tournament_reminders
+
+**TOURNAMENT TABLES: TURNING ROWS INTO OBJECTS** (line 1066) · `tournamentFrom()`, `pairingFrom()`
 
 ## tools/check-banners.php
 

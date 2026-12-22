@@ -1,11 +1,16 @@
 <?php
 
+/****************************
+ * TIE-BREAKS AND STANDINGS *
+ ****************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * Tie-breaks and standings (T-06, T-07, A101; FIDE Handbook C.07, 2023).
+ * Called by the tournament page and the round services for the standings.
+ * Works out tie-breaks as in FIDE Handbook C.07 (2023).
  *
  * The tie-breaks, by their key:
  * - buchholz_cut1:      Buchholz without the lowest opponent score;
@@ -34,10 +39,14 @@ final class TieBreaks
     public const string KOYA = 'koya';
     public const array ALL = [self::BUCHHOLZ_CUT1, self::BUCHHOLZ, self::SONNEBORN_BERGER, self::DIRECT_ENCOUNTER, self::WINS, self::KOYA];
 
+    /*********************************
+     * TIE BREAKS: THE DEFAULT ORDER *
+     *********************************/
+
     /**
-     * The default order per format (A101). Knockout has none.
+     * The default order per format. Knockout has none.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function defaultsFor(string $format): array
     {
@@ -49,14 +58,18 @@ final class TieBreaks
         };
     }
 
+    /*****************************
+     * TIE BREAKS: THE STANDINGS *
+     *****************************/
+
     /**
      * The standings of a group of players (a whole tournament, or one
      * League division).
      *
-     * @param list<TournamentPlayer> $players
-     * @param list<Pairing> $pairings  all pairings of these players; only those that count are used
-     * @param list<string> $order      tie-break keys, most important first
-     * @return list<StandingRow>       best first, with rank
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
+     * @param list<Pairing> $pairings  all pairings of these players; only those that count are used (PHPStan strict code check)
+     * @param list<string> $order      tie-break keys, most important first (PHPStan strict code check)
+     * @return list<StandingRow>       best first, with rank (PHPStan strict code check)
      */
     public static function standings(array $players, array $pairings, array $order): array
     {
@@ -113,33 +126,15 @@ final class TieBreaks
         return $ranked;
     }
 
-    /**
-     * Compares two rows: more points first, then each tie-break in order.
-     *
-     * @param list<string> $order
-     */
-    private static function compare(StandingRow $a, StandingRow $b, array $order): int
-    {
-        if ($a->halves !== $b->halves) {
-            return $b->halves <=> $a->halves;
-        }
-        foreach ($order as $key) {
-            $difference = ($b->tieBreaks[$key] ?? 0.0) <=> ($a->tieBreaks[$key] ?? 0.0);
-            if ($difference !== 0) {
-                return $difference;
-            }
-        }
-
-        return 0;
-    }
-
-    // --- The tie-breaks one by one ---
+    /***********************************
+     * TIE BREAKS: ONE TIE-BREAK VALUE *
+     ***********************************/
 
     /**
      * One tie-break value (all but direct encounter), in points (not halves).
      *
-     * @param list<Pairing> $counting
-     * @param array<int, int> $points  user id => halves
+     * @param list<Pairing> $counting (PHPStan strict code check)
+     * @param array<int, int> $points  user id => halves (PHPStan strict code check)
      */
     public static function value(string $key, int $userId, array $counting, array $points): float
     {
@@ -179,14 +174,38 @@ final class TieBreaks
         };
     }
 
+    /************************************
+     * TIE BREAKS: SORTING AND COUNTING *
+     ************************************/
+
+    /**
+     * Compares two rows: more points first, then each tie-break in order.
+     *
+     * @param list<string> $order (PHPStan strict code check)
+     */
+    private static function compare(StandingRow $a, StandingRow $b, array $order): int
+    {
+        if ($a->halves !== $b->halves) {
+            return $b->halves <=> $a->halves;
+        }
+        foreach ($order as $key) {
+            $difference = ($b->tieBreaks[$key] ?? 0.0) <=> ($a->tieBreaks[$key] ?? 0.0);
+            if ($difference !== 0) {
+                return $difference;
+            }
+        }
+
+        return 0;
+    }
+
     /**
      * Direct encounter: for every group of players with the same points
      * who have all played each other, the points each scored in those games.
      * A group that has not all met gets 0 for everyone (no advantage).
      *
-     * @param array<int, int> $points
-     * @param list<Pairing> $counting
-     * @return array<int, float>
+     * @param array<int, int> $points (PHPStan strict code check)
+     * @param list<Pairing> $counting (PHPStan strict code check)
+     * @return array<int, float> (PHPStan strict code check)
      */
     private static function directEncounters(array $points, array $counting): array
     {
@@ -222,7 +241,7 @@ final class TieBreaks
     }
 
     /**
-     * @param list<Pairing> $counting
+     * @param list<Pairing> $counting (PHPStan strict code check)
      */
     private static function gamesOf(int $userId, array $counting): int
     {
@@ -239,7 +258,7 @@ final class TieBreaks
     /**
      * The number of rounds with at least one counted board.
      *
-     * @param list<Pairing> $counting
+     * @param list<Pairing> $counting (PHPStan strict code check)
      */
     private static function roundsOf(array $counting): int
     {

@@ -1,5 +1,9 @@
 <?php
 
+/*****************************************
+ * REMIND PLAYERS ABOUT THEIR TOURNAMENT *
+ *****************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -8,17 +12,12 @@ use PhpChess\Infra\Notify\NoticeRepository;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * Tournament notices (A117): the players are told when
- * - the tournament starts in an hour (it has a planned start),
- * - a round is paired,
- * - the round's deadline is 24 hours away (correspondence).
- *
- * They are ordinary notices (N-01): the badge in the menu, and email or
- * push as each player chose; the link opens the tournament list. The
- * table tournament_reminders remembers what was sent, so each notice goes
- * out once, however often the round job runs.
- *
- * Called by the round job (TournamentRoundJob) every minute.
+ * Called by the round job every minute. Tells the players when the tournament
+ * starts in an hour (it has a planned start), when a round is paired, and when
+ * the round's deadline is 24 hours away (correspondence). They are ordinary
+ * notices: the badge in the menu, and email or push as each player chose; the
+ * link opens the tournament list. The tournament_reminders table remembers
+ * what was sent, so each notice goes out once, however often the job runs.
  */
 final class TournamentReminders
 {
@@ -29,10 +28,14 @@ final class TournamentReminders
     private const int HOUR = 3600;
 
     public function __construct(
-        private readonly TournamentRepository $tournaments,
-        private readonly NoticeRepository $notices,
+        private readonly TournamentRepository $tournaments, // the tournaments, tournament_rounds and tournament_reminders tables
+        private readonly NoticeRepository $notices,         // the notices table
     ) {
     }
+
+    /******************************************
+     * TOURNAMENT REMINDERS: SEND WHAT IS DUE *
+     ******************************************/
 
     /** Sends what is due for one tournament; returns how many players were told. */
     public function sendDue(Tournament $tournament, int $now): int
@@ -58,6 +61,10 @@ final class TournamentReminders
 
         return $told;
     }
+
+    /******************************************
+     * TOURNAMENT REMINDERS: TELL THE PLAYERS *
+     ******************************************/
 
     /** One notice to every active person in the tournament, once per kind and round. */
     private function tellPlayers(Tournament $tournament, string $kind, int $round, int $now): int

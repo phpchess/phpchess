@@ -1,5 +1,9 @@
 <?php
 
+/*************************************
+ * WHO MAY DO WHAT WITH A TOURNAMENT *
+ *************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -8,28 +12,41 @@ use PhpChess\Domain\Identity\User;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * Who may do what with a tournament (K14, A98, A106).
+ * Asked by the tournament pages before a service runs, by the services again
+ * where it protects data, and by the game pages for the games of a closed
+ * tournament.
  *
- * - **Create**: admins, and members an admin allowed to organise (A98).
- * - **Manage**: admins, the creator and the co-organisers.
- * - **See and watch**: everyone (members) for an open tournament; only its
- *   players and organisers (and admins) for a closed one (A106).
- *
- * Asked by the tournament pages before a service runs, and by
- * PlayPages::mayWatch() for the games of a closed tournament. The services
- * ask again where it protects data (K14).
+ *   - Create: admins, and members an admin allowed to organise.
+ *   - Manage: admins, the creator and the co-organisers.
+ *   - See and watch: every member for an open tournament; only its players
+ *     and organisers (and admins) for a closed one.
  */
 final class TournamentAccess
 {
-    public function __construct(private readonly TournamentRepository $tournaments)
-    {
+    public function __construct(
+        private readonly TournamentRepository $tournaments, // the tournaments, tournament_organisers and tournament_players tables
+    ) {
     }
 
+    /**********************************************
+     * TOURNAMENT ACCESS: MAY CREATE A TOURNAMENT *
+     **********************************************/
+
+    /**
+     * True for admins and for members an admin allowed to organise.
+     */
     public function mayCreate(User $user): bool
     {
         return $user->isAdmin() || $this->tournaments->canOrganise($user->id);
     }
 
+    /**********************************************
+     * TOURNAMENT ACCESS: MAY MANAGE A TOURNAMENT *
+     **********************************************/
+
+    /**
+     * True for admins, the creator and the co-organisers.
+     */
     public function mayManage(Tournament $tournament, User $user): bool
     {
         if ($user->isAdmin() || $tournament->createdBy === $user->id) {
@@ -39,6 +56,13 @@ final class TournamentAccess
         return in_array($user->id, $this->tournaments->organiserIds($tournament->id), true);
     }
 
+    /********************************************
+     * TOURNAMENT ACCESS: PLAYS IN A TOURNAMENT *
+     ********************************************/
+
+    /**
+     * True when the member is on the tournament's player list.
+     */
     public function isPlayer(Tournament $tournament, int $userId): bool
     {
         foreach ($this->tournaments->players($tournament->id) as $player) {
@@ -50,7 +74,13 @@ final class TournamentAccess
         return false;
     }
 
-    /** May this member see the tournament page and watch its games (A106)? */
+    /*******************************************
+     * TOURNAMENT ACCESS: MAY SEE A TOURNAMENT *
+     *******************************************/
+
+    /**
+     * May this member see the tournament page and watch its games?
+     */
     public function maySee(Tournament $tournament, User $user): bool
     {
         if (!$tournament->isClosed()) {
@@ -59,6 +89,10 @@ final class TournamentAccess
 
         return $this->mayManage($tournament, $user) || $this->isPlayer($tournament, $user->id);
     }
+
+    /***************************************
+     * TOURNAMENT ACCESS: MAY WATCH A GAME *
+     ***************************************/
 
     /**
      * For the game pages: may this member watch this game? True for games

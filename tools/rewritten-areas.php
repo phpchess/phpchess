@@ -19,4 +19,7 @@ return [
     'src/Domain/Play',
     'src/Infra/Play',
     'src/Http/Web/Play',
+    'src/Domain/Tournament',
+    'src/Infra/Tournament',
+    'src/Http/Web/Tournament',
 ];

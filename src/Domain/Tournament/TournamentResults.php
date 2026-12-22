@@ -1,5 +1,9 @@
 <?php
 
+/**********************************************
+ * COPY A GAME RESULT TO ITS TOURNAMENT BOARD *
+ **********************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -8,36 +12,37 @@ use PhpChess\Domain\Play\Game;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * Copies a game's result into its tournament board (K3, T-07).
- *
- * GameEndings::finishLocked() calls gameEnded() for every game that ends, inside the
- * game's lock, and GameEndings::correctResult() calls it when an organiser or
- * admin corrects a result. So a tournament never writes a result itself:
- * its scores always come from the games (K3). A game that is not a
+ * Called by GameEndings for every game that ends (inside the game's lock) and
+ * when an organiser or admin corrects a result. So a tournament never writes a
+ * result itself: its scores always come from the games. A game that is not a
  * tournament game is simply ignored.
  *
- * The reason tells forfeits apart from games played to the end: a game
- * ended at the round deadline (forfeit rule, A102) or by a withdrawal
- * (A108) is a forfeit, not a win on the board.
- *
- * Works only with the tournament tables, so Games can call it without a
- * circle (the round services call Games, Games calls this).
+ * The reason tells forfeits apart from games played to the end: a game ended
+ * at the round deadline (by the forfeit rule) or by a withdrawal is a forfeit,
+ * not a win on the board. Works only with the tournament tables, so
+ * GameEndings can call it without a circle (the round services call the game
+ * services, which call this).
  */
 final class TournamentResults
 {
     // --- End reasons written by the tournament services (shown on the game page) ---
-    /** The round deadline passed and the forfeit rule decided the game (A102). */
+    /** The round deadline passed and the forfeit rule decided the game. */
     public const string REASON_ROUND_DEADLINE = 'round_deadline';
-    /** The round deadline passed and nobody had moved: a double forfeit (A102). */
+    /** The round deadline passed and nobody had moved: a double forfeit. */
     public const string REASON_NO_MOVES = 'round_deadline_no_moves';
-    /** A player withdrew from the tournament (A108). */
+    /** A player withdrew from the tournament. */
     public const string REASON_WITHDRAWN = 'tournament_withdrawal';
     /** An organiser or admin decided the result (rule "organiser decides", a dispute, a correction). */
     public const string REASON_ORGANISER = 'organiser_decision';
 
-    public function __construct(private readonly TournamentRepository $tournaments)
-    {
+    public function __construct(
+        private readonly TournamentRepository $tournaments, // the tournament_pairings table
+    ) {
     }
+
+    /****************************************
+     * TOURNAMENT RESULTS: A GAME HAS ENDED *
+     ****************************************/
 
     /**
      * Writes the board's outcome and score from the game's result. Called
@@ -71,6 +76,10 @@ final class TournamentResults
         }
         $this->tournaments->writeOutcome($pairing->id, $outcome, $whiteHalves, $blackHalves);
     }
+
+    /************************************************
+     * TOURNAMENT RESULTS: THE OTHER SIDE'S OUTCOME *
+     ************************************************/
 
     /** The same outcome seen from the other side, for a game played with the colours reversed. */
     private static function swappedOutcome(string $outcome): string

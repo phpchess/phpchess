@@ -1,5 +1,9 @@
 <?php
 
+/**********************************
+ * WHAT THE TOURNAMENT PAGE SHOWS *
+ **********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Http\Web\Tournament;
@@ -13,7 +17,7 @@ use PhpChess\Domain\Tournament\TournamentRounds;
 use PhpChess\Kernel\Services;
 
 /**
- * Prepares what the tournament page shows (T-07): standings with
+ * Prepares what the tournament page shows: standings with
  * tie-breaks, the rounds with their boards, the crosstable, and the
  * knockout bracket. Plain arrays for the templates; no HTML here.
  *
@@ -21,14 +25,19 @@ use PhpChess\Kernel\Services;
  */
 final class TournamentView
 {
-    public function __construct(private readonly Services $services)
-    {
+    public function __construct(
+        private readonly Services $services, // every service of the site, built on first use
+    ) {
     }
+
+    /**************************************************
+     * TOURNAMENT VIEW: EVERYTHING FOR ONE TOURNAMENT *
+     **************************************************/
 
     /**
      * Everything the page needs about one tournament.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> (PHPStan strict code check)
      */
     public function of(Tournament $tournament, int $viewerId): array
     {
@@ -103,13 +112,17 @@ final class TournamentView
         ];
     }
 
+    /***********************************
+     * TOURNAMENT VIEW: THE CROSSTABLE *
+     ***********************************/
+
     /**
      * The Round Robin crosstable of one group: for each pair of players the
      * scores from the row player's point of view ("1", "½", "0", "+", "-").
      *
-     * @param list<TournamentPlayer> $players
-     * @param list<Pairing> $pairings
-     * @return array<int, array<int, list<string>>>  row user id => column user id => scores
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
+     * @param list<Pairing> $pairings (PHPStan strict code check)
+     * @return array<int, array<int, list<string>>>  row user id => column user id => scores (PHPStan strict code check)
      */
     public static function crosstable(array $players, array $pairings): array
     {
@@ -137,6 +150,10 @@ final class TournamentView
         return $crosstable;
     }
 
+    /***************************************************
+     * TOURNAMENT VIEW: ONE SCORE FROM A PLAYER'S SIDE *
+     ***************************************************/
+
     /** One score from a player's point of view: "1", "½", "0", or "+" / "-" for a forfeit. */
     public static function scoreFor(Pairing $pairing, int $userId): string
     {
@@ -148,13 +165,17 @@ final class TournamentView
         return Pairing::halvesText($halves);
     }
 
+    /************************************
+     * TOURNAMENT VIEW: THE SWISS TABLE *
+     ************************************/
+
     /**
      * The Swiss table: for each player (in standings order) and each round,
      * the opponent's place, the colour and the score, like "5w1".
      *
-     * @param list<\PhpChess\Domain\Tournament\StandingRow> $standings
-     * @param list<Pairing> $pairings
-     * @return array<int, array<int, string>>  user id => round => cell text
+     * @param list<\PhpChess\Domain\Tournament\StandingRow> $standings (PHPStan strict code check)
+     * @param list<Pairing> $pairings (PHPStan strict code check)
+     * @return array<int, array<int, string>>  user id => round => cell text (PHPStan strict code check)
      */
     public static function roundByRound(array $standings, array $pairings): array
     {
@@ -182,12 +203,26 @@ final class TournamentView
         return $table;
     }
 
+    /***************************************************
+     * TOURNAMENT VIEW: THE FORFEIT RULE AS A TEXT KEY *
+     ***************************************************/
+
+    /** The forfeit rule as a language key, for the visible rule box. */
+    public static function forfeitRuleKey(string $rule): string
+    {
+        return in_array($rule, TournamentRounds::FORFEIT_RULES, true) ? 'tournament.forfeit.' . $rule : 'tournament.forfeit.loss_on_time';
+    }
+
+    /**************************************************
+     * TOURNAMENT VIEW: THE BRACKET AND PLAYER STATES *
+     **************************************************/
+
     /**
      * The knockout bracket: each round with its matches, winners marked.
      *
-     * @param list<array{number: int, state: string, startedAt: ?int, deadlineAt: ?int, closedAt: ?int}> $roundRows
-     * @param list<TournamentPlayer> $players
-     * @return list<array{round: int, name: string, matches: list<array{match: int, decided: bool, winner: ?int, loser: ?int, needs: string}>}>
+     * @param list<array{number: int, state: string, startedAt: ?int, deadlineAt: ?int, closedAt: ?int}> $roundRows (PHPStan strict code check)
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
+     * @return list<array{round: int, name: string, matches: list<array{match: int, decided: bool, winner: ?int, loser: ?int, needs: string}>}> (PHPStan strict code check)
      */
     private function knockout(Tournament $tournament, array $roundRows, array $players): array
     {
@@ -208,7 +243,7 @@ final class TournamentView
     }
 
     /**
-     * @param list<TournamentPlayer> $players
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
      */
     private static function stateOf(array $players, int $userId): string
     {
@@ -219,11 +254,5 @@ final class TournamentView
         }
 
         return '';
-    }
-
-    /** The forfeit rule as a language key, for the visible rule box (A102). */
-    public static function forfeitRuleKey(string $rule): string
-    {
-        return in_array($rule, TournamentRounds::FORFEIT_RULES, true) ? 'tournament.forfeit.' . $rule : 'tournament.forfeit.loss_on_time';
     }
 }

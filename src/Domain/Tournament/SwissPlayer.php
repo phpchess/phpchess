@@ -1,25 +1,28 @@
 <?php
 
+/*******************************************
+ * A PLAYER AS THE SWISS PAIRING SEES THEM *
+ *******************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * What the Swiss pairing needs to know about one player before a round (T-03).
+ * Built by RoundPairing from the pairings before each Swiss round; read by
+ * DutchPairing. Everything the pairing needs to know about one player:
  *
- * - pairingNumber: the starting rank, 1 for the highest rating;
- * - halves:        the score so far in half points (a win is 2);
- * - colours:       the colour of every game really played, oldest first ("w" or "b");
- *                  byes and forfeits are left out, as FIDE C.04.3 says;
- * - opponents:     everyone this player has played (a forfeit does not count), never paired again;
- * - hadPairingBye: a player gets the pairing-bye at most once;
- * - unplayedRounds: rounds without a game (byes, absences, forfeits); the
- *                  bye goes to the player with the fewest (FIDE C.9);
- * - floatLastRound, floatTwoRoundsAgo: "down", "up" or "" (FIDE 1.4): who
- *                  played a lower-scored opponent (down) or a higher one (up),
- *                  or scored without playing (down); used by C14 to C21.
- *
- * Built by TournamentRounds from the pairings; read by DutchPairing.
+ *   - pairingNumber: the starting rank, 1 for the highest rating;
+ *   - halves:        the score so far in half points (a win is 2);
+ *   - colours:       the colour of every game really played, oldest first ("w" or "b");
+ *                    byes and forfeits are left out, as the FIDE rules say;
+ *   - opponents:     everyone this player has played (a forfeit does not count), never paired again;
+ *   - hadPairingBye: a player gets the pairing-bye at most once;
+ *   - unplayedRounds: rounds without a game (byes, absences, forfeits); the
+ *                    bye goes to the player with the fewest;
+ *   - floatLastRound, floatTwoRoundsAgo: "down", "up" or "": who played a
+ *                    lower-scored opponent (down) or a higher one (up), or
+ *                    scored without playing (down).
  */
 final class SwissPlayer
 {
@@ -34,8 +37,8 @@ final class SwissPlayer
     public const string FLOAT_UP = 'up';
 
     /**
-     * @param list<string> $colours
-     * @param list<int> $opponents
+     * @param list<string> $colours (PHPStan strict code check)
+     * @param list<int> $opponents (PHPStan strict code check)
      */
     public function __construct(
         public readonly int $id,
@@ -50,6 +53,10 @@ final class SwissPlayer
     ) {
     }
 
+    /***********************************
+     * SWISS PLAYER: COLOUR DIFFERENCE *
+     ***********************************/
+
     /** Whites minus blacks of the games played. */
     public function colourDifference(): int
     {
@@ -60,6 +67,10 @@ final class SwissPlayer
 
         return $difference;
     }
+
+    /****************************************
+     * SWISS PLAYER: THE COLOUR WANTED NEXT *
+     ****************************************/
 
     /** The colour this player should get next: "w", "b", or "" when they have no wish. */
     public function preferredColour(): string
@@ -84,8 +95,12 @@ final class SwissPlayer
         return $this->lastColour() === 'w' ? 'b' : 'w';
     }
 
+    /***********************************************
+     * SWISS PLAYER: HOW STRONG THE COLOUR WISH IS *
+     ***********************************************/
+
     /**
-     * How strong the wish is (A.6): absolute when the colour difference is
+     * How strong the colour wish is: absolute when the colour difference is
      * beyond one, or the last two games had the same colour; strong at a
      * difference of one; mild when even.
      */
@@ -107,11 +122,25 @@ final class SwissPlayer
         return self::PREFERENCE_MILD;
     }
 
+    /****************************************
+     * SWISS PLAYER: THE LAST COLOUR PLAYED *
+     ****************************************/
+
+    /**
+     * The colour of the last game really played, or "" before the first.
+     */
     public function lastColour(): string
     {
         return $this->colours === [] ? '' : $this->colours[count($this->colours) - 1];
     }
 
+    /*********************************************
+     * SWISS PLAYER: PLAYED THIS OPPONENT BEFORE *
+     *********************************************/
+
+    /**
+     * True when the two have played a game against each other.
+     */
     public function hasMet(int $otherId): bool
     {
         return in_array($otherId, $this->opponents, true);

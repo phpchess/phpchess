@@ -1,27 +1,29 @@
 <?php
 
+/***************************
+ * THE TOURNAMENT CALENDAR *
+ ***************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * The tournament calendar (A114, A115): which days are playable, and when
- * each round starts and ends.
- *
+ * Called by RoundSchedule, the tournament services and the create page's
+ * preview. Knows which days are playable, and when each round starts and ends.
  * A day is playable unless it is a rest weekday (for example Saturday and
- * Sunday) or a blocked date (for example a school holiday). There is no
- * built-in holiday list: holidays differ by country and region, so the
- * organiser lists them (A16: no outside requests).
+ * Sunday) or a blocked date (for example a school holiday). There is no built-
+ * in holiday list: holidays differ by country and region, so the organiser
+ * lists them (no outside requests).
  *
- * Round days and breaks count playable days only: a 5-day round that
- * starts on a Monday with weekends off ends the next Monday.
+ * Round days and breaks count playable days only: a 5-day round that starts on
+ * a Monday with weekends off ends the next Monday. Two ways in:
  *
- * Two ways in:
- * - plan():    start, round count, round days and break  ->  every round's dates;
- * - propose(): start, finish and round count             ->  round days and break.
+ *   - plan():    start, round count, round days and break  ->  every round's dates;
+ *   - propose(): start, finish and round count             ->  round days and break.
  *
- * Times are Unix timestamps; days follow the server's time zone. Pure code,
- * no database.
+ * Times are Unix timestamps; days follow the server's time zone. Pure code, no
+ * database.
  */
 final class TournamentCalendar
 {
@@ -29,8 +31,8 @@ final class TournamentCalendar
     private const int MOST_DAYS_AHEAD = 366;
 
     /**
-     * @param list<int> $restWeekdays  ISO weekdays without play, 1 = Monday .. 7 = Sunday
-     * @param list<string> $blockedDates  single days without play, "2026-12-24"
+     * @param list<int> $restWeekdays  ISO weekdays without play, 1 = Monday .. 7 = Sunday (PHPStan strict code check)
+     * @param list<string> $blockedDates  single days without play, "2026-12-24" (PHPStan strict code check)
      */
     public function __construct(
         private readonly array $restWeekdays = [],
@@ -38,8 +40,13 @@ final class TournamentCalendar
     ) {
     }
 
-    // --- Playable days ---
+    /***************************************
+     * TOURNAMENT CALENDAR: A PLAYABLE DAY *
+     ***************************************/
 
+    /**
+     * True unless the day is a rest weekday or a blocked date.
+     */
     public function isPlayable(int $time): bool
     {
         if (in_array((int) date('N', $time), $this->restWeekdays, true)) {
@@ -48,6 +55,10 @@ final class TournamentCalendar
 
         return !in_array(date('Y-m-d', $time), $this->blockedDates, true);
     }
+
+    /***********************************************
+     * TOURNAMENT CALENDAR: THE FIRST PLAYABLE DAY *
+     ***********************************************/
 
     /** The same time of day on the first playable day from $time on (itself when playable). */
     public function firstPlayableFrom(int $time): int
@@ -58,6 +69,10 @@ final class TournamentCalendar
 
         return $time;
     }
+
+    /******************************************
+     * TOURNAMENT CALENDAR: ADD PLAYABLE DAYS *
+     ******************************************/
 
     /** $time moved on by $days playable days (rest days in between do not count). */
     public function addPlayableDays(int $time, int $days): int
@@ -73,6 +88,10 @@ final class TournamentCalendar
         return $time;
     }
 
+    /********************************************************
+     * TOURNAMENT CALENDAR: PLAYABLE DAYS BETWEEN TWO TIMES *
+     ********************************************************/
+
     /** Playable days from $from up to (not including) $until. */
     public function playableDaysBetween(int $from, int $until): int
     {
@@ -86,14 +105,16 @@ final class TournamentCalendar
         return $count;
     }
 
-    // --- The plan ---
+    /*****************************************
+     * TOURNAMENT CALENDAR: PLAN EVERY ROUND *
+     *****************************************/
 
     /**
      * Every round's start and deadline. Round 1 starts on the first playable
      * day from $start; each deadline is $roundDays playable days after its
      * start; the next round starts $gapDays playable days after that.
      *
-     * @return list<array{round: int, start: int, deadline: int}>
+     * @return list<array{round: int, start: int, deadline: int}> (PHPStan strict code check)
      */
     public function plan(int $start, int $roundCount, int $roundDays, int $gapDays): array
     {
@@ -108,18 +129,26 @@ final class TournamentCalendar
         return $rounds;
     }
 
+    /***************************************************
+     * TOURNAMENT CALENDAR: WHEN THE NEXT ROUND STARTS *
+     ***************************************************/
+
     /** When the round after one ending at $deadline starts: after the break, on a playable day. */
     public function nextRoundStart(int $deadline, int $gapDays): int
     {
         return $this->firstPlayableFrom($gapDays > 0 ? $this->addPlayableDays($deadline, $gapDays) : $deadline);
     }
 
+    /*******************************************************
+     * TOURNAMENT CALENDAR: PROPOSE ROUND DAYS AND A BREAK *
+     *******************************************************/
+
     /**
      * Round days and a break that fit $roundCount rounds between $start and
      * $finish; null when there are fewer playable days than rounds.
      * Short rounds get no break; rounds of a week or more get one day.
      *
-     * @return array{roundDays: int, gapDays: int}|null
+     * @return array{roundDays: int, gapDays: int}|null (PHPStan strict code check)
      */
     public function propose(int $start, int $finish, int $roundCount): ?array
     {
@@ -137,7 +166,9 @@ final class TournamentCalendar
         return ['roundDays' => $roundDays, 'gapDays' => 1];
     }
 
-    // --- How many rounds ---
+    /****************************************
+     * TOURNAMENT CALENDAR: HOW MANY ROUNDS *
+     ****************************************/
 
     /**
      * The number of rounds a tournament will have with $playerCount players
@@ -162,12 +193,14 @@ final class TournamentCalendar
         };
     }
 
-    // --- Reading the settings text ---
+    /***********************************************
+     * TOURNAMENT CALENDAR: READ THE REST WEEKDAYS *
+     ***********************************************/
 
     /**
      * "6,7" -> [6, 7]; anything that is not a weekday number is dropped.
      *
-     * @return list<int>
+     * @return list<int> (PHPStan strict code check)
      */
     public static function weekdaysFrom(string $text): array
     {
@@ -183,11 +216,15 @@ final class TournamentCalendar
         return $weekdays;
     }
 
+    /***********************************************
+     * TOURNAMENT CALENDAR: READ THE BLOCKED DATES *
+     ***********************************************/
+
     /**
      * Dates separated by commas, spaces or new lines -> ["2026-12-24", ...];
      * anything that is not a real date is dropped.
      *
-     * @return list<string>
+     * @return list<string> (PHPStan strict code check)
      */
     public static function datesFrom(string $text): array
     {
@@ -203,6 +240,10 @@ final class TournamentCalendar
 
         return $dates;
     }
+
+    /*************************************
+     * TOURNAMENT CALENDAR: THE NEXT DAY *
+     *************************************/
 
     /** The same clock time one day later (correct across summer-time changes). */
     private static function sameTimeNextDay(int $time): int

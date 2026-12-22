@@ -1,5 +1,9 @@
 <?php
 
+/******************
+ * ONE TOURNAMENT *
+ ******************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -8,22 +12,19 @@ use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Play\TimeControl;
 
 /**
- * One tournament, as read from the tournaments table (T-01, A97).
- *
- * Every format uses this one model: Round Robin, Swiss, knockout and League
- * (T-02 to T-05). The fields are the organiser's settings; the status says
- * where the tournament is in its life:
+ * Built by TournamentRepository from the tournaments table; read by the
+ * tournament services and pages. Every format uses this one model: Round
+ * Robin, Swiss, knockout and League. The fields are the organiser's settings;
+ * the status says where the tournament is in its life:
  *
  *   registration -> running -> finished      (or cancelled at any time)
  *
- * The calendar fields (A114) and rule options (A113) come from migration 13.
- *
- * Scores are in half points: a win is 2, a draw 1 (bye_halves 2 = a full point).
- * Built by TournamentRepository; read by the tournament services and pages.
+ * Scores are in half points: a win is 2, a draw 1 (bye_halves 2 = a full
+ * point).
  */
 final class Tournament
 {
-    // --- Formats (T-02 to T-05) ---
+    // --- Formats ---
     public const string FORMAT_ROUND_ROBIN = 'round_robin';
     public const string FORMAT_SWISS = 'swiss';
     public const string FORMAT_KNOCKOUT = 'knockout';
@@ -36,8 +37,8 @@ final class Tournament
     public const string STATUS_FINISHED = 'finished';
     public const string STATUS_CANCELLED = 'cancelled';
 
-    // --- Who may join (A97) ---
-    /** Any member may join; anyone on the site may watch the games (A106). */
+    // --- Who may join ---
+    /** Any member may join; anyone on the site may watch the games. */
     public const string REGISTRATION_OPEN = 'open';
     /** Members with the invitation link may join; only its members may watch. */
     public const string REGISTRATION_INVITE = 'invite';
@@ -45,7 +46,7 @@ final class Tournament
     public const string REGISTRATION_ORGANISER = 'organiser';
     public const array REGISTRATIONS = [self::REGISTRATION_OPEN, self::REGISTRATION_INVITE, self::REGISTRATION_ORGANISER];
 
-    // --- Pace (A104) ---
+    // --- Pace ---
     public const string PACE_CORRESPONDENCE = 'correspondence';
     public const string PACE_TIMED = 'timed';
 
@@ -73,7 +74,7 @@ final class Tournament
         public readonly string $forfeitRule,
         public readonly int $byeHalves,
         public readonly int $absenceByeHalves,
-        /** @var list<string> */
+        /** @var list<string> (PHPStan strict code check) */
         public readonly array $tieBreaks,
         public readonly int $divisions,
         public readonly int $promoteCount,
@@ -85,58 +86,94 @@ final class Tournament
         public readonly int $createdAt,
         public readonly ?int $startedAt,
         public readonly ?int $finishedAt,
-        // --- Calendar (A114, A115) ---
+        // --- Calendar ---
         public readonly ?int $startsAt = null,
         public readonly int $roundGapDays = 0,
-        /** @var list<int> ISO weekdays without play, 1 = Monday */
+        /** @var list<int> ISO weekdays without play, 1 = Monday (PHPStan strict code check) */
         public readonly array $restWeekdays = [],
-        /** @var list<string> single days without play, "2026-12-24" */
+        /** @var list<string> single days without play, "2026-12-24" (PHPStan strict code check) */
         public readonly array $blockedDates = [],
         public readonly bool $hasEarlyRounds = false,
-        // --- Rule options (A113) ---
+        // --- Rule options ---
         public readonly bool $forfeitsRated = false,
         public readonly bool $armageddonHigherSeedBlack = true,
         public readonly bool $withdrawalRemovesResults = true,
-        // --- Check-in (A117): minutes before each round of a timed tournament, 0 = none ---
+        // --- Check-in: minutes before each round of a timed tournament, 0 = none ---
         public readonly int $checkInMinutes = 0,
     ) {
     }
 
+    /***********************
+     * TOURNAMENT: RUNNING *
+     ***********************/
+
+    /**
+     * True while the tournament is being played.
+     */
     public function isRunning(): bool
     {
         return $this->status === self::STATUS_RUNNING;
     }
 
+    /*************************************
+     * TOURNAMENT: OPEN FOR REGISTRATION *
+     *************************************/
+
+    /**
+     * True before the start, while players may still join.
+     */
     public function isOpenForRegistration(): bool
     {
         return $this->status === self::STATUS_REGISTRATION;
     }
 
+    /********************
+     * TOURNAMENT: OVER *
+     ********************/
+
+    /**
+     * True once the tournament is finished or cancelled.
+     */
     public function isOver(): bool
     {
         return $this->status === self::STATUS_FINISHED || $this->status === self::STATUS_CANCELLED;
     }
 
+    /**********************************
+     * TOURNAMENT: CLOSED TO WATCHERS *
+     **********************************/
+
     /**
      * A closed tournament: only its players and organisers may watch its
-     * games (A106). Open tournaments may be watched by every member.
+     * games. Open tournaments may be watched by every member.
      */
     public function isClosed(): bool
     {
         return $this->registration !== self::REGISTRATION_OPEN;
     }
 
+    /*********************
+     * TOURNAMENT: TIMED *
+     *********************/
+
+    /**
+     * True for a tournament played with clocks, false for correspondence.
+     */
     public function isTimed(): bool
     {
         return $this->pace === self::PACE_TIMED;
     }
 
+    /***************************************
+     * TOURNAMENT: A PREVIEW FROM THE FORM *
+     ***************************************/
+
     /**
      * A tournament not saved yet, from checked settings
      * (Tournaments::checkedSettings): for the calendar preview on the
-     * create page (A114).
+     * create page.
      *
-     * @param array<string, string|int|bool|null> $settings
+     * @param array<string, string|int|bool|null> $settings (PHPStan strict code check)
      */
     public static function preview(array $settings): self
     {
@@ -162,10 +199,14 @@ final class Tournament
         );
     }
 
+    /*****************************************
+     * TOURNAMENT: THE SETTINGS FOR THE FORM *
+     *****************************************/
+
     /**
      * The settings as the settings form shows them (templates/tournaments/settings_fields.php).
      *
-     * @return array<string, string|int|bool>
+     * @return array<string, string|int|bool> (PHPStan strict code check)
      */
     public function settingsValues(): array
     {
@@ -187,11 +228,19 @@ final class Tournament
         ];
     }
 
-    /** Check-in before each round (A117): timed Swiss tournaments with check-in minutes set. */
+    /*****************************
+     * TOURNAMENT: USES CHECK-IN *
+     *****************************/
+
+    /** Check-in before each round: timed Swiss tournaments with check-in minutes set. */
     public function usesCheckIn(): bool
     {
         return $this->checkInMinutes > 0 && $this->isTimed() && $this->format === self::FORMAT_SWISS;
     }
+
+    /*********************************************
+     * TOURNAMENT: THE RATING LIST IT COUNTS FOR *
+     *********************************************/
 
     /** The rating list this tournament's games count for: correspondence, or the speed of its time control. */
     public function ratingSpeed(): string
@@ -201,11 +250,19 @@ final class Tournament
         return $control === null ? Game::SPEED_CORRESPONDENCE : $control->speed();
     }
 
-    /** The calendar of this tournament: which days are playable (A114). */
+    /****************************
+     * TOURNAMENT: ITS CALENDAR *
+     ****************************/
+
+    /** The calendar of this tournament: which days are playable. */
     public function calendar(): TournamentCalendar
     {
         return new TournamentCalendar($this->restWeekdays, $this->blockedDates);
     }
+
+    /****************************************
+     * TOURNAMENT: PLAYED FROM FIXED TABLES *
+     ****************************************/
 
     /** Round Robin and League are played from fixed tables, so all their games are known at the start. */
     public function hasFixedTables(): bool

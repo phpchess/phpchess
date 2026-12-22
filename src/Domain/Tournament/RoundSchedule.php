@@ -30,7 +30,7 @@ final class RoundSchedule
      ************************************************/
 
     /**
-     * The calendar of a tournament (A114): the rounds already started with
+     * The calendar of a tournament: the rounds already started with
      * their real dates, then the rest as planned from there. Before the
      * start it is planned from the planned start ($startOverride for a
      * preview on the form). Timed tournaments have no deadlines: empty.
@@ -70,7 +70,7 @@ final class RoundSchedule
      *************************************************/
 
     /**
-     * When a paired round may start (A115). Round 1: at once (the
+     * When a paired round may start. Round 1: at once (the
      * tournament has just started). Later rounds: after the previous
      * round's deadline plus the break, on a playable day; with "early
      * rounds" on, or in timed tournaments, as soon as the last one ends.
@@ -93,7 +93,7 @@ final class RoundSchedule
      ********************************************/
 
     /**
-     * When check-in for the next round is open, and until when (A117);
+     * When check-in for the next round is open, and until when;
      * null when there is none open now.
      *
      * @return array{round: int, closesAt: int}|null
@@ -123,7 +123,7 @@ final class RoundSchedule
      **************************************/
 
     /**
-     * Check-in (A117, timed Swiss with check-in only): after a round closes
+     * Check-in (timed Swiss with check-in only): after a round closes
      * the players have check_in_minutes to check in for the next one; for
      * round 1 the window ends at the start. When it is over, everyone who
      * did not check in is marked away for that round, so the pairing leaves

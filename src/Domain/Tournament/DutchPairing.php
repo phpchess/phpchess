@@ -1,5 +1,9 @@
 <?php
 
+/*********************
+ * THE SWISS PAIRING *
+ *********************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -7,8 +11,8 @@ namespace PhpChess\Domain\Tournament;
 use Generator;
 
 /**
- * The Swiss pairing, FIDE Dutch system (T-03, A99, A112), as in FIDE
- * Handbook C.04.3 in force from 1 February 2026. The article numbers below
+ * Called by RoundPairing for every Swiss round. Pairs by the FIDE Dutch
+ * system, as in FIDE Handbook C.04.3 in force from 1 February 2026. The article numbers below
  * are the handbook's.
  *
  * Input: the players still in the tournament (SwissPlayer) with their
@@ -50,10 +54,10 @@ final class DutchPairing
     /** The colour of the higher-ranked player with an odd pairing number when nothing else decides (5.1, 5.2.5). */
     private const string INITIAL_COLOUR = 'w';
 
-    /** @var array<int, int> player id => rank (0 = top), set for one call of pair() */
+    /** @var array<int, int> player id => rank (0 = top), set for one call of pair() (PHPStan strict code check) */
     private array $rankOf = [];
 
-    /** @var array<int, bool> player id => is a topscorer (1.8) */
+    /** @var array<int, bool> player id => is a topscorer (1.8) (PHPStan strict code check) */
     private array $isTopscorer = [];
 
     /** The highest score a PAB may go to this round (C5), in half points. */
@@ -61,13 +65,17 @@ final class DutchPairing
 
     private int $workLeft = 0;
 
+    /*********************************
+     * DUTCH PAIRING: PAIR ONE ROUND *
+     *********************************/
+
     /**
      * Pairs one round.
      *
-     * @param list<SwissPlayer> $players
-     * @param int $roundCount     the tournament's number of rounds (for topscorers, 1.8)
-     * @param bool $isFinalRound  true when this is the last round
-     * @return array{boards: list<array{0: int, 1: int}>, byeId: ?int}|null  boards as [white id, black id]; null when no pairing is possible
+     * @param list<SwissPlayer> $players (PHPStan strict code check)
+     * @param int $roundCount     the tournament's number of rounds (for topscorers, 1.8) (PHPStan strict code check)
+     * @param bool $isFinalRound  true when this is the last round (PHPStan strict code check)
+     * @return array{boards: list<array{0: int, 1: int}>, byeId: ?int}|null  boards as [white id, black id]; null when no pairing is possible (PHPStan strict code check)
      */
     public function pair(array $players, int $roundCount = 0, bool $isFinalRound = false): ?array
     {
@@ -109,11 +117,19 @@ final class DutchPairing
         return ['boards' => $this->boardsWithColours($pairs), 'byeId' => $floaters === [] ? null : $floaters[0]->id];
     }
 
-    // --- Ranking and score groups (1.2, 1.3) ---
+    /******************************************************
+     * DUTCH PAIRING: RANKING AND SCORE GROUPS (1.2, 1.3) *
+     ******************************************************/
+
+    /***********************************
+     * DUTCH PAIRING: RANK THE PLAYERS *
+     ***********************************/
 
     /**
-     * @param list<SwissPlayer> $players
-     * @return list<SwissPlayer>
+     * The players by score, then by pairing number (1.2).
+     *
+     * @param list<SwissPlayer> $players (PHPStan strict code check)
+     * @return list<SwissPlayer> (PHPStan strict code check)
      */
     public static function ranked(array $players): array
     {
@@ -129,8 +145,8 @@ final class DutchPairing
     }
 
     /**
-     * @param list<SwissPlayer> $ranked
-     * @return list<list<SwissPlayer>>
+     * @param list<SwissPlayer> $ranked (PHPStan strict code check)
+     * @return list<list<SwissPlayer>> (PHPStan strict code check)
      */
     private static function scoreGroups(array $ranked): array
     {
@@ -143,7 +159,13 @@ final class DutchPairing
         return array_values($groups);
     }
 
-    // --- Absolute criteria (C1 to C3) ---
+    /***********************************************
+     * DUTCH PAIRING: ABSOLUTE CRITERIA (C1 TO C3) *
+     ***********************************************/
+
+    /***************************************
+     * DUTCH PAIRING: MAY TWO PLAYERS MEET *
+     ***************************************/
 
     /** May these two be paired at all? */
     public function mayMeet(SwissPlayer $a, SwissPlayer $b): bool
@@ -164,12 +186,14 @@ final class DutchPairing
         return !$player->hadPairingBye && $player->halves <= $scoreLimit;
     }
 
-    // --- Completion (C4) and the bye's score (C5) ---
+    /***********************************************************
+     * DUTCH PAIRING: COMPLETION (C4) AND THE BYE'S SCORE (C5) *
+     ***********************************************************/
 
     /**
      * Can all these players be paired, with one bye if their number is odd?
      *
-     * @param list<SwissPlayer> $players
+     * @param list<SwissPlayer> $players (PHPStan strict code check)
      */
     private function canComplete(array $players, ?int $byeScoreLimit = null): bool
     {
@@ -196,7 +220,7 @@ final class DutchPairing
     }
 
     /**
-     * @param list<SwissPlayer> $ranked
+     * @param list<SwissPlayer> $ranked (PHPStan strict code check)
      */
     private function lowestPossibleByeScore(array $ranked): ?int
     {
@@ -214,8 +238,8 @@ final class DutchPairing
     /**
      * Who may meet whom, as numbered neighbours for MaximumMatching.
      *
-     * @param list<SwissPlayer> $players
-     * @return array<int, list<int>>
+     * @param list<SwissPlayer> $players (PHPStan strict code check)
+     * @return array<int, list<int>> (PHPStan strict code check)
      */
     private function graphOf(array $players): array
     {
@@ -232,16 +256,18 @@ final class DutchPairing
         return $graph;
     }
 
-    // --- One bracket (3) ---
+    /**********************************
+     * DUTCH PAIRING: ONE BRACKET (3) *
+     **********************************/
 
     /**
      * Pairs one bracket: the best candidate that lets everyone below be
      * paired. Returns the pairs and the players floating down.
      *
-     * @param list<SwissPlayer> $bracket  the MDPs first, then the residents, each in rank order
-     * @param list<SwissPlayer> $lower          every player in the brackets below
-     * @param list<SwissPlayer> $nextResidents  the residents of the next bracket (for C8)
-     * @return array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}
+     * @param list<SwissPlayer> $bracket  the MDPs first, then the residents, each in rank order (PHPStan strict code check)
+     * @param list<SwissPlayer> $lower          every player in the brackets below (PHPStan strict code check)
+     * @param list<SwissPlayer> $nextResidents  the residents of the next bracket (for C8) (PHPStan strict code check)
+     * @return array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>} (PHPStan strict code check)
      */
     private function pairBracket(array $bracket, int $mdpCount, array $lower, array $nextResidents, bool $isLast): array
     {
@@ -284,7 +310,9 @@ final class DutchPairing
         return [[], $bracket];
     }
 
-    // --- Candidates in FIDE's order (3.6, 3.7, 4) ---
+    /***********************************************************
+     * DUTCH PAIRING: CANDIDATES IN FIDE'S ORDER (3.6, 3.7, 4) *
+     ***********************************************************/
 
     /**
      * Every candidate of a bracket with $pairCount boards, in FIDE's order.
@@ -293,8 +321,8 @@ final class DutchPairing
      * (A "generator": each candidate is made only when the loop asks for
      * the next one, so the search can stop early without making them all.)
      *
-     * @param list<SwissPlayer> $bracket
-     * @return Generator<int, array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}>
+     * @param list<SwissPlayer> $bracket (PHPStan strict code check)
+     * @return Generator<int, array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}> (PHPStan strict code check)
      */
     private function candidates(array $bracket, int $mdpCount, int $pairCount): Generator
     {
@@ -334,8 +362,8 @@ final class DutchPairing
      * A homogeneous bracket or a remainder (3.6): S1 is the first $pairCount
      * players; all transpositions of S2, then the next exchange, and so on.
      *
-     * @param list<SwissPlayer> $players  in rank order (their BSNs are 1, 2, 3 ...)
-     * @return Generator<int, array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}>
+     * @param list<SwissPlayer> $players  in rank order (their BSNs are 1, 2, 3 ...) (PHPStan strict code check)
+     * @return Generator<int, array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}> (PHPStan strict code check)
      */
     private function homogeneousCandidates(array $players, int $pairCount): Generator
     {
@@ -355,11 +383,11 @@ final class DutchPairing
      * The transpositions of S2 (4.2): S1[i] meets the i-th of S2 in every
      * order, the lowest order first (by BSN). The rest of S2 floats.
      *
-     * @param list<SwissPlayer> $upper
-     * @param list<SwissPlayer> $lower
-     * @param array<int, bool> $used                                 indexes of S2 already taken
-     * @param list<array{0: SwissPlayer, 1: SwissPlayer}> $pairs     the pairs made so far
-     * @return Generator<int, array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}>
+     * @param list<SwissPlayer> $upper (PHPStan strict code check)
+     * @param list<SwissPlayer> $lower (PHPStan strict code check)
+     * @param array<int, bool> $used                                 indexes of S2 already taken (PHPStan strict code check)
+     * @param list<array{0: SwissPlayer, 1: SwissPlayer}> $pairs     the pairs made so far (PHPStan strict code check)
+     * @return Generator<int, array{0: list<array{0: SwissPlayer, 1: SwissPlayer}>, 1: list<SwissPlayer>}> (PHPStan strict code check)
      */
     private function transpositions(array $upper, array $lower, int $depth = 0, array $used = [], array $pairs = []): Generator
     {
@@ -387,9 +415,9 @@ final class DutchPairing
      * fewest players exchanged; then the smallest difference of the BSN sums;
      * then the highest BSNs leaving S1; then the lowest BSNs leaving S2.
      *
-     * @param list<SwissPlayer> $upper
-     * @param list<SwissPlayer> $lower
-     * @return Generator<int, array{0: list<SwissPlayer>, 1: list<SwissPlayer>}>
+     * @param list<SwissPlayer> $upper (PHPStan strict code check)
+     * @param list<SwissPlayer> $lower (PHPStan strict code check)
+     * @return Generator<int, array{0: list<SwissPlayer>, 1: list<SwissPlayer>}> (PHPStan strict code check)
      */
     private function exchanges(array $upper, array $lower): Generator
     {
@@ -433,7 +461,7 @@ final class DutchPairing
      * Every choice of $size items out of $count (as sorted index lists), in
      * lexicographic order: [0,1], [0,2], [1,2] ...
      *
-     * @return list<list<int>>
+     * @return list<list<int>> (PHPStan strict code check)
      */
     private static function combinations(int $count, int $size): array
     {
@@ -464,8 +492,8 @@ final class DutchPairing
     /**
      * The most MDPs that can be paired with residents (M1 before the cap).
      *
-     * @param list<SwissPlayer> $mdps
-     * @param list<SwissPlayer> $residents
+     * @param list<SwissPlayer> $mdps (PHPStan strict code check)
+     * @param list<SwissPlayer> $residents (PHPStan strict code check)
      */
     private function mostMdpPairs(array $mdps, array $residents): int
     {
@@ -483,18 +511,20 @@ final class DutchPairing
         return MaximumMatching::size(count($graph), $graph);
     }
 
-    // --- Quality (C6 to C21) ---
+    /**************************************
+     * DUTCH PAIRING: QUALITY (C6 TO C21) *
+     **************************************/
 
     /**
      * How good a candidate is: one entry per criterion, lower is better,
      * compared in this order (2.4). Lists (C7, C18 to C21) are compared
      * from their biggest value down.
      *
-     * @param list<array{0: SwissPlayer, 1: SwissPlayer}> $pairs
-     * @param list<SwissPlayer> $floaters
-     * @param list<SwissPlayer> $mdps
-     * @param list<SwissPlayer> $nextResidents
-     * @return list<int|list<int>>
+     * @param list<array{0: SwissPlayer, 1: SwissPlayer}> $pairs (PHPStan strict code check)
+     * @param list<SwissPlayer> $floaters (PHPStan strict code check)
+     * @param list<SwissPlayer> $mdps (PHPStan strict code check)
+     * @param list<SwissPlayer> $nextResidents (PHPStan strict code check)
+     * @return list<int|list<int>> (PHPStan strict code check)
      */
     private function quality(array $pairs, array $floaters, array $mdps, bool $isLast, array $nextResidents = []): array
     {
@@ -600,8 +630,8 @@ final class DutchPairing
      * (The next bracket's C7, the scores of those players, is left out on
      * purpose: with it the pairings matched the reference engine less well.)
      *
-     * @param list<SwissPlayer> $floaters
-     * @param list<SwissPlayer> $nextResidents
+     * @param list<SwissPlayer> $floaters (PHPStan strict code check)
+     * @param list<SwissPlayer> $nextResidents (PHPStan strict code check)
      */
     private function nextBracketShortfall(array $floaters, array $nextResidents): int
     {
@@ -618,8 +648,8 @@ final class DutchPairing
      * the fewest floaters, being its lowest-ranked players, and nothing else
      * broken. A candidate this good is "perfect" (3.4).
      *
-     * @param list<SwissPlayer> $bracket
-     * @return list<int|list<int>>
+     * @param list<SwissPlayer> $bracket (PHPStan strict code check)
+     * @return list<int|list<int>> (PHPStan strict code check)
      */
     private static function idealQuality(array $bracket, int $pairCount): array
     {
@@ -633,8 +663,8 @@ final class DutchPairing
     /**
      * Compares two quality lists: negative when $a is better.
      *
-     * @param list<int|list<int>> $a
-     * @param list<int|list<int>> $b
+     * @param list<int|list<int>> $a (PHPStan strict code check)
+     * @param list<int|list<int>> $b (PHPStan strict code check)
      */
     private static function compareQuality(array $a, array $b): int
     {
@@ -661,11 +691,13 @@ final class DutchPairing
         return 0;
     }
 
-    // --- Colours (5) ---
+    /******************************
+     * DUTCH PAIRING: COLOURS (5) *
+     ******************************/
 
     /**
-     * @param list<array{0: SwissPlayer, 1: SwissPlayer}> $pairs
-     * @return list<array{0: int, 1: int}>
+     * @param list<array{0: SwissPlayer, 1: SwissPlayer}> $pairs (PHPStan strict code check)
+     * @return list<array{0: int, 1: int}> (PHPStan strict code check)
      */
     private function boardsWithColours(array $pairs): array
     {
@@ -683,7 +715,7 @@ final class DutchPairing
     /**
      * Who gets White (5.2.1 to 5.2.5).
      *
-     * @return array{0: SwissPlayer, 1: SwissPlayer} [white, black]
+     * @return array{0: SwissPlayer, 1: SwissPlayer} [white, black] (PHPStan strict code check)
      */
     private function colours(SwissPlayer $a, SwissPlayer $b): array
     {

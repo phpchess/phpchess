@@ -1,17 +1,20 @@
 <?php
 
+/**************************
+ * THE ROUND ROBIN TABLES *
+ **************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * The Berger tables for Round Robin (T-02, A100): who plays whom, with which
- * colour, in every round. The League uses them for each division (T-05).
- *
- * Players are given as seed numbers 1..n. With an odd number of players a
- * dummy player n+1 is added; whoever meets the dummy has a bye that round
- * (0 points, not a game, A100). The result is the same as FIDE's published
- * Berger tables (FIDE Handbook C.05, Annex 1), for example for 6 players:
+ * Called by RoundPairing for Round Robin and for each League division. Says
+ * who plays whom, with which colour, in every round. Players are given as seed
+ * numbers 1..n. With an odd number of players a dummy player n+1 is added;
+ * whoever meets the dummy has a bye that round (no points, not a game). The
+ * result is the same as FIDE's published Berger tables, for example for 6
+ * players:
  *
  *   Round 1:  1-6  2-5  3-4
  *   Round 2:  6-4  5-3  1-2
@@ -20,16 +23,20 @@ namespace PhpChess\Domain\Tournament;
  * How it is built: player n stays in place; the others turn around a circle.
  * In round k (counting from 0) the circle starts at player 1 + k*(n/2),
  * counted around the n-1 others. The first of the circle meets player n
- * (colours alternate by round); the others meet from the outside in.
- *
- * Pure code, no database: tests call it directly.
+ * (colours alternate by round); the others meet from the outside in. Pure
+ * code, no database.
  */
 final class BergerTables
 {
+    /******************************************************
+     * BERGER TABLES: EVERY ROUND FOR A NUMBER OF PLAYERS *
+     ******************************************************/
+
     /**
-     * All rounds for a number of players.
+     * Every round's boards for a number of players, as pairs of seeds (black
+     * null for a bye). A double round plays everything twice, colours swapped.
      *
-     * @return list<list<array{0: int, 1: ?int}>> round => boards => [white seed, black seed or null for a bye]
+     * @return list<list<array{0: int, 1: ?int}>> round => boards => [white seed, black seed or null for a bye] (PHPStan strict code check)
      */
     public static function rounds(int $playerCount, bool $isDoubleRound = false): array
     {
@@ -76,12 +83,16 @@ final class BergerTables
         return $rounds;
     }
 
+    /********************************************
+     * BERGER TABLES: TURN THE DUMMY INTO A BYE *
+     ********************************************/
+
     /**
      * Turns a board against the dummy into a bye for the real player, and
      * puts the bye last so the real boards are numbered 1, 2, 3 ...
      *
-     * @param list<array{0: int, 1: int}> $boards
-     * @return list<array{0: int, 1: ?int}>
+     * @param list<array{0: int, 1: int}> $boards (PHPStan strict code check)
+     * @return list<array{0: int, 1: ?int}> (PHPStan strict code check)
      */
     private static function withByes(array $boards, int $dummy): array
     {

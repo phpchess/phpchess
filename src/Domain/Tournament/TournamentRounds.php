@@ -1,5 +1,9 @@
 <?php
 
+/***********************************
+ * RUN A TOURNAMENT ROUND BY ROUND *
+ ***********************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
@@ -17,7 +21,8 @@ use PhpChess\Infra\Play\GameRepository;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
 /**
- * Running a tournament round by round (T-02 to T-05, T-08, A99 to A104).
+ * Called by the round job every minute, by the tournament pages and by the
+ * organiser's buttons. Runs a tournament round by round.
  *
  * The life of a round:
  *
@@ -30,8 +35,8 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  *    When the organiser wants to check the pairings first (confirm
  *    pairings), the round waits as "paired" and may be paired again.
  * 3. **Deadline** (correspondence): a board still running at its deadline
- *    is decided by the tournament's forfeit rule, shown on its page (A102),
- *    through GameEndings::end (K3) and unrated. Timed games end by their clocks.
+ *    is decided by the tournament's forfeit rule, shown on its page,
+ *    through GameEndings::end and unrated. Timed games end by their clocks.
  * 4. **Close**: when every board is decided the round closes and the next
  *    one is paired; after the last round the tournament is finished.
  *
@@ -39,16 +44,16 @@ use PhpChess\Infra\Tournament\TournamentRepository;
  * (calendar, check-in, planned starts) by RoundSchedule.
  *
  * tick() does whatever is due. The job runner calls it every minute, and
- * every tournament page calls it too, so nothing waits for the job runner
- * (A104). A named database lock per tournament makes sure two requests
+ * every tournament page calls it too, so nothing waits for the job runner.
+ * A named database lock per tournament makes sure two requests
  * never pair the same round twice.
  *
- * Absent players (A108): in Swiss they get an absence bye; in Round Robin
+ * Absent players: in Swiss they get an absence bye; in Round Robin
  * and League their board is postponed and starts when they are back.
  */
 final class TournamentRounds
 {
-    // --- The forfeit rules for a board still running at the deadline (A102) ---
+    // --- The forfeit rules for a board still running at the deadline ---
     /** The player to move loses (the default). */
     public const string FORFEIT_LOSS_ON_TIME = 'loss_on_time';
     /** The game is scored as a draw. */
@@ -64,19 +69,21 @@ final class TournamentRounds
     private const int MOST_STEPS_PER_TICK = 4;
 
     public function __construct(
-        private readonly Database $database,
-        private readonly TournamentRepository $tournaments,
-        private readonly Games $games,
-        private readonly GameEndings $endings,
-        private readonly GameRepository $gameRecords,
-        private readonly Ratings $ratings,
-        private readonly TournamentAccess $access,
-        private readonly RoundPairing $pairing,
-        private readonly RoundSchedule $schedule,
+        private readonly Database $database,                // the database connection, for the lock and the transactions
+        private readonly TournamentRepository $tournaments, // the tournament_* tables: rounds, pairings, players, absences, check-ins, log
+        private readonly Games $games,                      // starts the games (games table)
+        private readonly GameEndings $endings,              // ends games by the forfeit rule (games table)
+        private readonly GameRepository $gameRecords,       // reads the games table
+        private readonly Ratings $ratings,                  // the players' ratings (ratings table)
+        private readonly TournamentAccess $access,          // who may manage the tournament
+        private readonly RoundPairing $pairing,             // who plays whom
+        private readonly RoundSchedule $schedule,           // when rounds happen
     ) {
     }
 
-    // --- Starting the tournament ---
+    /*******************************************
+     * TOURNAMENT ROUNDS: START THE TOURNAMENT *
+     *******************************************/
 
     /**
      * Starts the tournament: seeds the players by rating (League: as placed
@@ -120,8 +127,12 @@ final class TournamentRounds
         $this->tick($tournament->id, $now);
     }
 
+    /************************************************
+     * TOURNAMENT ROUNDS: START AT THE PLANNED TIME *
+     ************************************************/
+
     /**
-     * Starts a tournament at its planned time (A114), called by the round
+     * Starts a tournament at its planned time, called by the round
      * job. With too few players (or another reason not to start) it stays
      * open for players, the planned start is cleared and the log says why,
      * so the organiser can set a new date.
@@ -145,10 +156,10 @@ final class TournamentRounds
     }
 
     /**
-     * Seeds by rating, strongest first (A100). In a League the organiser's
+     * Seeds by rating, strongest first. In a League the organiser's
      * places stay; players without a division are put in, strongest at the top.
      *
-     * @param list<TournamentPlayer> $players
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
      */
     private function seedPlayers(Tournament $tournament, array $players): void
     {
@@ -196,9 +207,9 @@ final class TournamentRounds
 
     /**
      * Refuses to start when two players may not play each other under the
-     * school's class rule (SCH-05), naming them, so no round breaks later.
+     * school's class rule, naming them, so no round breaks later.
      *
-     * @param list<TournamentPlayer> $players
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
      */
     private function checkClassRules(array $players): void
     {
@@ -213,7 +224,9 @@ final class TournamentRounds
         }
     }
 
-    // --- The heartbeat: whatever is due ---
+    /*************************************
+     * TOURNAMENT ROUNDS: DO WHAT IS DUE *
+     *************************************/
 
     /**
      * Does what is due for one tournament: starts a paired round, decides
@@ -255,7 +268,7 @@ final class TournamentRounds
         // --- No round yet, or the last one is closed: pair the next ---
         if ($round === null || $round['state'] === 'closed') {
             if (!$this->schedule->closeCheckIn($tournament, $round, $now)) {
-                return ''; // players are still checking in (A117)
+                return ''; // players are still checking in
             }
             if ($this->pairNextRound($tournament, $now)) {
                 return 'round ' . ($tournament->currentRound + 1) . ' paired';
@@ -274,7 +287,7 @@ final class TournamentRounds
                 return '';
             }
             if ($this->schedule->plannedStartOf($tournament, $tournament->currentRound) > $now) {
-                return ''; // waits for its planned time (A115)
+                return ''; // waits for its planned time
             }
             $this->startRound($tournament, $tournament->currentRound, $now);
 
@@ -297,7 +310,9 @@ final class TournamentRounds
         return $decided + $started > 0 ? "{$decided} boards decided, {$started} games started" : '';
     }
 
-    // --- Pairing a round ---
+    /**************************************
+     * TOURNAMENT ROUNDS: PAIRING A ROUND *
+     **************************************/
 
     /** Makes the boards of the next round; false when the tournament has no more rounds. */
     private function pairNextRound(Tournament $tournament, int $now): bool
@@ -320,12 +335,14 @@ final class TournamentRounds
         return true;
     }
 
-    // --- Starting a round and its boards ---
+    /*******************************************
+     * TOURNAMENT ROUNDS: START A PAIRED ROUND *
+     *******************************************/
 
     /** Starts every board of a paired round: a real game each, or postponed for an absent player. */
     public function startRound(Tournament $tournament, int $number, int $now): void
     {
-        // Round days count playable days only (A114).
+        // Round days count playable days only.
         $deadline = $tournament->isTimed() ? null : $tournament->calendar()->addPlayableDays($now, $tournament->roundDays);
         $this->tournaments->startRound($tournament->id, $number, $now, $deadline);
         $absences = $this->tournaments->absences($tournament->id);
@@ -342,8 +359,8 @@ final class TournamentRounds
      * Starts one board: a forfeit when a player has withdrawn, postponed when
      * one is away (Round Robin, League), otherwise a real game.
      *
-     * @param array<int, TournamentPlayer> $players
-     * @param array<int, list<int>> $absences
+     * @param array<int, TournamentPlayer> $players (PHPStan strict code check)
+     * @param array<int, list<int>> $absences (PHPStan strict code check)
      */
     private function startBoard(Tournament $tournament, Pairing $pairing, array $players, array $absences, int $round, int $now): void
     {
@@ -355,7 +372,7 @@ final class TournamentRounds
         $whiteGone = $white === null || !$white->isActive();
         $blackGone = $black === null || !$black->isActive();
 
-        // --- Withdrawn players lose by forfeit (A108) ---
+        // --- Withdrawn players lose by forfeit ---
         if ($whiteGone || $blackGone) {
             if ($whiteGone && $blackGone) {
                 $this->tournaments->writeOutcome($pairing->id, Pairing::OUTCOME_DOUBLE_FORFEIT, 0, 0);
@@ -368,7 +385,7 @@ final class TournamentRounds
             return;
         }
 
-        // --- Someone is away: the board waits for them (A108) ---
+        // --- Someone is away: the board waits for them ---
         $isAway = in_array($round, $absences[$pairing->whiteId] ?? [], true) || in_array($round, $absences[$pairing->blackId] ?? [], true);
         if ($isAway && $tournament->hasFixedTables()) {
             $this->tournaments->setPairingState($pairing->id, Pairing::STATE_POSTPONED);
@@ -379,7 +396,11 @@ final class TournamentRounds
         $this->startGameFor($tournament, $pairing, $white, $black, $now);
     }
 
-    /** Starts the game of a board; a computer's games are never rated (A105). */
+    /************************************************
+     * TOURNAMENT ROUNDS: START THE GAME OF A BOARD *
+     ************************************************/
+
+    /** Starts the game of a board; a computer's games are never rated. */
     public function startGameFor(Tournament $tournament, Pairing $pairing, TournamentPlayer $white, TournamentPlayer $black, int $now): void
     {
         $isRated = $tournament->isRated && !$white->isComputer && !$black->isComputer;
@@ -403,7 +424,7 @@ final class TournamentRounds
     }
 
     /**
-     * Starts postponed boards whose players are both back (A108): any board
+     * Starts postponed boards whose players are both back: any board
      * of an earlier round, as soon as neither player is away this round.
      */
     private function startPostponedBoards(Tournament $tournament, int $now): int
@@ -428,7 +449,9 @@ final class TournamentRounds
         return $started;
     }
 
-    // --- Deadlines and the forfeit rule (A102) ---
+    /*****************************************************
+     * TOURNAMENT ROUNDS: DEADLINES AND THE FORFEIT RULE *
+     *****************************************************/
 
     /** Decides the boards past their deadline by the tournament's forfeit rule; returns how many. */
     private function applyDeadlines(Tournament $tournament, int $now): int
@@ -453,11 +476,15 @@ final class TournamentRounds
         return $decided;
     }
 
+    /*****************************************************
+     * TOURNAMENT ROUNDS: END A GAME BY THE FORFEIT RULE *
+     *****************************************************/
+
     /**
-     * Ends one running game by the rule through GameEndings::end (K3): nobody
+     * Ends one running game by the rule through GameEndings::end: nobody
      * moved -> double forfeit (never rated); otherwise the player to move
      * loses (loss on time) or it is a draw. Unrated unless the tournament's
-     * rule option says forfeits are rated (A113).
+     * rule option says forfeits are rated.
      */
     public function forfeitByRule(string $rule, int $gameId, int $now, bool $isRated = false): bool
     {
@@ -476,12 +503,14 @@ final class TournamentRounds
         return $this->endings->end($gameId, $result, TournamentResults::REASON_ROUND_DEADLINE, $now, $isRated);
     }
 
-    // --- Closing a round and finishing ---
+    /****************************************************
+     * TOURNAMENT ROUNDS: CLOSING A ROUND AND FINISHING *
+     ****************************************************/
 
     /**
      * A round is complete when no board of it is waiting, playing or waiting
      * for the organiser. Postponed boards do not hold the round up; they
-     * are played later (A108). A knockout round also needs every match decided.
+     * are played later. A knockout round also needs every match decided.
      */
     private function isRoundComplete(Tournament $tournament, int $number): bool
     {
@@ -522,12 +551,14 @@ final class TournamentRounds
         $this->tournaments->log($tournament->id, null, 'finished', '', $now);
     }
 
-    // --- Knockout matches (A100) ---
+    /***************************************
+     * TOURNAMENT ROUNDS: KNOCKOUT MATCHES *
+     ***************************************/
 
     /**
      * Adds the second game, or the armageddon game, to matches that need
      * one, and starts it at once. Game 2 swaps the colours; in armageddon
-     * the higher seed takes Black, with draw odds (A100).
+     * the higher seed takes Black, with draw odds.
      */
     private function addKnockoutGames(Tournament $tournament, int $now): int
     {
@@ -544,7 +575,7 @@ final class TournamentRounds
             $higher = ($seedOf[$first->whiteId] ?? 0) <= ($seedOf[(int) $first->blackId] ?? 0) ? $first->whiteId : (int) $first->blackId;
             $lower = $higher === $first->whiteId ? (int) $first->blackId : $first->whiteId;
             $isArmageddon = $match['needs'] === 'armageddon';
-            // Armageddon: Black has draw odds; by default the higher seed gets Black (A113 rule option).
+            // Armageddon: Black has draw odds; by default the higher seed gets Black (a rule option).
             $armageddonColours = $tournament->armageddonHigherSeedBlack ? [$lower, $higher] : [$higher, $lower];
             [$whiteId, $blackId] = $isArmageddon ? $armageddonColours : [$first->blackId ?? $lower, $first->whiteId];
             $pairingId = $this->tournaments->addPairing($tournament->id, $round, 0, $first->board, (int) $whiteId, $blackId, $match['match'], count($boards) + 1, $isArmageddon);
@@ -558,7 +589,9 @@ final class TournamentRounds
         return $added;
     }
 
-    // --- Organiser actions on rounds ---
+    /*******************************************
+     * TOURNAMENT ROUNDS: CONFIRM THE PAIRINGS *
+     *******************************************/
 
     /** The organiser has checked the pairings and starts the round (confirm pairings). */
     public function startPairedRound(Tournament $tournament, User $manager, int $now): void
@@ -572,7 +605,11 @@ final class TournamentRounds
         $this->tournaments->log($tournament->id, $manager->id, 'round_confirmed', 'Round ' . $tournament->currentRound, $now);
     }
 
-    /** Pairs a round again that has not started yet (A108: re-pair an unstarted round). */
+    /*****************************************
+     * TOURNAMENT ROUNDS: PAIR A ROUND AGAIN *
+     *****************************************/
+
+    /** Pairs a round again that has not started yet (re-pair an unstarted round). */
     public function repairRound(Tournament $tournament, User $manager, int $now): void
     {
         $this->checkManager($tournament, $manager);
@@ -588,6 +625,10 @@ final class TournamentRounds
             $this->pairNextRound($fresh, $now);
         }
     }
+
+    /******************************************
+     * TOURNAMENT ROUNDS: CLOSE THE ROUND NOW *
+     ******************************************/
 
     /**
      * The organiser closes the round now: every board still running is
@@ -609,7 +650,9 @@ final class TournamentRounds
         $this->tick($tournament->id, $now);
     }
 
-    // --- Helpers ---
+    /******************************
+     * TOURNAMENT ROUNDS: HELPERS *
+     ******************************/
 
     private function checkManager(Tournament $tournament, User $user): void
     {
@@ -618,7 +661,7 @@ final class TournamentRounds
         }
     }
 
-    /** @return array<int, int> user id => seed */
+    /** @return array<int, int> user id => seed (PHPStan strict code check) */
     private function seeds(int $tournamentId): array
     {
         $seeds = [];
@@ -630,8 +673,8 @@ final class TournamentRounds
     }
 
     /**
-     * @param list<TournamentPlayer> $players
-     * @return array<int, TournamentPlayer>
+     * @param list<TournamentPlayer> $players (PHPStan strict code check)
+     * @return array<int, TournamentPlayer> (PHPStan strict code check)
      */
     private static function playersById(array $players): array
     {

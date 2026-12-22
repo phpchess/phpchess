@@ -1,25 +1,29 @@
 <?php
 
+/***************************************
+ * FIND PLAYERS TO ADD TO A TOURNAMENT *
+ ***************************************/
+
 declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
 /**
- * A search for players to add to a tournament (A116): by what they are,
- * not by name. Every filter is optional; an empty query finds everyone.
+ * Built from the query box on the tournament's manage page and read by
+ * TournamentRepository::findPlayers(). Finds players by what they are, not by
+ * name. Every filter is optional; an empty query finds everyone:
  *
- * - ratingFrom, ratingTo:   rating range (the tournament's speed; unrated players count with the start rating);
- * - place:                  place in the field by rating, among everyone the other filters find:
- *                           top or bottom half, top or bottom quarter;
- * - gamesFrom, gamesTo:     games played at that speed;
- * - joinedAfter, joinedBefore: member since, "2026-01-31";
- * - activeDays:             seen on the site in the last N days;
- * - classId:                in this school class;
- * - nameContains:           letters in the user name.
+ *   - ratingFrom, ratingTo:   rating range (the tournament's speed; unrated players count with the start rating);
+ *   - place:                  place in the field by rating, among everyone the other filters find:
+ *                             top or bottom half, top or bottom quarter;
+ *   - gamesFrom, gamesTo:     games played at that speed;
+ *   - joinedAfter, joinedBefore: member since, "2026-01-31";
+ *   - activeDays:             seen on the site in the last N days;
+ *   - classId:                in this school class;
+ *   - nameContains:           letters in the user name.
  *
- * The database part (TournamentRepository::findPlayers) applies all filters
- * but the place; apply() then keeps the wanted part of the field.
- * Built from the query box's fields by fromInput(). Pure code, no database.
+ * The database applies every filter but the place; apply() then keeps the
+ * wanted part of the field. Pure code, no database.
  */
 final class PlayerQuery
 {
@@ -47,10 +51,14 @@ final class PlayerQuery
     ) {
     }
 
+    /************************************
+     * PLAYER QUERY: READ THE QUERY BOX *
+     ************************************/
+
     /**
      * Reads the query box. Empty or unreadable fields are no filter.
      *
-     * @param array<string, string> $input
+     * @param array<string, string> $input (PHPStan strict code check)
      */
     public static function fromInput(array $input): self
     {
@@ -83,10 +91,14 @@ final class PlayerQuery
         );
     }
 
+    /********************************************
+     * PLAYER QUERY: THE QUERY BOX AS FILLED IN *
+     ********************************************/
+
     /**
      * The query box's fields as they were filled in (for the form and the "Add all" button).
      *
-     * @return array<string, string>
+     * @return array<string, string> (PHPStan strict code check)
      */
     public function toInput(): array
     {
@@ -104,14 +116,18 @@ final class PlayerQuery
         ];
     }
 
+    /****************************************************
+     * PLAYER QUERY: KEEP THE WANTED PLACE IN THE FIELD *
+     ****************************************************/
+
     /**
      * Keeps the wanted place in the field. $found must be sorted by rating,
      * strongest first (as findPlayers returns it). A half of an odd number
      * rounds up: the bottom half of 7 players is 4 players.
      *
      * @template T of array{rating: int}
-     * @param list<T> $found
-     * @return list<T>
+     * @param list<T> $found (PHPStan strict code check)
+     * @return list<T> (PHPStan strict code check)
      */
     public function apply(array $found): array
     {
