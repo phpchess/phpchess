@@ -6,6 +6,7 @@ namespace PhpChess\Domain\Review;
 
 use PhpChess\Domain\Chess\Move;
 use PhpChess\Domain\Chess\MoveGenerator;
+use PhpChess\Domain\Chess\PieceValues;
 use PhpChess\Domain\Chess\Position;
 
 /**
@@ -20,7 +21,7 @@ use PhpChess\Domain\Chess\Position;
  *   skewer:        the same line, but the front piece is the king or the more valuable one;
  *   mate:          the move gives checkmate;
  *   mate threat:   if the same side could move again, it would have mate in one;
- *   material:      the piece values 1, 3, 3, 5, 9 added up.
+ *   material:      the piece values added up (PieceValues).
  *
  * The browser's worker (public/assets/js/review/detectors.js) uses the same
  * rules to find candidates fast; this class checks every claim before a
@@ -29,9 +30,6 @@ use PhpChess\Domain\Chess\Position;
  */
 final class Detectors
 {
-    /** Piece values in pawns (A139). The king has no value for material. */
-    public const array VALUES = ['p' => 1, 'n' => 3, 'b' => 3, 'r' => 5, 'q' => 9, 'k' => 0];
-
     /** A value higher than any piece, used when the king is a target. */
     private const int KING_WEIGHT = 100;
 
@@ -48,7 +46,7 @@ final class Detectors
         $total = 0;
         foreach ($position->board as $piece) {
             if ($piece !== '' && Position::colourOf($piece) === $colour) {
-                $total += self::VALUES[strtolower($piece)];
+                $total += PieceValues::VALUES[strtolower($piece)];
             }
         }
 
@@ -128,7 +126,7 @@ final class Detectors
             return true;
         }
         foreach ($attackers as $from) {
-            if (self::VALUES[strtolower($position->board[$from])] < self::VALUES[strtolower($piece)]) {
+            if (PieceValues::VALUES[strtolower($position->board[$from])] < PieceValues::VALUES[strtolower($piece)]) {
                 return true;
             }
         }
@@ -167,7 +165,7 @@ final class Detectors
             return [];
         }
         $owner = Position::colourOf($piece);
-        $ownValue = self::VALUES[strtolower($piece)];
+        $ownValue = PieceValues::VALUES[strtolower($piece)];
         $targets = [];
         foreach (self::squaresAttackedBy($after, $square) as $target) {
             $victim = $after->board[$target];
@@ -176,7 +174,7 @@ final class Detectors
             }
             $isKing = strtolower($victim) === 'k';
             $isUndefended = self::attackersOf($after, $target, Position::opposite($owner)) === [];
-            if ($isKing || $isUndefended || self::VALUES[strtolower($victim)] > $ownValue) {
+            if ($isKing || $isUndefended || PieceValues::VALUES[strtolower($victim)] > $ownValue) {
                 $targets[] = $target;
             }
         }
@@ -216,10 +214,10 @@ final class Detectors
             $frontWeight = self::weight($after->board[$front]);
             $backWeight = self::weight($after->board[$back]);
             // Only worth naming when the piece behind is worth more than the attacker or undefended.
-            $backMatters = $backWeight > self::VALUES[$kind] || self::attackersOf($after, $back, Position::opposite($owner)) === [];
+            $backMatters = $backWeight > PieceValues::VALUES[$kind] || self::attackersOf($after, $back, Position::opposite($owner)) === [];
             if ($backWeight > $frontWeight && $backMatters) {
                 $found[] = ['kind' => 'pin', 'front' => $front, 'back' => $back];
-            } elseif ($frontWeight > $backWeight && $frontWeight > self::VALUES[$kind]) {
+            } elseif ($frontWeight > $backWeight && $frontWeight > PieceValues::VALUES[$kind]) {
                 $found[] = ['kind' => 'skewer', 'front' => $front, 'back' => $back];
             }
         }
@@ -368,7 +366,7 @@ final class Detectors
     /** A piece's value, with the king counted as the most valuable. */
     private static function weight(string $piece): int
     {
-        return strtolower($piece) === 'k' ? self::KING_WEIGHT : self::VALUES[strtolower($piece)];
+        return strtolower($piece) === 'k' ? self::KING_WEIGHT : PieceValues::VALUES[strtolower($piece)];
     }
 
     private static function squareAt(int $file, int $rank): ?int

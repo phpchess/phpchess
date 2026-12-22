@@ -6,6 +6,7 @@ namespace PhpChess\Domain\Review;
 
 use PhpChess\Domain\Chess\Move;
 use PhpChess\Domain\Chess\MoveGenerator;
+use PhpChess\Domain\Chess\PieceValues;
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Chess\San;
 
@@ -58,7 +59,7 @@ final class LineReading
         // The key capture: the most valuable piece the gaining side takes.
         $key = null;
         foreach ($captures as $capture) {
-            if ($capture['by'] === $gainer && ($key === null || Detectors::VALUES[$capture['piece']] > Detectors::VALUES[$key['piece']])) {
+            if ($capture['by'] === $gainer && ($key === null || PieceValues::VALUES[$capture['piece']] > PieceValues::VALUES[$key['piece']])) {
                 $key = $capture;
             }
         }

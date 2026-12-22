@@ -6,6 +6,7 @@ namespace PhpChess\Domain\Review;
 
 use PhpChess\Domain\Chess\Move;
 use PhpChess\Domain\Chess\MoveGenerator;
+use PhpChess\Domain\Chess\PieceValues;
 use PhpChess\Domain\Chess\Position;
 
 /**
@@ -172,7 +173,7 @@ final class MoveFacts
     private static function newTargets(Position $before, Position $after, Move $move): array
     {
         $mover = $before->sideToMove;
-        $ownValue = Detectors::VALUES[strtolower($after->board[$move->to])];
+        $ownValue = PieceValues::VALUES[strtolower($after->board[$move->to])];
         $targets = [];
         foreach ($after->board as $square => $victim) {
             if ($victim === '' || Position::colourOf($victim) === $mover || strtolower($victim) === 'k') {
@@ -184,7 +185,7 @@ final class MoveFacts
             }
             $wasAttackedByIt = in_array($move->from, Detectors::attackersOf($before, $square, $mover), true);
             $isWorthIt = Detectors::attackersOf($after, $square, Position::opposite($mover)) === []
-                || Detectors::VALUES[strtolower($victim)] > $ownValue;
+                || PieceValues::VALUES[strtolower($victim)] > $ownValue;
             if (!$wasAttackedByIt && $isWorthIt) {
                 $targets[] = $square;
             }

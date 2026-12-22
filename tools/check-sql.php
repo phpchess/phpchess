@@ -9,7 +9,7 @@
  * exec() with anything but a fixed text, which could carry input into SQL.
  *
  * It also keeps contract K3: only GameRepository::writeResult() writes a
- * game's result, and only the game-end code in Games.php calls it.
+ * game's result, and only the game-end code in GameEndings.php calls it.
  *
  * Run from the project root:  php tools/check-sql.php
  */
@@ -29,7 +29,7 @@ $unsafePdoCalls = '/->(query|exec)\s*\(\s*(?![\'"]\s*[A-Z])/';
 
 /** The one file allowed to write games.result, and the one allowed to call writeResult() (K3). */
 $resultWriterFile = 'src' . DIRECTORY_SEPARATOR . 'Infra' . DIRECTORY_SEPARATOR . 'Play' . DIRECTORY_SEPARATOR . 'GameRepository.php';
-$gameEndFile = 'src' . DIRECTORY_SEPARATOR . 'Domain' . DIRECTORY_SEPARATOR . 'Play' . DIRECTORY_SEPARATOR . 'Games.php';
+$gameEndFile = 'src' . DIRECTORY_SEPARATOR . 'Domain' . DIRECTORY_SEPARATOR . 'Play' . DIRECTORY_SEPARATOR . 'GameEndings.php';
 
 // --- Finding the files ---
 
@@ -78,7 +78,7 @@ foreach ($foldersToCheck as $folder) {
                 $problems[] = "{$path}:{$lineNumber}: writes a game result outside GameRepository::writeResult() (K3)";
             }
             if ($path !== $gameEndFile && $path !== $resultWriterFile && (str_contains($line, '->writeResult(') || str_contains($line, '->writeCorrectedResult('))) {
-                $problems[] = "{$path}:{$lineNumber}: calls writeResult() outside Games::end() (K3)";
+                $problems[] = "{$path}:{$lineNumber}: calls writeResult() outside GameEndings (K3)";
             }
         }
     }
@@ -87,7 +87,7 @@ foreach ($foldersToCheck as $folder) {
 // --- Result ---
 
 if ($problems === []) {
-    echo "SQL check passed: all SQL is in src/Infra/ and uses prepared statements; only Games::end() writes game results (K3).\n";
+    echo "SQL check passed: all SQL is in src/Infra/ and uses prepared statements; only GameEndings writes game results (K3).\n";
     exit(0);
 }
 

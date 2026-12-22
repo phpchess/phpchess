@@ -62,6 +62,9 @@ jobs:
       - name: Every banner title unique, every public function under a banner, index up to date
         run: php tools/check-banners.php
 
+      - name: The browser's piece values match PieceValues.php
+        run: php tools/piece-values.php
+
       - name: All SQL in repositories, as prepared statements (K5)
         run: php tools/check-sql.php
 
