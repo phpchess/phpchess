@@ -90,6 +90,5 @@ $columns = $placement['divisions'];
 </div>
 
 <?php if ($isEditable) : ?>
-    <script src="<?= e($basePath) ?>/assets/vendor/sortablejs/Sortable.min.js"></script>
     <script type="module" src="<?= e($basePath) ?>/assets/js/tournament/league-editor.js"></script>
 <?php endif; ?>

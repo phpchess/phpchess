@@ -647,12 +647,13 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
     padding: var(--space-2); border: 1px solid var(--colour-border); border-radius: 0.4rem;
     background: var(--colour-page-background); cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .league-card::before { content: counter(seed) "."; color: var(--colour-muted-text); min-width: 1.5em; }
 .league-card-name { flex: 1; }
 .league-card-buttons { display: flex; gap: 2px; }
 .league-card-buttons .button { padding: 0.2rem; min-height: 2rem; min-width: 2rem; }
-.league-card.sortable-ghost { opacity: 0.4; }
+.league-card.is-dragged { opacity: 0.4; cursor: grabbing; }
 .league-status { margin-left: auto; }
 .tournament-line { margin: 0 0 var(--space-2); text-align: center; }
 .tournament-line a { display: inline-flex; align-items: center; gap: var(--space-1); }

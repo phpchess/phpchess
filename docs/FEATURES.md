@@ -163,7 +163,7 @@ Decisions A1–A21 are in [DECISIONS.md](DECISIONS.md).
 | UI-04 | Accessibility: contrast, keyboard, screen-reader labels | new | Core-4 | — | done |
 | UI-05 | Installable as an app (PWA): home-screen icon, full-screen, start page, app badge | new | Club-1 | — | done (Club-1, 2026-11-23) |
 | UI-08 | Offline viewing of your own games and the last state of running games; moves queue until the connection returns | new | Club-1 | — | done (Club-1, 2026-11-23) |
-| UI-09 | Drag-and-drop wherever things are arranged: board, League divisions, admin lists and ordering, avatar upload | new | Core-4 (base), later chunks per use | — | base done (SortableJS, `sortable-list.js`); each use in its own chunk |
+| UI-09 | Drag-and-drop wherever things are arranged: board, League divisions, admin lists and ordering, avatar upload | new | Core-4 (base), later chunks per use | — | base done (own code, `drag-cards.js`); each use in its own chunk |
 | UI-06 | Language files; English first, the 4.4 strings reused as a base | 4.4 | Core-4 | — | done |
 | UI-07 | Server admin template override (`templates/local/`) | new | Core-4 | — | done |
 

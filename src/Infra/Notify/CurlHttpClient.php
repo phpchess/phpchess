@@ -1,66 +1,56 @@
 <?php
 
-/********************************************************************
- * A VERY SMALL HTTP CLIENT ON PHP'S CURL, FOR THE WEB-PUSH LIBRARY *
- ********************************************************************/
+/********************************************************
+ * SENDS ONE REQUEST TO A PUSH SERVICE, WITH PHP'S CURL *
+ ********************************************************/
 
 declare(strict_types=1);
 
 namespace PhpChess\Infra\Notify;
 
-use Nyholm\Psr7\Response;
-use Psr\Http\Client\ClientInterface;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
-
 /**
- * A very small HTTP client on PHP's curl, for the web-push library.
+ * Sends one request to a push service, with PHP's curl.
  *
- * web-push hands over a finished request (address, headers, encrypted
- * body); this class sends it with curl and returns the answer. It is the
- * only place in phpChess that opens a connection to another server, and it
- * is only used while the "push notifications" switch is on.
- * Our own class instead of Guzzle keeps the dependencies small.
+ * WebPushSender hands over the address, the headers and the encrypted body
+ * and gets the status number of the answer. It is only used while the "push
+ * notifications" switch is on. Only https addresses work, and a redirect to
+ * another address is not followed.
  *
  * Used by WebPushSender.
  */
-final class CurlHttpClient implements ClientInterface
+final class CurlHttpClient
 {
     private const int TIMEOUT_SECONDS = 10;
 
-    /**********************************
-     * CURL HTTP CLIENT: SEND REQUEST *
-     **********************************/
+    /**************************
+     * CURL HTTP CLIENT: POST *
+     **************************/
 
-    /** Sends the request and returns the answer. */
-    public function sendRequest(RequestInterface $request): ResponseInterface
+    /**
+     * Sends the request and returns the HTTP status of the answer.
+     *
+     * @param list<string> $headers lines such as "TTL: 86400" (PHPStan strict code check)
+     */
+    public function post(string $address, array $headers, string $body): int
     {
-        $headers = [];
-        foreach ($request->getHeaders() as $name => $values) {
-            $headers[] = $name . ': ' . implode(', ', $values);
-        }
-
-        $method = $request->getMethod() === '' ? 'POST' : $request->getMethod();
-        $handle = curl_init((string) $request->getUri());
+        $handle = curl_init($address);
         if ($handle === false) {
             throw new CurlRequestFailed('curl could not start.');
         }
         curl_setopt_array($handle, [
-            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_POSTFIELDS => (string) $request->getBody(),
+            CURLOPT_POSTFIELDS => $body,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HEADER => false,
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_TIMEOUT => self::TIMEOUT_SECONDS,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
         ]);
-        $body = curl_exec($handle);
-        if (!is_string($body)) {
-            $problem = curl_error($handle);
-            throw new CurlRequestFailed('The push service could not be reached: ' . $problem);
+        if (curl_exec($handle) === false) {
+            throw new CurlRequestFailed('The push service could not be reached: ' . curl_error($handle));
         }
-        $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
 
-        return new Response($status, [], $body);
+        return (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     }
 }

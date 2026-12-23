@@ -11,6 +11,5 @@ parameters:
         - tools/check-sql.php
         - tools/check-external-urls.php
         - tools/build-release.php
-        - tools/check-release-jwt.php
         - tools/install-test.php
         - tools/check-escaping.php

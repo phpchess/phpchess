@@ -7,8 +7,8 @@
  * dragging their cards, or with the arrow buttons on each card.
  *
  * How it works:
- * 1. Every list (one per division, plus "not placed") is a SortableJS list
- *    in one shared group, so cards can move between them (mouse or finger).
+ * 1. Cards can be dragged within and between the lists (one per division,
+ *    plus "not placed"), with a mouse or a finger (drag-and-drop/drag-cards.js).
  * 2. After every change the whole placement is sent to the server as one
  *    hidden-field form: division_1=12,7,30 ... and unplaced=5,9. The server
  *    checks it (LeagueDivisions::save) and answers with JSON.
@@ -16,17 +16,18 @@
  *    back (and save that) until the season starts.
  *
  * The page works without this script too: it then only shows the divisions.
- * Needs /assets/vendor/sortablejs/Sortable.min.js loaded first (local).
  *
  * Loaded by templates/tournaments/league.php.
  */
+
+import {letCardsBeDragged} from '../drag-and-drop/drag-cards.js';
 
 /********************************************************
  * LEAGUE EDITOR SCRIPT: FINDING THE EDITOR ON THE PAGE *
  ********************************************************/
 
 const editor = document.querySelector('[data-league-editor]');
-if (editor !== null && editor.dataset.editable === 'yes' && typeof Sortable !== 'undefined') {
+if (editor !== null && editor.dataset.editable === 'yes') {
     setUpEditor(editor);
 }
 
@@ -36,22 +37,19 @@ function setUpEditor(board) {
     const status = document.querySelector('[data-league-status]');
     const history = [];
 
-    // --- Dragging (SortableJS) ---
+    // --- Dragging ---
     let placementBeforeDrag = null;
-    lists.forEach(function (list) {
-        Sortable.create(list, {
-            group: 'league',
-            animation: 150,
-            // On a phone a short press picks a card up, so a normal swipe still scrolls the page.
-            delay: 150,
-            delayOnTouchOnly: true,
-            onStart: function () {
-                placementBeforeDrag = readPlacement(lists);
-            },
-            onEnd: function () {
+    letCardsBeDragged(lists, {
+        onStart: function () {
+            placementBeforeDrag = readPlacement(lists);
+        },
+        onEnd: function (wasCancelled) {
+            if (wasCancelled) {
+                showPlacement(placementBeforeDrag, lists);
+            } else {
                 rememberAndSave(placementBeforeDrag);
-            },
-        });
+            }
+        },
     });
 
     // --- The arrow buttons on each card ---

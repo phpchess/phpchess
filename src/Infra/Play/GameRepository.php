@@ -78,6 +78,31 @@ final class GameRepository extends Repository
         return $this->toGame($this->database->fetchRow('SELECT * FROM ' . $this->table('games') . ' WHERE id = ?', [$gameId]));
     }
 
+    /***********************************
+     * GAME TABLES: FIND SEVERAL GAMES *
+     ***********************************/
+
+    /**
+     * Several games read at once, by their id; ids without a game are left out.
+     *
+     * @param list<int> $gameIds (PHPStan strict code check)
+     * @return array<int, Game> (PHPStan strict code check)
+     */
+    public function findMany(array $gameIds): array
+    {
+        if ($gameIds === []) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($gameIds), '?'));
+        $rows = $this->database->fetchAll('SELECT * FROM ' . $this->table('games') . ' WHERE id IN (' . $placeholders . ')', $gameIds);
+        $games = [];
+        foreach ($this->toGames($rows) as $game) {
+            $games[$game->id] = $game;
+        }
+
+        return $games;
+    }
+
     /*************************************
      * GAME TABLES: FIND AND LOCK A GAME *
      *************************************/
@@ -289,6 +314,34 @@ final class GameRepository extends Repository
                 'san' => self::textOf($row['san']),
                 'fen_after' => self::textOf($row['fen_after']),
             ];
+        }
+
+        return $moves;
+    }
+
+    /*******************************************
+     * GAME TABLES: THE MOVES OF SEVERAL GAMES *
+     *******************************************/
+
+    /**
+     * The moves of several games as notation ("Nf3"), by game id, in the order played.
+     *
+     * @param list<int> $gameIds (PHPStan strict code check)
+     * @return array<int, list<string>> (PHPStan strict code check)
+     */
+    public function sanMovesOf(array $gameIds): array
+    {
+        if ($gameIds === []) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($gameIds), '?'));
+        $rows = $this->database->fetchAll(
+            'SELECT game_id, san FROM ' . $this->table('game_moves') . ' WHERE game_id IN (' . $placeholders . ') ORDER BY game_id, ply',
+            $gameIds,
+        );
+        $moves = [];
+        foreach ($rows as $row) {
+            $moves[self::intOf($row['game_id'])][] = self::textOf($row['san']);
         }
 
         return $moves;

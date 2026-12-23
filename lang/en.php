@@ -774,7 +774,7 @@ return [
      ************************************************/
 
     'admin.switches.needs.images' => 'Not available on this server: picture uploads need PHP\'s GD extension. Ask your host to switch it on; until then the bundled avatars are offered.',
-    'admin.switches.needs.push' => 'Not available on this server: push needs PHP\'s openssl, curl and mbstring extensions. Ask your host; until then members get email.',
+    'admin.switches.needs.push' => 'Not available on this server: push needs PHP\'s curl extension and an openssl extension that can make P-256 keys. Send this sentence to your host; until then members get email.',
 
     /*************************************
      * EN: START PAGE DASHBOARD AND MENU *
@@ -2501,9 +2501,9 @@ return [
     'install.check.images' => 'Picture uploads (PHP extension gd)',
     'install.check.images_missing' => 'Missing: members can choose the bundled avatars, but not upload their own pictures.',
     'install.check.images_fix' => 'Optional. Ask your host to switch on the "gd" extension; phpChess notices it by itself.',
-    'install.check.push' => 'Push notifications (openssl, curl, mbstring)',
+    'install.check.push' => 'Push notifications (openssl with P-256 keys, curl)',
     'install.check.push_missing' => 'Missing: members get email instead of push notifications.',
-    'install.check.push_fix' => 'Optional. Ask your host for the openssl, curl and mbstring extensions; phpChess notices them by itself.',
+    'install.check.push_fix' => 'Optional. Ask your host for PHP\'s curl extension and an openssl extension that can make P-256 keys; phpChess notices them by itself.',
     'install.check.https' => 'HTTPS',
     'install.check.https_on' => 'The site is opened over HTTPS.',
     'install.check.https_off' => 'The site is opened over plain HTTP.',

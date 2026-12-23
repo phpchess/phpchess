@@ -230,26 +230,28 @@ final class TournamentsController
         if ($tournament === null) {
             return $this->pages->notFound($request);
         }
-        $games = $this->services->play()->gameRepository();
         $pairings = $this->services->tournaments()->repository()->pairings($tournament->id);
         $playerIds = [];
+        $gameIds = [];
         foreach ($pairings as $pairing) {
+            if ($pairing->gameId !== null && $pairing->counts()) {
+                $gameIds[] = $pairing->gameId;
+            }
             $playerIds[] = $pairing->whiteId;
             if ($pairing->blackId !== null) {
                 $playerIds[] = $pairing->blackId;
             }
         }
         $names = $this->services->users()->usernamesOf(array_values(array_unique($playerIds)));
+        // All games and all moves are read at once, not game by game.
+        $games = $this->services->play()->gameRepository()->findMany($gameIds);
+        $sanMoves = $this->services->play()->gameRepository()->sanMovesOf($gameIds);
         $texts = [];
         foreach ($pairings as $pairing) {
-            if ($pairing->gameId === null || !$pairing->counts()) {
-                continue;
-            }
-            $game = $games->find($pairing->gameId);
+            $game = $pairing->gameId !== null && $pairing->counts() ? ($games[$pairing->gameId] ?? null) : null;
             if ($game === null || $game->isRunning()) {
                 continue;
             }
-            $sanMoves = array_map(fn (array $move): string => $move['san'], $games->moves($game->id));
             $texts[] = Pgn::write([
                 'Event' => $tournament->name,
                 'Site' => $request->baseUrl() . '/tournaments/' . $tournament->id,
@@ -258,7 +260,7 @@ final class TournamentsController
                 'White' => $names[$game->whiteId] ?? '?',
                 'Black' => $names[$game->blackId] ?? '?',
                 'Result' => $game->pgnResult(),
-            ], $game->startFen, $sanMoves);
+            ], $game->startFen, $sanMoves[$game->id] ?? []);
         }
 
         return new Response(200, implode("\n", $texts), [

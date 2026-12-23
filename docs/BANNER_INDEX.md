@@ -3382,8 +3382,8 @@ basics. Nobody has to edit php.ini: phpChess tests the server and fits
 itself to it.
 images  PHP's GD extension, to check and re-encode uploaded pictures. Without it, "file uploads" stays off; the bundled
 avatars still work.
-push    openssl (with the P-256 curve), curl and mbstring, for Web
-Push. Without them, "push notifications" stays off;
+push    openssl, able to make keys on the P-256 curve, and curl, for
+Web Push. Without them, "push notifications" stays off;
 members still get email.
 outside curl, for the Lichess module's requests to lichess.org. Without it, "external content" stays off; the
 bundled puzzles and uploaded study games still work.
@@ -3393,19 +3393,19 @@ preflight and the admin's switches page show the result.
 Tests can pretend something is missing with pretendMissing().
 Used by FeatureSwitches, SettingsController and PreflightCheck.
 
-**SERVER SUPPORT: HAS** (line 48) · `has()`
+**SERVER SUPPORT: HAS** (line 50) · `has()`
 True when the server has what this support needs.
 
-**SERVER SUPPORT: NEEDED BY** (line 67) · `neededBy()`
+**SERVER SUPPORT: NEEDED BY** (line 69) · `neededBy()`
 The support a switch needs, or null when it needs nothing special.
 
-**SERVER SUPPORT: CAN RUN** (line 77) · `canRun()`
+**SERVER SUPPORT: CAN RUN** (line 79) · `canRun()`
 True when the server can run this switch's feature.
 
-**SERVER SUPPORT: PRETEND MISSING** (line 89) · `pretendMissing()`
+**SERVER SUPPORT: PRETEND MISSING** (line 91) · `pretendMissing()`
 For tests only: pretend these supports are missing ([] for the real server).
 
-**SERVER SUPPORT: HELPERS** (line 103) · `hasPushSupport()`
+**SERVER SUPPORT: HELPERS** (line 105) · `hasPushSupport()`
 
 ## src/Domain/System/UnsafeStateCheck.php
 
@@ -6563,21 +6563,21 @@ A player checks in for the next round.
 **TOURNAMENT PAGES: ALL GAMES AS PGN** (line 218) · `pgn()`
 Every finished game of the tournament as one PGN file.
 
-**TOURNAMENT PAGES: JOIN** (line 270) · `join()`
+**TOURNAMENT PAGES: JOIN** (line 272) · `join()`
 POST /tournaments/{id}/join: joins an open tournament, or an invite-only
 one with the invitation token.
 
-**TOURNAMENT PAGES: LEAVE** (line 296) · `leave()`
+**TOURNAMENT PAGES: LEAVE** (line 298) · `leave()`
 POST /tournaments/{id}/leave: leaves before the start.
 
-**TOURNAMENT PAGES: AWAY FOR A ROUND** (line 317) · `absence()`
+**TOURNAMENT PAGES: AWAY FOR A ROUND** (line 319) · `absence()`
 POST /tournaments/{id}/absence: "I will be away in round N", or back
 again.
 
-**TOURNAMENT PAGES: WITHDRAW** (line 344) · `withdraw()`
+**TOURNAMENT PAGES: WITHDRAW** (line 346) · `withdraw()`
 POST /tournaments/{id}/withdraw: leaves a running tournament.
 
-**TOURNAMENT PAGES: ASK THE ORGANISER** (line 366) · `dispute()`
+**TOURNAMENT PAGES: ASK THE ORGANISER** (line 368) · `dispute()`
 POST /tournaments/{id}/boards/{board}/dispute: asks the organiser to
 look at a game.
 
@@ -8099,23 +8099,22 @@ Used by MigrationRunner.
 
 ## src/Infra/Notify/CurlHttpClient.php
 
-**A VERY SMALL HTTP CLIENT ON PHP'S CURL, FOR THE WEB-PUSH LIBRARY** (line 3)
-A very small HTTP client on PHP's curl, for the web-push library.
-web-push hands over a finished request (address, headers, encrypted
-body); this class sends it with curl and returns the answer. It is the
-only place in phpChess that opens a connection to another server, and it
-is only used while the "push notifications" switch is on.
-Our own class instead of Guzzle keeps the dependencies small.
+**SENDS ONE REQUEST TO A PUSH SERVICE, WITH PHP'S CURL** (line 3)
+Sends one request to a push service, with PHP's curl.
+WebPushSender hands over the address, the headers and the encrypted body
+and gets the status number of the answer. It is only used while the "push
+notifications" switch is on. Only https addresses work, and a redirect to
+another address is not followed.
 Used by WebPushSender.
 
-**CURL HTTP CLIENT: SEND REQUEST** (line 31) · `sendRequest()`
-Sends the request and returns the answer.
+**CURL HTTP CLIENT: POST** (line 25) · `post()`
+Sends the request and returns the HTTP status of the answer.
 
 ## src/Infra/Notify/CurlRequestFailed.php
 
 **THROWN BY CURLHTTPCLIENT WHEN THE PUSH SERVICE CAN'T BE REACHED** (line 3)
 Thrown by CurlHttpClient when the push service can't be reached.
-web-push catches it and reports the push as failed; it is tried again later.
+WebPushSender catches it and reports the push as failed.
 Used by CurlHttpClient.
 
 ## src/Infra/Notify/NoticeRepository.php
@@ -8199,11 +8198,66 @@ The time of the user's last email of notices, for the daily digest; null when ne
 
 Tables: notices
 
+## src/Infra/Notify/PushEncryption.php
+
+**ENCRYPTS A PUSH MESSAGE FOR ONE BROWSER** (line 3)
+Encrypts a push message for one browser.
+The push service of the browser maker carries the message but must not be
+able to read it. The internet standard RFC 8291 says how (RFC 8188 for the
+layout of the result); all the mathematics is done by PHP's own functions:
+1. make a key pair for this one message;
+2. our private key and the browser's public key give a shared secret; the
+browser gets the same one from its private and our public key;
+3. mix in the secret text the browser gave us when it subscribed;
+4. work out the encryption key and the start value from it;
+5. encrypt with AES-128-GCM, which also notices any change on the way.
+Used by WebPushSender.
+
+**PUSH ENCRYPTION: ENCRYPT** (line 39) · `encrypt()`
+The encrypted message, ready to be the body of the request.
+The last three values are only given by tests, which compare the result
+with the example printed in the standard.
+
+## src/Infra/Notify/PushKeys.php
+
+**THE KEY PAIRS WEB PUSH NEEDS** (line 3)
+The key pairs Web Push needs: made with PHP's own openssl extension.
+Web Push uses one kind of key only, the curve P-256 ("prime256v1"). A key
+pair is two pieces of raw bytes:
+- the public key, 65 bytes: the byte 4, then the point's x and y, 32 bytes each;
+- the private key, 32 bytes: one large secret number.
+Browsers and settings hold these bytes as base64url text. The openssl
+functions want them as PEM text instead (the "-----BEGIN ..." format), so
+this class changes one into the other.
+Used by PushEncryption, VapidTicket, WebPushSender and ServerSupport.
+
+**PUSH KEYS: NEW PAIR** (line 38) · `newPair()`
+Makes a new key pair, as raw bytes.
+The curve is given inside "ec", so PHP makes the key without reading
+an openssl.cnf file; on many Windows servers it would not find one.
+
+**PUSH KEYS: CAN MAKE KEYS** (line 66) · `canMakeKeys()`
+True when this server can really make such a key pair (tried once per request).
+
+**PUSH KEYS: PUBLIC KEY AS PEM** (line 85) · `publicPem()`
+The public key as PEM text for the openssl functions.
+
+**PUSH KEYS: PRIVATE KEY AS PEM** (line 97) · `privatePem()`
+The private key as PEM text; the format also holds the public key.
+
+**PUSH KEYS: BYTES TO TEXT** (line 110) · `toText()`
+Bytes as base64url text: base64 with "-" and "_" and without "=" at the end.
+
+**PUSH KEYS: TEXT TO BYTES** (line 120) · `fromText()`
+The bytes of a base64url text.
+
+**PUSH KEYS: HELPERS** (line 135) · `to32Bytes()`, `checkLength()`, `pem()`
+
 ## src/Infra/Notify/PushSender.php
 
 **SENDS ONE PUSH MESSAGE TO ONE SUBSCRIPTION** (line 3)
 Sends one push message to one subscription.
-WebPushSender is the real one, through the web-push library; tests use
+WebPushSender is the real one; tests use
 a sender that only records. The push job never builds a sender while
 the "push notifications" switch is off, so then no connection is made.
 Used by PushNotifications, WebPushSender and Kernel.
@@ -8244,16 +8298,36 @@ Removes a subscription the push service says is gone.
 
 Tables: push_subscriptions
 
+## src/Infra/Notify/VapidTicket.php
+
+**THE SIGNED TICKET THAT SAYS WHO SENDS A PUSH** (line 3)
+The signed ticket that says who sends a push ("VAPID", RFC 8292).
+A browser subscribes for one site only, named by the site's public key.
+With every push the site shows a ticket signed with the matching private
+key, so nobody else can send to that browser. The ticket is a JSON Web
+Token: three base64url texts with dots between them,
+header . claims . signature
+This class only makes tickets, always signed with ES256. It can't read
+one, and there is no way to ask it for an unsigned one.
+Used by WebPushSender.
+
+**VAPID TICKET: AUTHORIZATION HEADER** (line 33) · `authorization()`
+The value of the request's Authorization header.
+
+**VAPID TICKET: HELPERS** (line 61) · `jsonText()`, `sign()`, `to32Bytes()`
+
 ## src/Infra/Notify/WebPushSender.php
 
 **SENDS WEB PUSH MESSAGES THROUGH THE BROWSER MAKERS' PUSH SERVICES** (line 3)
 Sends Web Push messages through the browser makers' push services.
-The web-push library encrypts the message for the one browser it is
-meant for, and signs the request with our VAPID key pair, so the push
-service knows it comes from this site. The key pair is made once, the
-first time it is needed, and kept in the settings ("push.vapid_public"
-and "push.vapid_private"). The browser gets the public key when it
-subscribes (PushController).
+One push is one https request: the body is the message, encrypted for the
+one browser it is meant for (PushEncryption), and a header holds a ticket
+signed with the site's key pair, so the push service knows it comes from
+this site (VapidTicket). No library is needed, only PHP's openssl and curl.
+The site's key pair is made once, the first time it is needed, and kept
+in the settings ("push.vapid_public" and "push.vapid_private"). The
+browser gets the public key when it subscribes. A new pair would cut off
+every device that has subscribed, so it is never changed.
 Used by NotificationsController and Kernel.
 
 Tables: settings
@@ -8264,10 +8338,13 @@ makers' push services are contacted.
 
 Tables: settings
 
-**WEB PUSH SENDER: PUBLIC KEY** (line 75) · `publicKey()`
-The site's public VAPID key, for the browser's subscribe call; made on first use.
+**WEB PUSH SENDER: RESULT OF A STATUS** (line 78) · `resultOf()`
+What the push service's status number means: 2xx taken, 404 or 410 no such device any more.
 
-**WEB PUSH SENDER: HELPERS** (line 87) · `webPush()`, `subject()`, `ensureKeys()`, `findOpenSslConfigOnWindows()`
+**WEB PUSH SENDER: PUBLIC KEY** (line 92) · `publicKey()`
+The site's public key, for the browser's subscribe call; made on first use.
+
+**WEB PUSH SENDER: HELPERS** (line 104) · `contact()`, `ensureKeys()`
 
 Tables: settings
 
@@ -8364,123 +8441,133 @@ The game with this id, or null.
 
 Tables: games
 
-**GAME TABLES: FIND AND LOCK A GAME** (line 81) · `findForUpdate()`
+**GAME TABLES: FIND SEVERAL GAMES** (line 81) · `findMany()`
+Several games read at once, by their id; ids without a game are left out.
+
+Tables: games
+
+**GAME TABLES: FIND AND LOCK A GAME** (line 106) · `findForUpdate()`
 Reads the game and locks its row until the transaction ends; null when there is none.
 
 Tables: games
 
-**GAME TABLES: A PLAYER'S GAMES** (line 91) · `listForPlayer()`
+**GAME TABLES: A PLAYER'S GAMES** (line 116) · `listForPlayer()`
 A player's games, newest first: running ones, or finished ones (the archive).
 
 Tables: games
 
-**GAME TABLES: GAMES WAITING FOR A PLAYER** (line 111) · `listWaitingFor()`
+**GAME TABLES: GAMES WAITING FOR A PLAYER** (line 136) · `listWaitingFor()`
 The running games where it is this player's turn, the oldest wait
 first (the start page, a page of $limit games from $offset). Whose
 turn it is stands in the FEN: " w " or " b " after the board part.
 
 Tables: games
 
-**GAME TABLES: GAMES WAITING FOR THE OPPONENT** (line 133) · `listOpponentToMove()`
+**GAME TABLES: GAMES WAITING FOR THE OPPONENT** (line 158) · `listOpponentToMove()`
 The running games where it is the opponent's turn, the latest move
 first (the start page's "My games").
 
 Tables: games
 
-**GAME TABLES: COUNT GAMES WAITING FOR A PLAYER** (line 155) · `countWaitingFor()`
+**GAME TABLES: COUNT GAMES WAITING FOR A PLAYER** (line 180) · `countWaitingFor()`
 How many running games wait for this player's move (for paging the start page list).
 
 Tables: games
 
-**GAME TABLES: EVERYONE'S GAMES** (line 168) · `listAll()`
+**GAME TABLES: EVERYONE'S GAMES** (line 193) · `listAll()`
 Games of everyone in one state, newest first, for watching and the admin's list.
 
 Tables: games
 
-**GAME TABLES: OVERDUE GAMES** (line 188) · `overdueGameIds()`
+**GAME TABLES: OVERDUE GAMES** (line 213) · `overdueGameIds()`
 The ids of running games whose move deadline has passed, for the clock job.
 
 Tables: games
 
-**GAME TABLES: NEW TIMED GAME NOT YET OPENED** (line 208) · `newTimedGameNotSeenBy()`
+**GAME TABLES: NEW TIMED GAME NOT YET OPENED** (line 233) · `newTimedGameNotSeenBy()`
 The newest running timed game this player has not opened yet, or
 null: someone accepted their open challenge, so the Play page goes there.
 
 Tables: games
 
-**GAME TABLES: COUNT TIMED GAMES ON THE SITE** (line 225) · `countRunningTimed()`
+**GAME TABLES: COUNT TIMED GAMES ON THE SITE** (line 250) · `countRunningTimed()`
 How many timed games are running on the whole site.
 
 Tables: games
 
-**GAME TABLES: COUNT A PLAYER'S TIMED GAMES** (line 237) · `countRunningTimedOf()`
+**GAME TABLES: COUNT A PLAYER'S TIMED GAMES** (line 262) · `countRunningTimedOf()`
 How many timed games a player has running.
 
 Tables: games
 
-**GAME TABLES: A PLAYER'S CORRESPONDENCE GAMES** (line 250) · `runningCorrespondenceGamesOf()`
+**GAME TABLES: A PLAYER'S CORRESPONDENCE GAMES** (line 275) · `runningCorrespondenceGamesOf()`
 A player's running correspondence games, for vacations.
 
 Tables: games
 
-**GAME TABLES: MOVES OF A GAME** (line 269) · `moves()`
+**GAME TABLES: MOVES OF A GAME** (line 294) · `moves()`
 Every move of the game in order, from ply 1, or only the ones after $sincePly.
 
 Tables: game_moves
 
-**GAME TABLES: STORE A MOVE** (line 297) · `addMove()`
+**GAME TABLES: THE MOVES OF SEVERAL GAMES** (line 322) · `sanMovesOf()`
+The moves of several games as notation ("Nf3"), by game id, in the order played.
+
+Tables: game_moves
+
+**GAME TABLES: STORE A MOVE** (line 350) · `addMove()`
 Stores one move and the game's new position, inside the move
 transaction. The primary key (game_id, ply) refuses a second move
 with the same number.
 
 Tables: game_moves, games
 
-**GAME TABLES: REMOVE THE LAST MOVE** (line 319) · `removeLastMove()`
+**GAME TABLES: REMOVE THE LAST MOVE** (line 372) · `removeLastMove()`
 Takes the game's last move back (a tutor game's "Try that move
 again", inside the take-back transaction): the move row goes and the
 game returns to the position before it.
 
 Tables: game_moves, games
 
-**GAME TABLES: WRITE THE RESULT** (line 337) · `writeResult()`
+**GAME TABLES: WRITE THE RESULT** (line 390) · `writeResult()`
 Writes the result of a running game and clears its offers. Only Games calls this, with the row locked.
 
 Tables: games
 
-**GAME TABLES: WRITE A CORRECTED RESULT** (line 352) · `writeCorrectedResult()`
+**GAME TABLES: WRITE A CORRECTED RESULT** (line 405) · `writeCorrectedResult()`
 Writes a corrected result into a finished game. Only Games calls
 this, with the row locked.
 
 Tables: games
 
-**GAME TABLES: STORE A DRAW OFFER** (line 368) · `setDrawOffer()`
+**GAME TABLES: STORE A DRAW OFFER** (line 421) · `setDrawOffer()`
 Stores who offered a draw, or clears the offer with null.
 
 Tables: games
 
-**GAME TABLES: STORE A REMATCH OFFER** (line 378) · `setRematchOffer()`
+**GAME TABLES: STORE A REMATCH OFFER** (line 431) · `setRematchOffer()`
 Stores who offered a rematch, or clears the offer with null.
 
 Tables: games
 
-**GAME TABLES: LINK THE REMATCH GAME** (line 388) · `setRematchGame()`
+**GAME TABLES: LINK THE REMATCH GAME** (line 441) · `setRematchGame()`
 Links the game to its rematch and clears the offer.
 
 Tables: games
 
-**GAME TABLES: STORE A DEADLINE** (line 398) · `setDeadline()`
+**GAME TABLES: STORE A DEADLINE** (line 451) · `setDeadline()`
 Stores the move deadline, or clears it with null.
 
 Tables: games
 
-**GAME TABLES: STORE BOTH CLOCKS** (line 411) · `setClocks()`
+**GAME TABLES: STORE BOTH CLOCKS** (line 464) · `setClocks()`
 Writes both clocks after a move in a timed game, inside the move
 transaction: the new turn begins now and is not yet delivered.
 The deadline is the latest moment the new mover's flag can fall.
 
 Tables: games
 
-**GAME TABLES: NOTE WHEN A MOVE WAS DELIVERED** (line 429) · `markDelivered()`
+**GAME TABLES: NOTE WHEN A MOVE WAS DELIVERED** (line 482) · `markDelivered()`
 Notes the moment the player to move first received the last move, so
 the wait does not count as thinking time. Only the first delivery of this very turn
 counts: the ply and "not yet delivered" are part of the condition, so
@@ -8488,32 +8575,32 @@ a poll that read the game before a newer move can not mark that one.
 
 Tables: games
 
-**GAME TABLES: STORE A PREMOVE** (line 448) · `setPremove()`
+**GAME TABLES: STORE A PREMOVE** (line 501) · `setPremove()`
 Stores a premove, or clears it with nulls.
 
 Tables: games
 
-**GAME TABLES: STORE A PACE OFFER** (line 461) · `setPaceOffer()`
+**GAME TABLES: STORE A PACE OFFER** (line 514) · `setPaceOffer()`
 Stores a pace proposal ("10+5" or "3d"), or clears it with nulls.
 
 Tables: games
 
-**GAME TABLES: SWITCH TO TIMED** (line 474) · `switchToTimed()`
+**GAME TABLES: SWITCH TO TIMED** (line 527) · `switchToTimed()`
 Makes the game timed: both clocks restart at the base time, the mover's clock runs from now.
 
 Tables: games
 
-**GAME TABLES: SWITCH TO CORRESPONDENCE** (line 489) · `switchToCorrespondence()`
+**GAME TABLES: SWITCH TO CORRESPONDENCE** (line 542) · `switchToCorrespondence()`
 Makes the game correspondence: days per move, no clocks, no premove.
 
 Tables: games
 
-**GAME TABLES: NOTE THAT A PLAYER IS LOOKING** (line 504) · `markSeen()`
+**GAME TABLES: NOTE THAT A PLAYER IS LOOKING** (line 557) · `markSeen()`
 Notes that a player ('w' or 'b') has the game open now, for live delivery.
 
 Tables: games
 
-**GAME TABLES: HELPERS** (line 515) · `dateTimeMs()`, `toGames()`, `toGame()`
+**GAME TABLES: HELPERS** (line 568) · `dateTimeMs()`, `toGames()`, `toGame()`
 
 ## src/Infra/Play/VacationRepository.php
 
@@ -12055,15 +12142,13 @@ Shown by templates/tournaments/show.php.
 
 **CONFIRM SCRIPT: BUTTONS AND FORMS WITH DATA-CONFIRM** (line 67)
 
-## public/assets/js/drag-and-drop/sortable-list.js
+## public/assets/js/drag-and-drop/drag-cards.js
 
-**SORTABLE LISTS** (line 1)
+**DRAGGING CARDS BETWEEN LISTS** (line 1)
 
-**SORTABLE LIST SCRIPT: FINDING THE LISTS ON THE PAGE** (line 24)
+**DRAG CARDS SCRIPT: LET CARDS BE DRAGGED** (line 28)
 
-**SORTABLE LIST SCRIPT: MAKING ONE LIST SORTABLE** (line 33)
-
-**SORTABLE LIST SCRIPT: TELLING THE FORM THE NEW ORDER** (line 50)
+**DRAG CARDS SCRIPT: WHERE THE CARD GOES** (line 112)
 
 ## public/assets/js/end-card.js
 
@@ -12329,13 +12414,13 @@ Shown by templates/tournaments/show.php.
 
 **THE LEAGUE EDITOR** (line 1)
 
-**LEAGUE EDITOR SCRIPT: FINDING THE EDITOR ON THE PAGE** (line 24)
+**LEAGUE EDITOR SCRIPT: FINDING THE EDITOR ON THE PAGE** (line 25)
 
-**LEAGUE EDITOR SCRIPT: READING AND SHOWING A PLACEMENT: DIVISION NUMBER => LIST OF USER IDS, TOP SEED FIRST** (line 122)
+**LEAGUE EDITOR SCRIPT: READING AND SHOWING A PLACEMENT: DIVISION NUMBER => LIST OF USER IDS, TOP SEED FIRST** (line 120)
 
-**LEAGUE EDITOR SCRIPT: THE ARROW BUTTONS: UP, DOWN, TO THE DIVISION ABOVE ("PREVIOUS"), BELOW ("NEXT")** (line 153)
+**LEAGUE EDITOR SCRIPT: THE ARROW BUTTONS: UP, DOWN, TO THE DIVISION ABOVE ("PREVIOUS"), BELOW ("NEXT")** (line 151)
 
-**LEAGUE EDITOR SCRIPT: HOW MANY PLAYERS EACH COLUMN HAS** (line 177)
+**LEAGUE EDITOR SCRIPT: HOW MANY PLAYERS EACH COLUMN HAS** (line 175)
 
 ## public/assets/js/tournament/player-query.js
 
@@ -12819,24 +12904,24 @@ Result: build/phpchess-<version>.zip, with one top folder "phpchess".
 
 **BUILD RELEASE: SETTINGS** (line 23)
 
-**BUILD RELEASE: STOP WITH ERROR** (line 81) · `stopWithError()`
+**BUILD RELEASE: STOP WITH ERROR** (line 78) · `stopWithError()`
 Prints the message and stops the build with an error.
 
-**BUILD RELEASE: DELETE FOLDER** (line 92) · `deleteFolder()`
+**BUILD RELEASE: DELETE FOLDER** (line 89) · `deleteFolder()`
 Deletes a folder with everything in it.
 
-**BUILD RELEASE: COPY PATH** (line 115) · `copyPath()`
+**BUILD RELEASE: COPY PATH** (line 112) · `copyPath()`
 Copies a file or a folder, skipping the excluded paths.
 
-**BUILD RELEASE: 1. A CLEAN STAGING FOLDER WITH THE RELEASE FILES** (line 152)
+**BUILD RELEASE: 1. A CLEAN STAGING FOLDER WITH THE RELEASE FILES** (line 149)
 
-**BUILD RELEASE: 2. VENDOR/ WITHOUT DEVELOPMENT PACKAGES** (line 167)
+**BUILD RELEASE: 2. VENDOR/ WITHOUT DEVELOPMENT PACKAGES** (line 164)
 
-**BUILD RELEASE: 2B. REMOVING THE UNSAFE JWT CODE** (line 183)
+**BUILD RELEASE: 2B. REMOVING UNUSED PARTS OF PHPMAILER** (line 180)
 
-**BUILD RELEASE: 3. CHECKING THE RELEASE** (line 195)
+**BUILD RELEASE: 3. CHECKING THE RELEASE** (line 194)
 
-**BUILD RELEASE: 4. THE ZIP** (line 240)
+**BUILD RELEASE: 4. THE ZIP** (line 229)
 
 ## tools/build-word-list.php
 
@@ -13148,35 +13233,6 @@ The outside references in the comments of one file, as messages with
 the line number.
 
 **CHECK HEADERS: RUNNING THE CHECK** (line 138)
-
-## tools/check-release-jwt.php
-
-**JWT CHECK OF A RELEASE FOLDER, CALLED BY BUILD-RELEASE.PHP** (line 3)
-JWT check of a release folder, called by build-release.php.
-Web Push signs a short ticket (a JWT) to prove who the server is. The JWT
-library can also make tokens with no signature ("none") and use the obsolete
-RSA1_5 encryption; phpChess never wants either, so the release build deletes
-that code. This script proves it on the released files themselves:
-1. none of the unsafe classes can be loaded, and
-2. web-push still makes its VAPID ticket, signed with ES256.
-It runs in its own PHP process, so only the release's vendor/ is loaded,
-never the development copy. Nothing is sent anywhere: the ticket is made
-and checked in memory. On Windows (XAMPP) OpenSSL needs the variable
-OPENSSL_CONF set before PHP starts; build-release.php sets it.
-Run:  php tools/check-release-jwt.php <release folder> <class name> ...
-Exit code 0 when both proofs hold, 1 otherwise.
-
-**CHECK RELEASE JWT: FAIL JWT CHECK** (line 27) · `failJwtCheck()`
-Prints the message and stops with an error.
-
-**CHECK RELEASE JWT: DECODE BASE64 URL** (line 38) · `decodeBase64Url()`
-Decodes base64url (the JWT alphabet: - and _ instead of + and /, no padding).
-
-**CHECK RELEASE JWT: 1. THE ARGUMENTS** (line 50)
-
-**CHECK RELEASE JWT: 2. NONE OF THE UNSAFE CLASSES EXISTS** (line 66)
-
-**CHECK RELEASE JWT: 3. WEB-PUSH STILL SIGNS ITS VAPID TICKET WITH ES256** (line 83)
 
 ## tools/check-sql.php
 

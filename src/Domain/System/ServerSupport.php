@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace PhpChess\Domain\System;
 
+use PhpChess\Infra\Notify\PushKeys;
+
 /**
  * What this server's PHP can do, for features that need more than the
  * basics. Nobody has to edit php.ini: phpChess tests the server and fits
@@ -15,8 +17,8 @@ namespace PhpChess\Domain\System;
  *
  *   images  PHP's GD extension, to check and re-encode uploaded pictures. Without it, "file uploads" stays off; the bundled
  *           avatars still work.
- *   push    openssl (with the P-256 curve), curl and mbstring, for Web
- *           Push. Without them, "push notifications" stays off;
+ *   push    openssl, able to make keys on the P-256 curve, and curl, for
+ *           Web Push. Without them, "push notifications" stays off;
  *           members still get email.
  *   outside curl, for the Lichess module's requests to lichess.org. Without it, "external content" stays off; the
  *           bundled puzzles and uploaded study games still work.
@@ -106,13 +108,7 @@ final class ServerSupport
 
     private static function hasPushSupport(): bool
     {
-        foreach (['openssl', 'curl', 'mbstring'] as $extension) {
-            if (!extension_loaded($extension)) {
-                return false;
-            }
-        }
-        $curves = openssl_get_curve_names();
-
-        return is_array($curves) && in_array('prime256v1', $curves, true);
+        // Some servers have openssl but can't make the kind of key push needs, so it is tried.
+        return extension_loaded('openssl') && extension_loaded('curl') && PushKeys::canMakeKeys();
     }
 }

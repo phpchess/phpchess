@@ -11,7 +11,7 @@ namespace PhpChess\Infra\Notify;
 /**
  * Sends one push message to one subscription.
  *
- * WebPushSender is the real one, through the web-push library; tests use
+ * WebPushSender is the real one; tests use
  * a sender that only records. The push job never builds a sender while
  * the "push notifications" switch is off, so then no connection is made.
  *

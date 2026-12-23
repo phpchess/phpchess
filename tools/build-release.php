@@ -35,31 +35,28 @@ $includedPaths = [
 $excludedPaths = ['public/proof', 'templates/local', 'config/config.php', 'config/secret.key'];
 
 /** Folders that must not be in the release. */
-$forbiddenFolders = [
-    'tests', 'tools', 'docs', '.github', 'vendor/phpunit', 'vendor/phpstan',
-    // The unsafe JWT methods' own packages; composer.json "replace" keeps them out.
-    'vendor/web-token/jwt-unsecured', 'vendor/web-token/jwt-rsa15',
-];
+$forbiddenFolders = ['tests', 'tools', 'docs', '.github', 'vendor/phpunit', 'vendor/phpstan'];
 
 /**
- * Unsafe JWT code that web-push never needs: the "none" method (a token
- * with no signature), the obsolete RSA1_5 encryption and the helpers that only
- * exist for "none". They are deleted from the release's vendor/, so no code,
- * ours or a library's, can ever use them: the class simply does not exist.
+ * The only outside packages a release may hold. Every package more is one
+ * more thing that can have a weakness, alone or together with another, so
+ * the build stops when any other package turns up, also one that an update
+ * of an allowed package brings along.
  */
-$unsafeVendorFiles = [
-    'vendor/web-token/jwt-library/Signature/Algorithm/None.php',
-    'vendor/web-token/jwt-library/Encryption/Algorithm/KeyEncryption/RSA15.php',
-    'vendor/web-token/jwt-library/Console/NoneKeyGeneratorCommand.php',
-    'vendor/web-token/jwt-library/KeyManagement/Analyzer/NoneAnalyzer.php',
-];
+$allowedPackages = ['phpmailer/phpmailer'];
 
-/** The class names of those files; the release check proves none of them loads. */
-$unsafeClasses = [
-    'Jose\\Component\\Signature\\Algorithm\\None',
-    'Jose\\Component\\Encryption\\Algorithm\\KeyEncryption\\RSA15',
-    'Jose\\Component\\Console\\NoneKeyGeneratorCommand',
-    'Jose\\Component\\KeyManagement\\Analyzer\\NoneAnalyzer',
+/**
+ * Parts of PHPMailer that phpChess never uses: reading mail (POP3), signing in
+ * at Google or Microsoft (OAuth), and its translated error texts. They are
+ * deleted from the release: code that is not there can't be misused.
+ */
+$unusedVendorPaths = [
+    'vendor/phpmailer/phpmailer/get_oauth_token.php',
+    'vendor/phpmailer/phpmailer/language',
+    'vendor/phpmailer/phpmailer/src/DSNConfigurator.php',
+    'vendor/phpmailer/phpmailer/src/OAuth.php',
+    'vendor/phpmailer/phpmailer/src/OAuthTokenProvider.php',
+    'vendor/phpmailer/phpmailer/src/POP3.php',
 ];
 
 $composerCommand = 'composer';
@@ -180,16 +177,18 @@ file_put_contents(
     "# phpChess: this folder is private and never served to the web (A17, INS-04).\nRequire all denied\n",
 );
 
-/***************************************************
- * BUILD RELEASE: 2B. REMOVING THE UNSAFE JWT CODE *
- ***************************************************/
+/*********************************************************
+ * BUILD RELEASE: 2B. REMOVING UNUSED PARTS OF PHPMAILER *
+ *********************************************************/
 
-foreach ($unsafeVendorFiles as $relativePath) {
+foreach ($unusedVendorPaths as $relativePath) {
     $path = $releaseFolder . '/' . $relativePath;
-    if (is_file($path)) {
+    if (is_dir($path)) {
+        deleteFolder($path);
+    } elseif (is_file($path)) {
         unlink($path);
-        echo "Removed (A241): {$relativePath}\n";
     }
+    echo "Removed, not used: {$relativePath}\n";
 }
 
 /******************************************
@@ -208,33 +207,23 @@ if (!is_array($installed) || ($installed['dev'] ?? true) !== false || ($installe
     stopWithError('vendor/ contains development packages (K10).');
 }
 
-// The unsafe JWT files must be gone.
-foreach ($unsafeVendorFiles as $relativePath) {
-    if (file_exists($releaseFolder . '/' . $relativePath)) {
-        stopWithError("{$relativePath} must not be in the release (A241).");
+// Only the allowed packages.
+$packages = $installed['packages'] ?? null;
+if (!is_array($packages)) {
+    stopWithError('vendor/composer/installed.json lists no packages.');
+}
+foreach ($packages as $package) {
+    $packageName = is_array($package) && is_string($package['name'] ?? null) ? $package['name'] : 'a package without a name';
+    if (!in_array($packageName, $allowedPackages, true)) {
+        stopWithError("{$packageName} is not an allowed package.");
     }
 }
 
-// Proof on the released files themselves: in a separate PHP process that
-// loads only the release's vendor/, none of the unsafe classes exists and
-// web-push still signs its VAPID token with ES256.
-// On Windows (XAMPP) OpenSSL only makes keys when it finds its config file, and
-// it reads the variable when PHP starts, so it is set here for the new process.
-// Linux hosts have it already, so nothing is set there.
-if (PHP_OS_FAMILY === 'Windows' && getenv('OPENSSL_CONF') === false) {
-    $openSslConfig = dirname(PHP_BINARY) . '/extras/ssl/openssl.cnf';
-    if (is_file($openSslConfig)) {
-        putenv('OPENSSL_CONF=' . $openSslConfig);
+// The parts of PHPMailer that send mail must still be there.
+foreach (['PHPMailer', 'SMTP', 'Exception'] as $className) {
+    if (!is_file($releaseFolder . "/vendor/phpmailer/phpmailer/src/{$className}.php")) {
+        stopWithError("PHPMailer's {$className}.php is missing.");
     }
-}
-$proofCommand = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/check-release-jwt.php')
-    . ' ' . escapeshellarg($releaseFolder);
-foreach ($unsafeClasses as $className) {
-    $proofCommand .= ' ' . escapeshellarg($className);
-}
-passthru($proofCommand, $proofExitCode);
-if ($proofExitCode !== 0) {
-    stopWithError('the JWT check of the release failed (A241).');
 }
 
 /*****************************

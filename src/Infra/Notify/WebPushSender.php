@@ -8,33 +8,33 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Notify;
 
-use Minishlink\WebPush\Subscription;
-use Minishlink\WebPush\VAPID;
-use Minishlink\WebPush\WebPush;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use PhpChess\Domain\Notify\PushServices;
 use PhpChess\Infra\System\SettingsRepository;
-use RuntimeException;
 use Throwable;
 
 /**
  * Sends Web Push messages through the browser makers' push services.
  *
- * The web-push library encrypts the message for the one browser it is
- * meant for, and signs the request with our VAPID key pair, so the push
- * service knows it comes from this site. The key pair is made once, the
- * first time it is needed, and kept in the settings ("push.vapid_public"
- * and "push.vapid_private"). The browser gets the public key when it
- * subscribes (PushController).
+ * One push is one https request: the body is the message, encrypted for the
+ * one browser it is meant for (PushEncryption), and a header holds a ticket
+ * signed with the site's key pair, so the push service knows it comes from
+ * this site (VapidTicket). No library is needed, only PHP's openssl and curl.
+ *
+ * The site's key pair is made once, the first time it is needed, and kept
+ * in the settings ("push.vapid_public" and "push.vapid_private"). The
+ * browser gets the public key when it subscribes. A new pair would cut off
+ * every device that has subscribed, so it is never changed.
  *
  * Used by NotificationsController and Kernel.
  */
 final class WebPushSender implements PushSender
 {
-    private ?WebPush $webPush = null;
+    /** How long the push service keeps a message for a phone that is off: one day. */
+    private const int KEEP_SECONDS = 86400;
 
     public function __construct(
-        private readonly SettingsRepository $settings // reads and writes the site settings (settings table)
+        private readonly SettingsRepository $settings, // reads and writes the site settings (settings table)
+        private readonly CurlHttpClient $httpClient = new CurlHttpClient(), // sends the request to the push service
     ) {
     }
 
@@ -53,30 +53,47 @@ final class WebPushSender implements PushSender
             return self::GONE;
         }
         try {
-            $report = $this->webPush()->sendOneNotification(
-                Subscription::create([
-                    'endpoint' => $subscription['endpoint'],
-                    'publicKey' => $subscription['public_key'],
-                    'authToken' => $subscription['auth_secret'],
-                    'contentEncoding' => 'aes128gcm',
-                ]),
-                $payloadJson,
+            self::ensureKeys($this->settings);
+            $ticket = VapidTicket::authorization(
+                $subscription['endpoint'],
+                $this->contact(),
+                $this->settings->getString('push.vapid_public'),
+                $this->settings->getString('push.vapid_private'),
+                time(),
             );
+            $body = PushEncryption::encrypt($payloadJson, $subscription['public_key'], $subscription['auth_secret']);
+            $status = $this->httpClient->post($subscription['endpoint'], [
+                'Authorization: ' . $ticket,
+                'Content-Type: application/octet-stream',
+                'Content-Encoding: aes128gcm',
+                'TTL: ' . self::KEEP_SECONDS,
+            ], $body);
         } catch (Throwable) {
             return self::FAILED;
         }
-        if ($report->isSuccess()) {
-            return self::SENT;
-        }
 
-        return $report->isSubscriptionExpired() ? self::GONE : self::FAILED;
+        return self::resultOf($status);
+    }
+
+    /***************************************
+     * WEB PUSH SENDER: RESULT OF A STATUS *
+     ***************************************/
+
+    /** What the push service's status number means: 2xx taken, 404 or 410 no such device any more. */
+    public static function resultOf(int $status): string
+    {
+        return match (true) {
+            $status >= 200 && $status < 300 => self::SENT,
+            $status === 404, $status === 410 => self::GONE,
+            default => self::FAILED,
+        };
     }
 
     /*******************************
      * WEB PUSH SENDER: PUBLIC KEY *
      *******************************/
 
-    /** The site's public VAPID key, for the browser's subscribe call; made on first use. */
+    /** The site's public key, for the browser's subscribe call; made on first use. */
     public static function publicKey(SettingsRepository $settings): string
     {
         self::ensureKeys($settings);
@@ -88,29 +105,8 @@ final class WebPushSender implements PushSender
      * WEB PUSH SENDER: HELPERS *
      ****************************/
 
-    private function webPush(): WebPush
-    {
-        if ($this->webPush !== null) {
-            return $this->webPush;
-        }
-        self::ensureKeys($this->settings);
-        $factory = new Psr17Factory();
-
-        return $this->webPush = new WebPush(
-            ['VAPID' => [
-                'subject' => $this->subject(),
-                'publicKey' => $this->settings->getString('push.vapid_public'),
-                'privateKey' => $this->settings->getString('push.vapid_private'),
-            ]],
-            ['TTL' => 86400],
-            new CurlHttpClient(),
-            $factory,
-            $factory,
-        );
-    }
-
     /** Who to contact about our pushes: the site's address, or its mail address. */
-    private function subject(): string
+    private function contact(): string
     {
         $siteUrl = $this->settings->getString('site.base_url');
         if (str_starts_with($siteUrl, 'https://')) {
@@ -120,39 +116,14 @@ final class WebPushSender implements PushSender
         return 'mailto:' . $this->settings->getString('mail.from_address', 'admin@example.org');
     }
 
-    /** Makes the VAPID key pair once and keeps it in the settings. */
+    /** Makes the site's key pair once and keeps it in the settings. */
     private static function ensureKeys(SettingsRepository $settings): void
     {
-        self::findOpenSslConfigOnWindows();
         if ($settings->getString('push.vapid_public') !== '') {
             return;
         }
-        $keys = VAPID::createVapidKeys();
-        $publicKey = $keys['publicKey'] ?? null;
-        $privateKey = $keys['privateKey'] ?? null;
-        if (!is_string($publicKey) || !is_string($privateKey)) {
-            throw new RuntimeException('The VAPID keys for push could not be made.');
-        }
-        $settings->set('push.vapid_public', $publicKey);
-        $settings->set('push.vapid_private', $privateKey);
-    }
-
-    /**
-     * On Windows (XAMPP), OpenSSL can only make keys when it finds its
-     * config file. Linux hosts have it already, so this does nothing there.
-     */
-    private static function findOpenSslConfigOnWindows(): void
-    {
-        if (PHP_OS_FAMILY !== 'Windows' || getenv('OPENSSL_CONF') !== false) {
-            return;
-        }
-        foreach ([dirname(PHP_BINARY), PHP_BINDIR, dirname(php_ini_loaded_file() ?: '')] as $phpFolder) {
-            $config = $phpFolder . '/extras/ssl/openssl.cnf';
-            if ($phpFolder !== '' && is_file($config)) {
-                putenv('OPENSSL_CONF=' . $config);
-
-                return;
-            }
-        }
+        $keys = PushKeys::newPair();
+        $settings->set('push.vapid_public', PushKeys::toText($keys['public']));
+        $settings->set('push.vapid_private', PushKeys::toText($keys['private']));
     }
 }
