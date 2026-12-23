@@ -137,6 +137,17 @@ body { --board-light: #eeeed2; --board-dark: #769656; }
 }
 .player-clock.is-running { opacity: 1; background: var(--colour-accent-soft, rgba(0, 120, 0, 0.12)); }
 .player-clock.is-short { color: var(--colour-error); }
+
+/* A phone: the names share the first row, the turn arrows and the clock line go below them. */
+@media (max-width: 39.99rem) {
+    .game-header { grid-template-columns: 1fr 1fr; gap: 0.2rem 0.5rem; font-size: var(--text-normal); }
+    .game-page > .game-header { width: 100%; }
+    .header-player { flex-wrap: wrap; overflow-wrap: break-word; }
+    /* The name fills the line beside its queen, so a player's clock always goes under it. */
+    .header-player > span:not(.material-count, .player-clock) { flex: 0 1 calc(100% - 4.5rem); min-width: 0; }
+    .header-player > .player-clock { order: 1; }
+    .header-middle { grid-column: 1 / -1; grid-row: 2; }
+}
 .game-status { text-align: center; margin: 0 auto 0.3rem; }
 
 /* Replay and planning: a title in the second board colours over the board, and a frame around it. */

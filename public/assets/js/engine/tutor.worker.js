@@ -130,11 +130,12 @@ function chapterMove(request, gameId) {
 function study(request) {
     const depth = depthForDevice(request.depthCap);
     const position = boardFromFen(request.fen);
+    const scores = scoreAllMoves(request.fen, depth);
     const loose = hangingPieces(position.board, position.side).map((square) => "abcdefgh"[square % 8] + (Math.floor(square / 8) + 1));
     return {
         type: "studied",
         fen: request.fen,
-        scores: scoreAllMoves(request.fen, depth),
+        scores: scores,
         idea: tutorIdea(request.fen, depth),
         looseSquares: loose,
         line: bestLine(request.fen, scores, Math.min(depth, 3)),
