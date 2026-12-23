@@ -31,7 +31,9 @@ use PhpChess\Domain\Chess\San;
  * Then it replays every move with our own rules. A move that is not legal
  * or can't be read makes the whole game unreadable: nothing of it is kept.
  *
- * splitGames() cuts a file into games; readGame() reads one.
+ * splitGames() cuts a file into games; readGame() reads one. The study
+ * boards read their games with StudyPgn, which keeps side lines; it shares
+ * splitGames() and splitTags() with this reader.
  *
  * Used in many places, among them ContentScanner, StudyImport and MoveTree.
  */
@@ -46,7 +48,8 @@ final class PgnReader
 
     /**
      * Cuts PGN text into one text per game. A new game starts at a tag line
-     * that follows move text.
+     * that follows move text; a line starting "[%" is a command inside a
+     * comment (a clock time, a drawing), not a tag.
      *
      * @return list<string> (PHPStan strict code check)
      */
@@ -57,7 +60,7 @@ final class PgnReader
         $current = '';
         $seenMoves = false;
         foreach ($lines as $line) {
-            $isTag = str_starts_with(ltrim($line), '[');
+            $isTag = self::isTagLine($line);
             if ($isTag && $seenMoves) {
                 $games[] = $current;
                 $current = '';
@@ -75,6 +78,36 @@ final class PgnReader
         return $games;
     }
 
+    /**************************
+     * PGN READER: SPLIT TAGS *
+     **************************/
+
+    /**
+     * Splits one game into its tags ([Name "value"]) and its move text.
+     * Throws UnreadableGame when a tag line is not written that way.
+     *
+     * @return array{tags: array<string, string>, moveText: string} (PHPStan strict code check)
+     * @throws UnreadableGame
+     */
+    public static function splitTags(string $gameText): array
+    {
+        $tags = [];
+        $moveText = '';
+        foreach (preg_split('/\r\n|\r|\n/', $gameText) ?: [] as $line) {
+            $line = trim($line);
+            if (self::isTagLine($line)) {
+                if (preg_match('/^\[([A-Za-z0-9_]+)\s+"((?:[^"\\\\]|\\\\.)*)"\s*\]$/', $line, $match) !== 1) {
+                    throw new UnreadableGame('bad tag line');
+                }
+                $tags[$match[1]] = stripcslashes($match[2]);
+            } else {
+                $moveText .= $line . "\n";
+            }
+        }
+
+        return ['tags' => $tags, 'moveText' => $moveText];
+    }
+
     /*************************
      * PGN READER: READ GAME *
      *************************/
@@ -84,20 +117,7 @@ final class PgnReader
      */
     public static function readGame(string $gameText): ReadGame
     {
-        // --- Tags: [Name "value"] ---
-        $tags = [];
-        $moveText = '';
-        foreach (preg_split('/\r\n|\r|\n/', $gameText) ?: [] as $line) {
-            $line = trim($line);
-            if (str_starts_with($line, '[')) {
-                if (preg_match('/^\[([A-Za-z0-9_]+)\s+"((?:[^"\\\\]|\\\\.)*)"\s*\]$/', $line, $match) !== 1) {
-                    throw new UnreadableGame('bad tag line');
-                }
-                $tags[$match[1]] = stripcslashes($match[2]);
-            } else {
-                $moveText .= $line . "\n";
-            }
-        }
+        ['tags' => $tags, 'moveText' => $moveText] = self::splitTags($gameText);
 
         // --- The start position: the normal one, or the FEN tag ---
         $startFen = Position::START_FEN;
@@ -214,6 +234,14 @@ final class PgnReader
         }
 
         return $words;
+    }
+
+    /** True for a tag line; "[%clk ...]" at the start of a line belongs to a comment. */
+    private static function isTagLine(string $line): bool
+    {
+        $line = ltrim($line);
+
+        return str_starts_with($line, '[') && !str_starts_with($line, '[%');
     }
 
     /**

@@ -14,7 +14,6 @@ use PhpChess\Domain\Tournament\Tournament;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Http\Web\MemberPages;
-use PhpChess\Http\Web\Play\PlayPages;
 use PhpChess\Kernel\Services;
 
 /**
@@ -56,7 +55,7 @@ final class TournamentPages
      */
     public function visibleTournament(array $parts): ?Tournament
     {
-        $tournament = $this->services->tournaments()->repository()->find(PlayPages::idFrom($parts));
+        $tournament = $this->services->tournaments()->repository()->find(MemberPages::idFrom($parts));
         if ($tournament === null || !$this->services->tournaments()->access()->maySee($tournament, $this->user())) {
             return null;
         }

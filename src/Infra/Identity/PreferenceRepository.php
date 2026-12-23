@@ -141,15 +141,6 @@ final class PreferenceRepository extends Repository
         );
     }
 
-    /******************************************
-     * PREFERENCE REPOSITORY: DELETE FOR USER *
-     ******************************************/
-
-    /** Removes a member's preferences (account deletion). */
-    public function deleteForUser(int $userId): void
-    {
-        $this->database->run('DELETE FROM ' . $this->table('user_preferences') . ' WHERE user_id = ?', [$userId]);
-    }
 
     /****************************************
      * PREFERENCE REPOSITORY: PLAY DEFAULTS *

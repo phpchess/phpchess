@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Domain\Tournament;
 
+use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Identity\User;
 use PhpChess\Infra\Tournament\TournamentRepository;
 
@@ -54,6 +55,20 @@ final class TournamentAccess
         }
 
         return in_array($user->id, $this->tournaments->organiserIds($tournament->id), true);
+    }
+
+    /*******************************************
+     * TOURNAMENT ACCESS: MUST BE AN ORGANISER *
+     *******************************************/
+
+    /**
+     * Stops with ActionRefused when the member may not manage the tournament.
+     */
+    public function checkManager(Tournament $tournament, User $user): void
+    {
+        if (!$this->mayManage($tournament, $user)) {
+            throw new ActionRefused('tournament.not_allowed');
+        }
     }
 
     /********************************************

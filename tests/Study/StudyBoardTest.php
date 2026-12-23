@@ -11,6 +11,7 @@ namespace PhpChess\Tests\Study;
 use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Chess\Position;
 use PhpChess\Domain\Community\WordFilter;
+use PhpChess\Domain\Lichess\PgnReader;
 use PhpChess\Domain\Lichess\UnreadableGame;
 use PhpChess\Domain\Study\Drawings;
 use PhpChess\Domain\Study\MoveTree;
@@ -220,6 +221,6 @@ final class StudyBoardTest extends TestCase
 
     public function testADrawingLineIsNotTakenForANewGame(): void
     {
-        self::assertCount(1, StudyScanner::splitGames("[Result \"*\"]\n\n1. e4 {\n[%cal Ge2e4] } *\n"));
+        self::assertCount(1, PgnReader::splitGames("[Result \"*\"]\n\n1. e4 {\n[%cal Ge2e4] } *\n"));
     }
 }

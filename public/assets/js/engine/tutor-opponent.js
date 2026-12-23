@@ -36,6 +36,7 @@
  */
 
 import {showEvaluation} from '../board/evaluation.js';
+import {postForm} from '../end-card.js';
 
 /******************************************************************
  * TUTOR OPPONENT SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE *
@@ -465,18 +466,7 @@ function showEnd(state) {
 
 /** "Look at it with me": starts the review and opens the tutor's review screen. */
 function openReview(state) {
-    const form = document.createElement('form');
-    form.method = 'post';
-    form.action = basePath + '/games/' + state.id + '/review/start';
-    for (const [name, value] of Object.entries({_csrf: csrfToken, mode: 'review'})) {
-        const field = document.createElement('input');
-        field.type = 'hidden';
-        field.name = name;
-        field.value = value;
-        form.appendChild(field);
-    }
-    document.body.appendChild(form);
-    form.submit();
+    postForm(basePath + '/games/' + state.id + '/review/start', {_csrf: csrfToken, mode: 'review'});
 }
 
 /********************************

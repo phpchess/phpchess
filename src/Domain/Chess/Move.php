@@ -51,6 +51,20 @@ final class Move
         return (ord($name[0]) - ord('a')) + 8 * ((int) $name[1] - 1);
     }
 
+    /***************************************
+     * MOVE: THE SQUARE AT A FILE AND RANK *
+     ***************************************/
+
+    /** The square number for a file and rank (0 to 7 each), or null when that is off the board. */
+    public static function squareAt(int $file, int $rank): ?int
+    {
+        if ($file < 0 || $file > 7 || $rank < 0 || $rank > 7) {
+            return null;
+        }
+
+        return $rank * 8 + $file;
+    }
+
     /************************
      * MOVE: WRITE UCI TEXT *
      ************************/

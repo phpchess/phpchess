@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
 
-use LogicException;
-use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Strength\StrengthTest;
 use PhpChess\Http\Request;
@@ -40,7 +38,8 @@ final class StrengthTestController
     private const string CURRENT_KEY = 'strength_test.current';
 
     public function __construct(
-        private readonly Services $services // every service of the site, built on first use
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages // the logged-in member, texts, notices and the error pages
     ) {
     }
 
@@ -51,10 +50,10 @@ final class StrengthTestController
     /** Answers GET /strength-test. */
     public function show(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $status = $this->services->preferenceRepository()->strengthTest($user->id);
 
-        return $this->services->pages()->render($request, 'account/strength_test', $this->text('strength_test.title'), [
+        return $this->services->pages()->render($request, 'account/strength_test', $this->pages->text('strength_test.title'), [
             'band' => $status['band'],
             'nextTestDate' => $this->nextTestDate($status['tested_at']),
             'boardTheme' => $this->services->preferenceRepository()->findForUser($user->id)->boardTheme,
@@ -68,10 +67,10 @@ final class StrengthTestController
     /** Answers POST /strength-test/start. */
     public function start(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $status = $this->services->preferenceRepository()->strengthTest($user->id);
         if ($this->nextTestDate($status['tested_at']) !== null) {
-            return Response::json(['error' => $this->text('strength_test.too_soon')], 409);
+            return Response::json(['error' => $this->pages->text('strength_test.too_soon')], 409);
         }
 
         $this->services->session->set(self::ANSWERS_KEY, []);
@@ -86,13 +85,13 @@ final class StrengthTestController
     /** Answers POST /strength-test/answer. */
     public function answer(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $answers = $this->answersSoFar();
         $puzzleId = $request->formValue('puzzle_id');
 
         // Only the puzzle that is on the board can be answered, once.
         if ($puzzleId === '' || $puzzleId !== $this->services->session->getString(self::CURRENT_KEY)) {
-            return Response::json(['error' => $this->text('strength_test.lost')], 409);
+            return Response::json(['error' => $this->pages->text('strength_test.lost')], 409);
         }
         $answers[] = ['id' => $puzzleId, 'solved' => $request->formValue('solved') === 'yes'];
         $this->services->session->set(self::ANSWERS_KEY, $answers);
@@ -112,7 +111,7 @@ final class StrengthTestController
 
         return Response::json([
             'done' => true,
-            'band' => $this->text('register.strength.' . $band),
+            'band' => $this->pages->text('register.strength.' . $band),
             'rating' => $rating,
             'solved' => count(array_filter(array_column($answers, 'solved'))),
         ]);
@@ -144,7 +143,7 @@ final class StrengthTestController
     {
         $puzzle = (new StrengthTest())->nextPuzzle($answers);
         if ($puzzle === null) {
-            return Response::json(['error' => $this->text('strength_test.lost')], 500);
+            return Response::json(['error' => $this->pages->text('strength_test.lost')], 500);
         }
         $this->services->session->set(self::CURRENT_KEY, $puzzle->id);
 
@@ -178,22 +177,5 @@ final class StrengthTestController
         $next = strtotime($testedAt . ' UTC') + StrengthTest::DAYS_BETWEEN_TESTS * 86400;
 
         return $next > time() ? gmdate('Y-m-d', $next) : null;
-    }
-
-    /** The logged-in user; the routes are for members only, so there always is one. */
-    private function currentUser(): User
-    {
-        $user = $this->services->authentication()->currentUser();
-        if ($user === null) {
-            throw new LogicException('A members-only route ran without a logged-in user.');
-        }
-
-        return $user;
-    }
-
-    /** @param array<string, string|int> $values (PHPStan strict code check) */
-    private function text(string $key, array $values = []): string
-    {
-        return $this->services->translator()->text($key, $values);
     }
 }

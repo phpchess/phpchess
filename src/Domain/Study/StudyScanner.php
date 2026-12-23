@@ -10,6 +10,7 @@ namespace PhpChess\Domain\Study;
 
 use PhpChess\Domain\Community\WordFilter;
 use PhpChess\Domain\Lichess\ContentScanner;
+use PhpChess\Domain\Lichess\PgnReader;
 use PhpChess\Domain\Lichess\UnreadableGame;
 
 /**
@@ -63,7 +64,7 @@ final class StudyScanner
         if (!mb_check_encoding($pgnText, 'UTF-8')) {
             return ['accepted' => [], 'rejected' => ['the text is not UTF-8']];
         }
-        $gameTexts = self::splitGames($pgnText);
+        $gameTexts = PgnReader::splitGames($pgnText);
         if ($gameTexts === []) {
             return ['accepted' => [], 'rejected' => ['no game found']];
         }
@@ -144,40 +145,5 @@ final class StudyScanner
         $text = (string) preg_replace('~\b[\w-]+\.(com|org|net|de|io|info|ru|uk|me|tv|gg|xyz)(/\S*)?\b~i', ' ', $text);
 
         return trim((string) preg_replace('/\s+/u', ' ', $text));
-    }
-
-    /******************************
-     * STUDY SCANNER: SPLIT GAMES *
-     ******************************/
-
-    /**
-     * Cuts a text into games. A new game starts at a tag line after move
-     * text; a line starting "[%" is a drawing inside a comment, not a tag.
-     *
-     * @return list<string> (PHPStan strict code check)
-     */
-    public static function splitGames(string $pgnText): array
-    {
-        $games = [];
-        $current = '';
-        $seenMoves = false;
-        foreach (preg_split('/\r\n|\r|\n/', $pgnText) ?: [] as $line) {
-            $trimmed = ltrim($line);
-            $isTag = str_starts_with($trimmed, '[') && !str_starts_with($trimmed, '[%');
-            if ($isTag && $seenMoves) {
-                $games[] = $current;
-                $current = '';
-                $seenMoves = false;
-            }
-            if (!$isTag && trim($line) !== '') {
-                $seenMoves = true;
-            }
-            $current .= $line . "\n";
-        }
-        if (trim($current) !== '') {
-            $games[] = $current;
-        }
-
-        return $games;
     }
 }

@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 namespace PhpChess\Http\Web;
 
-use LogicException;
-use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\System\ArchivedGames;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
@@ -37,7 +35,8 @@ final class ContactAdminController
     private const int MOST_MESSAGES_PER_DAY = 5;
 
     public function __construct(
-        private readonly Services $services // every service of the site, built on first use
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages // the logged-in member, texts, notices and the error pages
     ) {
     }
 
@@ -48,7 +47,7 @@ final class ContactAdminController
     /** Answers GET /contact-admin. */
     public function showForm(Request $request): Response
     {
-        return $this->services->pages()->render($request, 'contact_admin', $this->text('contact_admin.title'), [
+        return $this->services->pages()->render($request, 'contact_admin', $this->pages->text('contact_admin.title'), [
             'subject' => '',
             'body' => '',
             'error' => '',
@@ -62,7 +61,7 @@ final class ContactAdminController
     /** Answers POST /contact-admin. */
     public function send(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $subject = trim($request->formValue('subject'));
         $body = trim($request->formValue('body'));
         $error = '';
@@ -72,15 +71,15 @@ final class ContactAdminController
             $error = 'contact_admin.too_many';
         }
         if ($error !== '') {
-            return $this->services->pages()->render($request, 'contact_admin', $this->text('contact_admin.title'), [
+            return $this->services->pages()->render($request, 'contact_admin', $this->pages->text('contact_admin.title'), [
                 'subject' => $subject,
                 'body' => $body,
-                'error' => $this->text($error),
+                'error' => $this->pages->text($error),
             ], 422);
         }
         $this->services->adminMessages()->create($user->id, $subject, $body);
 
-        return $this->services->pages()->redirectWithMessage($request, '/contact-admin', 'success', $this->text('contact_admin.sent'));
+        return $this->services->pages()->redirectWithMessage($request, '/contact-admin', 'success', $this->pages->text('contact_admin.sent'));
     }
 
     /***********************************
@@ -90,7 +89,7 @@ final class ContactAdminController
     /** Answers GET /tasks. */
     public function tasks(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $tasks = $this->services->adminTasks()->listFor(AdminTaskRepository::ROLE_TEACHER, $user->id);
         $reminders = [];
         foreach ($this->services->reminderSources() as $source) {
@@ -104,7 +103,7 @@ final class ContactAdminController
             }
         }
 
-        return $this->services->pages()->render($request, 'teacher_tasks', $this->text('tasks.teacher_title'), [
+        return $this->services->pages()->render($request, 'teacher_tasks', $this->pages->text('tasks.teacher_title'), [
             'tasks' => $tasks,
             'reminders' => $reminders,
             'summaryOff' => $this->services->reminderSwitches()->isSummaryOffFor($user->id),
@@ -121,11 +120,11 @@ final class ContactAdminController
         $title = trim($request->formValue('title'));
         $intervalDays = (int) $request->formValue('interval_days');
         if ($title === '' || $intervalDays < 1 || $intervalDays > 365) {
-            return $this->services->pages()->redirectWithMessage($request, '/tasks', 'error', $this->text('tasks.check_input'));
+            return $this->services->pages()->redirectWithMessage($request, '/tasks', 'error', $this->pages->text('tasks.check_input'));
         }
-        $this->services->adminTasks()->create(AdminTaskRepository::ROLE_TEACHER, $this->currentUser()->id, $title, $intervalDays, $this->services->now + $intervalDays * 86400);
+        $this->services->adminTasks()->create(AdminTaskRepository::ROLE_TEACHER, $this->pages->user()->id, $title, $intervalDays, $this->services->now + $intervalDays * 86400);
 
-        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('tasks.added'));
+        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->pages->text('tasks.added'));
     }
 
     /**************************************
@@ -144,7 +143,7 @@ final class ContactAdminController
             $this->services->adminTasks()->tickOff($task['id'], $this->services->now, $task['interval_days']);
         }
 
-        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('tasks.ticked_off'));
+        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->pages->text('tasks.ticked_off'));
     }
 
     /*****************************************
@@ -163,7 +162,7 @@ final class ContactAdminController
             $this->services->adminTasks()->deleteOwn($task['id']);
         }
 
-        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('tasks.deleted'));
+        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->pages->text('tasks.deleted'));
     }
 
     /******************************************
@@ -173,9 +172,9 @@ final class ContactAdminController
     /** Answers POST /tasks/summary. */
     public function saveSummary(Request $request): Response
     {
-        $this->services->reminderSwitches()->setSummaryOffFor($this->currentUser()->id, $request->formValue('summary_off') === '1');
+        $this->services->reminderSwitches()->setSummaryOffFor($this->pages->user()->id, $request->formValue('summary_off') === '1');
 
-        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->text('reminders.saved'));
+        return $this->services->pages()->redirectWithMessage($request, '/tasks', 'success', $this->pages->text('reminders.saved'));
     }
 
     /********************************************
@@ -185,7 +184,7 @@ final class ContactAdminController
     /** Answers GET /archived-games. */
     public function archivedGames(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $games = $this->archivedGamesReader()->listFor($user->id);
         $playerIds = [];
         foreach ($games as $game) {
@@ -193,7 +192,7 @@ final class ContactAdminController
             $playerIds[] = $game['black_id'];
         }
 
-        return $this->services->pages()->render($request, 'archived_games', $this->text('archived_games.title'), [
+        return $this->services->pages()->render($request, 'archived_games', $this->pages->text('archived_games.title'), [
             'games' => $games,
             'names' => $this->services->users()->usernamesOf($playerIds),
         ]);
@@ -210,9 +209,9 @@ final class ContactAdminController
      */
     public function archivedGame(Request $request, array $parts): Response
     {
-        $game = $this->archivedGamesReader()->gameFor($this->currentUser()->id, (int) $parts['id']);
+        $game = $this->archivedGamesReader()->gameFor($this->pages->user()->id, (int) $parts['id']);
         if ($game === null) {
-            return $this->services->pages()->redirectWithMessage($request, '/archived-games', 'error', $this->text('archived_games.not_found'));
+            return $this->services->pages()->redirectWithMessage($request, '/archived-games', 'error', $this->pages->text('archived_games.not_found'));
         }
 
         $names = $this->services->users()->usernamesOf([$game['white_id'], $game['black_id']]);
@@ -236,25 +235,10 @@ final class ContactAdminController
     private function ownTask(int $taskId): ?array
     {
         $task = $this->services->adminTasks()->find($taskId);
-        if ($task === null || $task['role'] !== AdminTaskRepository::ROLE_TEACHER || $task['owner_id'] !== $this->currentUser()->id) {
+        if ($task === null || $task['role'] !== AdminTaskRepository::ROLE_TEACHER || $task['owner_id'] !== $this->pages->user()->id) {
             return null;
         }
 
         return $task;
-    }
-
-    private function currentUser(): User
-    {
-        $user = $this->services->authentication()->currentUser();
-        if ($user === null) {
-            throw new LogicException('A members route ran without a logged-in member.');
-        }
-
-        return $user;
-    }
-
-    private function text(string $key): string
-    {
-        return $this->services->translator()->text($key);
     }
 }

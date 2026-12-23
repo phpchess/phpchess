@@ -20,8 +20,6 @@ namespace PhpChess\Domain\Computer;
  */
 final class ComputerPlayer
 {
-    public const string PERSONALITY_RANDOM = 'Random';
-
     /**
      * @param array<string, mixed> $engine  the engine block, passed unchanged to the browser (PHPStan strict code check)
      */

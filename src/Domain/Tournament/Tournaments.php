@@ -86,7 +86,7 @@ final class Tournaments
      */
     public function updateSettings(Tournament $tournament, User $manager, array $input, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if ($tournament->isOver()) {
             throw new ActionRefused('tournament.is_over');
         }
@@ -253,7 +253,7 @@ final class Tournaments
     /** The organiser adds a member by name. */
     public function addPlayerByName(Tournament $tournament, User $manager, string $username, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $user = $this->users->findByUsername(trim($username));
         if ($user === null || $user->state !== User::STATE_ACTIVE) {
             throw new ActionRefused('tournament.player_unknown');
@@ -273,7 +273,7 @@ final class Tournaments
      */
     public function addComputer(Tournament $tournament, User $manager, int $computerPlayerId, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if (!$tournament->allowsComputers || $tournament->format === Tournament::FORMAT_LEAGUE || $this->computerGames === null) {
             throw new ActionRefused('tournament.computers_not_allowed');
         }
@@ -297,7 +297,7 @@ final class Tournaments
     /** The organiser takes a player off the list before the start. */
     public function removePlayer(Tournament $tournament, User $manager, int $userId, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if (!$tournament->isOpenForRegistration()) {
             throw new ActionRefused('tournament.already_started');
         }
@@ -339,7 +339,7 @@ final class Tournaments
      */
     public function findPlayers(Tournament $tournament, User $manager, PlayerQuery $query, int $startRating, int $now): array
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
 
         return $query->apply($this->tournaments->findPlayers($query, $tournament->id, $tournament->ratingSpeed(), $startRating, $now));
     }
@@ -357,7 +357,7 @@ final class Tournaments
      */
     public function addPlayers(Tournament $tournament, User $manager, array $userIds, int $now): array
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $added = 0;
         $skipped = 0;
         foreach (array_unique($userIds) as $userId) {
@@ -406,7 +406,7 @@ final class Tournaments
      */
     public function addOrganiser(Tournament $tournament, User $manager, string $username, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $user = $this->users->findByUsername(trim($username));
         if ($user === null || $user->state !== User::STATE_ACTIVE) {
             throw new ActionRefused('tournament.player_unknown');
@@ -424,7 +424,7 @@ final class Tournaments
      */
     public function removeOrganiser(Tournament $tournament, User $manager, int $userId, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $this->tournaments->removeOrganiser($tournament->id, $userId);
         $this->tournaments->log($tournament->id, $manager->id, 'organiser_removed', (string) $userId, $now);
     }
@@ -436,7 +436,7 @@ final class Tournaments
     /** A new invitation link; the old one stops working. */
     public function renewInvitation(Tournament $tournament, User $manager, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $this->tournaments->setInviteToken($tournament->id, self::newToken());
         $this->tournaments->log($tournament->id, $manager->id, 'invitation_renewed', '', $now);
     }
@@ -455,7 +455,7 @@ final class Tournaments
      */
     public function createGuests(Tournament $tournament, User $manager, string $namePrefix, int $count, int $now): array
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if ($tournament->isOver()) {
             throw new ActionRefused('tournament.is_over');
         }
@@ -490,7 +490,7 @@ final class Tournaments
     /** Cancels the tournament; its running games end as aborted and count for nothing. */
     public function cancel(Tournament $tournament, User $manager, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if ($tournament->isOver()) {
             throw new ActionRefused('tournament.is_over');
         }
@@ -506,13 +506,6 @@ final class Tournaments
     /************************
      * TOURNAMENTS: HELPERS *
      ************************/
-
-    private function checkManager(Tournament $tournament, User $user): void
-    {
-        if (!$this->access->mayManage($tournament, $user)) {
-            throw new ActionRefused('tournament.not_allowed');
-        }
-    }
 
     private static function between(int $value, int $lowest, int $highest): int
     {

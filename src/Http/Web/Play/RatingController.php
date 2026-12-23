@@ -12,6 +12,7 @@ use PhpChess\Domain\Play\Game;
 use PhpChess\Domain\Rating\EloCalculator;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
+use PhpChess\Http\Web\MemberPages;
 use PhpChess\Http\Web\StrengthTestController;
 use PhpChess\Kernel\Services;
 
@@ -57,7 +58,7 @@ final class RatingController
      */
     public function history(Request $request, array $parts): Response
     {
-        $player = $this->services->users()->findById(PlayPages::idFrom($parts));
+        $player = $this->services->users()->findById(MemberPages::idFrom($parts));
         if ($player === null || !$player->isActive()) {
             return $this->pages->notFound($request);
         }

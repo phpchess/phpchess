@@ -11,6 +11,7 @@ namespace PhpChess\Domain\Study;
 use PhpChess\Domain\ActionRefused;
 use PhpChess\Domain\Chess\InvalidPosition;
 use PhpChess\Domain\Chess\Position;
+use PhpChess\Domain\Lichess\PgnReader;
 use PhpChess\Domain\Lichess\UnreadableGame;
 
 /**
@@ -51,20 +52,7 @@ final class StudyPgn
      */
     public static function read(string $gameText): array
     {
-        // --- Tags: [Name "value"], then the move text ---
-        $tags = [];
-        $moveText = '';
-        foreach (preg_split('/\r\n|\r|\n/', $gameText) ?: [] as $line) {
-            $line = trim($line);
-            if (str_starts_with($line, '[') && !str_starts_with($line, '[%')) {
-                if (preg_match('/^\[([A-Za-z0-9_]+)\s+"((?:[^"\\\\]|\\\\.)*)"\s*\]$/', $line, $match) !== 1) {
-                    throw new UnreadableGame('bad tag line');
-                }
-                $tags[$match[1]] = stripcslashes($match[2]);
-            } else {
-                $moveText .= $line . "\n";
-            }
-        }
+        ['tags' => $tags, 'moveText' => $moveText] = PgnReader::splitTags($gameText);
 
         // --- The start position ---
         $startFen = Position::START_FEN;

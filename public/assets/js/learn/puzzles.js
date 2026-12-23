@@ -25,7 +25,7 @@
  * given like the daily puzzle, and a puzzle solved without "Show me" is
  * reported to data-solved-url, so it counts for the chapter.
  *
- * The same rules as the strength test (account/strength-test.js), without
+ * The same rules as the strength test, without
  * the scoring: a puzzle here is practice.
  *
  * Libraries (local): cm-chessboard 8.15.8 and chess.js 1.4.0 in /assets/vendor/.
@@ -35,9 +35,9 @@
  */
 
 import {createBoard} from '../board/board-setup.js';
-import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
+import {handleMoveInput, uciToMove} from '../board/move-input.js';
+import {COLOR} from '../../vendor/cm-chessboard/src/Chessboard.js';
 import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
-import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {showEndCard, closeEndCard, endText} from '../end-card.js';
 
@@ -164,42 +164,7 @@ function playListedMove() {
  *************************************/
 
 function handleInput(event) {
-    switch (event.type) {
-        case INPUT_EVENT_TYPE.moveInputStarted: {
-            const moves = game.moves({square: event.squareFrom, verbose: true});
-            board.removeMarkers();
-            board.addLegalMovesMarkers(moves);
-            return moves.length > 0;
-        }
-        case INPUT_EVENT_TYPE.validateMoveInput: {
-            board.removeMarkers();
-            const candidates = game.moves({square: event.squareFrom, verbose: true}).filter((move) => move.to === event.squareTo);
-            if (candidates.length === 0) {
-                return false;
-            }
-            if (candidates[0].promotion) {
-                askForPromotion(event);
-                return true;
-            }
-            checkPlayerMove(event.squareFrom + event.squareTo);
-            return true;
-        }
-        case INPUT_EVENT_TYPE.moveInputCanceled:
-            board.removeMarkers();
-            return true;
-        default:
-            return true;
-    }
-}
-
-function askForPromotion(event) {
-    board.showPromotionDialog(event.squareTo, playerColour === 'w' ? COLOR.white : COLOR.black, (result) => {
-        if (result.type !== PROMOTION_DIALOG_RESULT_TYPE.pieceSelected) {
-            board.setPosition(game.fen(), true);
-            return;
-        }
-        checkPlayerMove(event.squareFrom + event.squareTo + result.piece.charAt(1));
-    });
+    return handleMoveInput(event, board, game, checkPlayerMove);
 }
 
 /** Right move: go on or finish. Wrong move: take it back, try again. */
@@ -287,20 +252,6 @@ async function reportSolved() {
         // Not counted this time; the puzzle can be solved again.
     }
 }
-
-/***************************
- * PUZZLES SCRIPT: HELPERS *
- ***************************/
-
-/** "e7e8q" → {from: 'e7', to: 'e8', promotion: 'q'} for chess.js. */
-function uciToMove(uci) {
-    const move = {from: uci.substring(0, 2), to: uci.substring(2, 4)};
-    if (uci.length > 4) {
-        move.promotion = uci.charAt(4);
-    }
-    return move;
-}
-
 
 /***********************************************************************************
  * PUZZLES SCRIPT: THE DAILY PUZZLE: ONE PUZZLE GIVEN BY THE PAGE, STARTED AT ONCE *

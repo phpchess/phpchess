@@ -193,7 +193,7 @@ final class TournamentDesk
      */
     public function replace(Tournament $tournament, User $manager, int $oldUserId, string $newUsername, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if (!$tournament->hasFixedTables()) {
             throw new ActionRefused('tournament.replace_fixed_only');
         }
@@ -222,7 +222,7 @@ final class TournamentDesk
     /** Gives a running board more days before its deadline. */
     public function postpone(Tournament $tournament, User $manager, int $pairingId, int $days, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $pairing = $this->pairingOf($tournament, $pairingId);
         if ($pairing->state !== Pairing::STATE_PLAYING || $tournament->isTimed()) {
             throw new ActionRefused('tournament.board_not_running');
@@ -239,7 +239,7 @@ final class TournamentDesk
     /** Starts a postponed board now, whatever the absences say. */
     public function startNow(Tournament $tournament, User $manager, int $pairingId, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $pairing = $this->pairingOf($tournament, $pairingId);
         if (($pairing->state !== Pairing::STATE_POSTPONED && $pairing->state !== Pairing::STATE_WAITING) || $pairing->blackId === null) {
             throw new ActionRefused('tournament.board_not_waiting');
@@ -261,7 +261,7 @@ final class TournamentDesk
      */
     public function decide(Tournament $tournament, User $manager, int $pairingId, string $decision, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if (!in_array($decision, self::DECISIONS, true)) {
             throw new ActionRefused('play.result_invalid');
         }
@@ -318,7 +318,7 @@ final class TournamentDesk
     /** Orders the board to be played again: a new game, the old one is kept but no longer counts. */
     public function replay(Tournament $tournament, User $manager, int $pairingId, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $pairing = $this->pairingOf($tournament, $pairingId);
         if ($pairing->isBye() || $pairing->gameId === null) {
             throw new ActionRefused('tournament.board_has_no_game');
@@ -367,7 +367,7 @@ final class TournamentDesk
      */
     public function answerDispute(Tournament $tournament, User $manager, int $disputeId, string $answer, string $decision, string $note, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $dispute = null;
         foreach ($this->tournaments->disputes($tournament->id) as $candidate) {
             if ($candidate['id'] === $disputeId) {
@@ -398,7 +398,7 @@ final class TournamentDesk
      */
     public function setPaused(Tournament $tournament, User $manager, bool $isPaused, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $this->tournaments->setPaused($tournament->id, $isPaused);
         $this->log($tournament, $manager, $isPaused ? 'paused' : 'resumed', '', $now);
     }
@@ -439,20 +439,13 @@ final class TournamentDesk
         return [$white, $black];
     }
 
-    private function checkManager(Tournament $tournament, User $user): void
-    {
-        if (!$this->access->mayManage($tournament, $user)) {
-            throw new ActionRefused('tournament.not_allowed');
-        }
-    }
-
     /** The player themself, or a manager. */
     private function checkSelfOrManager(Tournament $tournament, User $actor, int $userId): void
     {
         if ($actor->id === $userId && $this->access->isPlayer($tournament, $userId)) {
             return;
         }
-        $this->checkManager($tournament, $actor);
+        $this->access->checkManager($tournament, $actor);
     }
 
     private function nameOf(int $userId): string

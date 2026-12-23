@@ -14,7 +14,7 @@ use PhpChess\Domain\Tournament\IcsCalendar;
 use PhpChess\Domain\Tournament\Tournament;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
-use PhpChess\Http\Web\Play\PlayPages;
+use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
@@ -279,7 +279,7 @@ final class TournamentsController
      */
     public function join(Request $request, array $parts): Response
     {
-        $tournament = $this->services->tournaments()->repository()->find(PlayPages::idFrom($parts));
+        $tournament = $this->services->tournaments()->repository()->find(MemberPages::idFrom($parts));
         if ($tournament === null) {
             return $this->pages->notFound($request);
         }
@@ -379,7 +379,7 @@ final class TournamentsController
         if ($tournament === null) {
             return $this->pages->notFound($request);
         }
-        $pairingId = PlayPages::idFrom($parts, 'board');
+        $pairingId = MemberPages::idFrom($parts, 'board');
 
         return $this->pages->run($request, '/tournaments/' . $tournament->id . '?view=rounds', 'tournament.dispute_sent', function () use ($tournament, $pairingId, $request): void {
             $this->services->tournaments()->desk()->raiseDispute($tournament, $this->pages->user(), $pairingId, $request->formValue('reason'), $this->services->now);

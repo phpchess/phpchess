@@ -16,7 +16,7 @@ use PhpChess\Domain\Tournament\TournamentCalendar;
 use PhpChess\Domain\Tournament\TournamentDesk;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
-use PhpChess\Http\Web\Play\PlayPages;
+use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
@@ -394,7 +394,7 @@ final class TournamentManageController
      */
     public function removePlayer(Request $request, array $parts): Response
     {
-        $userId = PlayPages::idFrom($parts, 'user');
+        $userId = MemberPages::idFrom($parts, 'user');
 
         return $this->act($request, $parts, 'players', 'tournament.player_removed', function (Tournament $tournament) use ($userId): void {
             $this->services->tournaments()->tournaments()->removePlayer($tournament, $this->pages->user(), $userId, $this->services->now);
@@ -413,7 +413,7 @@ final class TournamentManageController
      */
     public function withdrawPlayer(Request $request, array $parts): Response
     {
-        $userId = PlayPages::idFrom($parts, 'user');
+        $userId = MemberPages::idFrom($parts, 'user');
 
         return $this->act($request, $parts, 'players', 'tournament.withdrawn', function (Tournament $tournament) use ($userId): void {
             $this->services->tournaments()->desk()->withdraw($tournament, $this->pages->user(), $userId, $this->services->now);
@@ -432,7 +432,7 @@ final class TournamentManageController
      */
     public function replacePlayer(Request $request, array $parts): Response
     {
-        $userId = PlayPages::idFrom($parts, 'user');
+        $userId = MemberPages::idFrom($parts, 'user');
 
         return $this->act($request, $parts, 'players', 'tournament.replaced', function (Tournament $tournament) use ($userId, $request): void {
             $this->services->tournaments()->desk()->replace($tournament, $this->pages->user(), $userId, $request->formValue('username'), $this->services->now);
@@ -467,7 +467,7 @@ final class TournamentManageController
      */
     public function removeOrganiser(Request $request, array $parts): Response
     {
-        $userId = PlayPages::idFrom($parts, 'user');
+        $userId = MemberPages::idFrom($parts, 'user');
 
         return $this->act($request, $parts, 'settings', 'tournament.organiser_removed', function (Tournament $tournament) use ($userId): void {
             $this->services->tournaments()->tournaments()->removeOrganiser($tournament, $this->pages->user(), $userId, $this->services->now);
@@ -603,7 +603,7 @@ final class TournamentManageController
      */
     public function decideBoard(Request $request, array $parts): Response
     {
-        $pairingId = PlayPages::idFrom($parts, 'board');
+        $pairingId = MemberPages::idFrom($parts, 'board');
 
         return $this->act($request, $parts, 'rounds', 'tournament.board_decided', function (Tournament $tournament) use ($pairingId, $request): void {
             $this->services->tournaments()->desk()->decide($tournament, $this->pages->user(), $pairingId, $request->formValue('decision'), $this->services->now);
@@ -622,7 +622,7 @@ final class TournamentManageController
      */
     public function postponeBoard(Request $request, array $parts): Response
     {
-        $pairingId = PlayPages::idFrom($parts, 'board');
+        $pairingId = MemberPages::idFrom($parts, 'board');
 
         return $this->act($request, $parts, 'rounds', 'tournament.board_postponed', function (Tournament $tournament) use ($pairingId, $request): void {
             $this->services->tournaments()->desk()->postpone($tournament, $this->pages->user(), $pairingId, (int) $request->formValue('days', '3'), $this->services->now);
@@ -641,7 +641,7 @@ final class TournamentManageController
      */
     public function startBoard(Request $request, array $parts): Response
     {
-        $pairingId = PlayPages::idFrom($parts, 'board');
+        $pairingId = MemberPages::idFrom($parts, 'board');
 
         return $this->act($request, $parts, 'rounds', 'tournament.board_started', function (Tournament $tournament) use ($pairingId): void {
             $this->services->tournaments()->desk()->startNow($tournament, $this->pages->user(), $pairingId, $this->services->now);
@@ -660,7 +660,7 @@ final class TournamentManageController
      */
     public function replayBoard(Request $request, array $parts): Response
     {
-        $pairingId = PlayPages::idFrom($parts, 'board');
+        $pairingId = MemberPages::idFrom($parts, 'board');
 
         return $this->act($request, $parts, 'rounds', 'tournament.board_replay', function (Tournament $tournament) use ($pairingId): void {
             $this->services->tournaments()->desk()->replay($tournament, $this->pages->user(), $pairingId, $this->services->now);
@@ -679,7 +679,7 @@ final class TournamentManageController
      */
     public function answerDispute(Request $request, array $parts): Response
     {
-        $disputeId = PlayPages::idFrom($parts, 'dispute');
+        $disputeId = MemberPages::idFrom($parts, 'dispute');
 
         return $this->act($request, $parts, 'disputes', 'tournament.dispute_answered', function (Tournament $tournament) use ($disputeId, $request): void {
             $this->services->tournaments()->desk()->answerDispute(

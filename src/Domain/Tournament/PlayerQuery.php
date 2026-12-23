@@ -34,9 +34,6 @@ final class PlayerQuery
     public const string PLACE_BOTTOM_QUARTER = 'bottom_quarter';
     public const array PLACES = [self::PLACE_ALL, self::PLACE_TOP_HALF, self::PLACE_BOTTOM_HALF, self::PLACE_TOP_QUARTER, self::PLACE_BOTTOM_QUARTER];
 
-    /** The query box's field names, for links and hidden fields. */
-    public const array FIELDS = ['rating_from', 'rating_to', 'place', 'games_from', 'games_to', 'joined_after', 'joined_before', 'active_days', 'class_id', 'name_contains'];
-
     public function __construct(
         public readonly ?int $ratingFrom = null,
         public readonly ?int $ratingTo = null,

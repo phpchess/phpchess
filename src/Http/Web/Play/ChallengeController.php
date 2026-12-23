@@ -19,6 +19,7 @@ use PhpChess\Domain\Play\Vacations;
 use PhpChess\Http\QrCode;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
+use PhpChess\Http\Web\MemberPages;
 use PhpChess\Infra\Content\ContentRepository;
 use PhpChess\Kernel\Services;
 
@@ -458,7 +459,7 @@ final class ChallengeController
     public function showNewInvite(Request $request, array $parts): Response
     {
         $token = $this->services->session->getString(self::NEW_INVITE_KEY);
-        $challenge = $this->services->play()->challengeRepository()->find(PlayPages::idFrom($parts));
+        $challenge = $this->services->play()->challengeRepository()->find(MemberPages::idFrom($parts));
         if ($token === '' || $challenge === null || $challenge->challengerId !== $this->pages->user()->id) {
             return $this->pages->done($request, '/play', 'challenge.invite_shown_once');
         }
@@ -484,7 +485,7 @@ final class ChallengeController
     public function accept(Request $request, array $parts): Response
     {
         try {
-            $gameId = $this->services->play()->challenges()->accept(PlayPages::idFrom($parts), $this->pages->user()->id, $this->services->now, $this->services->nowMs());
+            $gameId = $this->services->play()->challenges()->accept(MemberPages::idFrom($parts), $this->pages->user()->id, $this->services->now, $this->services->nowMs());
         } catch (PlayRefused $refusal) {
             return $this->pages->refused($request, '/play', $refusal);
         }
@@ -504,7 +505,7 @@ final class ChallengeController
     public function decline(Request $request, array $parts): Response
     {
         try {
-            $this->services->play()->challenges()->decline(PlayPages::idFrom($parts), $this->pages->user()->id);
+            $this->services->play()->challenges()->decline(MemberPages::idFrom($parts), $this->pages->user()->id);
         } catch (PlayRefused $refusal) {
             return $this->pages->refused($request, '/play', $refusal);
         }
@@ -524,7 +525,7 @@ final class ChallengeController
     public function cancel(Request $request, array $parts): Response
     {
         try {
-            $this->services->play()->challenges()->cancel(PlayPages::idFrom($parts), $this->pages->user()->id);
+            $this->services->play()->challenges()->cancel(MemberPages::idFrom($parts), $this->pages->user()->id);
         } catch (PlayRefused $refusal) {
             return $this->pages->refused($request, '/play', $refusal);
         }

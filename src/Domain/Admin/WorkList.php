@@ -44,8 +44,6 @@ use PhpChess\Version;
  */
 final class WorkList
 {
-    public const array AREAS = ['safety', 'backups', 'errors', 'messages', 'tasks', 'reminders', 'performance', 'playing', 'guide', 'bugs'];
-
     /** @param list<ReminderSource> $reminderSources (PHPStan strict code check) */
     public function __construct(
         private readonly Backup $backup, // writes and restores backups

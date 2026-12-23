@@ -88,7 +88,6 @@ return [
     'home.title' => 'Welcome',
     'home.heading' => 'Chess, at your own pace',
     'home.welcome_visitor' => 'Play correspondence and timed games with your club, your class or your friends.',
-    'home.welcome_member' => 'Welcome back, {name}.',
     'home.your_turn' => 'Your move',
     'home.no_games_waiting' => 'No game is waiting for your move.',
     'home.pages' => 'Pages',
@@ -349,8 +348,6 @@ return [
 
     'layout.play' => 'Play',
     'layout.my_games' => 'My games',
-    'layout.notices' => 'Notices',
-    'layout.unread' => '{count} unread',
 
     /*********************************
      * EN: REGISTRATION: SELF-RATING *
@@ -404,12 +401,10 @@ return [
 
     'play.title' => 'Play',
     'play.button' => 'Play',
-    'play.button_hint' => 'Starts a game with someone who is waiting, or waits for an opponent.',
     'play.days_per_move' => 'Days per move',
     'play.rated' => 'Rated',
     'play.my_games' => 'My games',
     'play.no_games' => 'No games running.',
-    'play.challenges' => 'Challenges',
     'play.no_challenges' => 'No challenges waiting.',
     /*********************************************
      * EN: THE PLAY PAGE AND THE NEW GAME POP-UP *
@@ -647,7 +642,6 @@ return [
      * EN: THE RULES PAGE *
      **********************/
 
-    'rules.link' => 'Rules of this site',
     'rules.title' => 'Rules of this site',
     'rules.intro' => 'These rules come from the settings of this site and change when the admin changes them.',
     'rules.pace_title' => 'One game, any pace',
@@ -698,7 +692,6 @@ return [
 
     'notices.title' => 'Notices',
     'notices.none' => 'No notices.',
-    'notices.mark_all_read' => 'Mark all as read',
     'notice.your_move' => 'Your move against {name}',
     'notice.game_ended' => 'A game has ended',
     'notice.draw_offered' => '{name} offers a draw',
@@ -1108,10 +1101,6 @@ return [
     'computer.personality.Uneven' => 'Uneven',
     'computer.personality.Trader' => 'Trader',
     'computer.slow_on_phones' => 'Slow on phones: thinks for several seconds per move.',
-    'computer.colour' => 'Your colour',
-    'computer.colour.random' => 'Random',
-    'computer.colour.w' => 'White',
-    'computer.colour.b' => 'Black',
     'computer.play' => 'Play {name}',
     'computer.choose' => 'Choose {name}',
     'computer.player_not_found' => 'That computer player does not exist.',
@@ -1368,8 +1357,6 @@ return [
     'admin.lichess.test_now' => 'Test connection',
     'admin.lichess.test_passed' => 'Lichess answered. You can now switch on "External content".',
     'admin.lichess.test_failed' => 'Lichess did not answer. Check the server\'s internet access, or leave "External content" off.',
-    'admin.lichess.switch_on' => '"External content" is on.',
-    'admin.lichess.switch_off' => '"External content" is off: nothing is asked from lichess.org.',
     'admin.lichess.remove_theme' => 'Remove this theme and its games',
     'admin.lichess.theme_title' => 'Name (only for Openings and Famous games)',
     'admin.lichess.theme_hint' => 'For example "London System" or "Kasparov". Other topics take the name Lichess uses.',
@@ -2247,7 +2234,6 @@ return [
     'ladder.passed' => 'passed',
     'ladder.chapter_passed' => 'You passed this chapter. The next one is open.',
     'ladder.back_to_map' => 'Back to the map',
-    'ladder.back_to_chapter' => 'Back to the chapter',
     'ladder.coming_soon' => 'coming soon',
     'ladder.next_puzzle' => 'Next puzzle',
     'ladder.dot.lesson' => 'Lesson {number}',
@@ -2463,7 +2449,6 @@ return [
     'admin.ladder.intro' => 'Lessons and puzzles of each chapter. The puzzles were picked from the bundled Lichess set; you can pick them again, remove some or add your own.',
     'admin.ladder.chapter' => 'Chapter',
     'admin.ladder.show' => 'Show',
-    'admin.ladder.paste_lesson' => 'Paste a lesson (PGN)',
     'admin.ladder.save_lesson' => 'Save the lesson',
     'admin.ladder.pick_rule' => 'Picked from puzzles rated {from}–{to}, themes first: {themes}.',
     'admin.ladder.any_theme' => 'any',

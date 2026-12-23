@@ -47,9 +47,9 @@
  */
 
 import {createBoard} from './board-setup.js';
+import {handleMoveInput, uciToMove} from './move-input.js';
 import {COLOR, INPUT_EVENT_TYPE} from '../../vendor/cm-chessboard/src/Chessboard.js';
 import {MARKER_TYPE} from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
-import {PROMOTION_DIALOG_RESULT_TYPE} from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import {ARROW_TYPE} from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
 import {Chess} from '../../vendor/chess.js/chess.js';
 import {startTransport} from './transport.js';
@@ -234,7 +234,14 @@ function updateMoveInput() {
 
 function handleRealInput(event) {
     const game = new Chess(positions[serverState.ply]);
-    return handleInput(event, game, (uci) => sendMove(uci));
+    return handleMoveInput(event, board, game, (uci) => {
+        // The board moves a piece itself, but it can't turn a pawn into another piece.
+        if (uci.length === 5) {
+            game.move(uciToMove(uci));
+            setBoardPosition(game.fen());
+        }
+        sendMove(uci);
+    });
 }
 
 /**
@@ -302,56 +309,9 @@ function showPremove() {
 }
 
 function handlePlanningInput(event) {
-    return handleInput(event, planningGame, () => {
+    return handleMoveInput(event, board, planningGame, (uci) => {
+        planningGame.move(uciToMove(uci));
         setBoardPosition(planningGame.fen());
-    });
-}
-
-/**
- * The shared move-input steps for the real and the planning board:
- * mark the legal targets, check the move with chess.js, ask for the
- * promotion piece when needed, then hand the move on.
- */
-function handleInput(event, game, onLegalMove) {
-    switch (event.type) {
-        case INPUT_EVENT_TYPE.moveInputStarted: {
-            const moves = game.moves({square: event.squareFrom, verbose: true});
-            board.removeMarkers();
-            board.addLegalMovesMarkers(moves);
-            return moves.length > 0;
-        }
-        case INPUT_EVENT_TYPE.validateMoveInput: {
-            board.removeMarkers();
-            const candidates = game.moves({square: event.squareFrom, verbose: true}).filter((move) => move.to === event.squareTo);
-            if (candidates.length === 0) {
-                return false;
-            }
-            if (candidates[0].promotion) {
-                askForPromotion(event, game, onLegalMove);
-                return true;
-            }
-            game.move({from: event.squareFrom, to: event.squareTo});
-            onLegalMove(event.squareFrom + event.squareTo);
-            return true;
-        }
-        case INPUT_EVENT_TYPE.moveInputCanceled:
-            board.removeMarkers();
-            return true;
-        default:
-            return true;
-    }
-}
-
-function askForPromotion(event, game, onLegalMove) {
-    board.showPromotionDialog(event.squareTo, game.turn() === 'w' ? COLOR.white : COLOR.black, (result) => {
-        if (result.type !== PROMOTION_DIALOG_RESULT_TYPE.pieceSelected) {
-            setBoardPosition(game.fen());
-            return;
-        }
-        const piece = result.piece.charAt(1);
-        game.move({from: event.squareFrom, to: event.squareTo, promotion: piece});
-        setBoardPosition(game.fen());
-        onLegalMove(event.squareFrom + event.squareTo + piece);
     });
 }
 
@@ -803,15 +763,6 @@ function handleToolButton(action) {
             showPly(serverState.ply);
             break;
     }
-}
-
-/*****************************
- * GAME PAGE SCRIPT: HELPERS *
- *****************************/
-
-/** "e7e8q" as the move object chess.js expects. */
-function uciToMove(uci) {
-    return {from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.length > 4 ? uci[4] : undefined};
 }
 
 /******************************

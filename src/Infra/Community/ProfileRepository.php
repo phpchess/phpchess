@@ -40,34 +40,6 @@ final class ProfileRepository extends Repository
         ];
     }
 
-    /**********************************
-     * PROFILE REPOSITORY: AVATARS OF *
-     **********************************/
-
-    /**
-     * The avatars of several members at once, for lists.
-     *
-     * @param list<int> $userIds (PHPStan strict code check)
-     * @return array<int, string> user id => avatar (PHPStan strict code check)
-     */
-    public function avatarsOf(array $userIds): array
-    {
-        $userIds = array_values(array_unique(array_filter($userIds, fn (int $id): bool => $id > 0)));
-        if ($userIds === []) {
-            return [];
-        }
-        $placeholders = implode(', ', array_fill(0, count($userIds), '?'));
-        $rows = $this->database->fetchAll(
-            'SELECT user_id, avatar FROM ' . $this->table('profiles') . ' WHERE user_id IN (' . $placeholders . ')',
-            $userIds,
-        );
-        $avatars = [];
-        foreach ($rows as $row) {
-            $avatars[self::intOf($row['user_id'])] = self::textOf($row['avatar']);
-        }
-
-        return $avatars;
-    }
 
     /**********************************
      * PROFILE REPOSITORY: SAVE ABOUT *

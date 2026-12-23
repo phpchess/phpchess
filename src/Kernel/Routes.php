@@ -97,10 +97,11 @@ final class Routes
     /** The application's addresses, once installed. Later chunks add theirs here. */
     public static function addApplication(Router $router, Services $services): void
     {
+        $memberPages = new MemberPages($services);
         $home = new HomeController($services);
         $account = new AccountController($services);
-        $preferences = new PreferencesController($services);
-        $strengthTest = new StrengthTestController($services);
+        $preferences = new PreferencesController($services, $memberPages);
+        $strengthTest = new StrengthTestController($services, $memberPages);
         $siteNews = new SiteNewsController($services);
         $skin = new SkinController($services);
         $adminPages = new AdminPages($services);
@@ -109,7 +110,7 @@ final class Routes
         $settings = new SettingsController($services, $adminPages);
         $audit = new AuditController($services, $adminPages);
         $adminGames = new AdminGamesController($services, $adminPages);
-        $playPages = new PlayPages($services);
+        $playPages = new PlayPages($services, $memberPages);
         $games = new GameController($services, $playPages);
         $challenges = new ChallengeController($services, $playPages);
         $ratings = new RatingController($services, $playPages);
@@ -163,8 +164,8 @@ final class Routes
         // --- Learn: puzzles, study games, Lichess TV ---
         // The bundled puzzles and the study themes are local: no switch.
         // Everything that asks lichess.org needs "external content".
-        $puzzles = new PuzzlesController($services);
-        $learn = new LearnController($services, new MemberPages($services));
+        $puzzles = new PuzzlesController($services, $memberPages);
+        $learn = new LearnController($services, $memberPages);
         $lichessSwitch = FeatureSwitches::EXTERNAL_CONTENT;
         $router->get('/learn', fn (Request $request): Response => $learn->hub($request), Access::MEMBERS);
         $router->get('/learn/puzzles', fn (Request $request): Response => $puzzles->show($request), Access::MEMBERS);
@@ -175,7 +176,7 @@ final class Routes
         $router->post('/learn/games/{id}/keep', fn (Request $request, array $parts): Response => $learn->keepOwnGame($request, $parts), Access::MEMBERS);
         $router->post('/learn/import', fn (Request $request): Response => $learn->import($request), Access::MEMBERS, $lichessSwitch);
         // The Lichess page; each part also checks the admin's choice.
-        $lichessPages = new LichessPagesController($services, new MemberPages($services));
+        $lichessPages = new LichessPagesController($services, $memberPages);
         $router->get('/learn/lichess', fn (Request $request): Response => $lichessPages->show($request), Access::MEMBERS, $lichessSwitch);
         $router->get('/learn/lichess/daily', fn (Request $request): Response => $lichessPages->daily($request), Access::MEMBERS, $lichessSwitch);
         $router->get('/learn/lichess/broadcast/{round}', fn (Request $request, array $parts): Response => $lichessPages->broadcastRound($request, $parts), Access::MEMBERS, $lichessSwitch);
@@ -185,7 +186,7 @@ final class Routes
         $router->get('/learn/tv/now', fn (Request $request): Response => $learn->tvNow($request), Access::MEMBERS, $lichessSwitch);
 
         // --- Study board: side lines, symbols, drawings ---
-        $boards = new StudyBoardController($services, new MemberPages($services));
+        $boards = new StudyBoardController($services, $memberPages);
         $router->get('/learn/boards', fn (Request $request): Response => $boards->index($request), Access::MEMBERS);
         $router->post('/learn/boards/new', fn (Request $request): Response => $boards->create($request), Access::MEMBERS);
         $router->post('/learn/boards/import', fn (Request $request): Response => $boards->import($request), Access::MEMBERS);
@@ -198,7 +199,7 @@ final class Routes
         $router->post('/learn/boards/{id}/remove', fn (Request $request, array $parts): Response => $boards->remove($request, $parts), Access::MEMBERS);
 
         // --- The ladder: chapters, lessons, puzzles, tutor games, final game ---
-        $ladder = new LadderController($services, new MemberPages($services));
+        $ladder = new LadderController($services, $memberPages);
         $ladderSwitch = FeatureSwitches::LADDER;
         $router->get('/learn/ladder', fn (Request $request): Response => $ladder->map($request), Access::MEMBERS, $ladderSwitch);
         $router->get('/learn/ladder/{chapter}', fn (Request $request, array $parts): Response => $ladder->chapter($request, $parts), Access::MEMBERS, $ladderSwitch);
@@ -219,7 +220,7 @@ final class Routes
         $router->post('/admin/ladder/{chapter}/lessons/{n}/remove', fn (Request $request, array $parts): Response => $adminLadder->removeLesson($request, $parts), Access::ADMINS);
 
         // --- Game analysis and review of an own finished game ---
-        $reviews = new ReviewController($services, new MemberPages($services));
+        $reviews = new ReviewController($services, $memberPages);
         $router->post('/games/{id}/review/start', fn (Request $request, array $parts): Response => $reviews->start($request, $parts), Access::MEMBERS);
         $router->get('/games/{id}/review', fn (Request $request, array $parts): Response => $reviews->show($request, $parts), Access::MEMBERS);
         $router->get('/games/{id}/review/screen', fn (Request $request, array $parts): Response => $reviews->screen($request, $parts), Access::MEMBERS);
@@ -355,7 +356,7 @@ final class Routes
         $router->get('/admin/guide/{page}', fn (Request $request, array $parts): Response => $guide->show($request, $parts), Access::ADMINS);
 
         // Members: write to the admins, a teacher's tasks, archived games
-        $contactAdmin = new ContactAdminController($services);
+        $contactAdmin = new ContactAdminController($services, $memberPages);
         $router->get('/contact-admin', fn (Request $request): Response => $contactAdmin->showForm($request), Access::MEMBERS);
         $router->post('/contact-admin', fn (Request $request): Response => $contactAdmin->send($request), Access::MEMBERS);
         $router->get('/tasks', fn (Request $request): Response => $contactAdmin->tasks($request), Access::TEACHERS);

@@ -241,7 +241,7 @@ final class ReviewMoments
 
             // O: a pattern the player found (only on a move that cost less than a pawn),
             // or one a good move had.
-            $foundPattern = $loss < AnalysisWriter::EXPLAIN_FROM ? self::firstPattern($before, $played, $fact['tags'], 'played:') : null;
+            $foundPattern = $loss < AnalysisWriter::EXPLAIN_FROM ? Detectors::claimedPattern($before, $played, $fact['tags'], 'played:') : null;
             if ($foundPattern !== null) {
                 $add('found', $foundPattern['kind'], $played->toUci(), ...$foundPattern['squares']);
             } elseif ($turnsTheGame) {
@@ -249,7 +249,7 @@ final class ReviewMoments
                 $add('turned', 'turned', $played->toUci());
             } elseif ($fact['best'] !== '' && $loss >= self::MISSED_LOSS) {
                 $bestMove = Move::fromUci($fact['best']);
-                $missed = $bestMove === null ? null : self::firstPattern($before, $bestMove, $fact['tags'], 'best:');
+                $missed = $bestMove === null ? null : Detectors::claimedPattern($before, $bestMove, $fact['tags'], 'best:');
                 if ($missed !== null) {
                     $add('missed', $missed['kind'], $fact['best'], ...$missed['squares']);
                 }
@@ -301,32 +301,6 @@ final class ReviewMoments
         }
 
         return $candidates;
-    }
-
-    /**
-     * The first pattern a tag claims for the move that Detectors confirms, or null.
-     *
-     * @param list<string> $tags (PHPStan strict code check)
-     * @return array{kind: string, squares: list<int>}|null (PHPStan strict code check)
-     */
-    private static function firstPattern(Position $before, Move $move, array $tags, string $prefix): ?array
-    {
-        $claimed = [];
-        foreach ($tags as $tag) {
-            if (str_starts_with($tag, $prefix)) {
-                $claimed[] = substr($tag, strlen($prefix));
-            }
-        }
-        if ($claimed === []) {
-            return null;
-        }
-        foreach (Detectors::patternsOf($before, $move) as $pattern) {
-            if (in_array($pattern['kind'], $claimed, true)) {
-                return $pattern;
-            }
-        }
-
-        return null;
     }
 
     /**

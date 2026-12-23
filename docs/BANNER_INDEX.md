@@ -162,22 +162,22 @@ and Services.
 
 Tables: admin_messages, admin_tasks, error_groups, live, reminders_sent, settings, users
 
-**WORK LIST: BUILD** (line 65) · `build()`
+**WORK LIST: BUILD** (line 63) · `build()`
 The whole list for one admin, by area.
 
 Tables: admin_messages, admin_tasks, error_groups, live, reminders_sent, settings, users
 
-**WORK LIST: WAITING ITEMS** (line 96) · `waitingItems()`
+**WORK LIST: WAITING ITEMS** (line 94) · `waitingItems()`
 Only the lines that wait, for counts and the summary email.
 
-**WORK LIST: MAY PLAY** (line 120) · `mayPlay()`
+**WORK LIST: MAY PLAY** (line 118) · `mayPlay()`
 True when the technical admin may play; off unless switched on.
 
-**WORK LIST: THE AREAS** (line 130) · `safety()`, `backups()`, `errors()`, `messagesAndRequests()`, `dueTasks()`, `reminders()`, `performance()`
+**WORK LIST: THE AREAS** (line 128) · `safety()`, `backups()`, `errors()`, `messagesAndRequests()`, `dueTasks()`, `reminders()`, `performance()`
 
 Tables: admin_messages, admin_tasks, error_groups, live, reminders_sent, settings, users
 
-**WORK LIST: TASK TITLE KEY** (line 261) · `taskTitleKey()`
+**WORK LIST: TASK TITLE KEY** (line 259) · `taskTitleKey()`
 The text of a task: a built-in task's language key, or the own title
 marked with "=" in front, so the template shows it as it is.
 
@@ -204,13 +204,16 @@ The name of a square, for example 12 => "e2".
 **MOVE: A SQUARE'S NUMBER** (line 40) · `squareNumber()`
 The number of a square named like "e2", or null when the name is not a square.
 
-**MOVE: WRITE UCI TEXT** (line 54) · `toUci()`
+**MOVE: THE SQUARE AT A FILE AND RANK** (line 54) · `squareAt()`
+The square number for a file and rank (0 to 7 each), or null when that is off the board.
+
+**MOVE: WRITE UCI TEXT** (line 68) · `toUci()`
 The move as UCI text, for example "e7e8q".
 
-**MOVE: READ UCI TEXT** (line 64) · `fromUci()`
+**MOVE: READ UCI TEXT** (line 78) · `fromUci()`
 Reads UCI text like "e2e4" or "e7e8q". Returns null for anything else.
 
-**MOVE: THE SAME MOVE** (line 83) · `equals()`
+**MOVE: THE SAME MOVE** (line 97) · `equals()`
 True when both moves go from the same square to the same square with the same promotion.
 
 ## src/Domain/Chess/MoveGenerator.php
@@ -244,7 +247,8 @@ True when a piece of the attacking colour attacks the square.
 
 **MOVE GENERATOR: CANDIDATE MOVES** (line 144) · `candidateMoves()`, `addPawnMoves()`, `addPawnMove()`, `addStepMoves()`, `addSlidingMoves()`, `addCastlingMoves()`
 
-**MOVE GENERATOR: HELPERS** (line 325) · `canLandOn()`, `squareAt()`
+**MOVE GENERATOR: HELPERS** (line 325) · `canLandOn()`
+True when the square is empty or holds an enemy piece.
 
 ## src/Domain/Chess/Pgn.php
 
@@ -611,12 +615,12 @@ by tools/build-player-settings.mjs. The Elo shown is the listed one; the
 calibration changes the engine settings, never this number.
 Used by ComputerGames, ComputerPlayers and LadderBook.
 
-**COMPUTER PLAYER: USERNAME** (line 40) · `username()`
+**COMPUTER PLAYER: USERNAME** (line 38) · `username()`
 The username of this player's account: the name, clearly labelled as
 a computer. Member usernames can't contain brackets, so it
 can never clash with a person.
 
-**COMPUTER PLAYER: FACE FILE** (line 54) · `faceFile()`
+**COMPUTER PLAYER: FACE FILE** (line 52) · `faceFile()`
 The file name of this player's face: "007.jpg" for player 7.
 
 ## src/Domain/Computer/ComputerPlayers.php
@@ -1233,23 +1237,30 @@ the second). It keeps tags, moves and the comments of the main line
 - NAGs ($1, $2 ...) and the signs ! ? after moves.
 Then it replays every move with our own rules. A move that is not legal
 or can't be read makes the whole game unreadable: nothing of it is kept.
-splitGames() cuts a file into games; readGame() reads one.
+splitGames() cuts a file into games; readGame() reads one. The study
+boards read their games with StudyPgn, which keeps side lines; it shares
+splitGames() and splitTags() with this reader.
 Used in many places, among them ContentScanner, StudyImport and MoveTree.
 
-**PGN READER: SPLIT GAMES** (line 43) · `splitGames()`
+**PGN READER: SPLIT GAMES** (line 45) · `splitGames()`
 Cuts PGN text into one text per game. A new game starts at a tag line
-that follows move text.
+that follows move text; a line starting "[%" is a command inside a
+comment (a clock time, a drawing), not a tag.
 
-**PGN READER: READ GAME** (line 78) · `readGame()`
+**PGN READER: SPLIT TAGS** (line 81) · `splitTags()`
+Splits one game into its tags ([Name "value"]) and its move text.
+Throws UnreadableGame when a tag line is not written that way.
+
+**PGN READER: READ GAME** (line 111) · `readGame()`
 Reads one game. Throws UnreadableGame with the reason when it can't.
 
-**PGN READER: HELPERS OF READ GAME** (line 148) · `moveTokens()`, `commentText()`
+**PGN READER: HELPERS OF READ GAME** (line 168) · `moveTokens()`, `isTagLine()`, `commentText()`
 
-**PGN READER: FIND MOVE** (line 230) · `findMove()`
+**PGN READER: FIND MOVE** (line 258) · `findMove()`
 The legal move a SAN word names, or null (also used by the study board). Every legal move is written
 in SAN by our own San class and compared, so only real moves match.
 
-**PGN READER: HELPERS OF FIND MOVE** (line 261) · `normalise()`
+**PGN READER: HELPERS OF FIND MOVE** (line 289) · `normalise()`
 SAN without check signs, with "0-0" written "O-O" and "e8Q" written "e8=Q".
 
 ## src/Domain/Lichess/ReadGame.php
@@ -2354,7 +2365,7 @@ The balance in words: level, white_better ... black_winning, white_mates, black_
 
 **ANALYSIS WRITER: 3. PRESSURE** (line 264) · `pressureTexts()`
 
-**ANALYSIS WRITER: HELPERS** (line 309) · `confirmedPattern()`, `sanOf()`, `pieceOn()`, `text()`
+**ANALYSIS WRITER: HELPERS** (line 309) · `sanOf()`, `pieceOn()`, `text()`
 
 ## src/Domain/Review/Commentary.php
 
@@ -2438,7 +2449,12 @@ or null. A side in check has no "second move", so then null too.
 Every pattern the move shows, as a list of ['kind' => ..., 'squares' => [...]].
 Kinds: mate, fork, pin, skewer, check, capture, wins_hanging (it takes a hanging piece).
 
-**DETECTORS: HELPERS** (line 327) · `squaresAttackedBy()`, `firstPieceOnLine()`, `weight()`, `squareAt()`
+**DETECTORS: THE PATTERN A TAG CLAIMS** (line 327) · `claimedPattern()`
+The first pattern that the browser's tags claim for the move and that
+is really on the board, or null. $prefix says which tags count:
+'played:' for the move played, 'best:' for the engine's move.
+
+**DETECTORS: HELPERS** (line 359) · `squaresAttackedBy()`, `firstPieceOnLine()`, `weight()`
 
 ## src/Domain/Review/GameLine.php
 
@@ -2591,17 +2607,17 @@ The first ply that is not in the opening book (0 from a set position or without 
 **REVIEW MOMENTS: THE PHASE OF A PLY** (line 167) · `phaseOf()`
 The phase of a ply: opening, development, middle game or endgame.
 
-**REVIEW MOMENTS: THE CANDIDATES** (line 187) · `candidates()`, `collect()`, `firstPattern()`, `threatBefore()`
+**REVIEW MOMENTS: THE CANDIDATES** (line 187) · `candidates()`, `collect()`, `threatBefore()`
 
-**REVIEW MOMENTS: STEP 2: EPISODES** (line 361) · `withoutRepeats()`
+**REVIEW MOMENTS: STEP 2: EPISODES** (line 335) · `withoutRepeats()`
 Drops a candidate when the same kind came on the player's previous move.
 
-**REVIEW MOMENTS: STEP 3: CHOICE** (line 387) · `strongest()`, `keyOf()`, `isGoodFor()`
+**REVIEW MOMENTS: STEP 3: CHOICE** (line 361) · `strongest()`, `keyOf()`, `isGoodFor()`
 
-**REVIEW MOMENTS: MINOR PIECES OUT** (line 423) · `minorPiecesOut()`
+**REVIEW MOMENTS: MINOR PIECES OUT** (line 397) · `minorPiecesOut()`
 How many of the side's four knights and bishops have left their starting squares.
 
-**REVIEW MOMENTS: HAS CASTLED** (line 441) · `hasCastled()`, `distanceToCentre()`
+**REVIEW MOMENTS: HAS CASTLED** (line 415) · `hasCastled()`, `distanceToCentre()`
 
 ## src/Domain/Review/Tutor.php
 
@@ -2942,13 +2958,13 @@ public (every member, only after an admin approved it).
 Used by LichessController, ReviewController, StudyBoardController and
 StudyBoardRepository.
 
-**STUDY BOARDS: CREATORS IN** (line 49) · `creatorsIn()`
+**STUDY BOARDS: CREATORS IN** (line 48) · `creatorsIn()`
 Who may make boards, as the admin set it (everyone, when not set).
 
-**STUDY BOARDS: MAY CREATE** (line 61) · `mayCreate()`
+**STUDY BOARDS: MAY CREATE** (line 60) · `mayCreate()`
 True when this member may make and edit their own boards. Admins always may.
 
-**STUDY BOARDS: MAY SEE** (line 75) · `maySee()`
+**STUDY BOARDS: MAY SEE** (line 74) · `maySee()`
 True when this member may look at a board.
 
 ## src/Domain/Study/StudyNode.php
@@ -2988,16 +3004,16 @@ command (clock times, engine scores). The text checks (word filter,
 web addresses) are StudyScanner's job, after reading.
 Used by StudyScanner and StudyBoardController.
 
-**STUDY PGN: READ** (line 42) · `read()`
+**STUDY PGN: READ** (line 43) · `read()`
 Reads one game (tags and move text) into a tree.
 
-**STUDY PGN: HELPERS OF READ** (line 85) · `readMoves()`, `addComment()`, `tokens()`
+**STUDY PGN: HELPERS OF READ** (line 73) · `readMoves()`, `addComment()`, `tokens()`
 
-**STUDY PGN: WRITE** (line 242) · `write()`
+**STUDY PGN: WRITE** (line 230) · `write()`
 The board as PGN: tags, then the moves with side lines, symbols,
 comments and drawings, then the result.
 
-**STUDY PGN: HELPERS OF WRITE** (line 276) · `writeLine()`, `writeMove()`, `commentOf()`
+**STUDY PGN: HELPERS OF WRITE** (line 264) · `writeLine()`, `writeMove()`, `commentOf()`
 
 ## src/Domain/Study/StudyScanner.php
 
@@ -3020,19 +3036,15 @@ checkTree() runs steps 4 and 5 on a tree a member edited in the browser.
 Nothing here talks to the database or the network.
 Used by LadderBook, StudyBoardController and Services.
 
-**STUDY SCANNER: SCAN** (line 48) · `scan()`
+**STUDY SCANNER: SCAN** (line 49) · `scan()`
 Checks the content: which games may be kept, and why the others may not.
 
-**STUDY SCANNER: CHECK TREE** (line 110) · `checkTree()`
+**STUDY SCANNER: CHECK TREE** (line 111) · `checkTree()`
 Cleans every comment in a tree (addresses and control characters
 out) and checks it with the word filter. False on a blocked word.
 
-**STUDY SCANNER: CLEAN TEXT** (line 133) · `cleanText()`
+**STUDY SCANNER: CLEAN TEXT** (line 134) · `cleanText()`
 A text without web addresses, e-mail addresses and control characters.
-
-**STUDY SCANNER: SPLIT GAMES** (line 149) · `splitGames()`
-Cuts a text into games. A new game starts at a tag line after move
-text; a line starting "[%" is a drawing inside a comment, not a tag.
 
 ## src/Domain/Study/Symbols.php
 
@@ -3689,13 +3701,13 @@ top or bottom half, top or bottom quarter;
 The database applies every filter but the place; apply() then keeps the
 wanted part of the field. Pure code, no database.
 
-**PLAYER QUERY: READ THE QUERY BOX** (line 54) · `fromInput()`
+**PLAYER QUERY: READ THE QUERY BOX** (line 51) · `fromInput()`
 Reads the query box. Empty or unreadable fields are no filter.
 
-**PLAYER QUERY: THE QUERY BOX AS FILLED IN** (line 94) · `toInput()`
+**PLAYER QUERY: THE QUERY BOX AS FILLED IN** (line 91) · `toInput()`
 The query box's fields as they were filled in (for the form and the "Add all" button).
 
-**PLAYER QUERY: KEEP THE WANTED PLACE IN THE FIELD** (line 119) · `apply()`
+**PLAYER QUERY: KEEP THE WANTED PLACE IN THE FIELD** (line 116) · `apply()`
 Keeps the wanted place in the field. $found must be sorted by rating,
 strongest first (as findPlayers returns it). A half of an odd number
 rounds up: the bottom half of 7 players is 4 players.
@@ -3934,27 +3946,32 @@ and organisers (and admins) for a closed one.
 
 Tables: tournament_organisers, tournament_players, tournaments
 
-**TOURNAMENT ACCESS: MAY CREATE A TOURNAMENT** (line 31) · `mayCreate()`
+**TOURNAMENT ACCESS: MAY CREATE A TOURNAMENT** (line 32) · `mayCreate()`
 True for admins and for members an admin allowed to organise.
 
 Tables: tournament_organisers, tournament_players, tournaments
 
-**TOURNAMENT ACCESS: MAY MANAGE A TOURNAMENT** (line 43) · `mayManage()`
+**TOURNAMENT ACCESS: MAY MANAGE A TOURNAMENT** (line 44) · `mayManage()`
 True for admins, the creator and the co-organisers.
 
 Tables: tournament_organisers, tournament_players, tournaments
 
-**TOURNAMENT ACCESS: PLAYS IN A TOURNAMENT** (line 59) · `isPlayer()`
+**TOURNAMENT ACCESS: MUST BE AN ORGANISER** (line 60) · `checkManager()`
+Stops with ActionRefused when the member may not manage the tournament.
+
+Tables: tournament_organisers, tournament_players, tournaments
+
+**TOURNAMENT ACCESS: PLAYS IN A TOURNAMENT** (line 74) · `isPlayer()`
 True when the member is on the tournament's player list.
 
 Tables: tournament_organisers, tournament_players, tournaments
 
-**TOURNAMENT ACCESS: MAY SEE A TOURNAMENT** (line 77) · `maySee()`
+**TOURNAMENT ACCESS: MAY SEE A TOURNAMENT** (line 92) · `maySee()`
 May this member see the tournament page and watch its games?
 
 Tables: tournament_organisers, tournament_players, tournaments
 
-**TOURNAMENT ACCESS: MAY WATCH A GAME** (line 93) · `mayWatchGame()`
+**TOURNAMENT ACCESS: MAY WATCH A GAME** (line 108) · `mayWatchGame()`
 For the game pages: may this member watch this game? True for games
 outside tournaments (the normal rules apply then).
 
@@ -4085,7 +4102,7 @@ Tables: games
 Pauses or resumes the tournament: while paused, nothing in it moves on
 by itself (no pairing, starts or deadlines). Only for its organisers.
 
-**TOURNAMENT DESK: HELPERS** (line 406) · `pairingOf()`, `playersOf()`, `checkManager()`, `checkSelfOrManager()`, `nameOf()`, `log()`
+**TOURNAMENT DESK: HELPERS** (line 406) · `pairingOf()`, `playersOf()`, `checkSelfOrManager()`, `nameOf()`, `log()`
 
 Tables: users
 
@@ -4236,7 +4253,7 @@ decided by the forfeit rule, as at the deadline. With the rule
 
 Tables: games
 
-**TOURNAMENT ROUNDS: HELPERS** (line 653) · `checkManager()`, `seeds()`, `playersById()`
+**TOURNAMENT ROUNDS: HELPERS** (line 653) · `seeds()`, `playersById()`
 
 ## src/Domain/Tournament/Tournaments.php
 
@@ -4345,7 +4362,7 @@ Cancels the tournament; its running games end as aborted and count for nothing.
 
 Tables: games, tournaments
 
-**TOURNAMENTS: HELPERS** (line 506) · `checkManager()`, `between()`, `newToken()`, `readablePassword()`
+**TOURNAMENTS: HELPERS** (line 506) · `between()`, `newToken()`, `readablePassword()`
 
 ## src/Http/Api/V1/GamesController.php
 
@@ -5485,34 +5502,34 @@ GET  /archived-games            my archived games (members, view only)
 GET  /archived-games/{id}       one archived game's moves
 Called by the router.
 
-**CONTACT ADMIN CONTROLLER: SHOW FORM** (line 44) · `showForm()`
+**CONTACT ADMIN CONTROLLER: SHOW FORM** (line 43) · `showForm()`
 Answers GET /contact-admin.
 
-**CONTACT ADMIN CONTROLLER: SEND** (line 58) · `send()`
+**CONTACT ADMIN CONTROLLER: SEND** (line 57) · `send()`
 Answers POST /contact-admin.
 
-**CONTACT ADMIN CONTROLLER: TASKS** (line 86) · `tasks()`
+**CONTACT ADMIN CONTROLLER: TASKS** (line 85) · `tasks()`
 Answers GET /tasks.
 
-**CONTACT ADMIN CONTROLLER: CREATE TASK** (line 114) · `createTask()`
+**CONTACT ADMIN CONTROLLER: CREATE TASK** (line 113) · `createTask()`
 Answers POST /tasks.
 
-**CONTACT ADMIN CONTROLLER: TICK OFF** (line 131) · `tickOff()`
+**CONTACT ADMIN CONTROLLER: TICK OFF** (line 130) · `tickOff()`
 Answers POST /tasks/{id}/done.
 
-**CONTACT ADMIN CONTROLLER: DELETE TASK** (line 150) · `deleteTask()`
+**CONTACT ADMIN CONTROLLER: DELETE TASK** (line 149) · `deleteTask()`
 Answers POST /tasks/{id}/delete.
 
-**CONTACT ADMIN CONTROLLER: SAVE SUMMARY** (line 169) · `saveSummary()`
+**CONTACT ADMIN CONTROLLER: SAVE SUMMARY** (line 168) · `saveSummary()`
 Answers POST /tasks/summary.
 
-**CONTACT ADMIN CONTROLLER: ARCHIVED GAMES** (line 181) · `archivedGames()`
+**CONTACT ADMIN CONTROLLER: ARCHIVED GAMES** (line 180) · `archivedGames()`
 Answers GET /archived-games.
 
-**CONTACT ADMIN CONTROLLER: ARCHIVED GAME** (line 202) · `archivedGame()`
+**CONTACT ADMIN CONTROLLER: ARCHIVED GAME** (line 201) · `archivedGame()`
 Answers GET /archived-games/{id}.
 
-**CONTACT ADMIN CONTROLLER: HELPERS** (line 226) · `archivedGamesReader()`, `ownTask()`, `currentUser()`, `text()`
+**CONTACT ADMIN CONTROLLER: HELPERS** (line 225) · `archivedGamesReader()`, `ownTask()`
 
 ## src/Http/Web/ContentController.php
 
@@ -5719,7 +5736,7 @@ Answers GET /learn/lichess/daily.
 **HELPERS SHARED BY THE PAGES** (line 3)
 Helpers shared by the pages (community, school, own data, devices):
 the logged-in member, texts, redirects with a notice, and reading ids
-and names from the address. PlayPages does the same for the play pages.
+and names from the address. PlayPages builds on it for the play pages.
 Used in many places, among them MembersController, DevicesController and
 NotificationsController.
 
@@ -5770,73 +5787,73 @@ GET  /challenges/{id}/invite  the invite link and QR code, shown to its creator 
 GET  /invite/{token}          an invite, for anyone with the link (visitors are asked to log in)
 POST /invite/{token}          accept the invite
 
-**CHALLENGE PAGES: THE PLAY PAGE** (line 62) · `lobby()`
+**CHALLENGE PAGES: THE PLAY PAGE** (line 63) · `lobby()`
 GET /play: three big tiles (Computer, Live, Correspondence) that
 open the new game pop-up, and the boxes: my games, received
 challenges, open challenges, news from the admins.
 
-**CHALLENGE PAGES: THE LIVE BOXES** (line 91) · `boxes()`
+**CHALLENGE PAGES: THE LIVE BOXES** (line 92) · `boxes()`
 GET /play/boxes: only the boxes of the Play page, for lobby.js to swap in without reloading the page.
 
-**CHALLENGE PAGES: THE PAGE FOR A NEW CHALLENGE** (line 106) · `newChallengePage()`
+**CHALLENGE PAGES: THE PAGE FOR A NEW CHALLENGE** (line 107) · `newChallengePage()`
 GET /play/challenge: a challenge with more choices: one player, an invite link, a start position.
 
-**CHALLENGE PAGES: HELPERS FOR THE BOXES** (line 127) · `boxData()`, `boxesVersion()`, `correspondenceDayChoices()`
+**CHALLENGE PAGES: HELPERS FOR THE BOXES** (line 128) · `boxData()`, `boxesVersion()`, `correspondenceDayChoices()`
 
-**CHALLENGE PAGES: THE PLAY PAGE'S POLLING** (line 219) · `news()`
+**CHALLENGE PAGES: THE PLAY PAGE'S POLLING** (line 220) · `news()`
 GET /play/news, JSON: the poster of an open timed
 challenge stays listed while this page asks; when someone accepts, the
 answer names the new game and the page goes there. "boxes_version"
 tells the page when its boxes need fetching again.
 
-**CHALLENGE PAGES: START FROM THE NEW GAME POP-UP** (line 243) · `startNewGame()`
+**CHALLENGE PAGES: START FROM THE NEW GAME POP-UP** (line 244) · `startNewGame()`
 POST /play/start, the pop-up's one form: against the computer (a
 strength band or one chosen player) or a person (rated or not, a
 rating range); for both a pace and a colour. Every value comes from a
 button, none is typed. Opens the new game, or goes back to the Play
 page while the challenge waits; a refusal comes back as an error notice.
 
-**CHALLENGE PAGES: HELPERS FOR THE POP-UP** (line 301) · `challengesOutsideRange()`
+**CHALLENGE PAGES: HELPERS FOR THE POP-UP** (line 302) · `challengesOutsideRange()`
 The waiting open challenges whose challenger's rating is more than
 $range away from the player's own, at this pace. A range of 0 means
 anyone.
 
-**CHALLENGE PAGES: THE RULES PAGE** (line 335) · `rules()`
+**CHALLENGE PAGES: THE RULES PAGE** (line 336) · `rules()`
 GET /rules: the rules of this site for players, written from the admin's settings.
 
-**CHALLENGE PAGES: WHAT THE RULES PAGE SAYS** (line 345) · `rulesData()`
+**CHALLENGE PAGES: WHAT THE RULES PAGE SAYS** (line 346) · `rulesData()`
 Everything the rules page says, read from the settings. The admin's
 play settings page shows the same page.
 
-**CHALLENGE PAGES: ONE-TAP PLAY** (line 377) · `quickPlay()`
+**CHALLENGE PAGES: ONE-TAP PLAY** (line 378) · `quickPlay()`
 POST /play/quick, the one-tap Play button: pairs with whoever waits, or opens a challenge; remembers the choices.
 
-**CHALLENGE PAGES: CREATE A CHALLENGE** (line 402) · `create()`
+**CHALLENGE PAGES: CREATE A CHALLENGE** (line 403) · `create()`
 POST /challenges: creates an open, direct or invite challenge from the
 form. An invite goes on to its link page; a refusal comes back as an
 error notice.
 
-**CHALLENGE PAGES: SHOW A NEW INVITE LINK** (line 447) · `showNewInvite()`
+**CHALLENGE PAGES: SHOW A NEW INVITE LINK** (line 448) · `showNewInvite()`
 GET /challenges/{id}/invite: the invite link and its QR code, for the
 creator, right after creating it. The token is only in the session
 now (the database keeps its hash), so it is shown once.
 
-**CHALLENGE PAGES: ACCEPT A CHALLENGE** (line 474) · `accept()`
+**CHALLENGE PAGES: ACCEPT A CHALLENGE** (line 475) · `accept()`
 POST /challenges/{id}/accept: accepts and opens the new game; a
 refusal comes back as an error notice.
 
-**CHALLENGE PAGES: DECLINE A CHALLENGE** (line 495) · `decline()`
+**CHALLENGE PAGES: DECLINE A CHALLENGE** (line 496) · `decline()`
 POST /challenges/{id}/decline: the receiver says no to a direct challenge.
 
-**CHALLENGE PAGES: CANCEL A CHALLENGE** (line 515) · `cancel()`
+**CHALLENGE PAGES: CANCEL A CHALLENGE** (line 516) · `cancel()`
 POST /challenges/{id}/cancel: the sender takes a challenge back.
 
-**CHALLENGE PAGES: SHOW AN INVITE** (line 535) · `showInvite()`
+**CHALLENGE PAGES: SHOW AN INVITE** (line 536) · `showInvite()`
 GET /invite/{token}: shows an invite to whoever has the link; a
 missing, used or expired one is a 404. Visitors are asked to log in or
 register first, and come back here afterwards.
 
-**CHALLENGE PAGES: ACCEPT AN INVITE** (line 561) · `acceptInvite()`
+**CHALLENGE PAGES: ACCEPT AN INVITE** (line 562) · `acceptInvite()`
 POST /invite/{token}: accepts the invite and opens the new game.
 
 ## src/Http/Web/Play/ComputerController.php
@@ -5879,127 +5896,123 @@ POST /games/{id}/pace/offer        proposes a new pace: field pace, "10+5" or "3
 POST /games/{id}/pace/accept | pace/decline
 POST /games/{id}/chat              a line in the game chat
 
-**GAME PAGE: MY GAMES** (line 61) · `myGames()`
+**GAME PAGE: MY GAMES** (line 62) · `myGames()`
 GET /games: my games, running first, then the archive of finished ones.
 
-**GAME PAGE: GAMES TO WATCH** (line 81) · `watchList()`
+**GAME PAGE: GAMES TO WATCH** (line 82) · `watchList()`
 GET /games/watch: running games of everyone, to watch.
 
-**GAME PAGE: THE BOARD** (line 96) · `show()`
+**GAME PAGE: THE BOARD** (line 97) · `show()`
 GET /games/{id}: the board, move list, clock and buttons, with the
 chat, the computer or tutor side and the tournament line when they
 apply. Opening it marks the game seen and its notices read for a
 player; a game the user may not watch is not found.
 
-**GAME PAGE: HELPER FOR THE TOURNAMENT LINE** (line 150) · `tournamentLineFor()`
+**GAME PAGE: HELPER FOR THE TOURNAMENT LINE** (line 151) · `tournamentLineFor()`
 For a tournament game: the tournament's id, name and the round, for the
 line back to the tournament; null for any other game.
 
-**GAME PAGE: STATUS, BUTTONS AND OFFERS** (line 173) · `parts()`
+**GAME PAGE: STATUS, BUTTONS AND OFFERS** (line 174) · `parts()`
 GET /games/{id}/parts, JSON: the status line, game buttons and offers
 as HTML; the game page swaps them when offers change or the game
 ends, instead of reloading.
 
-**GAME PAGE: HELPERS FOR WHAT THE BOARD SHOWS** (line 213) · `paceChoices()`, `computerFor()`, `tutorFor()`, `chatFor()`, `isComputerGame()`
+**GAME PAGE: HELPERS FOR WHAT THE BOARD SHOWS** (line 214) · `paceChoices()`, `computerFor()`, `tutorFor()`, `chatFor()`, `isComputerGame()`
 
-**GAME PAGE: SAY SOMETHING IN THE CHAT** (line 350) · `chat()`
+**GAME PAGE: SAY SOMETHING IN THE CHAT** (line 351) · `chat()`
 POST /games/{id}/chat: adds a chat line, as phrases or free text as
 the admin chose; a refusal comes back as an error notice. Not found
 when the chat is off for this game.
 
-**GAME PAGE: THE GAME AS JSON** (line 377) · `state()`
+**GAME PAGE: THE GAME AS JSON** (line 378) · `state()`
 GET /games/{id}/state, JSON: the game with the moves after "since",
 for the board's polling. A player's request also tells the server
 they are watching live.
 
-**GAME PAGE: PLAY A MOVE** (line 402) · `move()`
+**GAME PAGE: PLAY A MOVE** (line 403) · `move()`
 POST /games/{id}/move: plays one move (fields ply and move, UCI or
 SAN) and answers with the new state or the refusal.
 
-**GAME PAGE: PLAY THE COMPUTER'S MOVE** (line 432) · `computerMove()`
+**GAME PAGE: PLAY THE COMPUTER'S MOVE** (line 433) · `computerMove()`
 POST /games/{id}/computer-move: the computer's move, decided by the
 engine in the member's browser. It goes through the same move
 function as every other move; only the computer's human opponent may
 send it.
 
-**GAME PAGE: HELPER FOR THE COMPUTER'S REPLY** (line 466) · `computerReplyText()`
+**GAME PAGE: HELPER FOR THE COMPUTER'S REPLY** (line 467) · `computerReplyText()`
 "The computer answers by ..." for a held reply, or '' when none waits.
 
-**GAME PAGE: RESIGN** (line 478) · `resign()`
+**GAME PAGE: RESIGN** (line 479) · `resign()`
 POST /games/{id}/resign: the player gives up.
 
-**GAME PAGE: OFFER A DRAW** (line 492) · `offerDraw()`
+**GAME PAGE: OFFER A DRAW** (line 493) · `offerDraw()`
 POST /games/{id}/draw/offer: offers a draw, or agrees to the opponent's.
 
-**GAME PAGE: ACCEPT A DRAW** (line 506) · `acceptDraw()`
+**GAME PAGE: ACCEPT A DRAW** (line 507) · `acceptDraw()`
 POST /games/{id}/draw/accept: accepts the opponent's draw offer.
 
-**GAME PAGE: DECLINE A DRAW** (line 520) · `declineDraw()`
+**GAME PAGE: DECLINE A DRAW** (line 521) · `declineDraw()`
 POST /games/{id}/draw/decline: declines the opponent's draw offer.
 
-**GAME PAGE: ABORT** (line 534) · `abort()`
+**GAME PAGE: ABORT** (line 535) · `abort()`
 POST /games/{id}/abort: aborts before the first move, as the admin's rule says.
 
-**GAME PAGE: LEAVE A PREMOVE** (line 548) · `premove()`
+**GAME PAGE: LEAVE A PREMOVE** (line 549) · `premove()`
 POST /games/{id}/premove: leaves a premove while the opponent thinks (fields ply and move).
 
-**GAME PAGE: TAKE A PREMOVE BACK** (line 565) · `clearPremove()`
+**GAME PAGE: TAKE A PREMOVE BACK** (line 566) · `clearPremove()`
 POST /games/{id}/premove/clear: takes the premove back.
 
-**GAME PAGE: PROPOSE A NEW PACE** (line 579) · `offerPace()`
+**GAME PAGE: PROPOSE A NEW PACE** (line 580) · `offerPace()`
 POST /games/{id}/pace/offer: proposes a new pace (field pace, "10+5" or "3d").
 
-**GAME PAGE: ACCEPT A NEW PACE** (line 595) · `acceptPace()`
+**GAME PAGE: ACCEPT A NEW PACE** (line 596) · `acceptPace()`
 POST /games/{id}/pace/accept: accepts the opponent's pace proposal.
 
-**GAME PAGE: DECLINE A NEW PACE** (line 609) · `declinePace()`
+**GAME PAGE: DECLINE A NEW PACE** (line 610) · `declinePace()`
 POST /games/{id}/pace/decline: declines the opponent's pace proposal, or takes back one's own.
 
-**GAME PAGE: ASK AN ADMIN TO ABORT** (line 623) · `requestAbort()`
+**GAME PAGE: ASK AN ADMIN TO ABORT** (line 624) · `requestAbort()`
 POST /games/{id}/abort/request: asks the admins to abort the game,
 with a reason (the admin's rule "ask an admin"). The reason goes to
 the audit log; the admins get a notice. Refuses an empty reason.
 
-**GAME PAGE: REMATCH** (line 651) · `rematch()`
+**GAME PAGE: REMATCH** (line 652) · `rematch()`
 POST /games/{id}/rematch: offers a rematch, or accepts the opponent's
 offer and goes to the new game.
 
-**GAME PAGE: DOWNLOAD AS PGN** (line 676) · `pgn()`
+**GAME PAGE: DOWNLOAD AS PGN** (line 677) · `pgn()`
 GET /games/{id}/pgn: the game as a PGN file to download.
 
-**GAME PAGE: HELPERS FOR THE ANSWERS** (line 710) · `runAction()`, `answer()`, `usernamesFor()`
+**GAME PAGE: HELPERS FOR THE ANSWERS** (line 711) · `runAction()`, `answer()`, `usernamesFor()`
 
 ## src/Http/Web/Play/PlayPages.php
 
 **SHARED HELPERS OF THE PLAY PAGES** (line 3)
 Used by the play controllers and the tournament pages: the logged-in
-player, texts, redirects with a notice, the number in an address, and
-the one rule for who may look at a game.
+player, texts, redirects with a notice, and the one rule for who may
+look at a game. The player and the texts come from MemberPages.
 
-**PLAY PAGES: THE LOGGED-IN PLAYER** (line 32) · `user()`
+**PLAY PAGES: THE LOGGED-IN PLAYER** (line 33) · `user()`
 The logged-in user; play routes are for members only, so there always is one.
 
-**PLAY PAGES: A TEXT IN THE USER'S LANGUAGE** (line 47) · `text()`
+**PLAY PAGES: A TEXT IN THE USER'S LANGUAGE** (line 43) · `text()`
 The text for a language key, with its placeholders filled in.
 
-**PLAY PAGES: BACK WITH A SUCCESS NOTICE** (line 61) · `done()`
+**PLAY PAGES: BACK WITH A SUCCESS NOTICE** (line 57) · `done()`
 Back to a page with a success notice.
 
-**PLAY PAGES: BACK WITH A REFUSAL** (line 71) · `refused()`
+**PLAY PAGES: BACK WITH A REFUSAL** (line 67) · `refused()`
 Back to a page with the refusal's text as an error notice.
 
-**PLAY PAGES: WHO MAY WATCH A GAME** (line 81) · `mayWatch()`
+**PLAY PAGES: WHO MAY WATCH A GAME** (line 77) · `mayWatch()`
 True when the user may look at the game: its players, admins and the
 players' teachers always; a game of a closed tournament only its
 players and organisers; other members only while the "player list
 visibility" switch is on.
 
-**PLAY PAGES: GAME NOT FOUND** (line 108) · `notFound()`
+**PLAY PAGES: GAME NOT FOUND** (line 104) · `notFound()`
 The page for a missing or hidden game: the same 404 for both, so a hidden game is not revealed.
-
-**PLAY PAGES: A NUMBER FROM THE ADDRESS** (line 120) · `idFrom()`
-A number from the address, such as the 12 of /games/12; 0 when it is
-not a plain positive number.
 
 ## src/Http/Web/Play/RatingController.php
 
@@ -6009,10 +6022,10 @@ switch is on. Shows correspondence ratings; reads only.
 GET /ratings              the rating list of the players with enough games
 GET /players/{id}/ratings one player's rating, statistics and history chart
 
-**RATING PAGES: THE RATING LIST** (line 32) · `list()`
+**RATING PAGES: THE RATING LIST** (line 33) · `list()`
 GET /ratings: the correspondence ratings of the players with enough games to be shown.
 
-**RATING PAGES: ONE PLAYER'S HISTORY** (line 47) · `history()`
+**RATING PAGES: ONE PLAYER'S HISTORY** (line 48) · `history()`
 GET /players/{id}/ratings: one player's rating, statistics and history
 chart, with the strength test offered on their own page. A missing or
 inactive player gets the not-found page.
@@ -6045,21 +6058,21 @@ GET/POST /account/preferences   language, light/dark, board, pieces, email notic
 GET/POST /account/password      change the password (the old one is asked for)
 Called by the router.
 
-**PREFERENCES CONTROLLER: SHOW PREFERENCES** (line 37) · `showPreferences()`
+**PREFERENCES CONTROLLER: SHOW PREFERENCES** (line 36) · `showPreferences()`
 Answers GET /account/preferences.
 
-**PREFERENCES CONTROLLER: SAVE PREFERENCES** (line 60) · `savePreferences()`
+**PREFERENCES CONTROLLER: SAVE PREFERENCES** (line 59) · `savePreferences()`
 Answers POST /account/preferences.
 
-**PREFERENCES CONTROLLER: SHOW PASSWORD FORM** (line 105) · `showPasswordForm()`
+**PREFERENCES CONTROLLER: SHOW PASSWORD FORM** (line 104) · `showPasswordForm()`
 Answers GET /account/password.
 
-**PREFERENCES CONTROLLER: CHANGE PASSWORD** (line 115) · `changePassword()`
+**PREFERENCES CONTROLLER: CHANGE PASSWORD** (line 114) · `changePassword()`
 Answers POST /account/password.
 
-**PREFERENCES CONTROLLER: HELPERS** (line 143) · `currentUser()`, `oneOf()`, `text()`
+**PREFERENCES CONTROLLER: HELPERS** (line 142) · `oneOf()`
 
-**PREFERENCES CONTROLLER: SAVE TUTOR** (line 174) · `saveTutor()`
+**PREFERENCES CONTROLLER: SAVE TUTOR** (line 154) · `saveTutor()`
 POST /account/tutor: the player's own tutor, 0 for the site's.
 
 ## src/Http/Web/PuzzlesController.php
@@ -6075,14 +6088,11 @@ so there is nothing to win by cheating. The last puzzles shown are kept
 in the session so the same one doesn't come back at once.
 Called by the router.
 
-**PUZZLES CONTROLLER: SHOW** (line 43) · `show()`
+**PUZZLES CONTROLLER: SHOW** (line 42) · `show()`
 Answers GET /learn/puzzles.
 
-**PUZZLES CONTROLLER: NEXT** (line 62) · `next()`
+**PUZZLES CONTROLLER: NEXT** (line 61) · `next()`
 Answers POST /learn/puzzles/next.
-
-**PUZZLES CONTROLLER: HELPERS** (line 95) · `currentUser()`
-The logged-in user; the routes are for members only, so there always is one.
 
 ## src/Http/Web/ReviewController.php
 
@@ -6244,20 +6254,20 @@ At the end the band is stored and becomes the start rating at every
 speed the player has not played yet (Ratings::setStartFromTest).
 Called by the router.
 
-**STRENGTH TEST CONTROLLER: SHOW** (line 47) · `show()`
+**STRENGTH TEST CONTROLLER: SHOW** (line 46) · `show()`
 Answers GET /strength-test.
 
-**STRENGTH TEST CONTROLLER: START** (line 64) · `start()`
+**STRENGTH TEST CONTROLLER: START** (line 63) · `start()`
 Answers POST /strength-test/start.
 
-**STRENGTH TEST CONTROLLER: ANSWER** (line 82) · `answer()`
+**STRENGTH TEST CONTROLLER: ANSWER** (line 81) · `answer()`
 Answers POST /strength-test/answer.
 
-**STRENGTH TEST CONTROLLER: SHOULD OFFER** (line 121) · `shouldOffer()`
+**STRENGTH TEST CONTROLLER: SHOULD OFFER** (line 120) · `shouldOffer()`
 Whether to offer the test next to a member's own rating: until their
 strength is known, that is never tested and still a newbie.
 
-**STRENGTH TEST CONTROLLER: HELPERS** (line 138) · `showNext()`, `answersSoFar()`, `nextTestDate()`, `currentUser()`, `text()`
+**STRENGTH TEST CONTROLLER: HELPERS** (line 137) · `showNext()`, `answersSoFar()`, `nextTestDate()`
 
 ## src/Http/Web/StudyBoardController.php
 
@@ -6464,28 +6474,28 @@ Used by TournamentsController (players) and TournamentManageController
 answers after a button (back to the page with a notice). A tournament the
 member may not see answers 404, so a hidden tournament is not revealed.
 
-**TOURNAMENT PAGE HELPERS: THE LOGGED-IN MEMBER** (line 34) · `user()`
+**TOURNAMENT PAGE HELPERS: THE LOGGED-IN MEMBER** (line 33) · `user()`
 The member looking at the page.
 
-**TOURNAMENT PAGE HELPERS: A TOURNAMENT THE MEMBER MAY SEE** (line 46) · `visibleTournament()`
+**TOURNAMENT PAGE HELPERS: A TOURNAMENT THE MEMBER MAY SEE** (line 45) · `visibleTournament()`
 The tournament of /tournaments/{id}, or null when it does not exist or
 the member may not see it (a closed tournament): both answer
 404, so a hidden tournament is not revealed.
 
-**TOURNAMENT PAGE HELPERS: A TOURNAMENT THE MEMBER MANAGES** (line 67) · `managedTournament()`
+**TOURNAMENT PAGE HELPERS: A TOURNAMENT THE MEMBER MANAGES** (line 66) · `managedTournament()`
 The tournament for a manage page: only for its organisers and admins.
 
-**TOURNAMENT PAGE HELPERS: RUN A BUTTON** (line 86) · `run()`
+**TOURNAMENT PAGE HELPERS: RUN A BUTTON** (line 85) · `run()`
 Runs one button and goes back to $path with "done" or the refusal.
 
-**TOURNAMENT PAGE HELPERS: SHOW A PAGE** (line 106) · `render()`
+**TOURNAMENT PAGE HELPERS: SHOW A PAGE** (line 105) · `render()`
 Shows a template inside the site layout with the given title and
 variables.
 
-**TOURNAMENT PAGE HELPERS: NOT FOUND** (line 121) · `notFound()`
+**TOURNAMENT PAGE HELPERS: NOT FOUND** (line 120) · `notFound()`
 The 404 page.
 
-**TOURNAMENT PAGE HELPERS: A TEXT IN THE MEMBER'S LANGUAGE** (line 133) · `text()`
+**TOURNAMENT PAGE HELPERS: A TEXT IN THE MEMBER'S LANGUAGE** (line 132) · `text()`
 The text of a language key, with its {placeholders} filled in.
 
 ## src/Http/Web/Tournament/TournamentView.php
@@ -6688,22 +6698,17 @@ The member's profile.
 
 Tables: profiles
 
-**PROFILE REPOSITORY: AVATARS OF** (line 43) · `avatarsOf()`
-The avatars of several members at once, for lists.
-
-Tables: profiles
-
-**PROFILE REPOSITORY: SAVE ABOUT** (line 72) · `saveAbout()`
+**PROFILE REPOSITORY: SAVE ABOUT** (line 44) · `saveAbout()`
 Saves the "about me" text.
 
 Tables: profiles
 
-**PROFILE REPOSITORY: SAVE AVATAR** (line 86) · `saveAvatar()`
+**PROFILE REPOSITORY: SAVE AVATAR** (line 58) · `saveAvatar()`
 Saves which picture the member uses.
 
 Tables: profiles
 
-**PROFILE REPOSITORY: DELETE** (line 100) · `delete()`
+**PROFILE REPOSITORY: DELETE** (line 72) · `delete()`
 Deletes the member's profile.
 
 Tables: profiles
@@ -7054,82 +7059,77 @@ Saves what the member wants to be told about.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: DELETE FOR USER** (line 144) · `deleteForUser()`
-Removes a member's preferences (account deletion).
-
-Tables: user_preferences
-
-**PREFERENCE REPOSITORY: PLAY DEFAULTS** (line 154) · `playDefaults()`
+**PREFERENCE REPOSITORY: PLAY DEFAULTS** (line 145) · `playDefaults()`
 The remembered settings of the "Play" button.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: SAVE PLAY DEFAULTS** (line 176) · `savePlayDefaults()`
+**PREFERENCE REPOSITORY: SAVE PLAY DEFAULTS** (line 167) · `savePlayDefaults()`
 Saves the choices a new game starts with.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: STRENGTH TEST** (line 190) · `strengthTest()`
+**PREFERENCE REPOSITORY: STRENGTH TEST** (line 181) · `strengthTest()`
 The strength test status: the band found (null before any test), when
 the last test ended (null: never) and whether the pop-up was shown.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: MARK STRENGTH TEST OFFERED** (line 214) · `markStrengthTestOffered()`
+**PREFERENCE REPOSITORY: MARK STRENGTH TEST OFFERED** (line 205) · `markStrengthTestOffered()`
 Remembers that the first-login pop-up was shown, so it shows only once.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: SAVE STRENGTH TEST RESULT** (line 225) · `saveStrengthTestResult()`
+**PREFERENCE REPOSITORY: SAVE STRENGTH TEST RESULT** (line 216) · `saveStrengthTestResult()`
 Saves the band the strength test found.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: COMPUTER DELAY** (line 239) · `computerDelay()`
+**PREFERENCE REPOSITORY: COMPUTER DELAY** (line 230) · `computerDelay()`
 The computer players' move delay the member chose: none, short, normal or long.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: SAVE COMPUTER DELAY** (line 251) · `saveComputerDelay()`
+**PREFERENCE REPOSITORY: SAVE COMPUTER DELAY** (line 242) · `saveComputerDelay()`
 Saves how long the computer waits before it moves.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: MOVE LIST** (line 262) · `moveList()`
+**PREFERENCE REPOSITORY: MOVE LIST** (line 253) · `moveList()`
 Whether replay pages show the move list: auto, show or hide.
 "auto" too while migration 21 has not run yet, so every page still
 works before the update.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: SAVE MOVE LIST** (line 282) · `saveMoveList()`
+**PREFERENCE REPOSITORY: SAVE MOVE LIST** (line 273) · `saveMoveList()`
 Saves how the move list is shown.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: REVIEW TUTOR PLACE** (line 293) · `reviewTutorPlace()`
+**PREFERENCE REPOSITORY: REVIEW TUTOR PLACE** (line 284) · `reviewTutorPlace()`
 Where the review's tutor sits: above or below the board.
 "above" too while migration 22 has not run yet.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: SAVE REVIEW TUTOR PLACE** (line 312) · `saveReviewTutorPlace()`
+**PREFERENCE REPOSITORY: SAVE REVIEW TUTOR PLACE** (line 303) · `saveReviewTutorPlace()`
 Saves where the review shows its tutor.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: MOVE SPEED** (line 323) · `moveSpeed()`
+**PREFERENCE REPOSITORY: MOVE SPEED** (line 314) · `moveSpeed()`
 The move speed in tenths of a second, 0 to 30.
 The default too while migration 23 has not run yet.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: SAVE MOVE SPEED** (line 342) · `saveMoveSpeed()`
+**PREFERENCE REPOSITORY: SAVE MOVE SPEED** (line 333) · `saveMoveSpeed()`
 Saves how fast pieces move, in tenths.
 
 Tables: user_preferences
 
-**PREFERENCE REPOSITORY: HELPERS** (line 353) · `ensureRow()`, `text()`
+**PREFERENCE REPOSITORY: HELPERS** (line 344) · `ensureRow()`, `text()`
 
 Tables: user_preferences
 
@@ -8151,60 +8151,50 @@ Marks a user's notices about one game as read (they opened the game).
 
 Tables: notices
 
-**NOTICE REPOSITORY: MARK CHALLENGE READ** (line 105) · `markChallengeRead()`
-Marks the member's notices about one challenge as read.
-
-Tables: notices
-
-**NOTICE REPOSITORY: MARK KIND READ** (line 118) · `markKindRead()`
+**NOTICE REPOSITORY: MARK KIND READ** (line 106) · `markKindRead()`
 Marks a user's notices of one kind as read (they opened their messages, say).
 
 Tables: notices
 
-**NOTICE REPOSITORY: MARK ALL READ** (line 131) · `markAllRead()`
-Marks all of the member's notices as read.
-
-Tables: notices
-
-**NOTICE REPOSITORY: USERS WITH UNEMAILED NOTICES** (line 144) · `usersWithUnemailedNotices()`
+**NOTICE REPOSITORY: USERS WITH UNEMAILED NOTICES** (line 120) · `usersWithUnemailedNotices()`
 Users with unread notices not yet emailed, created before $createdBefore.
 
 Tables: notices
 
-**NOTICE REPOSITORY: CLAIM FOR EMAIL** (line 164) · `claimForEmail()`
+**NOTICE REPOSITORY: CLAIM FOR EMAIL** (line 140) · `claimForEmail()`
 Claims a user's unread, un-emailed notices for one email: marks them
 emailed and returns them. The job runner holds its lock (JobRunner),
 so no other run claims the same notices; a second run finds none.
 
 Tables: notices, users
 
-**NOTICE REPOSITORY: OLDEST WAITING AT** (line 195) · `oldestWaitingAt()`
+**NOTICE REPOSITORY: OLDEST WAITING AT** (line 171) · `oldestWaitingAt()`
 When the oldest notice still waiting for an email was made, or null when none waits.
 
 Tables: notices
 
-**NOTICE REPOSITORY: SKIP EMAIL** (line 208) · `skipEmail()`
+**NOTICE REPOSITORY: SKIP EMAIL** (line 184) · `skipEmail()`
 Marks a user's waiting notices as handled without email (move emails off).
 
 Tables: notices
 
-**NOTICE REPOSITORY: WAITING FOR PUSH** (line 221) · `waitingForPush()`
+**NOTICE REPOSITORY: WAITING FOR PUSH** (line 197) · `waitingForPush()`
 Unread notices not yet pushed, made after $notBefore (older ones are
 stale news and are left to email), oldest first.
 
 Tables: notices, users
 
-**NOTICE REPOSITORY: MARK PUSHED** (line 249) · `markPushed()`
+**NOTICE REPOSITORY: MARK PUSHED** (line 225) · `markPushed()`
 Notes that the notice went out as a push message.
 
 Tables: notices
 
-**NOTICE REPOSITORY: SEARCH FOR ADMIN** (line 259) · `searchForAdmin()`
+**NOTICE REPOSITORY: SEARCH FOR ADMIN** (line 235) · `searchForAdmin()`
 The newest notices, optionally of one member.
 
 Tables: notices, users
 
-**NOTICE REPOSITORY: LAST EMAILED AT** (line 293) · `lastEmailedAt()`
+**NOTICE REPOSITORY: LAST EMAILED AT** (line 269) · `lastEmailedAt()`
 The time of the user's last email of notices, for the daily digest; null when never.
 
 Tables: notices
@@ -10002,7 +9992,7 @@ The installer's addresses.
 **ROUTES: ADD APPLICATION** (line 93) · `addApplication()`
 The application's addresses, once installed. Later chunks add theirs here.
 
-**ROUTES: HELPERS** (line 393) · `addTournaments()`, `addCommunityAndSchool()`
+**ROUTES: HELPERS** (line 394) · `addTournaments()`, `addCommunityAndSchool()`
 
 ## src/Kernel/SecurityHeaders.php
 
@@ -11931,9 +11921,7 @@ Shown by templates/tournaments/show.php.
 
 **STRENGTH TEST SCRIPT: THE PLAYER'S MOVE** (line 146)
 
-**STRENGTH TEST SCRIPT: THE END** (line 215)
-
-**STRENGTH TEST SCRIPT: HELPERS** (line 236)
+**STRENGTH TEST SCRIPT: THE END** (line 180)
 
 ## public/assets/js/app/install.js
 
@@ -12005,27 +11993,33 @@ Shown by templates/tournaments/show.php.
 
 **GAME PAGE SCRIPT: MOVING ON THE BOARD** (line 231)
 
-**GAME PAGE SCRIPT: SENDING A MOVE TO THE SERVER (IT DECIDES)** (line 358)
+**GAME PAGE SCRIPT: SENDING A MOVE TO THE SERVER (IT DECIDES)** (line 318)
 
-**GAME PAGE SCRIPT: MOVES MADE WITHOUT A CONNECTION** (line 403)
+**GAME PAGE SCRIPT: MOVES MADE WITHOUT A CONNECTION** (line 363)
 
-**GAME PAGE SCRIPT: TAKING IN NEWS FROM THE SERVER** (line 431)
+**GAME PAGE SCRIPT: TAKING IN NEWS FROM THE SERVER** (line 391)
 
-**GAME PAGE SCRIPT: STATUS LINE AND MOVE LIST** (line 541)
+**GAME PAGE SCRIPT: STATUS LINE AND MOVE LIST** (line 501)
 
-**GAME PAGE SCRIPT: THE TIMED CLOCKS NEXT TO THE PLAYERS** (line 632)
+**GAME PAGE SCRIPT: THE TIMED CLOCKS NEXT TO THE PLAYERS** (line 592)
 
-**GAME PAGE SCRIPT: THE CLOCK ABOVE THE BOARD (CORRESPONDENCE)** (line 687)
+**GAME PAGE SCRIPT: THE CLOCK ABOVE THE BOARD (CORRESPONDENCE)** (line 647)
 
-**GAME PAGE SCRIPT: THE BOARD'S POSITION AND THE FACTS ABOVE IT** (line 711)
+**GAME PAGE SCRIPT: THE BOARD'S POSITION AND THE FACTS ABOVE IT** (line 671)
 
-**GAME PAGE SCRIPT: REPLAY** (line 721)
+**GAME PAGE SCRIPT: REPLAY** (line 681)
 
-**GAME PAGE SCRIPT: THE BUTTONS UNDER THE BOARD** (line 755)
+**GAME PAGE SCRIPT: THE BUTTONS UNDER THE BOARD** (line 715)
 
-**GAME PAGE SCRIPT: HELPERS** (line 808)
+**GAME PAGE SCRIPT: STARTING** (line 768)
 
-**GAME PAGE SCRIPT: STARTING** (line 817)
+## public/assets/js/board/move-input.js
+
+**A PLAYER'S MOVE ON A CHESS BOARD** (line 1)
+
+**MOVE INPUT SCRIPT: HANDLE MOVE INPUT** (line 23)
+
+**MOVE INPUT SCRIPT: UCI TO MOVE** (line 74)
 
 ## public/assets/js/board/news-plan.js
 
@@ -12175,29 +12169,29 @@ Shown by templates/tournaments/show.php.
 
 **THE TUTOR ON THE GAME PAGE OF A LADDER TUTOR GAME** (line 1)
 
-**TUTOR OPPONENT SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE** (line 40)
+**TUTOR OPPONENT SCRIPT: READING WHAT THE SERVER PUT ON THE PAGE** (line 41)
 
-**TUTOR OPPONENT SCRIPT: WHAT THE SCRIPT REMEMBERS DURING THE GAME** (line 78)
+**TUTOR OPPONENT SCRIPT: WHAT THE SCRIPT REMEMBERS DURING THE GAME** (line 79)
 
-**TUTOR OPPONENT SCRIPT: TEXTS AND THE PANEL** (line 93)
+**TUTOR OPPONENT SCRIPT: TEXTS AND THE PANEL** (line 94)
 
-**TUTOR OPPONENT SCRIPT: TALKING TO THE SERVER** (line 141)
+**TUTOR OPPONENT SCRIPT: TALKING TO THE SERVER** (line 142)
 
-**TUTOR OPPONENT SCRIPT: WHOSE MOVE** (line 184)
+**TUTOR OPPONENT SCRIPT: WHOSE MOVE** (line 185)
 
-**TUTOR OPPONENT SCRIPT: THE STUDENT'S MOVE, JUST PLAYED** (line 208)
+**TUTOR OPPONENT SCRIPT: THE STUDENT'S MOVE, JUST PLAYED** (line 209)
 
-**TUTOR OPPONENT SCRIPT: THE QUESTION: WHICH PRINCIPLE?** (line 259)
+**TUTOR OPPONENT SCRIPT: THE QUESTION: WHICH PRINCIPLE?** (line 260)
 
-**TUTOR OPPONENT SCRIPT: THE TUTOR'S TURN** (line 322)
+**TUTOR OPPONENT SCRIPT: THE TUTOR'S TURN** (line 323)
 
-**TUTOR OPPONENT SCRIPT: THE STUDENT'S TURN: STUDY THE POSITION, SHOW THE PROMPT** (line 373)
+**TUTOR OPPONENT SCRIPT: THE STUDENT'S TURN: STUDY THE POSITION, SHOW THE PROMPT** (line 374)
 
-**TUTOR OPPONENT SCRIPT: "SEE IT FROM MY SIDE"** (line 433)
+**TUTOR OPPONENT SCRIPT: "SEE IT FROM MY SIDE"** (line 434)
 
-**TUTOR OPPONENT SCRIPT: THE END: ON TO THE REVIEW** (line 451)
+**TUTOR OPPONENT SCRIPT: THE END: ON TO THE REVIEW** (line 452)
 
-**TUTOR OPPONENT SCRIPT: START** (line 482)
+**TUTOR OPPONENT SCRIPT: START** (line 472)
 
 ## public/assets/js/engine/tutor.worker.js
 
@@ -12209,7 +12203,7 @@ Shown by templates/tournaments/show.php.
 
 **TUTOR WORKER SCRIPT: THE STUDENT'S TURN** (line 126)
 
-**TUTOR WORKER SCRIPT: TALKING TO THE PAGE** (line 170)
+**TUTOR WORKER SCRIPT: TALKING TO THE PAGE** (line 171)
 
 ## public/assets/js/learn/piece-trainer.js
 
@@ -12237,11 +12231,9 @@ Shown by templates/tournaments/show.php.
 
 **PUZZLES SCRIPT: THE PLAYER'S MOVE** (line 162)
 
-**PUZZLES SCRIPT: "SHOW ME" AND THE END** (line 229)
+**PUZZLES SCRIPT: "SHOW ME" AND THE END** (line 194)
 
-**PUZZLES SCRIPT: HELPERS** (line 291)
-
-**PUZZLES SCRIPT: THE DAILY PUZZLE: ONE PUZZLE GIVEN BY THE PAGE, STARTED AT ONCE** (line 305)
+**PUZZLES SCRIPT: THE DAILY PUZZLE: ONE PUZZLE GIVEN BY THE PAGE, STARTED AT ONCE** (line 256)
 
 ## public/assets/js/learn/replay.js
 

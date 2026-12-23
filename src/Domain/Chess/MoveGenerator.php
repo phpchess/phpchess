@@ -98,21 +98,21 @@ final class MoveGenerator
         // Pawns attack diagonally forward, so look one rank "behind" the square.
         $pawnRank = $isWhite ? $rank - 1 : $rank + 1;
         foreach ([-1, 1] as $fileStep) {
-            $pawnSquare = self::squareAt($file + $fileStep, $pawnRank);
+            $pawnSquare = Move::squareAt($file + $fileStep, $pawnRank);
             if ($pawnSquare !== null && $board[$pawnSquare] === ($isWhite ? 'P' : 'p')) {
                 return true;
             }
         }
 
         foreach (self::KNIGHT_STEPS as [$fileStep, $rankStep]) {
-            $from = self::squareAt($file + $fileStep, $rank + $rankStep);
+            $from = Move::squareAt($file + $fileStep, $rank + $rankStep);
             if ($from !== null && $board[$from] === ($isWhite ? 'N' : 'n')) {
                 return true;
             }
         }
 
         foreach (self::KING_STEPS as [$fileStep, $rankStep]) {
-            $from = self::squareAt($file + $fileStep, $rank + $rankStep);
+            $from = Move::squareAt($file + $fileStep, $rank + $rankStep);
             if ($from !== null && $board[$from] === ($isWhite ? 'K' : 'k')) {
                 return true;
             }
@@ -125,7 +125,7 @@ final class MoveGenerator
             foreach ($directions as [$fileStep, $rankStep]) {
                 $currentFile = $file + $fileStep;
                 $currentRank = $rank + $rankStep;
-                while (($from = self::squareAt($currentFile, $currentRank)) !== null) {
+                while (($from = Move::squareAt($currentFile, $currentRank)) !== null) {
                     if ($board[$from] !== '') {
                         if (in_array($board[$from], $sliders, true)) {
                             return true;
@@ -195,10 +195,10 @@ final class MoveGenerator
         $rank = intdiv($from, 8);
 
         // One step forward, and two from the starting rank, onto empty squares.
-        $oneStep = self::squareAt($file, $rank + $direction);
+        $oneStep = Move::squareAt($file, $rank + $direction);
         if ($oneStep !== null && $position->board[$oneStep] === '') {
             self::addPawnMove($from, $oneStep, $moves);
-            $twoSteps = self::squareAt($file, $rank + 2 * $direction);
+            $twoSteps = Move::squareAt($file, $rank + 2 * $direction);
             if ($rank === $startRank && $twoSteps !== null && $position->board[$twoSteps] === '') {
                 $moves[] = new Move($from, $twoSteps);
             }
@@ -206,7 +206,7 @@ final class MoveGenerator
 
         // Taking diagonally: an enemy piece, or the en passant square.
         foreach ([-1, 1] as $fileStep) {
-            $to = self::squareAt($file + $fileStep, $rank + $direction);
+            $to = Move::squareAt($file + $fileStep, $rank + $direction);
             if ($to === null) {
                 continue;
             }
@@ -245,7 +245,7 @@ final class MoveGenerator
     private static function addStepMoves(Position $position, int $from, array $steps, array &$moves): void
     {
         foreach ($steps as [$fileStep, $rankStep]) {
-            $to = self::squareAt($from % 8 + $fileStep, intdiv($from, 8) + $rankStep);
+            $to = Move::squareAt($from % 8 + $fileStep, intdiv($from, 8) + $rankStep);
             if ($to !== null && self::canLandOn($position, $to)) {
                 $moves[] = new Move($from, $to);
             }
@@ -263,7 +263,7 @@ final class MoveGenerator
         foreach ($directions as [$fileStep, $rankStep]) {
             $file = $from % 8 + $fileStep;
             $rank = intdiv($from, 8) + $rankStep;
-            while (($to = self::squareAt($file, $rank)) !== null) {
+            while (($to = Move::squareAt($file, $rank)) !== null) {
                 if ($position->board[$to] === '') {
                     $moves[] = new Move($from, $to);
                 } else {
@@ -332,15 +332,5 @@ final class MoveGenerator
         $piece = $position->board[$square];
 
         return $piece === '' || Position::colourOf($piece) !== $position->sideToMove;
-    }
-
-    /** The square number for a file and rank, or null when that is off the board. */
-    private static function squareAt(int $file, int $rank): ?int
-    {
-        if ($file < 0 || $file > 7 || $rank < 0 || $rank > 7) {
-            return null;
-        }
-
-        return $rank * 8 + $file;
     }
 }

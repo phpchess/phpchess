@@ -75,6 +75,18 @@ final class ContentScannerTest extends TestCase
 
     // --- Comments of the main line (plain text only) ---
 
+    public function testACommandAtTheStartOfALineIsNotTakenForATag(): void
+    {
+        $pgn = "[Result \"*\"]\n\n1. e4 { Good.\n[%clk 0:05:00] } e5 2. Nf3 *\n";
+
+        $result = $this->scanner()->scan($pgn);
+
+        self::assertSame([], $result->rejected);
+        self::assertCount(1, $result->accepted);
+        self::assertSame(['e4', 'e5', 'Nf3'], $result->accepted[0]->sanMoves);
+        self::assertSame([1 => 'Good.'], $result->accepted[0]->comments);
+    }
+
     public function testMainLineCommentsAreKeptInTheirPlace(): void
     {
         $pgn = "[Result \"*\"]\n\n{Before the game.} 1. e4 {A good start.} e5 2. Nf3 { [%eval 0.3] [%clk 0:05:00] } Nc6 {Both develop.} *\n";

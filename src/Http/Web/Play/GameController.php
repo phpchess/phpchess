@@ -25,6 +25,7 @@ use PhpChess\Http\GamePoll;
 use PhpChess\Http\GameStateJson;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
+use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
@@ -108,7 +109,7 @@ final class GameController
     public function show(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
-        $game = $this->services->play()->gameRepository()->find(PlayPages::idFrom($parts));
+        $game = $this->services->play()->gameRepository()->find(MemberPages::idFrom($parts));
         if ($game === null || !$this->pages->mayWatch($game, $user)) {
             return $this->pages->notFound($request);
         }
@@ -184,7 +185,7 @@ final class GameController
     public function parts(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
-        $game = $this->services->play()->gameRepository()->find(PlayPages::idFrom($parts));
+        $game = $this->services->play()->gameRepository()->find(MemberPages::idFrom($parts));
         if ($game === null || !$this->pages->mayWatch($game, $user)) {
             return $this->pages->notFound($request);
         }
@@ -361,7 +362,7 @@ final class GameController
     public function chat(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
-        $game = $this->services->play()->gameRepository()->find(PlayPages::idFrom($parts));
+        $game = $this->services->play()->gameRepository()->find(MemberPages::idFrom($parts));
         if ($game === null || !$this->pages->mayWatch($game, $user) || $this->chatFor($game) === null) {
             return $this->pages->notFound($request);
         }
@@ -389,7 +390,7 @@ final class GameController
     {
         $user = $this->pages->user();
         $gameRepository = $this->services->play()->gameRepository();
-        $game = $gameRepository->find(PlayPages::idFrom($parts));
+        $game = $gameRepository->find(MemberPages::idFrom($parts));
         if ($game === null || !$this->pages->mayWatch($game, $user)) {
             return Response::json(['error' => ['code' => 'not_found', 'message' => $this->pages->text('play.game_not_found')]], 404);
         }
@@ -411,7 +412,7 @@ final class GameController
      */
     public function move(Request $request, array $parts): Response
     {
-        $gameId = PlayPages::idFrom($parts);
+        $gameId = MemberPages::idFrom($parts);
         $user = $this->pages->user();
         try {
             $this->services->play()->games()->move(
@@ -443,7 +444,7 @@ final class GameController
      */
     public function computerMove(Request $request, array $parts): Response
     {
-        $gameId = PlayPages::idFrom($parts);
+        $gameId = MemberPages::idFrom($parts);
         $computerGames = $this->services->play()->computerGames();
         try {
             $computerGames->playComputerMove(
@@ -634,7 +635,7 @@ final class GameController
     public function requestAbort(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
-        $game = $this->services->play()->gameRepository()->find(PlayPages::idFrom($parts));
+        $game = $this->services->play()->gameRepository()->find(MemberPages::idFrom($parts));
         if ($game === null || !$game->isPlayer($user->id) || !GameEndings::canStillAbort($game)) {
             return $this->pages->notFound($request);
         }
@@ -660,7 +661,7 @@ final class GameController
      */
     public function rematch(Request $request, array $parts): Response
     {
-        $gameId = PlayPages::idFrom($parts);
+        $gameId = MemberPages::idFrom($parts);
         try {
             $newGameId = $this->services->play()->games()->rematch($gameId, $this->pages->user()->id, $this->services->now);
         } catch (PlayRefused $refusal) {
@@ -685,7 +686,7 @@ final class GameController
     public function pgn(Request $request, array $parts): Response
     {
         $user = $this->pages->user();
-        $game = $this->services->play()->gameRepository()->find(PlayPages::idFrom($parts));
+        $game = $this->services->play()->gameRepository()->find(MemberPages::idFrom($parts));
         if ($game === null || !$this->pages->mayWatch($game, $user)) {
             return $this->pages->notFound($request);
         }
@@ -720,7 +721,7 @@ final class GameController
      */
     private function runAction(Request $request, array $parts, callable $action): Response
     {
-        $gameId = PlayPages::idFrom($parts);
+        $gameId = MemberPages::idFrom($parts);
         try {
             $action($gameId, $this->pages->user()->id, $this->services->now);
         } catch (PlayRefused $refusal) {

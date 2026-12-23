@@ -121,9 +121,9 @@ final class ChallengeRepository extends Repository
     public function take(int $challengeId, int $acceptingUserId, int $now): bool
     {
         $statement = $this->database->run(
-            'UPDATE ' . $this->table('challenges') . " SET state = 'accepted', opponent_id = ?"
-            . " WHERE id = ? AND state = 'waiting' AND expires_at > ?",
-            [$acceptingUserId, $challengeId, self::dateTime($now)],
+            'UPDATE ' . $this->table('challenges') . ' SET state = ?, opponent_id = ?'
+            . ' WHERE id = ? AND state = ? AND expires_at > ?',
+            [Challenge::STATE_ACCEPTED, $acceptingUserId, $challengeId, Challenge::STATE_WAITING, self::dateTime($now)],
         );
 
         return $statement->rowCount() === 1;
@@ -162,8 +162,8 @@ final class ChallengeRepository extends Repository
     public function expireOld(int $now): int
     {
         return $this->database->run(
-            'UPDATE ' . $this->table('challenges') . " SET state = 'expired' WHERE state = 'waiting' AND expires_at <= ?",
-            [self::dateTime($now)],
+            'UPDATE ' . $this->table('challenges') . ' SET state = ? WHERE state = ? AND expires_at <= ?',
+            [Challenge::STATE_EXPIRED, Challenge::STATE_WAITING, self::dateTime($now)],
         )->rowCount();
     }
 

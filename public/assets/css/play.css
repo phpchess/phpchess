@@ -273,9 +273,7 @@ details.confirm summary { cursor: pointer; }
 .move-button[aria-current="step"] { background: var(--colour-accent); color: var(--colour-accent-text); }
 
 /* --- Lists --- */
-.play-now { margin-bottom: 1.5rem; }
 .game-card-your-move { border-left: 4px solid var(--colour-accent); }
-.notice-unread { font-weight: 600; }
 .badge {
     display: inline-block;
     min-width: 1.4em;
@@ -756,7 +754,6 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
  * The tutor's face beside the comment; on a phone under the board. */
 .tutor-panel { display: flex; gap: var(--space-3); align-items: flex-start; margin-block: var(--space-3); padding: var(--space-3); border: 1px solid var(--colour-border); border-radius: 0.5rem; background: var(--colour-surface); }
 .tutor-face { flex: none; width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; }
-.tutor-talk { flex: 1 1 auto; min-width: 0; }
 .tutor-comment { white-space: pre-wrap; min-height: 3em; }
 .tutor-choice { display: flex; flex-wrap: wrap; gap: var(--space-2); border: none; padding: 0; }
 .tutor-option { display: inline-flex; align-items: center; gap: var(--space-1); }

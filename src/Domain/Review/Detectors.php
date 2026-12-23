@@ -92,14 +92,14 @@ final class Detectors
 
         // Pawns attack diagonally forward: look one rank behind the square.
         foreach ([-1, 1] as $fileStep) {
-            $from = self::squareAt($file + $fileStep, $isWhite ? $rank - 1 : $rank + 1);
+            $from = Move::squareAt($file + $fileStep, $isWhite ? $rank - 1 : $rank + 1);
             if ($from !== null && $board[$from] === ($isWhite ? 'P' : 'p')) {
                 $found[] = $from;
             }
         }
         foreach ([[self::KNIGHT_STEPS, 'n'], [self::KING_STEPS, 'k']] as [$steps, $kind]) {
             foreach ($steps as [$fileStep, $rankStep]) {
-                $from = self::squareAt($file + $fileStep, $rank + $rankStep);
+                $from = Move::squareAt($file + $fileStep, $rank + $rankStep);
                 if ($from !== null && $board[$from] === ($isWhite ? strtoupper($kind) : $kind)) {
                     $found[] = $from;
                 }
@@ -324,6 +324,38 @@ final class Detectors
         return $found;
     }
 
+    /***************************************
+     * DETECTORS: THE PATTERN A TAG CLAIMS *
+     ***************************************/
+
+    /**
+     * The first pattern that the browser's tags claim for the move and that
+     * is really on the board, or null. $prefix says which tags count:
+     * 'played:' for the move played, 'best:' for the engine's move.
+     *
+     * @param list<string> $tags (PHPStan strict code check)
+     * @return array{kind: string, squares: list<int>}|null (PHPStan strict code check)
+     */
+    public static function claimedPattern(Position $before, Move $move, array $tags, string $prefix): ?array
+    {
+        $claimed = [];
+        foreach ($tags as $tag) {
+            if (str_starts_with($tag, $prefix)) {
+                $claimed[] = substr($tag, strlen($prefix));
+            }
+        }
+        if ($claimed === []) {
+            return null;
+        }
+        foreach (self::patternsOf($before, $move) as $pattern) {
+            if (in_array($pattern['kind'], $claimed, true)) {
+                return $pattern;
+            }
+        }
+
+        return null;
+    }
+
     /**********************
      * DETECTORS: HELPERS *
      **********************/
@@ -343,7 +375,7 @@ final class Detectors
         if ($kind === 'p') {
             $forward = Position::colourOf($piece) === Position::WHITE ? 1 : -1;
             foreach ([-1, 1] as $fileStep) {
-                $to = self::squareAt($file + $fileStep, $rank + $forward);
+                $to = Move::squareAt($file + $fileStep, $rank + $forward);
                 if ($to !== null) {
                     $squares[] = $to;
                 }
@@ -353,7 +385,7 @@ final class Detectors
         }
         if ($kind === 'n' || $kind === 'k') {
             foreach ($kind === 'n' ? self::KNIGHT_STEPS : self::KING_STEPS as [$fileStep, $rankStep]) {
-                $to = self::squareAt($file + $fileStep, $rank + $rankStep);
+                $to = Move::squareAt($file + $fileStep, $rank + $rankStep);
                 if ($to !== null) {
                     $squares[] = $to;
                 }
@@ -369,7 +401,7 @@ final class Detectors
         foreach ($directions as [$fileStep, $rankStep]) {
             $currentFile = $file + $fileStep;
             $currentRank = $rank + $rankStep;
-            while (($to = self::squareAt($currentFile, $currentRank)) !== null) {
+            while (($to = Move::squareAt($currentFile, $currentRank)) !== null) {
                 $squares[] = $to;
                 if ($position->board[$to] !== '') {
                     break;
@@ -391,7 +423,7 @@ final class Detectors
     {
         $currentFile = $file + $fileStep;
         $currentRank = $rank + $rankStep;
-        while (($square = self::squareAt($currentFile, $currentRank)) !== null) {
+        while (($square = Move::squareAt($currentFile, $currentRank)) !== null) {
             if ($board[$square] !== '') {
                 return $square;
             }
@@ -406,14 +438,5 @@ final class Detectors
     private static function weight(string $piece): int
     {
         return strtolower($piece) === 'k' ? self::KING_WEIGHT : PieceValues::VALUES[strtolower($piece)];
-    }
-
-    private static function squareAt(int $file, int $rank): ?int
-    {
-        if ($file < 0 || $file > 7 || $rank < 0 || $rank > 7) {
-            return null;
-        }
-
-        return $rank * 8 + $file;
     }
 }

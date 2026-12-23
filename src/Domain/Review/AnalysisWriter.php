@@ -121,7 +121,7 @@ final class AnalysisWriter
             $texts = array_merge($texts, $this->costTexts($before, $san, $fact, $note['drawings']));
         } else {
             // 2. A pattern found, then plain facts.
-            $found = $this->confirmedPattern($before, $played, $fact['tags'], 'played:');
+            $found = Detectors::claimedPattern($before, $played, $fact['tags'], 'played:')['kind'] ?? null;
             if ($found !== null) {
                 $texts[] = $this->translator->text('review.analysis.found', ['pattern' => $this->text('review.pattern.' . $found)]);
                 $note['drawings'][] = 'G' . $played->toUci();
@@ -218,7 +218,7 @@ final class AnalysisWriter
             ]);
         } else {
             $bestMove = Move::fromUci($fact['best']);
-            $pattern = $bestMove === null ? null : $this->confirmedPattern($before, $bestMove, $fact['tags'], 'best:');
+            $pattern = $bestMove === null ? null : (Detectors::claimedPattern($before, $bestMove, $fact['tags'], 'best:')['kind'] ?? null);
             $texts[] = $pattern === null
                 ? $this->translator->text('review.analysis.also_possible', ['move' => $bestSan])
                 : $this->translator->text('review.analysis.also_possible_pattern', ['move' => $bestSan, 'pattern' => $this->text('review.pattern.' . $pattern)]);
@@ -309,31 +309,6 @@ final class AnalysisWriter
     /****************************
      * ANALYSIS WRITER: HELPERS *
      ****************************/
-
-    /**
-     * The first pattern a tag claims for the move that Detectors confirms.
-     *
-     * @param list<string> $tags (PHPStan strict code check)
-     */
-    private function confirmedPattern(Position $before, Move $move, array $tags, string $prefix): ?string
-    {
-        $claimed = [];
-        foreach ($tags as $tag) {
-            if (str_starts_with($tag, $prefix)) {
-                $claimed[] = substr($tag, strlen($prefix));
-            }
-        }
-        if ($claimed === []) {
-            return null;
-        }
-        foreach (Detectors::patternsOf($before, $move) as $pattern) {
-            if (in_array($pattern['kind'], $claimed, true)) {
-                return $pattern['kind'];
-            }
-        }
-
-        return null;
-    }
 
     private static function sanOf(Position $position, string $uci): string
     {

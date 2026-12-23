@@ -12,10 +12,8 @@ use PhpChess\Domain\Review\Tutor;
 use PhpChess\Domain\Identity\AccountRefused;
 use PhpChess\Domain\Identity\PasswordRules;
 use PhpChess\Domain\Identity\Preferences;
-use PhpChess\Domain\Identity\User;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
-use LogicException;
 use PhpChess\Kernel\Services;
 
 /**
@@ -30,7 +28,8 @@ use PhpChess\Kernel\Services;
 final class PreferencesController
 {
     public function __construct(
-        private readonly Services $services // every service of the site, built on first use
+        private readonly Services $services, // every service of the site, built on first use
+        private readonly MemberPages $pages // the logged-in member, texts, notices and the error pages
     ) {
     }
 
@@ -41,9 +40,9 @@ final class PreferencesController
     /** Answers GET /account/preferences. */
     public function showPreferences(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
 
-        return $this->services->pages()->render($request, 'account/preferences', $this->text('preferences.title'), [
+        return $this->services->pages()->render($request, 'account/preferences', $this->pages->text('preferences.title'), [
             'preferences' => $this->services->preferenceRepository()->findForUser($user->id),
             'languages' => $this->services->translator()->availableLanguages(),
             'moveEmailModes' => $this->services->moveEmails()->allowedModes(),
@@ -64,7 +63,7 @@ final class PreferencesController
     /** Answers POST /account/preferences. */
     public function savePreferences(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $languages = $this->services->translator()->availableLanguages();
 
         // Only values from the fixed lists are kept; anything else falls back to the default.
@@ -99,7 +98,7 @@ final class PreferencesController
         $tenths = is_numeric($seconds) ? (int) round((float) $seconds * 10) : Preferences::MOVE_SPEED_DEFAULT;
         $this->services->preferenceRepository()->saveMoveSpeed($user->id, max(0, min(Preferences::MOVE_SPEED_MOST, $tenths)));
 
-        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->text('preferences.saved'));
+        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->pages->text('preferences.saved'));
     }
 
     /**********************************************
@@ -109,7 +108,7 @@ final class PreferencesController
     /** Answers GET /account/password. */
     public function showPasswordForm(Request $request): Response
     {
-        return $this->services->pages()->render($request, 'account/password', $this->text('password.title'), ['error' => '']);
+        return $this->services->pages()->render($request, 'account/password', $this->pages->text('password.title'), ['error' => '']);
     }
 
     /*******************************************
@@ -119,7 +118,7 @@ final class PreferencesController
     /** Answers POST /account/password. */
     public function changePassword(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user = $this->pages->user();
         $logins = $this->services->loginService();
 
         try {
@@ -128,8 +127,8 @@ final class PreferencesController
             }
             PasswordRules::checkNewPassword($request->formValue('password'), $request->formValue('password_again'), $user->username);
         } catch (AccountRefused $refusal) {
-            return $this->services->pages()->render($request, 'account/password', $this->text('password.title'), [
-                'error' => $this->text($refusal->languageKey, $refusal->values),
+            return $this->services->pages()->render($request, 'account/password', $this->pages->text('password.title'), [
+                'error' => $this->pages->text($refusal->languageKey, $refusal->values),
             ], 422);
         }
 
@@ -137,23 +136,12 @@ final class PreferencesController
         // Other devices that were remembered must log in with the new password.
         $logins->forgetAllDevices($user->id);
 
-        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->text('password.changed'));
+        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->pages->text('password.changed'));
     }
 
     /***********************************
      * PREFERENCES CONTROLLER: HELPERS *
      ***********************************/
-
-    /** The logged-in user; the route is for members only, so there always is one. */
-    private function currentUser(): User
-    {
-        $user = $this->services->authentication()->currentUser();
-        if ($user === null) {
-            throw new LogicException('A members-only route ran without a logged-in user.');
-        }
-
-        return $user;
-    }
 
     /**
      * @param list<string> $allowed (PHPStan strict code check)
@@ -163,14 +151,6 @@ final class PreferencesController
         return in_array($value, $allowed, true) ? $value : $default;
     }
 
-    /**
-     * @param array<string, string|int> $values (PHPStan strict code check)
-     */
-    private function text(string $key, array $values = []): string
-    {
-        return $this->services->translator()->text($key, $values);
-    }
-
     /**************************************
      * PREFERENCES CONTROLLER: SAVE TUTOR *
      **************************************/
@@ -178,12 +158,12 @@ final class PreferencesController
     /** POST /account/tutor: the player's own tutor, 0 for the site's. */
     public function saveTutor(Request $request): Response
     {
-        $user = $this->services->authentication()->currentUser();
+        $user = $this->pages->user();
         $tutor = new Tutor($this->services->settings());
-        if ($user !== null && $tutor->playersMayChoose()) {
+        if ($tutor->playersMayChoose()) {
             $tutor->saveOwnPick($user->id, (int) $request->formValue('tutor'));
         }
 
-        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->text('tutor.saved'));
+        return $this->services->pages()->redirectWithMessage($request, '/account/preferences', 'success', $this->pages->text('tutor.saved'));
     }
 }

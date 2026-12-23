@@ -102,18 +102,6 @@ final class NoticeRepository extends Repository
         );
     }
 
-    /******************************************
-     * NOTICE REPOSITORY: MARK CHALLENGE READ *
-     ******************************************/
-
-    /** Marks the member's notices about one challenge as read. */
-    public function markChallengeRead(int $userId, int $challengeId, int $now): void
-    {
-        $this->database->run(
-            'UPDATE ' . $this->table('notices') . ' SET read_at = ? WHERE user_id = ? AND challenge_id = ? AND read_at IS NULL',
-            [self::dateTime($now), $userId, $challengeId],
-        );
-    }
 
     /*************************************
      * NOTICE REPOSITORY: MARK KIND READ *
@@ -128,18 +116,6 @@ final class NoticeRepository extends Repository
         );
     }
 
-    /************************************
-     * NOTICE REPOSITORY: MARK ALL READ *
-     ************************************/
-
-    /** Marks all of the member's notices as read. */
-    public function markAllRead(int $userId, int $now): void
-    {
-        $this->database->run(
-            'UPDATE ' . $this->table('notices') . ' SET read_at = ? WHERE user_id = ? AND read_at IS NULL',
-            [self::dateTime($now), $userId],
-        );
-    }
 
     /***************************************************
      * NOTICE REPOSITORY: USERS WITH UNEMAILED NOTICES *

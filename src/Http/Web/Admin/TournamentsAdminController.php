@@ -12,7 +12,7 @@ use PhpChess\Domain\Identity\User;
 use PhpChess\Domain\Tournament\Tournament;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
-use PhpChess\Http\Web\Play\PlayPages;
+use PhpChess\Http\Web\MemberPages;
 use PhpChess\Kernel\Services;
 
 /**
@@ -96,7 +96,7 @@ final class TournamentsAdminController
      */
     public function removeOrganiser(Request $request, array $parts): Response
     {
-        $userId = PlayPages::idFrom($parts, 'user');
+        $userId = MemberPages::idFrom($parts, 'user');
         $this->services->tournaments()->repository()->setCanOrganise($userId, false);
         $this->adminPages->audit($request, 'tournament.organiser_removed', "User {$userId} may no longer organise tournaments.");
 

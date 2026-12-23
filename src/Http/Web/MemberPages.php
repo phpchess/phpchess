@@ -18,7 +18,7 @@ use PhpChess\Kernel\Services;
 /**
  * Helpers shared by the pages (community, school, own data, devices):
  * the logged-in member, texts, redirects with a notice, and reading ids
- * and names from the address. PlayPages does the same for the play pages.
+ * and names from the address. PlayPages builds on it for the play pages.
  *
  * Used in many places, among them MembersController, DevicesController and
  * NotificationsController.

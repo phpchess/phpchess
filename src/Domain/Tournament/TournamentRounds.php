@@ -596,7 +596,7 @@ final class TournamentRounds
     /** The organiser has checked the pairings and starts the round (confirm pairings). */
     public function startPairedRound(Tournament $tournament, User $manager, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $round = $this->schedule->roundRow($tournament->id, $tournament->currentRound);
         if ($round === null || $round['state'] !== 'paired') {
             throw new ActionRefused('tournament.no_paired_round');
@@ -612,7 +612,7 @@ final class TournamentRounds
     /** Pairs a round again that has not started yet (re-pair an unstarted round). */
     public function repairRound(Tournament $tournament, User $manager, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         $round = $this->schedule->roundRow($tournament->id, $tournament->currentRound);
         if ($round === null || $round['state'] !== 'paired') {
             throw new ActionRefused('tournament.no_paired_round');
@@ -637,7 +637,7 @@ final class TournamentRounds
      */
     public function closeRoundNow(Tournament $tournament, User $manager, int $now): void
     {
-        $this->checkManager($tournament, $manager);
+        $this->access->checkManager($tournament, $manager);
         if ($tournament->forfeitRule === self::FORFEIT_ORGANISER) {
             throw new ActionRefused('tournament.decide_each_board');
         }
@@ -653,13 +653,6 @@ final class TournamentRounds
     /******************************
      * TOURNAMENT ROUNDS: HELPERS *
      ******************************/
-
-    private function checkManager(Tournament $tournament, User $user): void
-    {
-        if (!$this->access->mayManage($tournament, $user)) {
-            throw new ActionRefused('tournament.not_allowed');
-        }
-    }
 
     /** @return array<int, int> user id => seed (PHPStan strict code check) */
     private function seeds(int $tournamentId): array

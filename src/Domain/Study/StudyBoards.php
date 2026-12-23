@@ -34,7 +34,6 @@ final class StudyBoards
     public const string PRIVATE = 'private';
     public const string CLASS_ONLY = 'class';
     public const string PUBLIC = 'public';
-    public const array VISIBILITIES = [self::PRIVATE, self::CLASS_ONLY, self::PUBLIC];
 
     /** The admin setting: who may make boards. */
     public const string CREATORS_SETTING = 'study.board_creators';
