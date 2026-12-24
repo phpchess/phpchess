@@ -13213,7 +13213,7 @@ that says what the file is. This script lists the files that don't, and
 exits with code 1 if there are any, so CI fails.
 In the folders listed in rewritten-areas.php the comments must also
 stand on their own: no feature ids, decision numbers,
-contract numbers, chunk or backlog names, "See:"
+contract numbers, work ids (chunks, backlog items), "See:"
 lines or names of documents. This applies to every comment
 in those files, not only the header.
 Run from the project root:  php tools/check-headers.php
