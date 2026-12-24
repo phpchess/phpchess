@@ -1,9 +1,11 @@
 # phpChess 6 — Build plan
 
-The plan is six blocks, split into eleven large chunks.
+The plan is a set of large chunks, grouped by area.
+- **Work ids**: every chunk and every backlog item has one id, an area tag and a number, e.g. Play-3 or Tutor-10. Numbers follow the order of work within the area: finished items first, then planned chunks, then open backlog items. An id never changes; a new item takes the next free number in its area.
+- **Areas**: Core (ground work, install, server), Login, Play, Engine (the computer opponent), Club (community, school classes), Look, Tour (tournaments), Lichess, Tutor, Admin, Code (readability, documentation), Lang (languages), Test, Release.
 - **A chunk** is one distinct building block: it ends in software that works and is tested, and it stops for review before the next one starts.
 - **What each chunk names**: its scope as feature ids from [FEATURES.md](FEATURES.md), the contracts it touches from [ARCHITECTURE.md](ARCHITECTURE.md#4-contracts-rules-every-part-keeps), and the tests that prove it.
-- **Order**: a chunk starts only after the one before it is done. The one exception is Lichess-1, which can run alongside Block 4. Block 6 (Tutor) runs before Tour-2 (A130): keeping club members matters more than tournaments.
+- **Order**: a chunk starts only after the one before it is done. The one exception is Lichess-1, which can run alongside the tournaments. The Tutor chunks run before Tour-2 (A130): keeping club members matters more than tournaments.
 
 **Definition of done, for every chunk:**
 - its scope is built, and its tests and the automated checks pass;
@@ -14,23 +16,26 @@ The plan is six blocks, split into eleven large chunks.
 - ARCHITECTURE.md is updated wherever the chunk changed the shape;
 - the review is done and the user has approved it.
 
-| Block | Chunk | Builds | Status |
+| Area | Chunk | Builds | Status |
 |---|---|---|---|
-| 0 Ground | Core-1 Definition | this plan, the functionality list, the architecture | done (2026-11-22) |
+| Core | Core-1 Definition | this plan, the functionality list, the architecture | done (2026-11-22) |
 | | Core-2 Proofs | the library check, the engine proof, the development environment finished | done (2026-11-22) |
-| 1 Foundation | Core-3 Application core and install | kernel, router, database, migrations, installer, release zip, job runner | done (2026-11-22) |
+| | Core-3 Application core and install | kernel, router, database, migrations, installer, release zip, job runner | done (2026-11-22) |
 | | Core-4 Identity, admin and look | accounts, roles, admin, feature switches, skins, languages (Appearance editor: backlog Look-7) | done |
-| 2 Product | Play-1 Correspondence chess | rules, the move and game-end functions, challenges, board, ratings, notifications | done (2026-11-23) |
-| | Club-1 Community, school and API | messages, profiles, content, school mode, API v1, PWA and Web Push, archive (Docker moved to backlog, A40) | done (2026-11-23); Web Push phone test (A18) pending |
-| 3 Live and computer | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | done (2026-11-24, 5+3 games played on the local install) |
-| | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
+| | Core-7 Updates | update check and automatic update of signed releases when online (A161) | planned |
+| Login | Login-3 School login | login without a long password, and login through the school's own system (A169) | planned |
+| Play | Play-1 Correspondence chess | rules, the move and game-end functions, challenges, board, ratings, notifications | done (2026-11-23) |
+| | Play-2 Timed play | clock, lobby, polling transport, limits, measurements | done (2026-11-24, 5+3 games played on the local install) |
 | | Play-3 Fixes and the strength test | Login-2, Tutor-1, Club-2, Core-5, Play-4, Play-5, Engine-2 (A59–A65) | done for review (2026-11-25): all checks pass |
-| | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A73, A82–A86) | done (2026-11-26), reviewed by the user |
 | | Play-10 Board facts | material count, turn arrow, own side at the bottom on every board screen (A144) | built 2026-11-29, in review |
-| 4 Tournaments | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks (A97–A110) | built (2026-11-26); all checks pass, review pending |
+| Engine | Engine-1 Computer opponent | engine in the browser, selection layer, characters, calibration | done (2026-11-25, tuned to real players, A55–A58); reviewed and play-tested 2026-11-25 |
+| Club | Club-1 Community, school and API | messages, profiles, content, school mode, API v1, PWA and Web Push, archive (Docker moved to backlog, A40) | done (2026-11-23); Web Push phone test (A18) pending |
+| Look | Look-1 UI overhaul | Look-2, Look-3, new Play page (A66–A73, A82–A86) | done (2026-11-26), reviewed by the user |
+| | Look-5 Look and admin menu | UI review, skin and look configurator with school logo upload (Look-7, UI-02), admin menu redesign (A168), page title in the header without back buttons (A184) | planned |
+| Tour | Tour-1 Tournament core | model, Round Robin, Swiss, knockout, League with drag-and-drop, tie-breaks (A97–A110) | built (2026-11-26); all checks pass, review pending |
 | | Tour-2 Special formats | Team vs Team, Arena, voting, class tournaments | planned |
-| 5 Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
-| 6 Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121, A131–A136) | done 2026-11-27, reviewed |
+| Lichess | Lichess-1 Lichess | puzzles, study games, Lichess TV, content scanner (A74–A88; login dropped, A77) | done (2026-11-26, reviewed) |
+| Tutor | Tutor-2 Study board | PGN with variations, annotation symbols and drawings (A121, A131–A136) | done 2026-11-27, reviewed |
 | | Tutor-3 Game review and commentary | analysis of any own game on request, positive commentary from proven detectors (A122, A126, A137–A143) | built 2026-11-29, in review |
 | | Tutor-4 Deeper analysis | lines, depth by device, evaluation bar and graph, comments on most moves, pressure, review from swings (A150–A157) | built 2026-11-29, in review |
 | | Tutor-5 Review screen and tutors | Review on its own screen with the shared replay, tighter moments, Look deeper, the four tutors, the evaluation bar as a thermometer (A145–A149, Tutor-7, A178–A183) | built 2026-11-30, waiting for review |
@@ -38,12 +43,9 @@ The plan is six blocks, split into eleven large chunks.
 | | Tutor-10 Tutor games | the teaching game: tutor plays to teach on the chapter's theme, live STOP panel, ends with the review (A188, A197–A204) | built 2026-12-10, waiting for review |
 | | Tutor-11 Teacher and lesson games | teacher role for classes and 1:1, lesson games with annotation by both sides, logged chat (A124, A125) | planned |
 | | Tutor-12 Ladder content | the lessons, chapter by chapter (A123) | planned |
-| 7 Release | Admin-1 Admin work list | the technical admin's workflow: safety and updates, backups, errors, guide and manual, messages, performance and archive, bug reports (A160, A165-A167, A170-A177) | done 2026-11-30, reviewed |
+| Admin | Admin-1 Admin work list | the technical admin's workflow: safety and updates, backups, errors, guide and manual, messages, performance and archive, bug reports (A160, A165-A167, A170-A177) | done 2026-11-30, reviewed |
 | | Admin-2 Support and bug reports | links from the admin area to the support place; where it lives is open (A159) | planned |
-| | Core-7 Updates | update check and automatic update of signed releases when online (A161) | planned |
-| | Look-5 Look and admin menu | UI review, skin and look configurator with school logo upload (Look-7, UI-02), admin menu redesign (A168), page title in the header without back buttons (A184) | planned |
-| | Login-3 School login | login without a long password, and login through the school's own system (Login-3, A169) | planned |
-| | Release-1 Pre-release fixes | chosen backlog items, end-to-end test Test-2 | planned |
+| Release | Release-1 Pre-release fixes | chosen backlog items, end-to-end test Test-2 | planned |
 | | Release-2 Four reviews | security, functionality, performance, readability; one session each, each approved (A162) | planned |
 | | Release-3 Demo site | static click-through demo, no database or server, on the-other-way.de and GitHub (A163) | planned |
 
@@ -99,7 +101,7 @@ Release 6.0 is every chunk above (A127, A158), plus a check on a real shared hos
   - each role against each admin page;
   - each feature switch, refused when off;
   - the escaping check.
-- **Done**: an OWASP ASVS level 2 review of Block 1 and a ZAP scan, with no open Critical or High findings.
+- **Done**: an OWASP ASVS level 2 review of the foundation (Core-3 and Core-4) and a ZAP scan, with no open Critical or High findings.
 - **Result (2026-11-23)**: done. 112 tests, all checks green. ZAP 2.17.0 found no Critical, High or Medium issues; the two Low ones are fixed. ASVS level 2 review in [proofs/security-review-foundation.md](proofs/security-review-foundation.md); one open point moved to backlog Login-1 (common-password list). SortableJS vendored for the drag-and-drop base.
 
 ## Play-1 Correspondence chess

@@ -36,7 +36,7 @@ phpChess 6 is a complete rebuild. **phpChess 4.x is deprecated, unsupported, and
 
 ## Development progress
 
-phpChess 6 is built in large chunks, each a working, tested whole. The full list of features, with ids, is in [docs/FEATURES.md](docs/FEATURES.md); each chunk below names the features it builds in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+phpChess 6 is built in large chunks, each a working, tested whole. The full list of features, with ids, is in [docs/FEATURES.md](docs/FEATURES.md); each chunk below names the features it builds in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). A chunk's id is its area and a number in work order, e.g. Play-3.
 
 | Chunk | What it delivers | Status |
 |---|---|---|

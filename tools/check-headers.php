@@ -13,7 +13,7 @@
  *
  * In the folders listed in rewritten-areas.php the comments must also
  * stand on their own: no feature ids, decision numbers,
- * contract numbers, chunk or backlog names, "See:"
+ * contract numbers, work ids (chunks, backlog items), "See:"
  * lines or names of documents. This applies to every comment
  * in those files, not only the header.
  *
@@ -39,7 +39,7 @@ $outsideReferences = [
     'a feature id' => '/\b(?:ADM|API|C|CP|G|ID|INS|L|N|R|SCH|T|TU|UI)-\d{2}\b/',
     'a decision number' => '/\bA\d{1,3}\b/',
     'a contract number' => '/\bK\d{1,2}\b/',
-    'a chunk or backlog name' => '/\b(?:C\d-\d[a-z]?|[BFT]\d{1,3})\b/',
+    'a work id' => '/\b(?:Admin|Club|Code|Core|Engine|Lang|Lichess|Login|Look|Play|Release|Test|Tour|Tutor)-\d{1,3}\b/',
     'a "See:" line' => '/^\s*(?:\*|\/\/)?\s*See:/m',
     'the name of a document' => '/\b[A-Z_]{3,}\.md\b/',
 ];

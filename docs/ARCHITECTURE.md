@@ -159,7 +159,7 @@ The contracts K2–K14 are the security model. The rest:
 - **Rate limits**: in the database, per account and IP, for login, registration, reset and the API.
 - **Uploads**: type checked by content, re-encoded, renamed, stored in `storage/` and served through a controller.
 - **Admin**: re-authentication for admin actions, an audit log, and the unsafe-state banner (INS-07).
-- **Review**: OWASP ASVS level 2 is the target; the review and a ZAP scan close Block 1, and are repeated at each later block.
+- **Review**: OWASP ASVS level 2 is the target; the review and a ZAP scan close the foundation (Core-3 and Core-4), and are repeated after each later group of chunks.
 
 ## 10. Packaging and install (A17)
 - **The release zip**: a GitHub release built by CI. It contains:

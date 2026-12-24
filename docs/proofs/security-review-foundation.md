@@ -1,4 +1,4 @@
-# Security review, Block 1 (Core-3 and Core-4)
+# Security review of the foundation (Core-3 and Core-4)
 
 Date: 2026-11-23. Target: OWASP ASVS 4.0 level 2 (ARCHITECTURE.md §9, A27).
 
@@ -36,5 +36,5 @@ The scan was not logged in, so admin pages were only checked for "login required
 ## Open points (not blockers)
 
 - ASVS 2.1.7: new passwords are not yet checked against a list of common or breached passwords. Needs a local list (no outside requests, A16); backlog Login-1.
-- Logged-in ZAP scan of the admin area: at the end of Block 2, with ZAP's authentication set up.
+- Logged-in ZAP scan of the admin area: after Play-1 and Club-1, with ZAP's authentication set up.
 - Hosts without mod_headers don't get `nosniff` on static files; there's nothing more a shared-hosting site can do here.
