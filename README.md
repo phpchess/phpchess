@@ -63,3 +63,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 
 ## Licence
 GNU Affero General Public License v3.0 or later. If you run a modified version for others, you must offer them its source code.
+
+---
+
+phpChess is using [Claude](https://claude.ai/) dev support.
