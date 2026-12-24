@@ -1,8 +1,29 @@
-# phpChess 6
+<h1 align="center">phpChess 6</h1>
 
-A self-hosted chess server for clubs, schools and communities: correspondence chess and timed games down to 5+3, tournaments, ratings, and a computer opponent that plays at beginner level. It is built to install on ordinary shared hosting, using PHP and MySQL/MariaDB only.
+<p align="center"><strong>A self-hosted chess server for clubs, schools and communities.</strong><br>
+Correspondence and timed play, tournaments, lessons with a tutor, and a computer opponent at beginner level.<br>
+Runs on ordinary shared hosting with PHP and MySQL/MariaDB.</p>
 
-> **Status: in development. Not usable yet.** There is no installer and no release yet. Follow the build plan in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+<p align="center">
+  <img src="docs/images/game-computer.webp" alt="A game on the desktop layout, with the move list beside the board" height="300">
+  <img src="docs/images/study-board.webp" alt="The study board with arrows and circles drawn on the position" height="300">
+</p>
+<p align="center"><em>Play on any screen · Annotate positions on the study board</em></p>
+
+<p align="center">
+  <img src="docs/images/game-phone.webp" alt="A game on a phone" height="260">
+  <img src="docs/images/tutor-phone.webp" alt="The tutor with the STOP checklist" height="260">
+  <img src="docs/images/class-phone.webp" alt="A school class on a phone" height="260">
+</p>
+<p align="center"><em>Mobile first · A tutor with the STOP checklist · Classes for schools</em></p>
+
+<p align="center">
+  <img src="docs/images/tournament.webp" alt="A tournament page with standings" height="240">
+  <img src="docs/images/work-list.webp" alt="The admin work list with messages, tasks and reminders" height="240">
+</p>
+<p align="center"><em>Tournaments · The admin work list</em></p>
+
+> **Status: in development.** phpChess 6 can be installed for testing, with limited capabilities. It is not ready for a public site yet. Progress is in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 phpChess 6 is a complete rebuild. **phpChess 4.x is deprecated, unsupported, and has known critical security issues.** It is kept for the record on the [`4.x` branch](../../tree/4.x) and the `v4.3-final` tag. Do not install it on a public server. There is no upgrade path from 4.x.
 
