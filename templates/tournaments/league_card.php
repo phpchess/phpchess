@@ -7,7 +7,8 @@
 /**
  * One player card in the League editor: the name, the rating, and
  * four arrow buttons (up, down, to the division above, to the one below)
- * for people who would rather tap than drag.
+ * for people who would rather tap than drag. The grip at the left (six dots)
+ * lets a finger drag the card at once; elsewhere on the card it holds first.
  *
  * Variables: $player (TournamentPlayer), $isEditable (bool), $t, $template.
  *
@@ -15,6 +16,9 @@
  */
 ?>
 <li class="league-card" data-user-id="<?= e($player->userId) ?>">
+    <?php if ($isEditable) : ?>
+        <span class="league-card-grip" data-drag-grip aria-hidden="true"><?= $template->render('partials/icon', ['icon' => 'grip', 'size' => 20]) ?></span>
+    <?php endif; ?>
     <span class="league-card-name"><?= e($player->username) ?>
         <?php if ($player->rating > 0) : ?><small class="muted"><?= e($player->rating) ?></small><?php endif; ?>
     </span>

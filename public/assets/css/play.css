@@ -637,23 +637,36 @@ body[data-review-tutor="below"] .replay:has(.review-tutor) .replay-layout {
 
 /* The League editor: full width, one column per division. */
 .league-editor-page { max-width: none; }
-.league-board { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-.league-column { border: 1px solid var(--colour-border); border-radius: 0.5rem; padding: var(--space-2); background: var(--colour-surface); }
+.league-board { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.league-column { min-width: 0; border: 1px solid var(--colour-border); border-radius: 0.5rem; padding: var(--space-2); background: var(--colour-surface); }
 .league-column h2 { font-size: var(--heading-card); margin: 0 0 var(--space-2); }
 .league-column-unplaced { border-style: dashed; }
 .league-list { list-style: none; margin: 0; padding: 0; min-height: 3rem; display: grid; gap: var(--space-1); counter-reset: seed; }
 .league-card {
     counter-increment: seed;
-    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-1);
     padding: var(--space-2); border: 1px solid var(--colour-border); border-radius: 0.4rem;
     background: var(--colour-page-background); cursor: grab;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .league-card::before { content: counter(seed) "."; color: var(--colour-muted-text); min-width: 1.5em; }
-.league-card-name { flex: 1; }
+.league-card-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .league-card-buttons { display: flex; gap: 2px; }
-.league-card-buttons .button { padding: 0.2rem; min-height: 2rem; min-width: 2rem; }
-.league-card.is-dragged { opacity: 0.4; cursor: grabbing; }
+.league-card-buttons .button { width: 1.75rem; min-width: 0; min-height: 2rem; padding: 0; }
+@media (pointer: coarse) { .league-card-buttons .button { width: 2.4rem; min-height: 2.4rem; } } /* wider for a finger */
+.league-card-grip { order: -1; display: flex; align-self: stretch; align-items: center; margin: calc(-1 * var(--space-2)); margin-right: 0; padding: 0 var(--space-1); color: var(--colour-muted-text); touch-action: none; }
+@media (pointer: coarse) { .league-card-grip { padding: 0 var(--space-2); } }
+
+/* A card being dragged (drag-cards.js): the gap in the list, the copy in the hand, the column that takes it. */
+.is-dragging-a-card { cursor: grabbing; }
+.league-card.is-drag-gap { border: 1px dashed var(--colour-accent); background: transparent; }
+.league-card.is-drag-gap > *, .league-card.is-drag-gap::before { visibility: hidden; }
+.league-card.is-drag-copy {
+    position: fixed; top: 0; left: 0; z-index: 100; margin: 0; box-sizing: border-box; pointer-events: none;
+    scale: 1.03; border-color: var(--colour-accent); box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.3);
+}
+.league-card.is-drag-copy::before { visibility: hidden; } /* its number depends on where it lands */
+.league-column.is-drag-target { border-color: var(--colour-accent); }
 .league-status { margin-left: auto; }
 .tournament-line { margin: 0 0 var(--space-2); text-align: center; }
 .tournament-line a { display: inline-flex; align-items: center; gap: var(--space-1); }

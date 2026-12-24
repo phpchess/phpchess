@@ -20,7 +20,7 @@
  * Loaded by templates/tournaments/league.php.
  */
 
-import {letCardsBeDragged} from '../drag-and-drop/drag-cards.js';
+import {letCardsBeDragged, slideCards} from '../drag-and-drop/drag-cards.js';
 
 /********************************************************
  * LEAGUE EDITOR SCRIPT: FINDING THE EDITOR ON THE PAGE *
@@ -45,7 +45,7 @@ function setUpEditor(board) {
         },
         onEnd: function (wasCancelled) {
             if (wasCancelled) {
-                showPlacement(placementBeforeDrag, lists);
+                slideCards(lists, () => showPlacement(placementBeforeDrag, lists));
             } else {
                 rememberAndSave(placementBeforeDrag);
             }
@@ -60,7 +60,11 @@ function setUpEditor(board) {
         }
         const card = button.closest('[data-user-id]');
         const before = readPlacement(lists);
-        if (moveCard(card, button.dataset.leagueMove, lists)) {
+        let hasMoved = false;
+        slideCards(lists, () => {
+            hasMoved = moveCard(card, button.dataset.leagueMove, lists);
+        });
+        if (hasMoved) {
             rememberAndSave(before);
             button.focus();
         }
@@ -73,7 +77,7 @@ function setUpEditor(board) {
             if (previous === undefined) {
                 return;
             }
-            showPlacement(previous, lists);
+            slideCards(lists, () => showPlacement(previous, lists));
             save(previous);
             undoButton.disabled = history.length === 0;
         });

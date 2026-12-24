@@ -70,6 +70,7 @@ $drawings = [
     'check_in' => '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>', // a ticked circle
     'flag' => '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     'pause' => '<path d="M8 5v14M16 5v14"/>',
+    'grip' => '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>', // six dots: take hold here to drag
     'add' => '<path d="M12 5v14M5 12h14"/>',
     'up' => '<path d="M5 15l7-7 7 7"/>',
     'down' => '<path d="M5 9l7 7 7-7"/>',

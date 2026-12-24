@@ -11894,7 +11894,8 @@ Shown by TournamentManageController.
 **ONE PLAYER CARD IN THE LEAGUE EDITOR** (line 3)
 One player card in the League editor: the name, the rating, and
 four arrow buttons (up, down, to the division above, to the one below)
-for people who would rather tap than drag.
+for people who would rather tap than drag. The grip at the left (six dots)
+lets a finger drag the card at once; elsewhere on the card it holds first.
 Variables: $player (TournamentPlayer), $isEditable (bool), $t, $template.
 Shown by templates/tournaments/league.php.
 
@@ -12146,9 +12147,13 @@ Shown by templates/tournaments/show.php.
 
 **DRAGGING CARDS BETWEEN LISTS** (line 1)
 
-**DRAG CARDS SCRIPT: LET CARDS BE DRAGGED** (line 28)
+**DRAG CARDS SCRIPT: LET CARDS BE DRAGGED** (line 49)
 
-**DRAG CARDS SCRIPT: WHERE THE CARD GOES** (line 112)
+**DRAG CARDS SCRIPT: THE COPY IN THE HAND** (line 185)
+
+**DRAG CARDS SCRIPT: WHERE THE CARD GOES** (line 216)
+
+**DRAG CARDS SCRIPT: CARDS SLIDE, NOT JUMP** (line 277)
 
 ## public/assets/js/end-card.js
 
@@ -12416,11 +12421,11 @@ Shown by templates/tournaments/show.php.
 
 **LEAGUE EDITOR SCRIPT: FINDING THE EDITOR ON THE PAGE** (line 25)
 
-**LEAGUE EDITOR SCRIPT: READING AND SHOWING A PLACEMENT: DIVISION NUMBER => LIST OF USER IDS, TOP SEED FIRST** (line 120)
+**LEAGUE EDITOR SCRIPT: READING AND SHOWING A PLACEMENT: DIVISION NUMBER => LIST OF USER IDS, TOP SEED FIRST** (line 124)
 
-**LEAGUE EDITOR SCRIPT: THE ARROW BUTTONS: UP, DOWN, TO THE DIVISION ABOVE ("PREVIOUS"), BELOW ("NEXT")** (line 151)
+**LEAGUE EDITOR SCRIPT: THE ARROW BUTTONS: UP, DOWN, TO THE DIVISION ABOVE ("PREVIOUS"), BELOW ("NEXT")** (line 155)
 
-**LEAGUE EDITOR SCRIPT: HOW MANY PLAYERS EACH COLUMN HAS** (line 175)
+**LEAGUE EDITOR SCRIPT: HOW MANY PLAYERS EACH COLUMN HAS** (line 179)
 
 ## public/assets/js/tournament/player-query.js
 

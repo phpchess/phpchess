@@ -1694,7 +1694,7 @@ return [
     'league.saved' => 'Saved.',
     'league.save_failed' => 'Not saved. Please reload the page.',
     'league.locked' => 'The season has started: the divisions can no longer change.',
-    'league.hint' => 'Drag a player to another place or division, or use the arrows. Number 1 is the top seed. Players not placed are put in by rating when the season starts.',
+    'league.hint' => 'Drag a player to another place or division, or use the arrows. On a phone, take hold of the six dots, or hold the card for a moment. Number 1 is the top seed. Players not placed are put in by rating when the season starts.',
     'league.move_up' => 'Up',
     'league.move_down' => 'Down',
     'league.move_division_up' => 'To the division above',
