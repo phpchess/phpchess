@@ -18,7 +18,7 @@ use PhpChess\Kernel\Services;
  * The site-wide news poll: one small question from every page.
  *
  * Address (Routes.php), members only:
- *   GET /news   answers {challenge, new_game_id, unread_messages, next_poll_ms}
+ *   GET /news/poll   answers {challenge, new_game_id, unread_messages, next_poll_ms}
  *
  * public/assets/js/app/site-news.js asks every few seconds (the admin's
  * setting "site_poll.seconds", default 15; at least 60 in a hidden tab):
@@ -53,7 +53,7 @@ final class SiteNewsController
      * SITE NEWS CONTROLLER: NEWS *
      ******************************/
 
-    /** Answers GET /news. */
+    /** Answers GET /news/poll. */
     public function news(Request $request): Response
     {
         $user = $this->services->authentication()->currentUser();

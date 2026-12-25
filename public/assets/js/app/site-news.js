@@ -7,7 +7,7 @@
  * (except the Play page, games and the strength test, which ask themselves).
  *
  * Every few seconds (the server says how long in "next_poll_ms"; at least
- * 60 seconds while the tab is hidden) it asks GET /news and then:
+ * 60 seconds while the tab is hidden) it asks GET /news/poll and then:
  *   - a timed challenge for me: shows the pop-up (templates/layout.php)
  *     with Accept and Decline; both are plain forms, so the server does
  *     the work and Accept leads straight to the game;
@@ -29,7 +29,7 @@ const popUp = document.getElementById('challenge-pop-up');
 let shownChallengeId = null;
 
 startTransport({
-    url: () => basePath + '/news',
+    url: () => basePath + '/news/poll',
     hiddenWaitMs: 60000,
     onNews: (answer) => {
         if (answer.new_game_id) {

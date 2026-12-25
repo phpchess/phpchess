@@ -154,7 +154,8 @@ final class Routes
         $router->post('/account/password', fn (Request $request): Response => $preferences->changePassword($request), Access::MEMBERS);
 
         // --- The site-wide news poll ---
-        $router->get('/news', fn (Request $request): Response => $siteNews->news($request), Access::MEMBERS);
+        // Not /news itself: that is the news page for everyone (content pages below).
+        $router->get('/news/poll', fn (Request $request): Response => $siteNews->news($request), Access::MEMBERS);
 
         // --- The strength test ---
         $router->get('/strength-test', fn (Request $request): Response => $strengthTest->show($request), Access::MEMBERS);

@@ -15,7 +15,7 @@ use PhpChess\Tests\Support\TestBrowser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The site-wide news poll: GET /news tells a member about a
+ * The site-wide news poll: GET /news/poll tells a member about a
  * timed challenge for them, an accepted challenge of theirs, and unread
  * messages; the pop-up and the poll show on ordinary pages only.
  */
@@ -75,7 +75,19 @@ final class SiteNewsTest extends TestCase
 
         self::assertStringContainsString('site-news.js', $anna->get('/')->body);
         self::assertStringNotContainsString('site-news.js', $anna->get("/games/{$gameId}")->body);
-        self::assertSame(303, $this->site->browser()->get('/news')->status);
+        self::assertSame(303, $this->site->browser()->get('/news/poll')->status);
+    }
+
+    public function testTheNewsPageIsNotHiddenByThePoll(): void
+    {
+        $anna = $this->site->loggedInBrowser('annanews');
+
+        // Both a member and a visitor get the news page at /news, not the poll's answer.
+        foreach ([$anna, $this->site->browser()] as $browser) {
+            $response = $browser->get('/news');
+            self::assertSame(200, $response->status);
+            self::assertStringContainsString('<html', $response->body);
+        }
     }
 
     // --- Helpers ---
@@ -83,7 +95,7 @@ final class SiteNewsTest extends TestCase
     /** @return array<string, mixed> (PHPStan strict code check) */
     private function news(TestBrowser $browser): array
     {
-        $response = $browser->get('/news');
+        $response = $browser->get('/news/poll');
         self::assertSame(200, $response->status);
         $answer = json_decode($response->body, true);
         self::assertIsArray($answer);

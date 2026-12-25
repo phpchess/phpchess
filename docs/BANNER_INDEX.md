@@ -6197,7 +6197,7 @@ Answers POST /c/{token}.
 **THE SITE-WIDE NEWS POLL** (line 3)
 The site-wide news poll: one small question from every page.
 Address (Routes.php), members only:
-GET /news   answers {challenge, new_game_id, unread_messages, next_poll_ms}
+GET /news/poll   answers {challenge, new_game_id, unread_messages, next_poll_ms}
 public/assets/js/app/site-news.js asks every few seconds (the admin's
 setting "site_poll.seconds", default 15; at least 60 in a hidden tab):
 challenge        the newest timed challenge sent directly to me that still
@@ -6213,7 +6213,7 @@ app in the background learns about it too.
 Called by the router.
 
 **SITE NEWS CONTROLLER: NEWS** (line 52) · `news()`
-Answers GET /news.
+Answers GET /news/poll.
 
 **SITE NEWS CONTROLLER: POLL SECONDS** (line 75) · `pollSeconds()`
 The admin's poll interval in seconds, kept within the limits.
@@ -10079,7 +10079,7 @@ The installer's addresses.
 **ROUTES: ADD APPLICATION** (line 93) · `addApplication()`
 The application's addresses, once installed. Later chunks add theirs here.
 
-**ROUTES: HELPERS** (line 394) · `addTournaments()`, `addCommunityAndSchool()`
+**ROUTES: HELPERS** (line 395) · `addTournaments()`, `addCommunityAndSchool()`
 
 ## src/Kernel/SecurityHeaders.php
 
@@ -13346,7 +13346,7 @@ the opponent's page shows it;
 - time lost to polling: how much more a clock lost than the player
 really thought (should be zero or below: lag compensation);
 - database queries per request, and requests per second for the site;
-- the cost of the site-wide news poll (GET /news): each player also
+- the cost of the site-wide news poll (GET /news/poll): each player also
 asks it at the interval the server gives (default 15 s), as an open
 page elsewhere on the site would.
 How it works:

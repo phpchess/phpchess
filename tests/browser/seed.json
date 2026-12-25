@@ -1,0 +1,12 @@
+{
+    "about": "The play-test accounts. The one place their test passwords are written: seed.php creates the accounts from this file, the browser tests log in with it. Every name starts with pt_ so seed.php --remove finds them all. Test values for a local test site only.",
+    "name_prefix": "pt_",
+    "accounts": {
+        "admin":    {"username": "pt_admin",    "role": "admin",   "email": "pt_admin@example.test",    "password": "Rook-Lift-7531-Admin"},
+        "teacher":  {"username": "pt_teacher",  "role": "teacher", "email": "pt_teacher@example.test",  "password": "Rook-Lift-7531-Teacher"},
+        "player1":  {"username": "pt_player1",  "role": "player",  "email": "pt_player1@example.test",  "password": "Rook-Lift-7531-White"},
+        "player2":  {"username": "pt_player2",  "role": "player",  "email": "pt_player2@example.test",  "password": "Rook-Lift-7531-Black"},
+        "student":  {"username": "pt_student",  "role": "student", "email": null,                       "password": "Rook-Lift-7531-Pupil"}
+    },
+    "new_account_password": "Rook-Lift-7531-Newcomer"
+}

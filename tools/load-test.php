@@ -15,7 +15,7 @@
  *   - time lost to polling: how much more a clock lost than the player
  *     really thought (should be zero or below: lag compensation);
  *   - database queries per request, and requests per second for the site;
- *   - the cost of the site-wide news poll (GET /news): each player also
+ *   - the cost of the site-wide news poll (GET /news/poll): each player also
  *     asks it at the interval the server gives (default 15 s), as an open
  *     page elsewhere on the site would.
  *
@@ -211,7 +211,7 @@ function runWorker(int $gameId, string $folder, int $seconds): void
             // --- The site-wide news poll, at its own interval ---
             if ($nowMs >= ($player['nextNewsAt'] ?? 0)) {
                 $started = microtime(true);
-                $news = json_decode($player['browser']->get('/news')->body, true);
+                $news = json_decode($player['browser']->get('/news/poll')->body, true);
                 $timings['site_news'][] = (microtime(true) - $started) * 1000;
                 $player['nextNewsAt'] = microtime(true) * 1000 + (int) (is_array($news) ? ($news['next_poll_ms'] ?? 15000) : 15000);
             }
