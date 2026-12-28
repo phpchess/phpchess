@@ -45,7 +45,8 @@ final class LichessClientTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (is_file($this->lockFile)) {
+        // Without a test database setUp stops before the lock file exists.
+        if (isset($this->lockFile) && is_file($this->lockFile)) {
             unlink($this->lockFile);
         }
         if (isset($this->site)) {
