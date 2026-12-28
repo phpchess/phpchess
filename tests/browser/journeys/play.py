@@ -6,7 +6,7 @@
 # board; a player plays the computer. Every line and position comes from
 # positions.py (published sources only).
 
-from browser import JourneyFailed
+from browser import JourneyFailed, JourneySkipped
 from journey import Journey
 from journeys.game_steps import game_state, play_line, play_move, resign, start_direct_game, wait_for_ply
 from positions import FOOLS_MATE, KINGS_PAWN_GAME, PERFT_POSITION_5, PERFT_POSITION_5_PROMOTION
@@ -45,6 +45,9 @@ def fools_mate_and_the_review(context):
     black.go(game_path)
     black.submit('form[action$="/review/start"] button[type="submit"]')
     if "/review" not in black.path():
+        # A player may start 10 analyses a day (lang: review.daily_limit); several runs in one day use them up.
+        if "analyses today" in black.text():
+            raise JourneySkipped("the game was played; the review is skipped: the player's analyses for today are used up")
         raise JourneyFailed(f"Starting the review led to {black.path()}")
 
 

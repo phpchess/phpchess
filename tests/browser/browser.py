@@ -26,6 +26,18 @@ from bidi_connection import BidiError
 from firefox import Firefox
 
 
+# The one browser message that is not counted as an error. A game page
+# reloads itself when the game changes; when the reload cuts off the tab
+# icon while it loads through the site's service worker, Firefox reports
+# that load as failed. Nobody waits for that icon any more, and the site
+# can't prevent it (tried 2026-12-28: catching the failure in the worker
+# did not stop the message).
+IGNORED_MESSAGE = {
+    "start": "/assets/icons/icon-192.png",
+    "end": "A ServiceWorker intercepted the request and encountered an unexpected error.",
+}
+
+
 class JourneyFailed(Exception):
     """A step of a journey did not do what was expected."""
 
@@ -183,8 +195,11 @@ class FirefoxBidi:
     # ********************************************
 
     def _note_console_entry(self, params):
-        """Keeps every console error and every uncaught JavaScript error."""
+        """Keeps every console error and every uncaught JavaScript error, except the one in IGNORED_MESSAGE."""
         if params.get("level") != "error":
+            return
+        text = params.get("text") or ""
+        if IGNORED_MESSAGE["start"] in text and IGNORED_MESSAGE["end"] in text:
             return
         tab = params.get("source", {}).get("context")
         if tab in self.errors_by_tab:
@@ -353,7 +368,17 @@ class Page:
         """
         Fails on the site's error page or the server's own error answer. Both
         are pages without the site's footer, which every normal page has.
+        A page that reloads itself (a game) can be caught half-drawn, so the
+        footer gets a few seconds to show before the page counts as an error.
         """
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                if self.count(".site-footer") > 0:
+                    return
+            except BidiError:
+                pass  # the page was being replaced just then
+            time.sleep(0.2)
         if self.count(".site-footer") == 0:
             title = self.backend.run_script(self.tab, "document.title")
             raise JourneyFailed(f"Error page at {self.path()}: {title!r}: {self.text()[:200]!r}")
