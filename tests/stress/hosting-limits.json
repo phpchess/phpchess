@@ -1,0 +1,9 @@
+{
+    "package": "",
+    "source": "",
+    "cpu_cores": null,
+    "apache_workers": null,
+    "mariadb_max_connections": null,
+    "php_memory_limit": null,
+    "php_max_execution_time": null
+}
