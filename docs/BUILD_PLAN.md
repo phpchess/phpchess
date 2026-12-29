@@ -10,6 +10,7 @@ The plan is a set of large chunks, grouped by area.
 **Definition of done, for every chunk:**
 - its scope is built, and its tests and the automated checks pass;
 - PHPStan reports no errors at max level;
+- for every new value that leaves the server (a link, an email, a push, a redirect), the review says where it comes from and who can change it; nothing a visitor sends is trusted (K16, A251);
 - every new or changed file meets the code conventions (ARCHITECTURE.md §11, contract K15): header comment, clear names and segments, method descriptions, plain code;
 - `composer audit` and the JavaScript audit are clean;
 - the feature status is flipped in FEATURES.md, in the same session;

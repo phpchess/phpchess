@@ -13334,6 +13334,37 @@ Every PHP file below the folder.
 
 **CHECK SQL: RESULT** (line 99)
 
+## tools/check-trusted-input.php
+
+**TRUSTED INPUT CHECK** (line 3)
+Trusted input check.
+Everything a visitor's browser sends can be forged: the address line,
+form fields, cookies and every header, the Host header included. So
+phpChess reads the request in one place only, and never builds a link
+that leaves the page (email, push, invitation, PGN, calendar) from it:
+those links use the site's stored address, SiteAddress.
+This script fails (exit code 1) when code
+- reads $_SERVER, $_GET, $_POST, $_COOKIE, $_FILES, $_REQUEST or $_ENV,
+or the raw headers, anywhere but src/Http/Request.php;
+- uses the request's own address ($request->baseUrl()) outside the two
+places that may store it as the site's address: the installer and the
+admin's own visit in the Kernel;
+- uses the request's Host ($request->host) outside Request.php;
+- reads the Host header or a proxy header (Forwarded, X-Forwarded-...,
+X-Real-IP and the like) through $request->header(); phpChess trusts
+none of them, so no file is allowed to.
+Background: docs/proofs/core-10-root-cause.md.
+Run from the project root:  php tools/check-trusted-input.php
+
+**CHECK TRUSTED INPUT: SETTINGS** (line 34)
+
+**CHECK TRUSTED INPUT: LIST PHP FILES** (line 61) · `listPhpFilesForInputCheck()`
+Every PHP file below the folder.
+
+**CHECK TRUSTED INPUT: CHECKING** (line 88)
+
+**CHECK TRUSTED INPUT: RESULT** (line 120)
+
 ## tools/cut-tutor-faces.php
 
 **CUTS A TUTOR'S 4 X 4 GRID OF FACIAL EXPRESSIONS INTO 16 FACE PICTURES** (line 3)

@@ -48,7 +48,7 @@ phpchess6/
   storage/         uploads, logs, cache (not web-served)
   tests/           PHPUnit tests, mirrors src/
   tools/           development tools - never released: composer.phar, the CI checks (check-headers, check-sql K5, check-escaping K6,
-                   check-external-urls K9), build-release.php (K10) and install-test.php
+                   check-external-urls K9, check-trusted-input K16), build-release.php (K10) and install-test.php
   docs/            these documents
   .htaccess        root: routes everything to public/ (A17)
 ```
@@ -99,6 +99,7 @@ Each contract has an id. A chunk names the contracts it touches, and a test or a
 | K13 | **Every redirect or refusal ends the request**: the response object is returned, never followed by more code. | framework design; tests for denied access |
 | K14 | **Access is checked before the service runs**: the role level is declared on each route and enforced by the Kernel; ownership and class limits are checked in the controller; services check again whatever protects data (e.g. "is this your game"). | tests: every endpoint as an outsider |
 | K15 | **Code is readable by a person (A21)**: every file follows §11. Clarity is not traded for speed or brevity; a measured performance problem is solved by a clear design, not a clever line. | review checklist for every chunk; PHPStan max level; CI checks that every PHP file has a header comment |
+| K16 | **Everything the browser sends is untrusted, headers included (A251)**: only `Request.php` reads PHP's raw request data. A link that leaves the page (email, push, invitation, PGN, calendar) uses the site's stored address (`SiteAddress`), never the request's Host. No Host or proxy header (Forwarded, X-Forwarded-..., X-Real-IP) is trusted; the client's IP is `REMOTE_ADDR`. | CI check `check-trusted-input`; `HostHeaderTest`; review question in the definition of done |
 
 ## 5. Request flow
 1. The web server sends every request to `public/index.php`: through the root `.htaccess` when the domain points at the install folder, or directly when it points at `public/`. On nginx, the installer's snippet does the same.
@@ -153,7 +154,7 @@ Each contract has an id. A chunk names the contracts it touches, and a test or a
 - **Timeouts never wait for the job runner**: any request that reads a game checks its clock and ends it on time through K3.
 
 ## 9. Security model (summary)
-The contracts K2–K14 are the security model. The rest:
+The contracts K2–K14 and K16 are the security model. The rest:
 - **Passwords**: `password_hash` (Argon2id, bcrypt fallback).
 - **Tokens**: random, 256-bit, stored hashed, typed and expiring.
 - **Rate limits**: in the database, per account and IP, for login, registration, reset and the API.
