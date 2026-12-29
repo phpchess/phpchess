@@ -24,7 +24,7 @@ Every library phpChess 6 uses or plans to use, checked against A16 (client side)
 ## Server (Composer, runtime)
 | Library | Purpose | Feature | Version | Licence | Own dependencies | Known vulnerabilities | Status |
 |---|---|---|---|---|---|---|---|
-| PHPMailer | Sending mail over SMTP | N-02, ID-02, ID-06 | v7.5.0 (exact pin) | LGPL-2.1-only | none (PHP extensions only) | none (composer audit, 2026-12-17); 7.2.0 had 8 advisories (header and address injection, STARTTLS, html2text), fixed in 7.4.0 | **the only server package** (A246); approved (decision 2), added in Core-4. The release leaves out its POP3, OAuth, DSN and language files |
+| PHPMailer | Sending mail over SMTP | N-02, ID-02, ID-06 | v7.5.2 (exact pin) | LGPL-2.1-only | none (PHP extensions only) | none (composer audit, 2026-12-29); 7.5.0 had one (endless loop in header encoding with ISO-2022/JIS character sets; phpChess sends UTF-8 only), fixed in 7.5.1; 7.2.0 had 8 advisories (header and address injection, STARTTLS, html2text), fixed in 7.4.0 | **the only server package** (A246); approved (decision 2), added in Core-4. The release leaves out its POP3, OAuth, DSN and language files |
 
 ## Development only (never in a release, K10)
 | Tool | Purpose | Version | Licence | Status |
