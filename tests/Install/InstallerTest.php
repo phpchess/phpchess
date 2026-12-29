@@ -11,6 +11,7 @@ namespace PhpChess\Tests\Install;
 use Closure;
 use PhpChess\Infra\Database;
 use PhpChess\Infra\Migration\MigrationRunner;
+use PhpChess\Infra\System\SettingsRepository;
 use PhpChess\Kernel\Config;
 use PhpChess\Kernel\Kernel;
 use PhpChess\Tests\Support\TestBrowser;
@@ -117,6 +118,15 @@ final class InstallerTest extends TestCase
         self::assertSame('admin', $admin['username']);
         self::assertTrue(password_verify('a long password', (string) (is_string($admin['password_hash']) ? $admin['password_hash'] : '')));
         self::assertSame('not ours', $this->database->fetchValue('SELECT name FROM ' . TestDatabase::FOREIGN_TABLE));
+
+        // The site address for emails comes from the installing admin's browser, and a
+        // later visitor with a forged Host header does not change it.
+        $settings = new SettingsRepository($this->database);
+        self::assertSame('http://example.test/chess', $settings->getString('site.base_url'));
+        self::assertTrue($settings->getBool('site.base_url_confirmed'));
+        $browser->host = 'evil.example';
+        $browser->get('/');
+        self::assertSame('http://example.test/chess', $settings->getString('site.base_url'));
     }
 
     // --- Refusals ---

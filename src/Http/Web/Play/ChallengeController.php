@@ -463,7 +463,7 @@ final class ChallengeController
         if ($token === '' || $challenge === null || $challenge->challengerId !== $this->pages->user()->id) {
             return $this->pages->done($request, '/play', 'challenge.invite_shown_once');
         }
-        $link = $request->baseUrl() . '/invite/' . $token;
+        $link = $this->services->siteAddress()->url() . '/invite/' . $token;
 
         return $this->services->pages()->render($request, 'play/invite_link', $this->pages->text('invite.title'), [
             'link' => $link,

@@ -5,9 +5,9 @@
  *****************/
 
 /**
- * Site settings: name, language, skin, approval of new accounts.
+ * Site settings: name, address, language, skin, approval of new accounts.
  *
- * Variables: $siteName (string), $siteLanguage (string), $languages (list of string),
+ * Variables: $siteName (string), $siteAddress (string), $siteLanguage (string), $languages (list of string),
  * $skinName (string), $skins (array: folder => name), $approvalRequired (bool),
  * $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
  *
@@ -22,6 +22,10 @@
     <label><?= e($t->text('admin.settings.site_name')) ?>
         <input name="site_name" value="<?= e($siteName) ?>" maxlength="60" required>
     </label>
+    <label><?= e($t->text('admin.settings.site_address')) ?>
+        <input type="url" name="site_address" value="<?= e($siteAddress) ?>" maxlength="255" required inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://example.org/chess" aria-describedby="site-address-help">
+    </label>
+    <p class="hint" id="site-address-help"><?= e($t->text('admin.settings.site_address_help')) ?></p>
     <label><?= e($t->text('admin.settings.language')) ?>
         <select name="site_language">
             <?php foreach ($languages as $language) : ?>

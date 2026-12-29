@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
 
+use PhpChess\Domain\System\SiteAddress;
 use Closure;
 use PhpChess\Domain\Notify\PushNotifications;
 use PhpChess\Domain\System\FeatureSwitches;
@@ -66,7 +67,7 @@ final class PushJob implements Job
             return 'push is switched off';
         }
         $pushNotifications = ($this->buildPushNotifications)();
-        $sentCount = $pushNotifications->sendDue($this->fixedNow ?? time(), $this->settings->getString('site.base_url'));
+        $sentCount = $pushNotifications->sendDue($this->fixedNow ?? time(), (new SiteAddress($this->settings))->url());
 
         return "{$sentCount} pushes sent";
     }

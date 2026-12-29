@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
 
+use PhpChess\Domain\System\SiteAddress;
 use PDOException;
 use PhpChess\Domain\Admin\ReminderSource;
 use PhpChess\Domain\Admin\ReminderSwitches;
@@ -245,6 +246,6 @@ final class AdminSummaryJob implements Job
 
     private function link(string $path): string
     {
-        return $this->settings->getString('site.base_url') . $path;
+        return (new SiteAddress($this->settings))->url() . $path;
     }
 }

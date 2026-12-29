@@ -76,6 +76,7 @@ phpChess 6 is built in large chunks, each a working, tested whole. The full list
 - [Architecture](docs/ARCHITECTURE.md): how it is built, and why.
 - [Build plan](docs/BUILD_PLAN.md): the chunks, in order, with their status.
 - [Decisions](docs/DECISIONS.md): the decisions behind it.
+- [Contributors](CONTRIBUTORS.md): the people who helped, with our thanks.
 
 ## Requirements (planned)
 - PHP 8.3 or newer.

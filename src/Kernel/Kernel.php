@@ -224,7 +224,7 @@ final class Kernel
             }
         }
 
-        // 7. Presence and the site address for emails sent by jobs.
+        // 7. Presence; an older install learns its address from an admin's visit.
         if ($services !== null) {
             $this->notePresenceAndAddress($request, $services);
         }
@@ -294,8 +294,10 @@ final class Kernel
 
     /**
      * Notes that the logged-in user is here (presence; written at most
-     * once a minute), and remembers the site's address (setting
-     * site.base_url) so the background jobs can put links in emails.
+     * once a minute). On an older install whose site address was never
+     * confirmed, the address a logged-in admin used becomes the site's
+     * address (SiteAddress). A visitor's request never changes it: anyone
+     * can send any Host header.
      */
     private function notePresenceAndAddress(Request $request, Services $services): void
     {
@@ -303,8 +305,8 @@ final class Kernel
         if ($user !== null) {
             $services->users()->markSeen($user->id, $this->currentTime());
         }
-        if (!$request->isApi() && $request->host !== '' && $services->settings()->getString('site.base_url') !== $request->baseUrl()) {
-            $services->settings()->set('site.base_url', $request->baseUrl());
+        if ($user !== null && $user->role === User::ROLE_ADMIN && !$request->isApi()) {
+            $services->siteAddress()->fillFromAdminVisit($request->baseUrl());
         }
     }
 
@@ -348,7 +350,7 @@ final class Kernel
         $database = $this->database();
         $settings = new SettingsRepository($database);
         $play = new PlayParts($database, $settings);
-        $mailer = $this->mailer ?? Services::mailerFromSettings($settings, $this->appRoot, 'localhost');
+        $mailer = $this->mailer ?? Services::mailerFromSettings($settings, $this->appRoot);
         $translator = new Translator($this->appRoot . '/lang', $settings->getString('site.language', Translator::FALLBACK_LANGUAGE));
         $moveEmails = new MoveEmails(
             $play->noticeRepository(),

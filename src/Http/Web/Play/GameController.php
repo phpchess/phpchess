@@ -694,7 +694,7 @@ final class GameController
         $sanMoves = array_map(fn (array $move): string => $move['san'], $this->services->play()->gameRepository()->moves($game->id));
         $pgn = Pgn::write([
             'Event' => $this->services->settings()->getString('site.name', 'phpChess') . ' game ' . $game->id,
-            'Site' => $request->baseUrl() . '/games/' . $game->id,
+            'Site' => $this->services->siteAddress()->url() . '/games/' . $game->id,
             'Date' => gmdate('Y.m.d', $game->startedAt),
             'Round' => '-',
             'White' => $usernames[$game->whiteId] ?? '?',

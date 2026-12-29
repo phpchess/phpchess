@@ -11,6 +11,7 @@ namespace PhpChess\Http\Web\Admin;
 use PhpChess\Domain\Look\Skin;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Domain\System\ServerSupport;
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Infra\Mail\Email;
@@ -20,7 +21,7 @@ use PhpChess\Kernel\Services;
 /**
  * Site settings, mail and the feature switches.
  *
- *   GET/POST /admin/settings     site name, language, skin, approval of new accounts
+ *   GET/POST /admin/settings     site name, site address, language, skin, approval of new accounts
  *   GET/POST /admin/mail         mail log file or SMTP server
  *   POST     /admin/mail/test    sends a test email to the admin
  *   GET/POST /admin/switches     every feature switch, on or off
@@ -49,6 +50,7 @@ final class SettingsController
 
         return $this->adminPages->render($request, 'admin/settings', 'admin.settings.title', [
             'siteName' => $settings->getString('site.name', 'phpChess'),
+            'siteAddress' => $this->services->siteAddress()->url(),
             'siteLanguage' => $settings->getString('site.language', 'en'),
             'languages' => $this->services->translator()->availableLanguages(),
             'skinName' => $settings->getString('look.skin', 'default'),
@@ -72,8 +74,15 @@ final class SettingsController
         if ($siteName === '' || mb_strlen($siteName) > 60) {
             return $this->adminPages->redirect($request, '/admin/settings', 'error', 'admin.settings.name_rules');
         }
+        // The address for links in emails and invitations: checked before
+        // anything is stored, so a typo changes nothing.
+        $siteAddress = trim($request->formValue('site_address'));
+        if (SiteAddress::cleaned($siteAddress) === null) {
+            return $this->adminPages->redirect($request, '/admin/settings', 'error', 'admin.settings.address_rules');
+        }
 
         $settings->set('site.name', $siteName);
+        $this->services->siteAddress()->save($siteAddress);
         if (in_array($language, $this->services->translator()->availableLanguages(), true)) {
             $settings->set('site.language', $language);
         }
@@ -82,7 +91,7 @@ final class SettingsController
         }
         $settings->set('accounts.approval_required', $request->formValue('approval_required') === 'yes');
 
-        $this->adminPages->audit($request, 'settings.change', "Site settings saved (name: {$siteName}, skin: {$skinName}).");
+        $this->adminPages->audit($request, 'settings.change', "Site settings saved (name: {$siteName}, address: {$siteAddress}, skin: {$skinName}).");
 
         return $this->adminPages->redirect($request, '/admin/settings', 'success', 'admin.saved');
     }
@@ -98,7 +107,7 @@ final class SettingsController
 
         return $this->adminPages->render($request, 'admin/mail', 'admin.mail.title', [
             'transport' => $settings->getString('mail.transport', 'log'),
-            'fromAddress' => $settings->getString('mail.from_address', 'noreply@' . $request->host),
+            'fromAddress' => $settings->getString('mail.from_address', Services::defaultFromAddress($settings)),
             'smtpHost' => $settings->getString('mail.smtp_host'),
             'smtpPort' => $settings->getInt('mail.smtp_port', 587),
             'smtpUsername' => $settings->getString('mail.smtp_username'),

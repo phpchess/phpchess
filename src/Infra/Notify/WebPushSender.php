@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Notify;
 
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Domain\Notify\PushServices;
 use PhpChess\Infra\System\SettingsRepository;
 use Throwable;
@@ -108,7 +109,7 @@ final class WebPushSender implements PushSender
     /** Who to contact about our pushes: the site's address, or its mail address. */
     private function contact(): string
     {
-        $siteUrl = $this->settings->getString('site.base_url');
+        $siteUrl = (new SiteAddress($this->settings))->url();
         if (str_starts_with($siteUrl, 'https://')) {
             return $siteUrl;
         }

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
 
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Domain\Notify\MoveEmails;
 use PhpChess\Domain\System\FeatureSwitches;
 use PhpChess\Infra\System\SettingsRepository;
@@ -17,7 +18,7 @@ use PhpChess\Infra\System\SettingsRepository;
  *
  * Runs every minute. Without email (the "email requirement" switch off),
  * nothing is sent and the notices stay in the app. The links in the
- * emails use the site address the Kernel last saw (setting site.base_url),
+ * emails use the site's stored address (SiteAddress),
  * because a cron run has no web request to take it from.
  *
  * Used by Kernel.
@@ -62,7 +63,7 @@ final class MoveEmailJob implements Job
         if (!$this->switches->isOn(FeatureSwitches::EMAIL_REQUIREMENT)) {
             return 'email is switched off';
         }
-        $sentCount = $this->moveEmails->sendDue($this->fixedNow ?? time(), $this->settings->getString('site.base_url'));
+        $sentCount = $this->moveEmails->sendDue($this->fixedNow ?? time(), (new SiteAddress($this->settings))->url());
 
         return "{$sentCount} emails sent";
     }

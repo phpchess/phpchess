@@ -20,11 +20,15 @@ use PhpChess\Kernel\Session;
  * Sends requests straight to a Kernel (no web server), keeps one session
  * between them like a browser's session cookie, keeps the other cookies the
  * responses set (remember-me), and remembers the CSRF token from the last
- * page, so a test can "fill in a form" with post().
+ * page, so a test can "fill in a form" with post(). Every request names
+ * the server "example.test" (Host header), unless the test sets $host.
  */
 final class TestBrowser
 {
     public Session $session;
+
+    /** The Host header every request sends; a test can set a forged one. */
+    public string $host = 'example.test';
 
     /** @var array<string, string> cookie name => value (PHPStan strict code check) */
     public array $cookies = [];
@@ -43,7 +47,7 @@ final class TestBrowser
      */
     public function get(string $path, array $query = []): Response
     {
-        return $this->send(new Request('GET', $path, $this->basePath, query: $query, cookies: $this->cookies, host: 'example.test', clientIp: $this->clientIp));
+        return $this->send(new Request('GET', $path, $this->basePath, query: $query, cookies: $this->cookies, host: $this->host, clientIp: $this->clientIp));
     }
 
     /**
@@ -57,7 +61,7 @@ final class TestBrowser
             $fields['_csrf'] = $this->lastCsrfToken;
         }
 
-        return $this->send(new Request('POST', $path, $this->basePath, form: $fields, cookies: $this->cookies, host: 'example.test', clientIp: $this->clientIp));
+        return $this->send(new Request('POST', $path, $this->basePath, form: $fields, cookies: $this->cookies, host: $this->host, clientIp: $this->clientIp));
     }
 
     /**
@@ -67,7 +71,7 @@ final class TestBrowser
      */
     public function getWithHeaders(string $path, array $headers): Response
     {
-        return $this->send(new Request('GET', $path, $this->basePath, headers: self::lowerCaseNames($headers), cookies: $this->cookies, host: 'example.test', clientIp: $this->clientIp));
+        return $this->send(new Request('GET', $path, $this->basePath, headers: self::lowerCaseNames($headers), cookies: $this->cookies, host: $this->host, clientIp: $this->clientIp));
     }
 
     /**
@@ -79,7 +83,7 @@ final class TestBrowser
     {
         $fields['_csrf'] ??= $this->lastCsrfToken;
 
-        return $this->send(new Request('POST', $path, $this->basePath, form: $fields, headers: ['accept' => 'application/json'], cookies: $this->cookies, host: 'example.test', clientIp: $this->clientIp));
+        return $this->send(new Request('POST', $path, $this->basePath, form: $fields, headers: ['accept' => 'application/json'], cookies: $this->cookies, host: $this->host, clientIp: $this->clientIp));
     }
 
     /**
@@ -92,7 +96,7 @@ final class TestBrowser
     {
         $fields['_csrf'] ??= $this->lastCsrfToken;
 
-        return $this->send(new Request('POST', $path, $this->basePath, form: $fields, cookies: $this->cookies, host: 'example.test', files: $files));
+        return $this->send(new Request('POST', $path, $this->basePath, form: $fields, cookies: $this->cookies, host: $this->host, files: $files));
     }
 
     /**
@@ -102,7 +106,7 @@ final class TestBrowser
      */
     public function apiWithToken(string $method, string $path, string $token, array $fields = []): Response
     {
-        $request = new Request($method, $path, $this->basePath, form: $fields, headers: ['authorization' => 'Bearer ' . $token], host: 'example.test', clientIp: $this->clientIp);
+        $request = new Request($method, $path, $this->basePath, form: $fields, headers: ['authorization' => 'Bearer ' . $token], host: $this->host, clientIp: $this->clientIp);
 
         return $this->kernel->handle($request, Session::inMemory());
     }

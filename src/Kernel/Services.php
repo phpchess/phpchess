@@ -61,6 +61,7 @@ use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\Notify\MoveEmails;
 use PhpChess\Domain\Look\Skin;
 use PhpChess\Domain\System\FeatureSwitches;
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Domain\System\UnsafeStateCheck;
 use PhpChess\Http\PageRenderer;
 use PhpChess\Http\Request;
@@ -158,6 +159,20 @@ final class Services
     public function settings(): SettingsRepository
     {
         return $this->settings ??= new SettingsRepository($this->database());
+    }
+
+    /**************************
+     * SERVICES: SITE ADDRESS *
+     **************************/
+
+    /**
+     * Built when asked: the site's one trusted address for every link that
+     * leaves the page (emails, pushes, invitations), never the request's
+     * Host header.
+     */
+    public function siteAddress(): SiteAddress
+    {
+        return new SiteAddress($this->settings());
     }
 
     /**********************
@@ -854,7 +869,7 @@ final class Services
             return $this->mailer;
         }
 
-        return $this->mailer = self::mailerFromSettings($this->settings(), $this->appRoot, $this->request->host);
+        return $this->mailer = self::mailerFromSettings($this->settings(), $this->appRoot);
     }
 
     /**********************************
@@ -863,11 +878,12 @@ final class Services
 
     /**
      * The mailer the settings choose, for a request and for the background
-     * jobs alike: the log file (default) or SMTP.
+     * jobs alike: the log file (default) or SMTP. Without a sender address
+     * set, it is "noreply@" and the site's stored server name.
      */
-    public static function mailerFromSettings(SettingsRepository $settings, string $appRoot, string $host): Mailer
+    public static function mailerFromSettings(SettingsRepository $settings, string $appRoot): Mailer
     {
-        $fromAddress = $settings->getString('mail.from_address', 'noreply@' . $host);
+        $fromAddress = $settings->getString('mail.from_address', self::defaultFromAddress($settings));
 
         if ($settings->getString('mail.transport', 'log') === 'smtp') {
             return new SmtpMailer(
@@ -882,6 +898,21 @@ final class Services
         }
 
         return new LogFileMailer($appRoot . '/storage/logs/mail.log', $fromAddress);
+    }
+
+    /**********************************
+     * SERVICES: DEFAULT FROM ADDRESS *
+     **********************************/
+
+    /**
+     * "noreply@" and the server name of the site's stored address, for the
+     * mail settings page and the mailer when no sender address is set.
+     */
+    public static function defaultFromAddress(SettingsRepository $settings): string
+    {
+        $host = (new SiteAddress($settings))->host();
+
+        return 'noreply@' . ($host === '' ? 'localhost' : $host);
     }
 
     /************************

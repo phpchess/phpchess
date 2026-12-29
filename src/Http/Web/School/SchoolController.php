@@ -223,7 +223,7 @@ final class SchoolController
         foreach ($members as $member) {
             if (isset($tokens[$member['id']])) {
                 // The short address /c/... keeps the link small enough for a QR code (106 characters at most).
-                $link = $request->baseUrl() . '/c/' . $tokens[$member['id']];
+                $link = $this->services->siteAddress()->url() . '/c/' . $tokens[$member['id']];
                 try {
                     $qrSvgHtml = QrCode::svg($link, 4);
                 } catch (InvalidArgumentException) {

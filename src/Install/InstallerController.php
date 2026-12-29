@@ -13,6 +13,7 @@ use PhpChess\Infra\System\BackupRepository;
 use Closure;
 use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\System\FeatureSwitches;
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Http\Request;
 use PhpChess\Http\Response;
 use PhpChess\Http\Template;
@@ -413,6 +414,11 @@ final class InstallerController
         $settings->set('install.protection_result', $protectionResult === '' ? 'protected' : $protectionResult);
         $settings->set('install.finished_at', $this->now);
 
+        // The site's address for every link in emails and invitations,
+        // taken now from the admin's own browser; later visitors' requests
+        // never change it. The admin can correct it on the settings page.
+        (new SiteAddress($settings))->save(self::installRootUrl($request));
+
         // Checking the connection to lichess.org for content. One small
         // public request; the result is stored like the admin's Test
         // connection, and "external content" stays off either way.
@@ -499,9 +505,7 @@ final class InstallerController
      */
     public static function installRootUrl(Request $request): string
     {
-        $baseUrl = $request->baseUrl();
-
-        return str_ends_with($baseUrl, '/public') ? substr($baseUrl, 0, -strlen('/public')) : $baseUrl;
+        return SiteAddress::withoutPublicFolder($request->baseUrl());
     }
 
     /*****************************************************

@@ -278,6 +278,9 @@ return [
     'admin.settings.skin' => 'Skin',
     'admin.settings.approval_required' => 'New registrations need my approval',
     'admin.settings.name_rules' => 'The site name needs 1 to 60 characters.',
+    'admin.settings.site_address' => 'Site address',
+    'admin.settings.site_address_help' => 'The address in every email and invitation link, for example https://example.org/chess. Visitors cannot change it.',
+    'admin.settings.address_rules' => 'The site address must start with http:// or https:// and have no spaces, "?" or "#".',
 
     /*******************
      * EN: ADMIN: MAIL *

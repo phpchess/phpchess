@@ -201,7 +201,13 @@ final class Request
      * REQUEST: BASE URL *
      *********************/
 
-    /** The full address of the install, such as "https://example.org/chess". */
+    /**
+     * The address this request was sent to, such as "https://example.org/chess".
+     * It is built from the Host header, which any visitor can forge, so it
+     * is never used for links that leave the page (emails, invitations):
+     * those use the site's stored address (SiteAddress). Only the installer
+     * and an admin's own visit store it as the site's address.
+     */
     public function baseUrl(): string
     {
         $scheme = $this->isHttps ? 'https' : 'http';

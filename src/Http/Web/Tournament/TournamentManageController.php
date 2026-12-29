@@ -264,7 +264,7 @@ final class TournamentManageController
             'maximumDays' => $this->services->play()->playLimits()->maximumDays(),
             'tieBreakKeys' => TieBreaks::ALL,
             'guestLogins' => [],
-            'inviteUrl' => $tournament->inviteToken === null ? '' : $request->baseUrl() . '/tournaments/invite/' . $tournament->inviteToken,
+            'inviteUrl' => $tournament->inviteToken === null ? '' : $this->services->siteAddress()->url() . '/tournaments/invite/' . $tournament->inviteToken,
             'settingsValues' => $tournament->settingsValues(),
             'calendarRounds' => $this->services->tournaments()->schedule()->calendarOf($tournament, max(2, count($this->services->tournaments()->repository()->players($tournament->id)))),
         ] + $this->queryParts($request, $tournament));
@@ -521,7 +521,7 @@ final class TournamentManageController
         return $this->pages->render($request, 'tournaments/guests', $this->pages->text('tournament.guests_title'), [
             'tournament' => $tournament,
             'logins' => $logins,
-            'loginUrl' => $request->baseUrl() . '/login',
+            'loginUrl' => $this->services->siteAddress()->url() . '/login',
         ]);
     }
 

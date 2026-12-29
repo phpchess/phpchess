@@ -3407,6 +3407,66 @@ For tests only: pretend these supports are missing ([] for the real server).
 
 **SERVER SUPPORT: HELPERS** (line 105) · `hasPushSupport()`
 
+## src/Domain/System/SiteAddress.php
+
+**THE SITE'S ONE TRUSTED ADDRESS** (line 3)
+The site's one trusted address, such as "https://example.org/chess".
+Every link that leaves the page uses it: emails (verification, password
+reset, move emails), pushes, invitation links, PGN "Site" tags and
+calendar files. It is never taken from the Host header of a visitor's
+request, because anyone can send any Host header: a forged
+one would put a foreign address into a password reset email.
+Where the address comes from:
+- the installer stores it while the admin installs (save);
+- the admin can see and correct it on the settings page (save);
+- an older install whose address was never confirmed takes it once from
+the next page a logged-in admin opens (fillFromAdminVisit).
+Stored as the setting "site.base_url"; "site.base_url_confirmed" says
+that it came from the installer or the admin.
+Used in many places, among them Kernel, AccountController and
+SettingsController.
+
+Tables: settings
+
+**SITE ADDRESS: URL** (line 44) · `url()`
+The stored address without a slash at the end, such as
+"https://example.org/chess"; "" while none is known.
+
+Tables: settings
+
+**SITE ADDRESS: HOST** (line 57) · `host()`
+Only the server name of the stored address, such as "example.org"; "" while none is known.
+
+Tables: settings
+
+**SITE ADDRESS: IS CONFIRMED** (line 69) · `isConfirmed()`
+True when the installer or the admin set the address.
+
+Tables: settings
+
+**SITE ADDRESS: SAVE** (line 79) · `save()`
+Stores an address from the installer or the admin and marks it as
+confirmed. False (and nothing stored) when the address is not a plain
+"http://" or "https://" address.
+
+Tables: settings
+
+**SITE ADDRESS: FILL FROM ADMIN VISIT** (line 100) · `fillFromAdminVisit()`
+For older installs: while the address is not confirmed, the address a
+logged-in admin used to open a page becomes the site's address. Only
+the Kernel calls this, and only for admins; visitors never change it.
+
+Tables: settings
+
+**SITE ADDRESS: WITHOUT PUBLIC FOLDER** (line 117) · `withoutPublicFolder()`
+The address of the install folder: without a "/public" at the end,
+which appears when public/ is opened directly.
+
+**SITE ADDRESS: CLEANED** (line 130) · `cleaned()`
+The address in its plain form ("http" or "https", a server name, an
+optional port and folder, no slash at the end), or null when it is
+something else: a login inside, a "?" or "#" part, odd characters.
+
 ## src/Domain/System/UnsafeStateCheck.php
 
 **THE UNSAFE-STATE CHECK BEHIND THE BANNER ON EVERY ADMIN PAGE** (line 3)
@@ -4707,9 +4767,13 @@ One header (name in any case), or the default when it is missing.
 True for requests to the JSON API under /api/v1/.
 
 **REQUEST: BASE URL** (line 200) · `baseUrl()`
-The full address of the install, such as "https://example.org/chess".
+The address this request was sent to, such as "https://example.org/chess".
+It is built from the Host header, which any visitor can forge, so it
+is never used for links that leave the page (emails, invitations):
+those use the site's stored address (SiteAddress). Only the installer
+and an admin's own visit store it as the site's address.
 
-**REQUEST: HELPERS FOR THE UNTYPED GLOBALS** (line 212) · `stringValue()`, `stringArray()`
+**REQUEST: HELPERS FOR THE UNTYPED GLOBALS** (line 218) · `stringValue()`, `stringArray()`
 
 ## src/Http/Response.php
 
@@ -5312,7 +5376,7 @@ added and how many the scanner kept out.
 
 **SITE SETTINGS, MAIL AND THE FEATURE SWITCHES** (line 3)
 Site settings, mail and the feature switches.
-GET/POST /admin/settings     site name, language, skin, approval of new accounts
+GET/POST /admin/settings     site name, site address, language, skin, approval of new accounts
 GET/POST /admin/mail         mail log file or SMTP server
 POST     /admin/mail/test    sends a test email to the admin
 GET/POST /admin/switches     every feature switch, on or off
@@ -5320,25 +5384,25 @@ Settings live in the settings table (SettingsRepository); every change is
 written to the audit log. The SMTP password is kept when the field is left empty.
 Called by the router.
 
-**SETTINGS CONTROLLER: SHOW SETTINGS** (line 41) · `showSettings()`
+**SETTINGS CONTROLLER: SHOW SETTINGS** (line 42) · `showSettings()`
 Answers GET /admin/settings.
 
-**SETTINGS CONTROLLER: SAVE SETTINGS** (line 60) · `saveSettings()`
+**SETTINGS CONTROLLER: SAVE SETTINGS** (line 62) · `saveSettings()`
 Answers POST /admin/settings.
 
-**SETTINGS CONTROLLER: SHOW MAIL** (line 90) · `showMail()`
+**SETTINGS CONTROLLER: SHOW MAIL** (line 99) · `showMail()`
 Answers GET /admin/mail.
 
-**SETTINGS CONTROLLER: SAVE MAIL** (line 110) · `saveMail()`
+**SETTINGS CONTROLLER: SAVE MAIL** (line 119) · `saveMail()`
 Answers POST /admin/mail.
 
-**SETTINGS CONTROLLER: SEND TEST MAIL** (line 140) · `sendTestMail()`
+**SETTINGS CONTROLLER: SEND TEST MAIL** (line 149) · `sendTestMail()`
 Sends a test email to the admin; on success, mail counts as set up (banner).
 
-**SETTINGS CONTROLLER: SHOW SWITCHES** (line 168) · `showSwitches()`
+**SETTINGS CONTROLLER: SHOW SWITCHES** (line 177) · `showSwitches()`
 Answers GET /admin/switches.
 
-**SETTINGS CONTROLLER: SAVE SWITCHES** (line 197) · `saveSwitches()`
+**SETTINGS CONTROLLER: SAVE SWITCHES** (line 206) · `saveSwitches()`
 Answers POST /admin/switches.
 
 ## src/Http/Web/Admin/TournamentsAdminController.php
@@ -7347,30 +7411,30 @@ Used by Kernel.
 
 Tables: admin_messages, admin_tasks, reminders_sent, settings, users
 
-**ADMIN SUMMARY JOB: NAME** (line 65) · `name()`
+**ADMIN SUMMARY JOB: NAME** (line 66) · `name()`
 The job's fixed name in the jobs table.
 
-**ADMIN SUMMARY JOB: INTERVAL SECONDS** (line 75) · `intervalSeconds()`
+**ADMIN SUMMARY JOB: INTERVAL SECONDS** (line 76) · `intervalSeconds()`
 The least number of seconds between two runs.
 
-**ADMIN SUMMARY JOB: RUN** (line 85) · `run()`
+**ADMIN SUMMARY JOB: RUN** (line 86) · `run()`
 Does one batch of the work and returns a short result text.
 
 Tables: admin_messages, admin_tasks, reminders_sent, settings, users
 
-**ADMIN SUMMARY JOB: 1. REMINDERS** (line 105) · `sendReminders()`
+**ADMIN SUMMARY JOB: 1. REMINDERS** (line 106) · `sendReminders()`
 
 Tables: reminders_sent, settings, users
 
-**ADMIN SUMMARY JOB: 2. MESSAGES TO THE ADMINS, AT MOST ONCE A DAY** (line 134) · `sendMessageSummary()`
+**ADMIN SUMMARY JOB: 2. MESSAGES TO THE ADMINS, AT MOST ONCE A DAY** (line 135) · `sendMessageSummary()`
 
 Tables: admin_messages, settings, users
 
-**ADMIN SUMMARY JOB: 3. ITEMS WAITING TOO LONG** (line 155) · `sendWaitingSummaries()`
+**ADMIN SUMMARY JOB: 3. ITEMS WAITING TOO LONG** (line 156) · `sendWaitingSummaries()`
 
 Tables: admin_tasks, settings, users
 
-**ADMIN SUMMARY JOB: HELPERS** (line 202) · `itemText()`, `emailAdmins()`, `emailUser()`, `link()`
+**ADMIN SUMMARY JOB: HELPERS** (line 203) · `itemText()`, `emailAdmins()`, `emailUser()`, `link()`
 
 Tables: settings, users
 
@@ -7510,19 +7574,19 @@ Tables: jobs
 The move-email job: sends the move and challenge emails that are due. The rules are in MoveEmails.
 Runs every minute. Without email (the "email requirement" switch off),
 nothing is sent and the notices stay in the app. The links in the
-emails use the site address the Kernel last saw (setting site.base_url),
+emails use the site's stored address (SiteAddress),
 because a cron run has no web request to take it from.
 Used by Kernel.
 
 Tables: settings
 
-**MOVE EMAIL JOB: NAME** (line 35) · `name()`
+**MOVE EMAIL JOB: NAME** (line 36) · `name()`
 The job's fixed name in the jobs table.
 
-**MOVE EMAIL JOB: INTERVAL SECONDS** (line 45) · `intervalSeconds()`
+**MOVE EMAIL JOB: INTERVAL SECONDS** (line 46) · `intervalSeconds()`
 The least number of seconds between two runs.
 
-**MOVE EMAIL JOB: RUN** (line 55) · `run()`
+**MOVE EMAIL JOB: RUN** (line 56) · `run()`
 Does one batch of the work and returns a short result text.
 
 Tables: settings
@@ -7561,18 +7625,18 @@ Used by Kernel.
 
 Tables: live, settings, users
 
-**PERFORMANCE CHECK JOB: NAME** (line 43) · `name()`
+**PERFORMANCE CHECK JOB: NAME** (line 44) · `name()`
 The job's fixed name in the jobs table.
 
-**PERFORMANCE CHECK JOB: INTERVAL SECONDS** (line 53) · `intervalSeconds()`
+**PERFORMANCE CHECK JOB: INTERVAL SECONDS** (line 54) · `intervalSeconds()`
 The least number of seconds between two runs.
 
-**PERFORMANCE CHECK JOB: RUN** (line 63) · `run()`
+**PERFORMANCE CHECK JOB: RUN** (line 64) · `run()`
 Does one batch of the work and returns a short result text.
 
 Tables: live, settings, users
 
-**PERFORMANCE CHECK JOB: HELPERS** (line 83) · `emailAdmins()`
+**PERFORMANCE CHECK JOB: HELPERS** (line 84) · `emailAdmins()`
 
 Tables: settings, users
 
@@ -7587,13 +7651,13 @@ Used by Kernel.
 
 Tables: settings
 
-**PUSH JOB: NAME** (line 38) · `name()`
+**PUSH JOB: NAME** (line 39) · `name()`
 The job's fixed name in the jobs table.
 
-**PUSH JOB: INTERVAL SECONDS** (line 48) · `intervalSeconds()`
+**PUSH JOB: INTERVAL SECONDS** (line 49) · `intervalSeconds()`
 The least number of seconds between two runs.
 
-**PUSH JOB: RUN** (line 58) · `run()`
+**PUSH JOB: RUN** (line 59) · `run()`
 Does one batch of the work and returns a short result text.
 
 Tables: settings
@@ -8332,19 +8396,19 @@ Used by NotificationsController and Kernel.
 
 Tables: settings
 
-**WEB PUSH SENDER: SEND** (line 41) · `send()`
+**WEB PUSH SENDER: SEND** (line 42) · `send()`
 Sends one message to one device and says how it went; only the browser
 makers' push services are contacted.
 
 Tables: settings
 
-**WEB PUSH SENDER: RESULT OF A STATUS** (line 78) · `resultOf()`
+**WEB PUSH SENDER: RESULT OF A STATUS** (line 79) · `resultOf()`
 What the push service's status number means: 2xx taken, 404 or 410 no such device any more.
 
-**WEB PUSH SENDER: PUBLIC KEY** (line 92) · `publicKey()`
+**WEB PUSH SENDER: PUBLIC KEY** (line 93) · `publicKey()`
 The site's public key, for the browser's subscribe call; made on first use.
 
-**WEB PUSH SENDER: HELPERS** (line 104) · `contact()`, `ensureKeys()`
+**WEB PUSH SENDER: HELPERS** (line 105) · `contact()`, `ensureKeys()`
 
 Tables: settings
 
@@ -9687,59 +9751,59 @@ Called by the router.
 
 Tables: users
 
-**INSTALLER CONTROLLER: SHOW STEP** (line 84) · `showStep()`
+**INSTALLER CONTROLLER: SHOW STEP** (line 85) · `showStep()`
 Shows whichever step comes next.
 
 Tables: users
 
-**INSTALLER CONTROLLER: CONFIRM PREFLIGHT** (line 142) · `confirmPreflight()`
+**INSTALLER CONTROLLER: CONFIRM PREFLIGHT** (line 143) · `confirmPreflight()`
 POST /install/preflight: runs the checks again and goes on when they pass.
 
-**INSTALLER CONTROLLER: RUN PROTECTION TEST** (line 160) · `runProtectionTest()`
+**INSTALLER CONTROLLER: RUN PROTECTION TEST** (line 161) · `runProtectionTest()`
 POST /install/protection: runs the self-test. Exposed folders stop the
 install. When the server can't reach itself, the visitor
 checks the two links by hand and confirms.
 
-**INSTALLER CONTROLLER: SAVE DATABASE** (line 193) · `saveDatabase()`
+**INSTALLER CONTROLLER: SAVE DATABASE** (line 194) · `saveDatabase()`
 POST /install/database: tests the details, checks the server, writes the config.
 
-**INSTALLER CONTROLLER: SAVE ADMIN** (line 285) · `saveAdmin()`
+**INSTALLER CONTROLLER: SAVE ADMIN** (line 286) · `saveAdmin()`
 POST /install/admin: checks the account details and keeps them for step 5.
 
-**INSTALLER CONTROLLER: CHECK ADMIN DETAILS** (line 317) · `checkAdminDetails()`
+**INSTALLER CONTROLLER: CHECK ADMIN DETAILS** (line 318) · `checkAdminDetails()`
 Returns what is wrong with the admin details, or "" when they are fine.
 
-**INSTALLER CONTROLLER: RUN MIGRATIONS** (line 341) · `runMigrations()`
+**INSTALLER CONTROLLER: RUN MIGRATIONS** (line 342) · `runMigrations()`
 POST /install/migrations: runs the next batch of migration steps, then creates the admin.
 
 Tables: users
 
-**INSTALLER CONTROLLER: HELPERS OF RUN MIGRATIONS** (line 371) · `createAdminFromSession()`
+**INSTALLER CONTROLLER: HELPERS OF RUN MIGRATIONS** (line 372) · `createAdminFromSession()`
 
 Tables: users
 
-**INSTALLER CONTROLLER: FINISH** (line 393) · `finish()`
+**INSTALLER CONTROLLER: FINISH** (line 394) · `finish()`
 POST /install/finish: marks the install as done, which locks the installer.
 
 Tables: users
 
-**INSTALLER CONTROLLER: HELPERS OF FINISH** (line 450) · `checkLichess()`, `deleteFolder()`
+**INSTALLER CONTROLLER: HELPERS OF FINISH** (line 456) · `checkLichess()`, `deleteFolder()`
 
-**INSTALLER CONTROLLER: INSTALL ROOT URL** (line 492) · `installRootUrl()`
+**INSTALLER CONTROLLER: INSTALL ROOT URL** (line 498) · `installRootUrl()`
 The address of the install folder: the base path without a trailing
 "/public", which appears when public/ is opened directly.
 
-**INSTALLER CONTROLLER: HELPERS OF INSTALL ROOT URL** (line 507) · `isOwner()`, `tryConnect()`, `adminExists()`, `writeConfig()`, `databaseForm()`
+**INSTALLER CONTROLLER: HELPERS OF INSTALL ROOT URL** (line 511) · `isOwner()`, `tryConnect()`, `adminExists()`, `writeConfig()`, `databaseForm()`
 
 Tables: users
 
-**INSTALLER CONTROLLER: TEXTS** (line 570) · `translator()`
+**INSTALLER CONTROLLER: TEXTS** (line 574) · `translator()`
 The installer's texts: English, from lang/en.php (there is no site language before the install).
 
-**INSTALLER CONTROLLER: ENGLISH TEXTS** (line 580) · `englishTexts()`
+**INSTALLER CONTROLLER: ENGLISH TEXTS** (line 584) · `englishTexts()`
 The same, for the static checks that tests call on their own.
 
-**INSTALLER CONTROLLER: HELPERS OF ENGLISH TEXTS** (line 590) · `page()`
+**INSTALLER CONTROLLER: HELPERS OF ENGLISH TEXTS** (line 594) · `page()`
 Renders an installer page inside the installer layout.
 $titleKey is the page's name in lang/en.php (install.title.*).
 
@@ -9945,20 +10009,20 @@ Answers one request. Never throws: errors become a 500 response.
 
 **KERNEL: HELPERS OF HANDLE** (line 136) · `route()`, `refuseWithoutAccess()`, `notePresenceAndAddress()`, `withAuthenticationCookies()`
 
-**KERNEL: AFTER RESPONSE** (line 320) · `afterResponse()`
+**KERNEL: AFTER RESPONSE** (line 322) · `afterResponse()`
 Runs the due background jobs when pseudo-cron is on. Called by
 public/index.php after the response was sent, so the visitor never waits.
 
-**KERNEL: JOB RUNNER** (line 341) · `jobRunner()`
+**KERNEL: JOB RUNNER** (line 343) · `jobRunner()`
 The job runner with every job, for pseudo-cron and for public/cron.php.
 
-**KERNEL: HELPERS OF JOB RUNNER** (line 410) · `notificationChoices()`
+**KERNEL: HELPERS OF JOB RUNNER** (line 412) · `notificationChoices()`
 The members' notification choices, for the email and push jobs.
 
-**KERNEL: REGISTER ERROR HANDLER** (line 424) · `registerErrorHandler()`
+**KERNEL: REGISTER ERROR HANDLER** (line 426) · `registerErrorHandler()`
 Switches error display off and logs instead (called by the entry points).
 
-**KERNEL: HELPERS** (line 434) · `installerIsPresent()`, `database()`, `currentTime()`, `errorResponse()`, `errorTexts()`, `writeRequestLog()`
+**KERNEL: HELPERS** (line 436) · `installerIsPresent()`, `database()`, `currentTime()`, `errorResponse()`, `errorTexts()`, `writeRequestLog()`
 
 ## src/Kernel/PlayParts.php
 
@@ -10109,209 +10173,219 @@ in Routes.php.
 Used in many places, among them GamesController, MembersController and
 GamePoll.
 
-**SERVICES: NOW MS** (line 127) · `nowMs()`
+**SERVICES: NOW MS** (line 128) · `nowMs()`
 The time in Unix milliseconds, for the chess clock. Tests that
 fix $now get $now × 1000.
 
-**SERVICES: DATABASE** (line 140) · `database()`
+**SERVICES: DATABASE** (line 141) · `database()`
 Built once per request: the database connection.
 
-**SERVICES: SETTINGS** (line 150) · `settings()`
+**SERVICES: SETTINGS** (line 151) · `settings()`
 Built once per request: reads and writes the site settings (settings
 table).
 
-**SERVICES: SWITCHES** (line 163) · `switches()`
+**SERVICES: SITE ADDRESS** (line 164) · `siteAddress()`
+Built when asked: the site's one trusted address for every link that
+leaves the page (emails, pushes, invitations), never the request's
+Host header.
+
+**SERVICES: SWITCHES** (line 178) · `switches()`
 Built when asked: which features are switched on (settings table).
 
-**SERVICES: RATE LIMITER** (line 173) · `rateLimiter()`
+**SERVICES: RATE LIMITER** (line 188) · `rateLimiter()`
 Built once per request: counts tries within a time window (rate_limits
 table).
 
-**SERVICES: AUDIT LOG** (line 186) · `auditLog()`
+**SERVICES: AUDIT LOG** (line 201) · `auditLog()`
 Built when asked: the log of admin actions (audit_log table).
 
-**SERVICES: MIGRATION RUNNER** (line 196) · `migrationRunner()`
+**SERVICES: MIGRATION RUNNER** (line 211) · `migrationRunner()`
 Built when asked: runs the database updates.
 
-**SERVICES: UNSAFE STATE CHECK** (line 206) · `unsafeStateCheck()`
+**SERVICES: UNSAFE STATE CHECK** (line 221) · `unsafeStateCheck()`
 Built when asked: the unsafe state check.
 
-**SERVICES: USERS** (line 216) · `users()`
+**SERVICES: USERS** (line 231) · `users()`
 Built once per request: finds and changes accounts (users table).
 
-**SERVICES: TOKENS** (line 226) · `tokens()`
+**SERVICES: TOKENS** (line 241) · `tokens()`
 Built once per request: one-time links sent by email (user_tokens table).
 
-**SERVICES: PREFERENCE REPOSITORY** (line 236) · `preferenceRepository()`
+**SERVICES: PREFERENCE REPOSITORY** (line 251) · `preferenceRepository()`
 Built when asked: each member's preferences (user_preferences table).
 
-**SERVICES: LOGIN SERVICE** (line 246) · `loginService()`
+**SERVICES: LOGIN SERVICE** (line 261) · `loginService()`
 Built once per request: logs members in and out.
 
-**SERVICES: AUTHENTICATION** (line 261) · `authentication()`
+**SERVICES: AUTHENTICATION** (line 276) · `authentication()`
 Built once per request: the authentication.
 
-**SERVICES: ACCOUNT SERVICE** (line 277) · `accountService()`
+**SERVICES: ACCOUNT SERVICE** (line 292) · `accountService()`
 Built when asked: the account service.
 
-**SERVICES: PASSWORD RESET SERVICE** (line 295) · `passwordResetService()`
+**SERVICES: PASSWORD RESET SERVICE** (line 310) · `passwordResetService()`
 Built when asked: the password reset service.
 
-**SERVICES: CURRENT PREFERENCES** (line 313) · `currentPreferences()`
+**SERVICES: CURRENT PREFERENCES** (line 328) · `currentPreferences()`
 The logged-in user's preferences, or the defaults for a visitor.
 
-**SERVICES: PLAY** (line 325) · `play()`
+**SERVICES: PLAY** (line 340) · `play()`
 Games, challenges, vacations, ratings and notices, built in PlayParts.
 
-**SERVICES: TOURNAMENTS** (line 335) · `tournaments()`
+**SERVICES: TOURNAMENTS** (line 350) · `tournaments()`
 Tournaments: setup, rounds, the organiser's desk and the League, built in TournamentParts.
 
-**SERVICES: MOVE EMAILS** (line 345) · `moveEmails()`
+**SERVICES: MOVE EMAILS** (line 360) · `moveEmails()`
 Built when asked: decides who gets an email about a move.
 
-**SERVICES: MY MOVE COUNT** (line 363) · `myMoveCount()`
+**SERVICES: MY MOVE COUNT** (line 378) · `myMoveCount()`
 The badge on the Play link: games waiting for the logged-in user's move; 0 for visitors.
 
-**SERVICES: UNREAD MESSAGE COUNT** (line 375) · `unreadMessageCount()`
+**SERVICES: UNREAD MESSAGE COUNT** (line 390) · `unreadMessageCount()`
 The badge on the Messages link: unread messages; 0 for visitors or with messages off.
 
-**SERVICES: PUSH SUBSCRIPTIONS** (line 390) · `pushSubscriptions()`
+**SERVICES: PUSH SUBSCRIPTIONS** (line 405) · `pushSubscriptions()`
 Built when asked: the devices that receive push messages
 (push_subscriptions table).
 
-**SERVICES: NOTIFICATION CHOICES** (line 403) · `notificationChoices()`
+**SERVICES: NOTIFICATION CHOICES** (line 418) · `notificationChoices()`
 Built when asked: what each member wants to be told about.
 
-**SERVICES: WORD FILTER** (line 417) · `wordFilter()`
+**SERVICES: WORD FILTER** (line 432) · `wordFilter()`
 Built when asked: refuses banned words.
 
-**SERVICES: PROFILES** (line 427) · `profiles()`
+**SERVICES: PROFILES** (line 442) · `profiles()`
 Built when asked: the profiles table.
 
-**SERVICES: AVATARS** (line 437) · `avatars()`
+**SERVICES: AVATARS** (line 452) · `avatars()`
 Built when asked: the profile pictures.
 
-**SERVICES: BUDDIES** (line 447) · `buddies()`
+**SERVICES: BUDDIES** (line 462) · `buddies()`
 Built when asked: the buddy repository.
 
-**SERVICES: MESSAGE REPOSITORY** (line 457) · `messageRepository()`
+**SERVICES: MESSAGE REPOSITORY** (line 472) · `messageRepository()`
 Built when asked: private messages (messages table).
 
-**SERVICES: MESSAGES** (line 467) · `messages()`
+**SERVICES: MESSAGES** (line 482) · `messages()`
 Built when asked: the messages.
 
-**SERVICES: GAME CHAT** (line 483) · `gameChat()`
+**SERVICES: GAME CHAT** (line 498) · `gameChat()`
 Built when asked: the game chat.
 
-**SERVICES: CONTENT** (line 493) · `content()`
+**SERVICES: CONTENT** (line 508) · `content()`
 Built when asked: the content repository.
 
-**SERVICES: NEWSLETTERS** (line 503) · `newsletters()`
+**SERVICES: NEWSLETTERS** (line 518) · `newsletters()`
 Built when asked: newsletters and who still gets them (newsletters and
 newsletter_recipients tables).
 
-**SERVICES: SCHOOL** (line 516) · `school()`
+**SERVICES: SCHOOL** (line 531) · `school()`
 Built when asked: classes and their members (school_classes and
 school_class_members tables).
 
-**SERVICES: CLASSES** (line 529) · `classes()`
+**SERVICES: CLASSES** (line 544) · `classes()`
 Built when asked: the classes.
 
-**SERVICES: API TOKENS** (line 539) · `apiTokens()`
+**SERVICES: API TOKENS** (line 554) · `apiTokens()`
 Built when asked: API tokens (api_tokens table).
 
-**SERVICES: OWN DATA** (line 549) · `ownData()`
+**SERVICES: OWN DATA** (line 564) · `ownData()`
 Built when asked: the own data.
 
-**SERVICES: ARCHIVE** (line 565) · `archive()`
+**SERVICES: ARCHIVE** (line 580) · `archive()`
 Built when asked: moves old games out of the live tables.
 
-**SERVICES: BACKUP** (line 575) · `backup()`
+**SERVICES: BACKUP** (line 590) · `backup()`
 Built when asked: writes and restores backups.
 
-**SERVICES: ERROR GROUPS** (line 585) · `errorGroups()`
+**SERVICES: ERROR GROUPS** (line 600) · `errorGroups()`
 Built when asked: errors, grouped by kind (error_groups table).
 
-**SERVICES: ERROR REPORT** (line 595) · `errorReport()`
+**SERVICES: ERROR REPORT** (line 610) · `errorReport()`
 Built when asked: the error report.
 
-**SERVICES: ADMIN MESSAGES** (line 605) · `adminMessages()`
+**SERVICES: ADMIN MESSAGES** (line 620) · `adminMessages()`
 Built when asked: messages to the admins (admin_messages table).
 
-**SERVICES: ADMIN TASKS** (line 615) · `adminTasks()`
+**SERVICES: ADMIN TASKS** (line 630) · `adminTasks()`
 Built when asked: the admins' tasks (admin_tasks table).
 
-**SERVICES: REMINDER SWITCHES** (line 625) · `reminderSwitches()`
+**SERVICES: REMINDER SWITCHES** (line 640) · `reminderSwitches()`
 Built when asked: which reminders are switched on (settings table).
 
-**SERVICES: REMINDER SOURCES** (line 635) · `reminderSources()`
+**SERVICES: REMINDER SOURCES** (line 650) · `reminderSources()`
 Everything that makes reminders. SessionReminderSource is still empty.
 
-**SERVICES: REMINDER SOURCES FOR** (line 649) · `reminderSourcesFor()`
+**SERVICES: REMINDER SOURCES FOR** (line 664) · `reminderSourcesFor()`
 The same list, for the job runner, which has no Services.
 
-**SERVICES: WORK LIST** (line 663) · `workList()`
+**SERVICES: WORK LIST** (line 678) · `workList()`
 Built when asked: the work list.
 
-**SERVICES: WORK LIST FOR** (line 673) · `workListFor()`
+**SERVICES: WORK LIST FOR** (line 688) · `workListFor()`
 The work list, built from the database alone, for pages and for the summary job.
 
-**SERVICES: LICHESS** (line 698) · `lichess()`
+**SERVICES: LICHESS** (line 713) · `lichess()`
 The one door to lichess.org; it refuses while "external content" is off.
 
-**SERVICES: PROXY SETTINGS** (line 720) · `proxySettings()`
+**SERVICES: PROXY SETTINGS** (line 735) · `proxySettings()`
 The proxy for outside requests.
 
-**SERVICES: SECRETS** (line 730) · `secrets()`
+**SERVICES: SECRETS** (line 745) · `secrets()`
 Small encrypted secrets; the key lives in config/secret.key.
 
-**SERVICES: STUDIES** (line 740) · `studies()`
+**SERVICES: STUDIES** (line 755) · `studies()`
 Built when asked: study themes and study games (study_themes and
 study_games tables).
 
-**SERVICES: GAME ANALYSES** (line 753) · `gameAnalyses()`
+**SERVICES: GAME ANALYSES** (line 768) · `gameAnalyses()`
 Game analyses and reviews.
 
-**SERVICES: OPENING BOOK LINES** (line 763) · `openingBookLines()`
+**SERVICES: OPENING BOOK LINES** (line 778) · `openingBookLines()`
 The opening book's lines (book.json), for the review's "leaving the book", or [].
 
-**SERVICES: LADDER** (line 786) · `ladder()`
+**SERVICES: LADDER** (line 801) · `ladder()`
 The ladder's tables (migration 17).
 
-**SERVICES: LADDER BOOK** (line 796) · `ladderBook()`
+**SERVICES: LADDER BOOK** (line 811) · `ladderBook()`
 The ladder's work across tables: first fill, lessons, final game.
 
-**SERVICES: STUDY BOARDS** (line 806) · `studyBoards()`
+**SERVICES: STUDY BOARDS** (line 821) · `studyBoards()`
 Study boards with side lines.
 
-**SERVICES: STUDY IMPORT** (line 816) · `studyImport()`
+**SERVICES: STUDY IMPORT** (line 831) · `studyImport()`
 Built when asked: the study import.
 
-**SERVICES: PUZZLE SET** (line 833) · `puzzleSet()`
+**SERVICES: PUZZLE SET** (line 848) · `puzzleSet()`
 Built when asked: the puzzles that come with phpChess.
 
-**SERVICES: MAILER** (line 843) · `mailer()`
+**SERVICES: MAILER** (line 858) · `mailer()`
 The mailer chosen on the mail settings page: the log file (default) or SMTP.
 
-**SERVICES: MAILER FROM SETTINGS** (line 860) · `mailerFromSettings()`
+**SERVICES: MAILER FROM SETTINGS** (line 875) · `mailerFromSettings()`
 The mailer the settings choose, for a request and for the background
-jobs alike: the log file (default) or SMTP.
+jobs alike: the log file (default) or SMTP. Without a sender address
+set, it is "noreply@" and the site's stored server name.
 
-**SERVICES: TRANSLATOR** (line 887) · `translator()`
+**SERVICES: DEFAULT FROM ADDRESS** (line 903) · `defaultFromAddress()`
+"noreply@" and the server name of the site's stored address, for the
+mail settings page and the mailer when no sender address is set.
+
+**SERVICES: TRANSLATOR** (line 918) · `translator()`
 The Translator in the user's language, else the site's, else English.
 
-**SERVICES: SKIN** (line 907) · `skin()`
+**SERVICES: SKIN** (line 938) · `skin()`
 The site's skin (setting look.skin); the default skin when that one is broken.
 
-**SERVICES: TEMPLATE** (line 926) · `template()`
+**SERVICES: TEMPLATE** (line 957) · `template()`
 Built when asked: renders the templates.
 
-**SERVICES: PAGES** (line 936) · `pages()`
+**SERVICES: PAGES** (line 967) · `pages()`
 Built once per request: the page renderer.
 
-**SERVICES: HELPERS OF PAGES** (line 968) · `currentMoveSpeed()`, `currentReviewTutorPlace()`, `currentMoveList()`, `endCardTutor()`
+**SERVICES: HELPERS OF PAGES** (line 999) · `currentMoveSpeed()`, `currentReviewTutorPlace()`, `currentMoveList()`, `endCardTutor()`
 
-**SERVICES: SERVER MESSAGE** (line 1005) · `serverMessage()`
+**SERVICES: SERVER MESSAGE** (line 1036) · `serverMessage()`
 The newest published server message, shown on every page; null when there is none.
 
 ## src/Kernel/Session.php
@@ -10738,8 +10812,8 @@ Shown by GamesController.
 ## templates/admin/settings.php
 
 **SITE SETTINGS** (line 3)
-Site settings: name, language, skin, approval of new accounts.
-Variables: $siteName (string), $siteLanguage (string), $languages (list of string),
+Site settings: name, address, language, skin, approval of new accounts.
+Variables: $siteName (string), $siteAddress (string), $siteLanguage (string), $languages (list of string),
 $skinName (string), $skins (array: folder => name), $approvalRequired (bool),
 $warnings, $currentAdminPath, $basePath, $csrfToken, $t, $template.
 Shown by SettingsController.

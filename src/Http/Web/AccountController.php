@@ -70,7 +70,7 @@ final class AccountController
                 $request->formValue('password'),
                 $request->formValue('password_again'),
                 $request->clientIp,
-                $request->baseUrl(),
+                $this->services->siteAddress()->url(),
                 $this->services->now,
             );
         } catch (AccountRefused $refusal) {
@@ -152,7 +152,7 @@ final class AccountController
         $user = $this->services->users()->findByUsernameOrEmail($nameOrEmail);
         if ($user !== null && $user->state === User::STATE_PENDING && !$user->isEmailVerified) {
             try {
-                $this->services->accountService()->sendVerificationEmail($user->id, $request->baseUrl());
+                $this->services->accountService()->sendVerificationEmail($user->id, $this->services->siteAddress()->url());
             } catch (MailFailed $error) {
                 error_log('phpChess: verification email failed: ' . $error->getMessage());
             }
@@ -304,7 +304,7 @@ final class AccountController
             $this->services->passwordResetService()->requestReset(
                 trim($request->formValue('email')),
                 $request->clientIp,
-                $request->baseUrl(),
+                $this->services->siteAddress()->url(),
                 $this->services->now,
             );
         } catch (AccountRefused $refusal) {

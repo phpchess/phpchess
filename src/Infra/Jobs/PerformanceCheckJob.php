@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace PhpChess\Infra\Jobs;
 
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Domain\Language\Translator;
 use PhpChess\Domain\System\Archive;
 use PhpChess\Infra\Identity\UserRepository;
@@ -87,7 +88,7 @@ final class PerformanceCheckJob implements Job
     private function emailAdmins(int $slowestMs, int $cutoffMs): void
     {
         $siteName = $this->settings->getString('site.name', 'phpChess');
-        $link = $this->settings->getString('site.base_url') . '/admin/archive';
+        $link = (new SiteAddress($this->settings))->url() . '/admin/archive';
         foreach ($this->users->activeAdminIds() as $adminId) {
             $admin = $this->users->findById($adminId);
             if ($admin === null || $admin->email === '') {

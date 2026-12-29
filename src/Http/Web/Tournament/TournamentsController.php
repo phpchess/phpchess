@@ -180,8 +180,8 @@ final class TournamentsController
         }
         $playerCount = count($this->services->tournaments()->repository()->players($tournament->id));
         $rounds = $this->services->tournaments()->schedule()->calendarOf($tournament, $playerCount);
-        $url = $request->baseUrl() . '/tournaments/' . $tournament->id;
-        $body = IcsCalendar::of($tournament->name, $tournament->id, $rounds, $url, $request->host, $this->services->now);
+        $url = $this->services->siteAddress()->url() . '/tournaments/' . $tournament->id;
+        $body = IcsCalendar::of($tournament->name, $tournament->id, $rounds, $url, $this->services->siteAddress()->host(), $this->services->now);
 
         return new Response(200, $body, [
             'Content-Type' => 'text/calendar; charset=utf-8',
@@ -254,7 +254,7 @@ final class TournamentsController
             }
             $texts[] = Pgn::write([
                 'Event' => $tournament->name,
-                'Site' => $request->baseUrl() . '/tournaments/' . $tournament->id,
+                'Site' => $this->services->siteAddress()->url() . '/tournaments/' . $tournament->id,
                 'Date' => gmdate('Y.m.d', $game->startedAt),
                 'Round' => $pairing->round . '.' . $pairing->board . ($pairing->gameNumber > 1 ? '.' . $pairing->gameNumber : ''),
                 'White' => $names[$game->whiteId] ?? '?',

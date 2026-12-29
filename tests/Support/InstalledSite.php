@@ -10,6 +10,7 @@ namespace PhpChess\Tests\Support;
 
 use PhpChess\Domain\Identity\PasswordRules;
 use PhpChess\Domain\Identity\User;
+use PhpChess\Domain\System\SiteAddress;
 use PhpChess\Infra\Database;
 use PhpChess\Infra\Identity\UserRepository;
 use PhpChess\Infra\Migration\MigrationRunner;
@@ -22,7 +23,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Makes a test install folder with an "installed" config, runs every
  * migration on the test database, and creates an admin ("admin" /
- * "admin password 1"). The mailer keeps the emails (RecordingMailer), the
+ * "admin password 1"), and stores the site address as the installer does
+ * (SITE_ADDRESS, the address the test browser uses). The mailer keeps the emails (RecordingMailer), the
  * push sender keeps the pushes (RecordingPushSender). Lichess is never
  * asked: lichessReplies answers instead (path => reply body; anything else 503).
  * browser() gives a fresh visitor; loggedInBrowser() one that is logged in.
@@ -31,6 +33,7 @@ final class InstalledSite
 {
     public const string ADMIN_NAME = 'admin';
     public const string PASSWORD = 'a good password 1';
+    public const string SITE_ADDRESS = 'http://example.test/chess';
 
     public readonly TestInstallFolder $folder;
     public readonly Database $database;
@@ -56,6 +59,7 @@ final class InstalledSite
 
         (new MigrationRunner($this->database, MigrationRunner::loadFolder($this->folder->path . '/migrations')))->runPending();
         (new UserRepository($this->database))->createAdmin(self::ADMIN_NAME, 'admin@example.test', PasswordRules::hash(self::PASSWORD));
+        (new SiteAddress(new SettingsRepository($this->database)))->save(self::SITE_ADDRESS);
 
         // References to the two lists, not to $this: a closure holding $this
         // would keep the whole site, and its database connection, alive.
