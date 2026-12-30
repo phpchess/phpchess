@@ -5,7 +5,8 @@
 # Many members play live timed games at once against a phpChess site on
 # this machine, and we measure how the site holds up. Each simulated member
 # is one Python thread that sends exactly the requests the game page sends:
-# it opens the game page (which logs it in), polls the game state at the
+# it opens the game page twice (the first visit logs it in, the second
+# shows the page's own cost without the login), polls the game state at the
 # interval the server asks for, and plays its moves. Plain Python standard
 # library; nothing leaves this machine.
 #
@@ -179,7 +180,10 @@ def play_member(site, member, colour, game, reference_moves, phase_end, measurem
     on the mover's side and the same on the waiting side.
     """
     connection = SiteConnection(site, member["token"], measurements)
-    csrf_token = connection.open_game_page(game.game_id)
+    if connection.open_game_page(game.game_id) is None:
+        return
+    # Opened again, now logged in: the page's own cost, apart from the login.
+    csrf_token = connection.open_game_page(game.game_id, kind="game page (logged in)")
     if csrf_token is None:
         return
     if colour == "white":
@@ -300,9 +304,9 @@ class SiteConnection:
         self.cookies = {REMEMBER_ME_COOKIE: login_token}
         self.measurements = measurements
 
-    def open_game_page(self, game_id):
-        """Opens the game page (the first request logs the member in); returns the page's CSRF token."""
-        status, body = self.request("GET", f"/games/{game_id}", "game page")
+    def open_game_page(self, game_id, kind="game page (first visit)"):
+        """Opens the game page (the first visit also logs the member in); returns the page's CSRF token."""
+        status, body = self.request("GET", f"/games/{game_id}", kind)
         found = re.search(r'data-csrf-token="([^"]+)"', body or "")
         if status != 200 or found is None:
             self.measurements.error("login", f"game page answered {status} without a CSRF token")
